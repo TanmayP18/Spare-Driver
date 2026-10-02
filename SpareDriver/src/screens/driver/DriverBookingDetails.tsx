@@ -1,0 +1,80 @@
+import React, { useEffect, useState } from 'react';
+import { View, Text, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
+import { theme } from '../../theme';
+import { BookingService } from '../../services/bookingService';
+import { Booking } from '../../types';
+import { BaseCard } from '../../components/BaseCard';
+import { StatusBadge } from '../../components/StatusBadge';
+import { PrimaryButton } from '../../components/PrimaryButton';
+
+export const DriverBookingDetails = ({ route, navigation }: any) => {
+  const { bookingId } = route.params;
+  const [booking, setBooking] = useState<Booking | null>(null);
+
+  const fetchBooking = async () => {
+    const data = await BookingService.getBookingById(bookingId);
+    if (data) setBooking(data);
+  };
+
+  useEffect(() => {
+    const unsub = navigation.addListener('focus', fetchBooking);
+    return unsub;
+  }, [navigation, bookingId]);
+
+  const handleStateChange = async (status: Booking['status']) => {
+    await BookingService.updateStatus(bookingId, status);
+    fetchBooking();
+  };
+
+  if (!booking) return <View style={styles.center}><ActivityIndicator color={theme.colors.primary}/></View>;
+
+  return (
+    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+      <BaseCard style={styles.header}>
+        <View style={styles.row}>
+          <StatusBadge status={booking.status} />
+          <Text style={styles.id}>ID: {booking.id}</Text>
+        </View>
+        <Text style={styles.name}>{booking.customerName || 'Customer'}</Text>
+        <Text style={styles.detail}>{booking.date} at {booking.startTime}</Text>
+        <Text style={styles.detail}>{booking.durationHours} hours</Text>
+        <Text style={styles.detail}>Pickup: {booking.pickupLocation}</Text>
+      </BaseCard>
+
+      <BaseCard>
+        <Text style={styles.sectionTitle}>Trip Lifecycle Controls</Text>
+        
+        {booking.status === 'accepted' && (
+          <PrimaryButton title="Start Trip (In Progress)" onPress={() => handleStateChange('in_progress')} style={styles.actionBtn} />
+        )}
+        
+        {booking.status === 'in_progress' && (
+          <PrimaryButton title="Complete Trip" onPress={() => handleStateChange('completed')} style={styles.actionBtn} />
+        )}
+
+        {(booking.status === 'accepted' || booking.status === 'in_progress') && (
+          <PrimaryButton title="Cancel Trip" onPress={() => handleStateChange('cancelled_by_driver')} style={styles.cancelBtn} textStyle={styles.cancelText} />
+        )}
+
+        {booking.status === 'completed' && <Text style={styles.infoText}>This trip is complete. Awaiting customer review.</Text>}
+        {booking.status.includes('cancelled') && <Text style={styles.infoText}>This trip was cancelled.</Text>}
+      </BaseCard>
+    </ScrollView>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: theme.colors.background },
+  content: { padding: theme.spacing.md },
+  center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  header: { marginBottom: theme.spacing.md },
+  row: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 },
+  id: { fontSize: 10, color: theme.colors.textSecondary },
+  name: { fontSize: 20, fontWeight: 'bold', color: theme.colors.textPrimary, marginBottom: 8 },
+  detail: { color: theme.colors.textSecondary, marginBottom: 4 },
+  sectionTitle: { fontSize: 16, fontWeight: 'bold', marginBottom: theme.spacing.md, color: theme.colors.textPrimary },
+  actionBtn: { marginBottom: theme.spacing.md },
+  cancelBtn: { backgroundColor: 'transparent', borderWidth: 1, borderColor: theme.colors.danger },
+  cancelText: { color: theme.colors.danger },
+  infoText: { color: theme.colors.textSecondary, fontStyle: 'italic', textAlign: 'center', padding: theme.spacing.md }
+});

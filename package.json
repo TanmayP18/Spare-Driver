@@ -1,0 +1,13 @@
+{
+  "name": "spare-driver-root",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Spare Driver - Freelance Driver Hiring and Booking Application",
+  "scripts": {
+    "android": "npm run android --prefix SpareDriver",
+    "ios": "npm run ios --prefix SpareDriver",
+    "start": "npm run start --prefix SpareDriver",
+    "test": "npm run test --prefix SpareDriver",
+    "lint": "npm run lint --prefix SpareDriver"
+  }
+}

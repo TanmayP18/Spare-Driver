@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { theme } from '../../theme';
 import { PrimaryButton } from '../../components/PrimaryButton';
+import { Logo } from '../../components/Logo';
 import { AuthService } from '../../services/authService';
 
 export const RoleSelection = ({ navigation }: any) => {
@@ -30,7 +31,7 @@ export const RoleSelection = ({ navigation }: any) => {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Spare Driver Mock Auth</Text>
+      <Logo size="large" style={styles.logo} />
       <Text style={styles.subtitle}>Select an app mode for testing</Text>
 
       <PrimaryButton 
@@ -60,7 +61,7 @@ export const RoleSelection = ({ navigation }: any) => {
 
 const styles = StyleSheet.create({
   container: { flex: 1, justifyContent: 'center', padding: theme.spacing.xl, backgroundColor: theme.colors.background },
-  title: { fontSize: 24, fontWeight: 'bold', color: theme.colors.textPrimary, textAlign: 'center' },
+  logo: { marginBottom: theme.spacing.sm },
   subtitle: { color: theme.colors.textSecondary, textAlign: 'center', marginBottom: theme.spacing.xxl },
   btn: { marginBottom: theme.spacing.md },
   btnAlt: { backgroundColor: theme.colors.surface, borderWidth: 1, borderColor: theme.colors.primary, marginBottom: theme.spacing.md },

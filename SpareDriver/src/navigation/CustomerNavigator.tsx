@@ -14,21 +14,17 @@ import { BookingDetails } from '../screens/customer/BookingDetails';
 import { ReplacementDriverDiscovery } from '../screens/customer/ReplacementDriverDiscovery';
 import { WriteReview } from '../screens/customer/WriteReview';
 import { ReportUser } from '../screens/customer/ReportUser';
-import { Text } from 'react-native';
+import { Home, List, Bell, User } from 'lucide-react-native';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
 
-const TabIcon = ({ name, color }: { name: string, color: string }) => (
-  <Text style={{ color, fontSize: 12, fontWeight: 'bold' }}>{name}</Text>
-);
-
 const MainTabs = () => (
   <Tab.Navigator screenOptions={{ tabBarActiveTintColor: '#1E3A8A', headerTitleStyle: { fontWeight: '600' } }}>
-    <Tab.Screen name="Home" component={CustomerHome} options={{ tabBarIcon: ({color}) => <TabIcon name="[Home]" color={color}/> }} />
-    <Tab.Screen name="Bookings" component={BookingHistory} options={{ tabBarIcon: ({color}) => <TabIcon name="[List]" color={color}/> }} />
-    <Tab.Screen name="Notifications" component={Notifications} options={{ tabBarIcon: ({color}) => <TabIcon name="[Bell]" color={color}/> }} />
-    <Tab.Screen name="Profile" component={CustomerProfile} options={{ tabBarIcon: ({color}) => <TabIcon name="[User]" color={color}/> }} />
+    <Tab.Screen name="Home" component={CustomerHome} options={{ tabBarIcon: ({color, size}) => <Home color={color} size={size}/> }} />
+    <Tab.Screen name="Bookings" component={BookingHistory} options={{ tabBarIcon: ({color, size}) => <List color={color} size={size}/> }} />
+    <Tab.Screen name="Notifications" component={Notifications} options={{ tabBarIcon: ({color, size}) => <Bell color={color} size={size}/> }} />
+    <Tab.Screen name="Profile" component={CustomerProfile} options={{ tabBarIcon: ({color, size}) => <User color={color} size={size}/> }} />
   </Tab.Navigator>
 );
 

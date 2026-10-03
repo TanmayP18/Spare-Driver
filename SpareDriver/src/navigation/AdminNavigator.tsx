@@ -12,20 +12,18 @@ import { UserManagement } from '../screens/admin/UserManagement';
 import { UserDetails } from '../screens/admin/UserDetails';
 import { AdminStatistics } from '../screens/admin/AdminStatistics';
 
+import { Home, Shield, Flag, Users, BarChart } from 'lucide-react-native';
+
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
 
-const TabIcon = ({ name, color }: { name: string, color: string }) => (
-  <Text style={{ color, fontSize: 12, fontWeight: 'bold' }}>{name}</Text>
-);
-
 const AdminMainTabs = () => (
   <Tab.Navigator screenOptions={{ tabBarActiveTintColor: '#1E3A8A', headerTitleStyle: { fontWeight: '600' } }}>
-    <Tab.Screen name="Dashboard" component={AdminHome} options={{ tabBarIcon: ({color}) => <TabIcon name="[Home]" color={color}/> }} />
-    <Tab.Screen name="Verify" component={VerificationQueue} options={{ tabBarIcon: ({color}) => <TabIcon name="[ID]" color={color}/> }} />
-    <Tab.Screen name="Reports" component={ReportsList} options={{ tabBarIcon: ({color}) => <TabIcon name="[Flag]" color={color}/> }} />
-    <Tab.Screen name="Users" component={UserManagement} options={{ tabBarIcon: ({color}) => <TabIcon name="[Users]" color={color}/> }} />
-    <Tab.Screen name="Stats" component={AdminStatistics} options={{ tabBarIcon: ({color}) => <TabIcon name="[Chart]" color={color}/> }} />
+    <Tab.Screen name="Dashboard" component={AdminHome} options={{ tabBarIcon: ({color, size}) => <Home color={color} size={size}/> }} />
+    <Tab.Screen name="Verify" component={VerificationQueue} options={{ tabBarIcon: ({color, size}) => <Shield color={color} size={size}/> }} />
+    <Tab.Screen name="Reports" component={ReportsList} options={{ tabBarIcon: ({color, size}) => <Flag color={color} size={size}/> }} />
+    <Tab.Screen name="Users" component={UserManagement} options={{ tabBarIcon: ({color, size}) => <Users color={color} size={size}/> }} />
+    <Tab.Screen name="Stats" component={AdminStatistics} options={{ tabBarIcon: ({color, size}) => <BarChart color={color} size={size}/> }} />
   </Tab.Navigator>
 );
 

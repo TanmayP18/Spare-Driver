@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, SafeAreaView, ScrollView } from 'react-native';
 import { theme } from '../../theme';
 import { BaseCard } from '../../components/BaseCard';
 import { PrimaryButton } from '../../components/PrimaryButton';
+import { Logo } from '../../components/Logo';
 
 export const CustomerHome = ({ navigation }: any) => {
   return (
@@ -10,6 +11,7 @@ export const CustomerHome = ({ navigation }: any) => {
       <ScrollView contentContainerStyle={styles.scrollContent}>
         
         <View style={styles.header}>
+          <Logo size="small" style={{ justifyContent: 'flex-start', marginBottom: 8 }} />
           <Text style={styles.greeting}>Welcome, Guest</Text>
           <Text style={styles.subtitle}>What do you need today?</Text>
         </View>
@@ -29,6 +31,19 @@ export const CustomerHome = ({ navigation }: any) => {
           <Text style={styles.sectionTitle}>Active Bookings</Text>
           <BaseCard style={styles.emptyCard}>
             <Text style={styles.emptyText}>You have no upcoming bookings.</Text>
+          </BaseCard>
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>My Drivers</Text>
+          <BaseCard style={styles.driverCard}>
+            <View style={styles.driverRow}>
+              <View>
+                <Text style={styles.driverName}>⭐ Ramkumar M.</Text>
+                <Text style={styles.driverStats}>4.9 • Used 4 times</Text>
+              </View>
+              <PrimaryButton title="Book Again" onPress={() => navigation.navigate('TripRequirements')} style={styles.bookBtn} textStyle={styles.bookBtnText} />
+            </View>
           </BaseCard>
         </View>
 
@@ -92,5 +107,11 @@ const styles = StyleSheet.create({
   emptyText: {
     color: theme.colors.textSecondary,
     fontSize: theme.typography.body.fontSize as number,
-  }
+  },
+  driverCard: { padding: theme.spacing.md },
+  driverRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  driverName: { fontSize: 16, fontWeight: 'bold', color: theme.colors.textPrimary },
+  driverStats: { fontSize: 12, color: theme.colors.textSecondary, marginTop: 4 },
+  bookBtn: { paddingVertical: 6, paddingHorizontal: 12 },
+  bookBtnText: { fontSize: 12 }
 });

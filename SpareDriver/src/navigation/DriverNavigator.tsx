@@ -16,20 +16,18 @@ import { DriverNotifications } from '../screens/driver/DriverNotifications';
 
 import { DriverReviews } from '../screens/driver/DriverReviews';
 
+import { Home, Calendar, Inbox, Bell, User } from 'lucide-react-native';
+
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
 
-const TabIcon = ({ name, color }: { name: string, color: string }) => (
-  <Text style={{ color, fontSize: 12, fontWeight: 'bold' }}>{name}</Text>
-);
-
 const DriverMainTabs = () => (
   <Tab.Navigator screenOptions={{ tabBarActiveTintColor: '#1E3A8A', headerTitleStyle: { fontWeight: '600' } }}>
-    <Tab.Screen name="Dashboard" component={DriverHome} options={{ tabBarIcon: ({color}) => <TabIcon name="[Home]" color={color}/> }} />
-    <Tab.Screen name="Availability" component={AvailabilityManager} options={{ tabBarIcon: ({color}) => <TabIcon name="[Cal]" color={color}/> }} />
-    <Tab.Screen name="Requests" component={BookingRequests} options={{ tabBarIcon: ({color}) => <TabIcon name="[Req]" color={color}/> }} />
-    <Tab.Screen name="Alerts" component={DriverNotifications} options={{ tabBarIcon: ({color}) => <TabIcon name="[Bell]" color={color}/> }} />
-    <Tab.Screen name="Profile" component={DriverProfile} options={{ tabBarIcon: ({color}) => <TabIcon name="[User]" color={color}/> }} />
+    <Tab.Screen name="Dashboard" component={DriverHome} options={{ tabBarIcon: ({color, size}) => <Home color={color} size={size}/> }} />
+    <Tab.Screen name="Availability" component={AvailabilityManager} options={{ tabBarIcon: ({color, size}) => <Calendar color={color} size={size}/> }} />
+    <Tab.Screen name="Requests" component={BookingRequests} options={{ tabBarIcon: ({color, size}) => <Inbox color={color} size={size}/> }} />
+    <Tab.Screen name="Alerts" component={DriverNotifications} options={{ tabBarIcon: ({color, size}) => <Bell color={color} size={size}/> }} />
+    <Tab.Screen name="Profile" component={DriverProfile} options={{ tabBarIcon: ({color, size}) => <User color={color} size={size}/> }} />
   </Tab.Navigator>
 );
 

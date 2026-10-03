@@ -5,6 +5,8 @@ import { BaseCard } from '../../components/BaseCard';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { BookingService } from '../../services/bookingService';
 
+import { getAuth } from '@react-native-firebase/auth';
+
 export const BookingReview = ({ route, navigation }: any) => {
   const { driver, searchParams } = route.params;
   const [submitting, setSubmitting] = useState(false);
@@ -13,8 +15,9 @@ export const BookingReview = ({ route, navigation }: any) => {
 
   const handleRequest = async () => {
     setSubmitting(true);
+    const uid = getAuth().currentUser?.uid || 'unknown';
     const newBooking = await BookingService.createBookingRequest({
-      customerId: 'cust_mock_1',
+      customerId: uid,
       driverId: driver.id,
       date: searchParams.date,
       startTime: searchParams.time,

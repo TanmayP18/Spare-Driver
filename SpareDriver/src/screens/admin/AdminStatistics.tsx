@@ -10,7 +10,7 @@ export const AdminStatistics = ({ navigation }: any) => {
 
   useEffect(() => {
     const unsub = navigation.addListener('focus', async () => {
-      const data = await AdminService.getStats();
+      const data = await AdminService.getStatistics();
       setStats(data);
     });
     return unsub;

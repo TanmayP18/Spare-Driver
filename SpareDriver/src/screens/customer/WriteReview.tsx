@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Alert } from 'react-native';
 import { theme } from '../../theme';
 import { FormInput } from '../../components/FormInput';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { RatingInput } from '../../components/RatingInput';
-import { InteractionService } from '../../services/interactionService';
+import { ReviewService } from '../../services/reviewService';
 
 export const WriteReview = ({ route, navigation }: any) => {
   const { booking } = route.params;
@@ -18,15 +18,17 @@ export const WriteReview = ({ route, navigation }: any) => {
       setError('Please select a rating from 1 to 5 stars.');
       return;
     }
-    setSubmitting(true);
-    await InteractionService.submitReview({
-      bookingId: booking.id,
-      driverId: booking.driverId,
-      rating,
-      text: reviewText
-    });
-    setSubmitting(false);
-    navigation.goBack();
+    try {
+      setSubmitting(true);
+      setError('');
+      await ReviewService.submitReview(booking.id, rating, reviewText);
+      Alert.alert("Success", "Review submitted successfully.", [
+        { text: "OK", onPress: () => navigation.goBack() }
+      ]);
+    } catch (e: any) {
+      setError(e.message || 'Unable to submit review. Please try again.');
+      setSubmitting(false);
+    }
   };
 
   return (

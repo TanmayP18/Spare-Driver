@@ -7,6 +7,7 @@ export const theme = {
     textPrimary: '#111827',
     textSecondary: '#4B5563',
     danger: '#EF4444',
+    success: '#10B981',
     border: '#E5E7EB',
   },
   spacing: {

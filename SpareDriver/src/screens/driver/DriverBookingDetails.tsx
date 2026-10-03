@@ -7,23 +7,24 @@ import { BaseCard } from '../../components/BaseCard';
 import { StatusBadge } from '../../components/StatusBadge';
 import { PrimaryButton } from '../../components/PrimaryButton';
 
+import { doc, getFirestore, onSnapshot } from '@react-native-firebase/firestore';
+
 export const DriverBookingDetails = ({ route, navigation }: any) => {
   const { bookingId } = route.params;
   const [booking, setBooking] = useState<Booking | null>(null);
 
-  const fetchBooking = async () => {
-    const data = await BookingService.getBookingById(bookingId);
-    if (data) setBooking(data);
-  };
-
   useEffect(() => {
-    const unsub = navigation.addListener('focus', fetchBooking);
-    return unsub;
-  }, [navigation, bookingId]);
+    const db = getFirestore();
+    const unsub = onSnapshot(doc(db, 'bookings', bookingId), (docSnap) => {
+      if (docSnap.exists()) {
+        setBooking(docSnap.data() as Booking);
+      }
+    });
+    return () => unsub();
+  }, [bookingId]);
 
   const handleStateChange = async (status: Booking['status']) => {
     await BookingService.updateStatus(bookingId, status);
-    fetchBooking();
   };
 
   if (!booking) return <View style={styles.center}><ActivityIndicator color={theme.colors.primary}/></View>;

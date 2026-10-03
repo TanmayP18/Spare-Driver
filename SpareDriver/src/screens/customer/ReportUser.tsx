@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-nati
 import { theme } from '../../theme';
 import { FormInput } from '../../components/FormInput';
 import { PrimaryButton } from '../../components/PrimaryButton';
-import { InteractionService } from '../../services/interactionService';
+import { ReportService } from '../../services/reportService';
 
 const CATEGORIES = ['Misconduct', 'Incorrect information', 'Unprofessional behaviour', 'Other'];
 
@@ -20,7 +20,7 @@ export const ReportUser = ({ route, navigation }: any) => {
       return;
     }
     setSubmitting(true);
-    await InteractionService.submitReport({
+    await ReportService.submitReport({
       reportedUserId,
       category: selectedCategory as any,
       description

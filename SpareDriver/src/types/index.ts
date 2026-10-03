@@ -14,6 +14,16 @@ export interface DriverSummary {
   serviceArea?: string;
 }
 
+export interface CustomerProfile {
+  id: string;
+  name: string;
+  email: string;
+  phone?: string;
+  status: string;
+  rating: number;
+  completedTrips: number;
+}
+
 export type BookingStatus = 'requested' | 'accepted' | 'in_progress' | 'completed' | 'cancelled_by_customer' | 'cancelled_by_driver' | 'rejected';
 
 export interface Booking {
@@ -45,15 +55,7 @@ export interface NotificationPayload {
   type: string;
 }
 
-export interface Review {
-  id: string;
-  bookingId: string;
-  driverId: string;
-  rating: number;
-  text: string;
-  date?: string;
-  customerName?: string;
-}
+
 
 export type ReportStatus = 'open' | 'under_review' | 'resolved' | 'dismissed';
 
@@ -89,10 +91,37 @@ export interface AdminStats {
   openReports: number;
 }
 
-export interface AvailabilitySlot {
+export type BlockType = 'UNAVAILABLE' | 'BOOKED';
+
+export interface ScheduleBlock {
   id: string;
   driverId: string;
-  date: string;
-  startTime: string;
-  endTime: string;
+  type: BlockType;
+  date: string; // YYYY-MM-DD
+  startTime: string; // HH:mm
+  endTime: string; // HH:mm
+  reason?: string;
+  bookingId?: string;
+}
+
+export interface Review {
+  id: string;
+  bookingId: string;
+  reviewerUid: string;
+  reviewerName?: string;
+  revieweeUid: string;
+  rating: number;
+  reviewText: string;
+  createdAt: string;
+}
+
+export interface Notification {
+  id: string;
+  recipientUid: string;
+  type: string;
+  title: string;
+  message: string;
+  read: boolean;
+  createdAt: string;
+  relatedBookingId?: string;
 }

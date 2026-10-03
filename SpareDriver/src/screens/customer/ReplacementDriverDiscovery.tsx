@@ -12,7 +12,6 @@ export const ReplacementDriverDiscovery = ({ route, navigation }: any) => {
 
   useEffect(() => {
     const loadDrivers = async () => {
-      // Mocking discovery fetch based on original constraints
       const results = await DriverService.getAvailableDrivers(originalBooking.date, originalBooking.startTime);
       // Remove the driver who cancelled
       const filtered = results.filter(d => d.id !== originalBooking.driverId);

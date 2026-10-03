@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, Alert } from 'react-native';
 import { theme } from '../../theme';
 import { Avatar } from '../../components/Avatar';
@@ -6,7 +6,27 @@ import { BaseCard } from '../../components/BaseCard';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { AuthService } from '../../services/authService';
 
+import { getAuth } from '@react-native-firebase/auth';
+import { CustomerService } from '../../services/customerService';
+import { CustomerProfile as CustomerProfileType } from '../../types';
+
 export const CustomerProfile = ({ navigation }: any) => {
+  const [profile, setProfile] = useState<CustomerProfileType | null>(null);
+
+  useEffect(() => {
+    const fetchProfile = async () => {
+      const auth = getAuth();
+      const uid = auth.currentUser?.uid;
+      if (uid) {
+        const data = await CustomerService.getCustomerProfile(uid);
+        if (data) setProfile(data);
+      }
+    };
+    const unsub = navigation.addListener('focus', fetchProfile);
+    fetchProfile();
+    return unsub;
+  }, [navigation]);
+
   const handleLogout = () => {
     Alert.alert(
       "Logout",
@@ -18,38 +38,38 @@ export const CustomerProfile = ({ navigation }: any) => {
           style: "destructive",
           onPress: async () => {
             await AuthService.logout();
-            // Reset the Root stack so back button doesn't work
-            navigation.getParent('root')?.reset({
-              index: 0,
-              routes: [{ name: 'RoleSelection' }],
-            });
           }
         }
       ]
     );
   };
 
+  const name = profile?.name || 'Loading...';
+  const phone = profile?.phone || '';
+  const email = profile?.email || '';
+  const initials = name !== 'Loading...' ? name.substring(0, 2).toUpperCase() : '??';
+
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <View style={styles.header}>
-        <Avatar initials="JD" size={80} />
-        <Text style={styles.name}>John Doe</Text>
-        <Text style={styles.phone}>+91 98765 43210</Text>
+        <Avatar initials={initials} size={80} />
+        <Text style={styles.name}>{name}</Text>
+        <Text style={styles.phone}>{phone || email}</Text>
       </View>
 
       <BaseCard style={styles.statsCard}>
         <Text style={styles.sectionTitle}>Booking Statistics</Text>
         <View style={styles.row}>
           <View style={styles.statBox}>
-            <Text style={styles.statValue}>12</Text>
+            <Text style={styles.statValue}>{profile?.completedTrips || 0}</Text>
             <Text style={styles.statLabel}>Total</Text>
           </View>
           <View style={styles.statBox}>
-            <Text style={styles.statValue}>11</Text>
+            <Text style={styles.statValue}>{profile?.completedTrips || 0}</Text>
             <Text style={styles.statLabel}>Completed</Text>
           </View>
           <View style={styles.statBox}>
-            <Text style={styles.statValue}>1</Text>
+            <Text style={styles.statValue}>0</Text>
             <Text style={styles.statLabel}>Cancelled</Text>
           </View>
         </View>

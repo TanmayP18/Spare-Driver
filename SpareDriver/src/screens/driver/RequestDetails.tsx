@@ -6,23 +6,31 @@ import { Booking } from '../../types';
 import { BaseCard } from '../../components/BaseCard';
 import { PrimaryButton } from '../../components/PrimaryButton';
 
+import { doc, getFirestore, onSnapshot } from '@react-native-firebase/firestore';
+
 export const RequestDetails = ({ route, navigation }: any) => {
   const { requestId } = route.params;
   const [booking, setBooking] = useState<Booking | null>(null);
 
   useEffect(() => {
-    const fetchReq = async () => {
-      const data = await BookingService.getBookingById(requestId);
-      if (data) setBooking(data);
-    };
-    fetchReq();
+    const db = getFirestore();
+    const unsub = onSnapshot(doc(db, 'bookings', requestId), (docSnap) => {
+      if (docSnap.exists()) {
+        setBooking(docSnap.data() as Booking);
+      }
+    });
+    return () => unsub();
   }, [requestId]);
 
   const handleAction = async (status: 'accepted' | 'rejected') => {
-    await BookingService.updateStatus(requestId, status);
-    Alert.alert("Success", `Booking request ${status}.`, [
-      { text: "OK", onPress: () => navigation.goBack() }
-    ]);
+    try {
+      await BookingService.updateStatus(requestId, status);
+      Alert.alert("Success", `Booking request ${status}.`, [
+        { text: "OK", onPress: () => navigation.goBack() }
+      ]);
+    } catch (e: any) {
+      Alert.alert("Error", e.message || "Failed to update booking status.");
+    }
   };
 
   if (!booking) return <View style={styles.center}><ActivityIndicator color={theme.colors.primary}/></View>;

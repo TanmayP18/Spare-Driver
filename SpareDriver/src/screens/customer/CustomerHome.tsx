@@ -1,18 +1,36 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, SafeAreaView, ScrollView } from 'react-native';
 import { theme } from '../../theme';
 import { BaseCard } from '../../components/BaseCard';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { Logo } from '../../components/Logo';
+import { getAuth } from '@react-native-firebase/auth';
+import { CustomerService } from '../../services/customerService';
 
 export const CustomerHome = ({ navigation }: any) => {
+  const [name, setName] = useState('Guest');
+
+  useEffect(() => {
+    const fetchProfile = async () => {
+      const auth = getAuth();
+      const uid = auth.currentUser?.uid;
+      if (uid) {
+        const profile = await CustomerService.getCustomerProfile(uid);
+        if (profile) setName(profile.name);
+      }
+    };
+    const unsub = navigation.addListener('focus', fetchProfile);
+    fetchProfile();
+    return unsub;
+  }, [navigation]);
+
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView contentContainerStyle={styles.scrollContent}>
         
         <View style={styles.header}>
           <Logo size="small" style={{ justifyContent: 'flex-start', marginBottom: 8 }} />
-          <Text style={styles.greeting}>Welcome, Guest</Text>
+          <Text style={styles.greeting}>Welcome, {name.split(' ')[0]} 👋</Text>
           <Text style={styles.subtitle}>What do you need today?</Text>
         </View>
 

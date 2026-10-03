@@ -19,7 +19,7 @@ export const VerificationDetails = ({ route, navigation }: any) => {
   }, [userId]);
 
   const handleAction = async (status: 'verified' | 'rejected') => {
-    await AdminService.updateVerification(userId, status);
+    await AdminService.updateVerificationStatus(userId, status);
     Alert.alert("Success", `Driver ${status} successfully.`, [
       { text: "OK", onPress: () => navigation.goBack() }
     ]);
@@ -37,10 +37,10 @@ export const VerificationDetails = ({ route, navigation }: any) => {
 
       <BaseCard style={styles.card}>
         <Text style={styles.sectionTitle}>Submitted Documents</Text>
-        <View style={styles.docRow}><Text>Driving License</Text><Text style={styles.mockLink}>[View PDF]</Text></View>
-        <View style={styles.docRow}><Text>Govt ID (Aadhar/PAN)</Text><Text style={styles.mockLink}>[View Image]</Text></View>
-        <View style={styles.docRow}><Text>Selfie Match</Text><Text style={styles.mockLink}>[View Image]</Text></View>
-        <Text style={styles.note}>Note: Documents are mock placeholders.</Text>
+        <View style={styles.docRow}><Text>Driving License</Text><Text style={styles.docLink}>[View PDF]</Text></View>
+        <View style={styles.docRow}><Text>Govt ID (Aadhar/PAN)</Text><Text style={styles.docLink}>[View Image]</Text></View>
+        <View style={styles.docRow}><Text>Selfie Match</Text><Text style={styles.docLink}>[View Image]</Text></View>
+        <Text style={styles.note}>Note: Documents are placeholders.</Text>
       </BaseCard>
 
       <View style={styles.actionRow}>
@@ -60,7 +60,7 @@ const styles = StyleSheet.create({
   name: { fontSize: 20, color: theme.colors.textPrimary, fontWeight: '500' },
   status: { color: '#D97706', fontSize: 14, marginTop: 4, fontWeight: 'bold' },
   docRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: theme.colors.border },
-  mockLink: { color: theme.colors.primary, textDecorationLine: 'underline' },
+  docLink: { color: theme.colors.primary, textDecorationLine: 'underline' },
   note: { color: theme.colors.textSecondary, fontSize: 12, marginTop: 8, fontStyle: 'italic' },
   actionRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: theme.spacing.lg },
   rejectBtn: { flex: 1, marginRight: 8, backgroundColor: 'transparent', borderWidth: 1, borderColor: theme.colors.danger },

@@ -12,7 +12,7 @@ export const AdminHome = ({ navigation }: any) => {
   const [refreshing, setRefreshing] = useState(false);
 
   const loadStats = async () => {
-    const data = await AdminService.getStats();
+    const data = await AdminService.getStatistics();
     setStats(data);
   };
 
@@ -33,7 +33,6 @@ export const AdminHome = ({ navigation }: any) => {
       { 
         text: "Logout", style: "destructive", onPress: async () => {
           await AuthService.logout();
-          navigation.getParent('root')?.reset({ index: 0, routes: [{ name: 'RoleSelection' }] });
         }
       }
     ]);

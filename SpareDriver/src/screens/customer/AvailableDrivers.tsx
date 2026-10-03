@@ -24,7 +24,8 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
 
   const loadDrivers = async () => {
     setLoading(true);
-    const results = await DriverService.getAvailableDrivers(searchParams.date, searchParams.time);
+    const duration = searchParams.serviceType === 'Full Day' ? 8 : 4;
+    const results = await DriverService.getAvailableDrivers(searchParams.date, searchParams.time, duration);
     setDrivers(results);
     applyFiltersAndSort(results, 'recommended', 0, false);
     setLoading(false);
@@ -37,7 +38,7 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
     if (minR > 0) result = result.filter(d => d.avgRating >= minR);
     if (verif) result = result.filter(d => d.verificationStatus === 'verified');
     
-    // Sorting (Mock implementation)
+    // Sorting
     result.sort((a, b) => {
       if (sort === 'recommended') return (b.isRecommended ? 1 : 0) - (a.isRecommended ? 1 : 0);
       if (sort === 'rating') return b.avgRating - a.avgRating;
@@ -98,7 +99,7 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
               {['recommended', 'rating', 'experience', 'rate'].map(s => (
                 <TouchableOpacity key={s} style={[styles.chip, sortBy === s && styles.chipActive]} onPress={() => setSortBy(s as any)}>
                   <Text style={[styles.chipText, sortBy === s && styles.chipTextActive]}>
-                    {s === 'recommended' ? 'Recommended mock presentation' : s.charAt(0).toUpperCase() + s.slice(1)}
+                    {s === 'recommended' ? 'Recommended' : s.charAt(0).toUpperCase() + s.slice(1)}
                   </Text>
                 </TouchableOpacity>
               ))}

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { getAuth } from '@react-native-firebase/auth';
 import { theme } from '../../theme';
 import { DriverService } from '../../services/driverService';
 import { DriverSummary } from '../../types';
@@ -21,10 +22,6 @@ export const DriverProfile = ({ navigation }: any) => {
           style: "destructive",
           onPress: async () => {
             await AuthService.logout();
-            navigation.getParent('root')?.reset({
-              index: 0,
-              routes: [{ name: 'RoleSelection' }],
-            });
           }
         }
       ]
@@ -34,8 +31,12 @@ export const DriverProfile = ({ navigation }: any) => {
 
   useEffect(() => {
     const unsub = navigation.addListener('focus', async () => {
-      const activeProfile = (await DriverService.getAvailableDrivers('',''))[0];
-      setProfile(activeProfile);
+      const auth = getAuth();
+      const uid = auth.currentUser?.uid;
+      if (uid) {
+        const activeProfile = await DriverService.getDriverById(uid);
+        if (activeProfile) setProfile(activeProfile);
+      }
     });
     return unsub;
   }, [navigation]);

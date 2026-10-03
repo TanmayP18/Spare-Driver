@@ -13,7 +13,7 @@ export const VerificationQueue = ({ navigation }: any) => {
   useEffect(() => {
     const unsub = navigation.addListener('focus', async () => {
       setLoading(true);
-      const data = await AdminService.getVerificationQueue();
+      const data = await AdminService.getPendingVerifications();
       setQueue(data);
       setLoading(false);
     });

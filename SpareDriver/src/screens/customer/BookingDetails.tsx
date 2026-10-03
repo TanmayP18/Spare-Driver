@@ -7,32 +7,37 @@ import { BaseCard } from '../../components/BaseCard';
 import { StatusBadge } from '../../components/StatusBadge';
 import { PrimaryButton } from '../../components/PrimaryButton';
 
+import { doc, getFirestore, onSnapshot } from '@react-native-firebase/firestore';
+
 export const BookingDetails = ({ route, navigation }: any) => {
   const { bookingId } = route.params;
   const [booking, setBooking] = useState<Booking | null>(null);
 
-  const fetchBooking = async () => {
-    const data = await BookingService.getBookingById(bookingId);
-    if (data) setBooking(data);
-  };
-
   useEffect(() => {
-    fetchBooking();
+    const db = getFirestore();
+    const unsub = onSnapshot(doc(db, 'bookings', bookingId), (docSnap) => {
+      if (docSnap.exists()) {
+        setBooking(docSnap.data() as Booking);
+      }
+    });
+    return () => unsub();
   }, [bookingId]);
 
-  const handleMockTransition = async (newStatus: Booking['status']) => {
-    await BookingService.updateStatus(bookingId, newStatus);
-    fetchBooking();
-    if (newStatus === 'cancelled_by_driver') {
-      Alert.alert(
-        "Driver Cancelled",
-        "The driver cancelled this booking. Would you like to find a replacement?",
-        [
-          { text: "No", style: "cancel" },
-          { text: "Find Replacement", onPress: () => navigation.navigate('ReplacementDriverDiscovery', { originalBooking: booking }) }
-        ]
-      );
-    }
+  const handleCustomerCancel = () => {
+    Alert.alert(
+      "Cancel Booking",
+      "Are you sure you want to cancel this booking?",
+      [
+        { text: "No", style: "cancel" },
+        { 
+          text: "Yes, Cancel", 
+          style: "destructive",
+          onPress: async () => {
+            await BookingService.updateStatus(bookingId, 'cancelled_by_customer');
+          }
+        }
+      ]
+    );
   };
 
   const handleWriteReview = () => {
@@ -61,19 +66,21 @@ export const BookingDetails = ({ route, navigation }: any) => {
         <PrimaryButton title="Write a Review" onPress={handleWriteReview} style={{ marginBottom: theme.spacing.md }} />
       )}
 
-      {/* DEV DEMO SECTION - STRICTLY FOR MONDAY PRESENTATION MOCKING */}
-      <BaseCard style={styles.demoSection}>
-        <Text style={styles.demoTitle}>Mock Lifecycle Actions (Demo Only)</Text>
-        <View style={styles.demoRow}>
-          <PrimaryButton title="Accept" onPress={() => handleMockTransition('accepted')} style={styles.demoBtn} textStyle={styles.demoBtnText} />
-          <PrimaryButton title="In Progress" onPress={() => handleMockTransition('in_progress')} style={styles.demoBtn} textStyle={styles.demoBtnText} />
-          <PrimaryButton title="Complete" onPress={() => handleMockTransition('completed')} style={styles.demoBtn} textStyle={styles.demoBtnText} />
-        </View>
-        <View style={styles.demoRow}>
-          <PrimaryButton title="Driver Cancels" onPress={() => handleMockTransition('cancelled_by_driver')} style={[styles.demoBtn, {backgroundColor: theme.colors.danger}]} textStyle={styles.demoBtnText} />
-          <PrimaryButton title="Cust Cancels" onPress={() => handleMockTransition('cancelled_by_customer')} style={[styles.demoBtn, {backgroundColor: theme.colors.danger}]} textStyle={styles.demoBtnText} />
-        </View>
-      </BaseCard>
+      {booking.status === 'requested' || booking.status === 'accepted' ? (
+        <PrimaryButton 
+          title="Cancel Booking" 
+          onPress={() => handleCustomerCancel()} 
+          style={{ marginBottom: theme.spacing.md, backgroundColor: theme.colors.danger }} 
+        />
+      ) : null}
+
+      {booking.status === 'cancelled_by_driver' && (
+        <PrimaryButton 
+          title="Find Replacement Driver" 
+          onPress={() => navigation.navigate('ReplacementDriverDiscovery', { originalBooking: booking })} 
+          style={{ marginBottom: theme.spacing.md }} 
+        />
+      )}
 
       <PrimaryButton title="Report Driver" onPress={handleReport} style={styles.reportBtn} textStyle={styles.reportBtnText} />
     </ScrollView>

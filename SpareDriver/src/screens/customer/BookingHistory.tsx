@@ -5,22 +5,27 @@ import { BookingService } from '../../services/bookingService';
 import { Booking } from '../../types';
 import { BookingCard } from '../../components/BookingCard';
 
+import { getAuth } from '@react-native-firebase/auth';
+
 export const BookingHistory = ({ navigation }: any) => {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const loadBookings = async () => {
-      // Refresh whenever this screen focuses
-      const unsubscribe = navigation.addListener('focus', async () => {
-        setLoading(true);
-        const results = await BookingService.getCustomerBookings('cust_mock_1');
+      setLoading(true);
+      const uid = getAuth().currentUser?.uid;
+      if (uid) {
+        const results = await BookingService.getCustomerBookings(uid);
         setBookings(results);
-        setLoading(false);
-      });
-      return unsubscribe;
+      }
+      setLoading(false);
     };
+    
+    const unsubscribe = navigation.addListener('focus', loadBookings);
     loadBookings();
+    
+    return unsubscribe;
   }, [navigation]);
 
   if (loading && bookings.length === 0) {

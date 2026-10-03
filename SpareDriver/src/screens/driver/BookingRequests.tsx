@@ -6,6 +6,8 @@ import { DriverService } from '../../services/driverService';
 import { Booking } from '../../types';
 import { BaseCard } from '../../components/BaseCard';
 
+import { getAuth } from '@react-native-firebase/auth';
+
 export const BookingRequests = ({ navigation }: any) => {
   const [requests, setRequests] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
@@ -13,9 +15,9 @@ export const BookingRequests = ({ navigation }: any) => {
   useEffect(() => {
     const unsubscribe = navigation.addListener('focus', async () => {
       setLoading(true);
-      const profile = (await DriverService.getAvailableDrivers('', ''))[0]; // mock active driver
-      if (profile) {
-        const reqs = await BookingService.getDriverRequests(profile.id);
+      const uid = getAuth().currentUser?.uid;
+      if (uid) {
+        const reqs = await BookingService.getDriverRequests(uid);
         setRequests(reqs);
       }
       setLoading(false);

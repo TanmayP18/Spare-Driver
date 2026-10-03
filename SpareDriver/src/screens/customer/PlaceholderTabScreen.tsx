@@ -6,7 +6,7 @@ export const PlaceholderTabScreen = ({ route }: any) => {
   return (
     <View style={styles.container}>
       <Text style={styles.title}>{route.name} Tab</Text>
-      <Text style={styles.subtitle}>MOCK UI - Under Construction</Text>
+      <Text style={styles.subtitle}>Placeholder UI - Under Construction</Text>
     </View>
   );
 };

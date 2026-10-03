@@ -7,6 +7,8 @@ import { Booking, DriverSummary } from '../../types';
 import { BaseCard } from '../../components/BaseCard';
 import { Avatar } from '../../components/Avatar';
 
+import { getAuth } from '@react-native-firebase/auth';
+
 export const DriverHome = ({ navigation }: any) => {
   const [profile, setProfile] = useState<DriverSummary | null>(null);
   const [requests, setRequests] = useState<Booking[]>([]);
@@ -14,12 +16,11 @@ export const DriverHome = ({ navigation }: any) => {
   const [refreshing, setRefreshing] = useState(false);
 
   const loadData = async () => {
-    // Mocking the current logged in driver
-    const currentDriver = await DriverService.getDriverById('drv_mock_1'); 
-    // Fallback to first mock driver if drv_mock_1 doesn't exist (it doesn't, it's drv_1)
-    const activeProfile = currentDriver || (await DriverService.getAvailableDrivers('', ''))[0];
-    
-    setProfile(activeProfile);
+    const uid = getAuth().currentUser?.uid;
+    if (!uid) return;
+
+    const activeProfile = await DriverService.getDriverById(uid);
+    setProfile(activeProfile || null);
     
     if (activeProfile) {
       const pendingReqs = await BookingService.getDriverRequests(activeProfile.id);

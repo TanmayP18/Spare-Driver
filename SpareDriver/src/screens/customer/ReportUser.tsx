@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native';
 import { theme } from '../../theme';
 import { FormInput } from '../../components/FormInput';
 import { PrimaryButton } from '../../components/PrimaryButton';
@@ -20,13 +20,21 @@ export const ReportUser = ({ route, navigation }: any) => {
       return;
     }
     setSubmitting(true);
-    await ReportService.submitReport({
-      reportedUserId,
-      category: selectedCategory as any,
-      description
-    });
-    setSubmitting(false);
-    navigation.goBack();
+    try {
+      await ReportService.submitReport({
+        reportedUserId,
+        category: selectedCategory as any,
+        description
+      });
+      Alert.alert(
+        "Report Submitted",
+        "Your report has been submitted successfully.",
+        [{ text: "OK", onPress: () => navigation.goBack() }]
+      );
+    } catch (e: any) {
+      Alert.alert("Error", "Unable to submit report. Please try again.");
+      setSubmitting(false);
+    }
   };
 
   return (

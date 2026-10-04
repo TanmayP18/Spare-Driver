@@ -11,7 +11,7 @@ import { getAuth } from '@react-native-firebase/auth';
 const formatDate = (d: Date) => d.toISOString().split('T')[0]; // YYYY-MM-DD
 const formatTime = (d: Date) => d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false }); // HH:mm
 
-export const AvailabilityManager = () => {
+export const AvailabilityManager = ({ navigation }: any) => {
   const [blocks, setBlocks] = useState<ScheduleBlock[]>([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
@@ -70,25 +70,34 @@ export const AvailabilityManager = () => {
         keyExtractor={item => item.id}
         contentContainerStyle={styles.list}
         renderItem={({ item }) => (
-          <BaseCard style={[styles.card, item.type === 'BOOKED' ? styles.cardBooked : styles.cardUnavailable]}>
-            <View style={styles.row}>
-              <View>
-                <View style={styles.typeBadgeContainer}>
-                  <View style={[styles.typeBadge, { backgroundColor: item.type === 'BOOKED' ? theme.colors.primary : theme.colors.danger }]} />
-                  <Text style={styles.typeText}>{item.type}</Text>
+          <TouchableOpacity 
+            activeOpacity={item.type === 'BOOKED' ? 0.8 : 1}
+            onPress={() => {
+              if (item.type === 'BOOKED' && item.bookingId) {
+                navigation.navigate('DriverBookingDetails', { bookingId: item.bookingId });
+              }
+            }}
+          >
+            <BaseCard style={[styles.card, item.type === 'BOOKED' ? styles.cardBooked : styles.cardUnavailable]}>
+              <View style={styles.row}>
+                <View>
+                  <View style={styles.typeBadgeContainer}>
+                    <View style={[styles.typeBadge, { backgroundColor: item.type === 'BOOKED' ? theme.colors.primary : theme.colors.danger }]} />
+                    <Text style={styles.typeText}>{item.type}</Text>
+                  </View>
+                  <Text style={styles.dateText}>{item.date}</Text>
+                  <Text style={styles.timeText}>{item.startTime} - {item.endTime}</Text>
                 </View>
-                <Text style={styles.dateText}>{item.date}</Text>
-                <Text style={styles.timeText}>{item.startTime} - {item.endTime}</Text>
+                {item.type === 'UNAVAILABLE' ? (
+                  <TouchableOpacity onPress={() => handleDelete(item.id)} style={{ padding: 8, backgroundColor: '#FEE2E2', borderRadius: 4 }}>
+                    <Text style={styles.deleteText}>Delete Block</Text>
+                  </TouchableOpacity>
+                ) : (
+                  <Text style={styles.bookedDetails}>View Trip &gt;</Text>
+                )}
               </View>
-              {item.type === 'UNAVAILABLE' ? (
-                <TouchableOpacity onPress={() => handleDelete(item.id)}>
-                  <Text style={styles.deleteText}>Remove</Text>
-                </TouchableOpacity>
-              ) : (
-                <Text style={styles.bookedDetails}>Booking #{item.bookingId?.substring(0,5)}</Text>
-              )}
-            </View>
-          </BaseCard>
+            </BaseCard>
+          </TouchableOpacity>
         )}
         ListEmptyComponent={
           <View style={styles.emptyContainer}>

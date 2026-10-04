@@ -36,7 +36,20 @@ export const BookingService = {
       const db = getFirestore();
       const q = query(collection(db, 'bookings'), where('customerId', '==', customerId));
       const snap = await getDocs(q);
-      return snap.docs.map(d => d.data() as Booking);
+      const bookings = snap.docs.map(d => d.data() as Booking);
+
+      // Hydrate driver profiles
+      const { DriverService } = await import('./driverService');
+      const hydrated = await Promise.all(bookings.map(async (b) => {
+        if (b.driverId) {
+          const driver = await DriverService.getDriverById(b.driverId);
+          if (driver) {
+            b.driverSummary = { ...driver };
+          }
+        }
+        return b;
+      }));
+      return hydrated;
     } catch (e) {
       console.error("Error getting customer bookings", e);
       return [];
@@ -48,7 +61,23 @@ export const BookingService = {
       const db = getFirestore();
       const q = query(collection(db, 'bookings'), where('driverId', '==', driverId));
       const snap = await getDocs(q);
-      return snap.docs.map(d => d.data() as Booking).filter(b => b.status !== 'requested');
+      const bookings = snap.docs.map(d => d.data() as Booking).filter(b => b.status !== 'requested');
+
+      const { CustomerService } = await import('./customerService');
+      const hydrated = await Promise.all(bookings.map(async (b) => {
+        if (b.customerId) {
+          const cust = await CustomerService.getCustomerProfile(b.customerId);
+          if (cust) {
+            b.customerSummary = {
+              id: cust.id,
+              name: cust.name,
+              reliabilityScore: cust.rating
+            };
+          }
+        }
+        return b;
+      }));
+      return hydrated;
     } catch (e) {
       console.error("Error getting driver bookings", e);
       return [];
@@ -88,13 +117,33 @@ export const BookingService = {
       if (!docSnap.exists()) throw new Error("Booking not found");
       const b = docSnap.data() as Booking;
 
-      // Calculate new end time
-      const [hrs, mins] = b.startTime.split(':').map(Number);
-      const endHrs = hrs + Math.floor(b.durationHours);
-      const endMins = mins + (b.durationHours % 1) * 60;
-      const endHrFormatted = Math.floor(endHrs + endMins / 60).toString().padStart(2, '0');
-      const endMinFormatted = Math.floor(endMins % 60).toString().padStart(2, '0');
-      const endTimeStr = `${endHrFormatted}:${endMinFormatted}`;
+      if (b.status === status) return b;
+      if (status === 'accepted' && b.status !== 'requested') {
+        throw new Error("Booking is no longer requested");
+      }
+
+      // Helper to parse "03:30 PM" to minutes from midnight
+      const parseTimeToMinutes = (timeStr: string) => {
+        const [timePart, modifier] = timeStr.split(' ');
+        let [h, m] = timePart.split(':').map(Number);
+        if (h === 12) h = 0;
+        if (modifier === 'PM') h += 12;
+        return h * 60 + m;
+      };
+
+      // Helper to format minutes to "03:30 PM"
+      const formatMinutesToTime = (totalMins: number) => {
+        const h24 = Math.floor(totalMins / 60) % 24;
+        const m = Math.round(totalMins % 60);
+        const modifier = h24 >= 12 ? 'PM' : 'AM';
+        let h12 = h24 % 12;
+        if (h12 === 0) h12 = 12;
+        return `${h12}:${m.toString().padStart(2, '0')} ${modifier}`;
+      };
+
+      const reqStartMinutes = parseTimeToMinutes(b.startTime);
+      const reqEndMinutes = reqStartMinutes + Math.round(b.durationHours * 60);
+      const endTimeStr = formatMinutesToTime(reqEndMinutes);
 
       if (status === 'accepted') {
         // Check overlap
@@ -105,10 +154,7 @@ export const BookingService = {
         );
         const blocksSnap = await getDocs(q);
         
-        const toMinutes = (timeStr: string) => {
-          const [h, m] = timeStr.split(':').map(Number);
-          return h * 60 + m;
-        };
+        const toMinutes = parseTimeToMinutes;
         const reqStart = toMinutes(b.startTime);
         const reqEnd = toMinutes(endTimeStr);
 
@@ -174,6 +220,38 @@ export const BookingService = {
     } catch (e) {
       console.error("Error updating booking status", e);
       throw e;
+    }
+  },
+
+  getMyDrivers: async (customerId: string): Promise<any[]> => {
+    try {
+      const db = getFirestore();
+      const q = query(collection(db, 'bookings'), where('customerId', '==', customerId));
+      const snap = await getDocs(q);
+      const bookings = snap.docs.map(d => d.data() as Booking);
+      
+      const driverCounts: Record<string, number> = {};
+      bookings.forEach(b => {
+        if (b.driverId && (b.status === 'completed' || b.status === 'accepted' || b.status === 'in_progress')) {
+          driverCounts[b.driverId] = (driverCounts[b.driverId] || 0) + 1;
+        }
+      });
+
+      const uniqueDriverIds = Object.keys(driverCounts);
+      if (uniqueDriverIds.length === 0) return [];
+
+      const { DriverService } = await import('./driverService');
+      const drivers = await Promise.all(
+        uniqueDriverIds.map(async id => {
+          const profile = await DriverService.getDriverById(id);
+          return profile ? { ...profile, tripsWithMe: driverCounts[id] } : null;
+        })
+      );
+      
+      return drivers.filter(Boolean).sort((a, b) => (b?.tripsWithMe || 0) - (a?.tripsWithMe || 0));
+    } catch (e) {
+      console.error("Error getting my drivers", e);
+      return [];
     }
   }
 };

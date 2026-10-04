@@ -61,9 +61,9 @@ function App(): React.JSX.Element {
             <RootStack.Screen name="CustomerApp" component={CustomerNavigator} />
           ) : role === 'driver' ? (
             <RootStack.Screen name="DriverApp" component={DriverNavigator} />
-          ) : (
+          ) : role === 'admin' ? (
             <RootStack.Screen name="AdminApp" component={AdminNavigator} />
-          )}
+          ) : null}
         </RootStack.Navigator>
       </NavigationContainer>
     </SafeAreaProvider>

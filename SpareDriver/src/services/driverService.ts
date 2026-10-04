@@ -87,6 +87,7 @@ export const DriverService = {
         indicativeRate: data.indicativeRate || 0,
         verificationStatus: data.verificationStatus || 'unverified',
         about: data.about || '',
+        phone: data.phone,
         reputationScore: data.reputationScore || 0,
         level: data.level || 1,
       } as unknown as DriverSummary;

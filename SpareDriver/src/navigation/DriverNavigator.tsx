@@ -6,6 +6,7 @@ import { Text } from 'react-native';
 import { DriverHome } from '../screens/driver/DriverHome';
 import { BookingRequests } from '../screens/driver/BookingRequests';
 import { RequestDetails } from '../screens/driver/RequestDetails';
+import { DriverBookingHistory } from '../screens/driver/DriverBookingHistory';
 import { DriverBookingDetails } from '../screens/driver/DriverBookingDetails';
 import { AvailabilityManager } from '../screens/driver/AvailabilityManager';
 import { DriverProfile } from '../screens/driver/DriverProfile';
@@ -45,6 +46,7 @@ export const DriverNavigator = () => {
       <Stack.Screen name="DriverMainTabs" component={DriverMainTabs} options={{ headerShown: false }} />
       <Stack.Screen name="RequestDetails" component={RequestDetails} options={{ title: 'Request Details' }} />
       <Stack.Screen name="DriverBookingDetails" component={DriverBookingDetails} options={{ title: 'Booking Status' }} />
+      <Stack.Screen name="DriverBookingHistory" component={DriverBookingHistory} options={{ title: 'Booking History' }} />
       <Stack.Screen name="EditDriverProfile" component={EditDriverProfile} options={{ title: 'Edit Profile' }} />
       <Stack.Screen name="ReputationXP" component={ReputationXP} options={{ title: 'Reputation & XP' }} />
       <Stack.Screen name="VerificationUI" component={VerificationUI} options={{ title: 'Verification Hub' }} />

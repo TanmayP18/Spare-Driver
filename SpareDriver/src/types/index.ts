@@ -12,6 +12,7 @@ export interface DriverSummary {
   reputationScore?: number;
   level?: number;
   serviceArea?: string;
+  phone?: string;
 }
 
 export interface CustomerProfile {
@@ -40,7 +41,8 @@ export interface Booking {
   estimatedRate: number;
   status: BookingStatus;
   notes?: string;
-  driverSummary?: DriverSummary;
+  driverSummary?: DriverSummary & { phone?: string };
+  customerSummary?: { id: string; name: string; reliabilityScore: number; phone?: string };
   isReplacement?: boolean;
   originalBookingId?: string;
   replacementAttemptCount?: number;

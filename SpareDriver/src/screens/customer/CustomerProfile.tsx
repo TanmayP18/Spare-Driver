@@ -80,7 +80,7 @@ export const CustomerProfile = ({ navigation }: any) => {
         <Text style={styles.bodyText}>Excellent cancellation ratio. Account is in good standing.</Text>
       </BaseCard>
 
-      <PrimaryButton title="Edit Profile" onPress={() => {}} style={styles.editBtn} />
+      <PrimaryButton title="Edit Profile" onPress={() => navigation.navigate('EditCustomerProfile', { profile })} style={styles.editBtn} />
       
       <PrimaryButton 
         title="Logout" 

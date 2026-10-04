@@ -49,6 +49,11 @@ export const BookingRequests = ({ navigation }: any) => {
         ListEmptyComponent={
           <View style={styles.empty}><Text style={styles.emptyText}>No pending requests.</Text></View>
         }
+        ListHeaderComponent={
+          <TouchableOpacity onPress={() => navigation.navigate('DriverBookingHistory')} style={{ marginBottom: 16, padding: 12, backgroundColor: '#E0F2FE', borderRadius: 8, alignItems: 'center' }}>
+            <Text style={{ color: '#0369A1', fontWeight: 'bold' }}>View Booking History</Text>
+          </TouchableOpacity>
+        }
       />
     </View>
   );

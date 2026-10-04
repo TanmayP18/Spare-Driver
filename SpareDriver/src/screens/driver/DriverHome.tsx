@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, RefreshControl } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, RefreshControl, TouchableOpacity } from 'react-native';
 import { theme } from '../../theme';
 import { BookingService } from '../../services/bookingService';
 import { DriverService } from '../../services/driverService';
@@ -87,18 +87,27 @@ export const DriverHome = ({ navigation }: any) => {
         )}
       </BaseCard>
 
-      <BaseCard>
-        <Text style={styles.cardTitle}>Next Upcoming Trip</Text>
-        {nextBooking ? (
-          <View>
-            <Text style={styles.detailText}>{nextBooking.date} at {nextBooking.startTime}</Text>
-            <Text style={styles.detailText}>Client: {nextBooking.customerName}</Text>
-            <Text style={styles.detailText}>Pickup: {nextBooking.pickupLocation}</Text>
-          </View>
-        ) : (
-          <Text style={styles.emptyText}>You have no upcoming trips.</Text>
-        )}
-      </BaseCard>
+      <TouchableOpacity 
+        activeOpacity={0.8}
+        onPress={() => {
+          if (nextBooking) {
+            navigation.navigate('DriverBookingDetails', { bookingId: nextBooking.id });
+          }
+        }}
+      >
+        <BaseCard>
+          <Text style={styles.cardTitle}>Next Upcoming Trip</Text>
+          {nextBooking ? (
+            <View>
+              <Text style={styles.detailText}>{nextBooking.date} at {nextBooking.startTime}</Text>
+              <Text style={styles.detailText}>Client: {nextBooking.customerSummary?.name || 'Loading...'}</Text>
+              <Text style={styles.detailText}>Pickup: {nextBooking.pickupLocation}</Text>
+            </View>
+          ) : (
+            <Text style={styles.emptyText}>You have no upcoming trips.</Text>
+          )}
+        </BaseCard>
+      </TouchableOpacity>
 
     </ScrollView>
   );

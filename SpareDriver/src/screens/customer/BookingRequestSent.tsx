@@ -27,8 +27,11 @@ export const BookingRequestSent = ({ route, navigation }: any) => {
       <PrimaryButton 
         title="View Booking Details" 
         onPress={() => navigation.reset({
-          index: 0,
-          routes: [{ name: 'MainTabs' }],
+          index: 1,
+          routes: [
+            { name: 'MainTabs' },
+            { name: 'BookingDetails', params: { bookingId: booking.id } }
+          ],
         })} 
       />
     </View>

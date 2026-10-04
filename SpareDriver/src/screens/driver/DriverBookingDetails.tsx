@@ -15,9 +15,17 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
 
   useEffect(() => {
     const db = getFirestore();
-    const unsub = onSnapshot(doc(db, 'bookings', bookingId), (docSnap) => {
+    const unsub = onSnapshot(doc(db, 'bookings', bookingId), async (docSnap) => {
       if (docSnap.exists()) {
-        setBooking(docSnap.data() as Booking);
+        const b = docSnap.data() as Booking;
+        if (b.customerId) {
+          const { CustomerService } = await import('../../services/customerService');
+          const cust = await CustomerService.getCustomerProfile(b.customerId);
+          if (cust) {
+            b.customerSummary = { id: cust.id, name: cust.name, reliabilityScore: cust.rating, phone: cust.phone };
+          }
+        }
+        setBooking(b);
       }
     });
     return () => unsub();
@@ -36,10 +44,16 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
           <StatusBadge status={booking.status} />
           <Text style={styles.id}>ID: {booking.id}</Text>
         </View>
-        <Text style={styles.name}>{booking.customerName || 'Customer'}</Text>
+        <Text style={styles.name}>{booking.customerSummary?.name || booking.customerName || 'Customer'}</Text>
         <Text style={styles.detail}>{booking.date} at {booking.startTime}</Text>
         <Text style={styles.detail}>{booking.durationHours} hours</Text>
         <Text style={styles.detail}>Pickup: {booking.pickupLocation}</Text>
+        <Text style={[styles.detail, { fontWeight: 'bold', color: theme.colors.primary, marginTop: 4 }]}>Agreed Rate: ₹{booking.estimatedRate}</Text>
+        {(booking.status === 'accepted' || booking.status === 'in_progress' || booking.status === 'completed') && booking.customerSummary?.phone && (
+          <View style={{ marginTop: 8, padding: 8, backgroundColor: '#E0F2FE', borderRadius: 8 }}>
+            <Text style={{ color: '#0369A1', fontWeight: 'bold' }}>Customer Contact: {booking.customerSummary.phone}</Text>
+          </View>
+        )}
       </BaseCard>
 
       <BaseCard>

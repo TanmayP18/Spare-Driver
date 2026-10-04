@@ -57,3 +57,23 @@ During tomorrow's QA, fix bugs in the following order:
 2. **P1 (Core Logic)**: Booking State Sync, Conflict Detection failures, Schedule Block misfires.
 3. **P2 (Integrity)**: Duplicate reviews, incorrect Admin statistic aggregation.
 4. **P3 (UI)**: Loading spinners hanging, unhandled empty states, style glitches.
+
+## M. Pre-QA Bug Fixes
+1. **Customer Edit Profile navigation fixed**: Created \EditCustomerProfile.tsx\, added it to \CustomerNavigator\, and hooked it up so customers can now successfully edit their Profile details.
+2. **Customer View Booking navigation fixed**: Updated \BookingRequestSent.tsx\ to route specifically to \BookingDetails\ with the real \ookingId\, fixing the empty state bug.
+3. **Report submission success/error handling fixed**: Added explicit \Alert.alert\ confirmations upon successful Firestore report submission in \ReportUser.tsx\, preventing silent failures and disabling the button dynamically during submission.
+
+
+## Final Presentation Readiness Audit
+- **Driver pending fix**: driverSummary profile hydration successfully mapped across real-time Booking listeners.
+- **My Drivers dynamic data**: Historical unique driver parsing implemented replacing static JSX arrays.
+- **Book Again driver selection**: Navigation routing parameter preselectedDriver bridges directly to BookingReview.
+- **Availability NaN fix**: Fixed naive Javascript split AM/PM bug breaking internal math bounds.
+- **Duplicate BOOKED block fix**: Added strict idempotency check against identical status resubmissions.
+- **Driver upcoming trip navigation**: Added missing TouchableOpacity redirect component.
+- **Customer/Driver contact visibility**: Locked down profile Phone details based purely on ccepted, in_progress, or completed states.
+- **Static/mock data audit**: Cleansed unused Demo toggles and PlaceholderTabScreen.tsx.
+- **Android app icon**: Trust Blue logo generated and populated natively to mipmap.
+- **Admin presentation account**: setupAdmin.ts execution script authored safely independent of core bundle.
+- **Admin control verification**: Fixed UI empty states across AdminHome.
+

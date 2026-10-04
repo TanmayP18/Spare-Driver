@@ -15,9 +15,17 @@ export const BookingDetails = ({ route, navigation }: any) => {
 
   useEffect(() => {
     const db = getFirestore();
-    const unsub = onSnapshot(doc(db, 'bookings', bookingId), (docSnap) => {
+    const unsub = onSnapshot(doc(db, 'bookings', bookingId), async (docSnap) => {
       if (docSnap.exists()) {
-        setBooking(docSnap.data() as Booking);
+        const b = docSnap.data() as Booking;
+        if (b.driverId) {
+          const { DriverService } = await import('../../services/driverService');
+          const driver = await DriverService.getDriverById(b.driverId);
+          if (driver) {
+            b.driverSummary = { ...driver, phone: driver.phone };
+          }
+        }
+        setBooking(b);
       }
     });
     return () => unsub();
@@ -60,6 +68,11 @@ export const BookingDetails = ({ route, navigation }: any) => {
         <Text style={styles.driverName}>{booking.driverSummary?.name || 'Pending'}</Text>
         <Text style={styles.detailText}>{booking.date} at {booking.startTime} ({booking.durationHours} hrs)</Text>
         <Text style={styles.detailText}>Pickup: {booking.pickupLocation}</Text>
+        {(booking.status === 'accepted' || booking.status === 'in_progress' || booking.status === 'completed') && booking.driverSummary?.phone && (
+          <View style={{ marginTop: 8, padding: 8, backgroundColor: '#E0F2FE', borderRadius: 8 }}>
+            <Text style={{ color: '#0369A1', fontWeight: 'bold' }}>Driver Contact: {booking.driverSummary.phone}</Text>
+          </View>
+        )}
       </BaseCard>
 
       {booking.status === 'completed' && (
@@ -96,11 +109,6 @@ const styles = StyleSheet.create({
   idText: { color: theme.colors.textSecondary, fontSize: 10 },
   driverName: { fontSize: 20, fontWeight: 'bold', color: theme.colors.textPrimary, marginBottom: 8 },
   detailText: { color: theme.colors.textSecondary, marginBottom: 4 },
-  demoSection: { backgroundColor: '#F3F4F6', borderColor: '#E5E7EB', borderWidth: 1, marginTop: theme.spacing.xl },
-  demoTitle: { fontSize: 12, fontWeight: 'bold', color: theme.colors.textSecondary, marginBottom: theme.spacing.sm },
-  demoRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: theme.spacing.sm },
-  demoBtn: { flex: 1, marginHorizontal: 4, paddingVertical: 8 },
-  demoBtnText: { fontSize: 10 },
   reportBtn: { backgroundColor: 'transparent', borderWidth: 1, borderColor: theme.colors.danger, marginTop: theme.spacing.xxl },
   reportBtnText: { color: theme.colors.danger }
 });

@@ -14,9 +14,17 @@ export const RequestDetails = ({ route, navigation }: any) => {
 
   useEffect(() => {
     const db = getFirestore();
-    const unsub = onSnapshot(doc(db, 'bookings', requestId), (docSnap) => {
+    const unsub = onSnapshot(doc(db, 'bookings', requestId), async (docSnap) => {
       if (docSnap.exists()) {
-        setBooking(docSnap.data() as Booking);
+        const b = docSnap.data() as Booking;
+        if (b.customerId) {
+          const { CustomerService } = await import('../../services/customerService');
+          const cust = await CustomerService.getCustomerProfile(b.customerId);
+          if (cust) {
+            b.customerSummary = { id: cust.id, name: cust.name, reliabilityScore: cust.rating };
+          }
+        }
+        setBooking(b);
       }
     });
     return () => unsub();

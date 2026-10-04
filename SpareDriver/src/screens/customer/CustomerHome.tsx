@@ -7,20 +7,26 @@ import { Logo } from '../../components/Logo';
 import { getAuth } from '@react-native-firebase/auth';
 import { CustomerService } from '../../services/customerService';
 
+import { BookingService } from '../../services/bookingService';
+
 export const CustomerHome = ({ navigation }: any) => {
   const [name, setName] = useState('Guest');
+  const [myDrivers, setMyDrivers] = useState<any[]>([]);
 
   useEffect(() => {
-    const fetchProfile = async () => {
+    const fetchProfileAndDrivers = async () => {
       const auth = getAuth();
       const uid = auth.currentUser?.uid;
       if (uid) {
         const profile = await CustomerService.getCustomerProfile(uid);
         if (profile) setName(profile.name);
+
+        const drivers = await BookingService.getMyDrivers(uid);
+        setMyDrivers(drivers);
       }
     };
-    const unsub = navigation.addListener('focus', fetchProfile);
-    fetchProfile();
+    const unsub = navigation.addListener('focus', fetchProfileAndDrivers);
+    fetchProfileAndDrivers();
     return unsub;
   }, [navigation]);
 
@@ -54,15 +60,28 @@ export const CustomerHome = ({ navigation }: any) => {
 
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>My Drivers</Text>
-          <BaseCard style={styles.driverCard}>
-            <View style={styles.driverRow}>
-              <View>
-                <Text style={styles.driverName}>⭐ Ramkumar M.</Text>
-                <Text style={styles.driverStats}>4.9 • Used 4 times</Text>
-              </View>
-              <PrimaryButton title="Book Again" onPress={() => navigation.navigate('TripRequirements')} style={styles.bookBtn} textStyle={styles.bookBtnText} />
-            </View>
-          </BaseCard>
+          {myDrivers.length === 0 ? (
+            <BaseCard style={styles.emptyCard}>
+              <Text style={styles.emptyText}>Drivers you book will appear here.</Text>
+            </BaseCard>
+          ) : (
+            myDrivers.map((driver: any) => (
+              <BaseCard key={driver.id} style={styles.driverCard}>
+                <View style={styles.driverRow}>
+                  <View>
+                    <Text style={styles.driverName}>{driver.name}</Text>
+                    <Text style={styles.driverStats}>{driver.rating?.toFixed(1) || '5.0'} ★ Used {driver.tripsWithMe} time{driver.tripsWithMe !== 1 ? 's' : ''}</Text>
+                  </View>
+                  <PrimaryButton 
+                    title="Book Again" 
+                    onPress={() => navigation.navigate('TripRequirements', { preselectedDriver: driver })} 
+                    style={styles.bookBtn} 
+                    textStyle={styles.bookBtnText} 
+                  />
+                </View>
+              </BaseCard>
+            ))
+          )}
         </View>
 
       </ScrollView>

@@ -10,6 +10,7 @@ import { BookingRequestSent } from '../screens/customer/BookingRequestSent';
 import { BookingHistory } from '../screens/customer/BookingHistory';
 import { Notifications } from '../screens/customer/Notifications';
 import { CustomerProfile } from '../screens/customer/CustomerProfile';
+import { EditCustomerProfile } from '../screens/customer/EditCustomerProfile';
 import { BookingDetails } from '../screens/customer/BookingDetails';
 import { ReplacementDriverDiscovery } from '../screens/customer/ReplacementDriverDiscovery';
 import { WriteReview } from '../screens/customer/WriteReview';
@@ -49,6 +50,7 @@ export const CustomerNavigator = () => {
       <Stack.Screen name="ReplacementDriverDiscovery" component={ReplacementDriverDiscovery} options={{ title: 'Find Replacement' }} />
       <Stack.Screen name="WriteReview" component={WriteReview} options={{ title: 'Write Review' }} />
       <Stack.Screen name="ReportUser" component={ReportUser} options={{ title: 'Report User', presentation: 'modal' }} />
+      <Stack.Screen name="EditCustomerProfile" component={EditCustomerProfile} options={{ title: 'Edit Profile' }} />
     </Stack.Navigator>
   );
 };

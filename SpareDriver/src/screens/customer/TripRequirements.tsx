@@ -21,7 +21,7 @@ const formatTimeDisplay = (d: Date) => {
   return `${hours}:${minutesStr} ${ampm}`;
 };
 
-export const TripRequirements = ({ navigation }: any) => {
+export const TripRequirements = ({ route, navigation }: any) => {
   const [date, setDate] = useState<Date | null>(null);
   const [time, setTime] = useState<Date | null>(null);
   const [duration, setDuration] = useState('');
@@ -95,14 +95,21 @@ export const TripRequirements = ({ navigation }: any) => {
     setErrors({});
     
     // Pass strictly formatted data to next screen
-    navigation.navigate('AvailableDrivers', { 
-      searchParams: {
-        date: formatDateDisplay(date!),
-        time: formatTimeDisplay(time!),
-        duration: durNum.toString(),
-        location: location.trim()
-      } 
-    });
+    const searchParams = {
+      date: formatDateDisplay(date!),
+      time: formatTimeDisplay(time!),
+      duration: durNum.toString(),
+      location: location.trim()
+    };
+
+    if (route.params?.preselectedDriver) {
+      navigation.navigate('BookingReview', {
+        driver: route.params.preselectedDriver,
+        searchParams
+      });
+    } else {
+      navigation.navigate('AvailableDrivers', { searchParams });
+    }
   };
 
   return (

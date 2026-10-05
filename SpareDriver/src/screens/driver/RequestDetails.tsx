@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Alert } from 'react-native';
 import { theme } from '../../theme';
 import { BookingService } from '../../services/bookingService';
+import { CustomerService } from '../../services/customerService';
 import { Booking } from '../../types';
 import { BaseCard } from '../../components/BaseCard';
 import { PrimaryButton } from '../../components/PrimaryButton';
@@ -9,46 +10,110 @@ import { PrimaryButton } from '../../components/PrimaryButton';
 import { doc, getFirestore, onSnapshot } from '@react-native-firebase/firestore';
 
 export const RequestDetails = ({ route, navigation }: any) => {
-  const { requestId } = route.params;
+  // Use requestId but fallback to bookingId just in case
+  const bookingId = route.params?.requestId || route.params?.bookingId;
   const [booking, setBooking] = useState<Booking | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [actionLoading, setActionLoading] = useState(false);
 
   useEffect(() => {
+    if (!bookingId) {
+      setError("Booking request could not be found.");
+      setLoading(false);
+      return;
+    }
+
     const db = getFirestore();
-    const unsub = onSnapshot(doc(db, 'bookings', requestId), async (docSnap) => {
-      if (docSnap.exists()) {
-        const b = docSnap.data() as Booking;
-        if (b.customerId) {
-          const { CustomerService } = await import('../../services/customerService');
-          const cust = await CustomerService.getCustomerProfile(b.customerId);
-          if (cust) {
-            b.customerSummary = { id: cust.id, name: cust.name, reliabilityScore: cust.rating };
-          }
+    const unsub = onSnapshot(
+      doc(db, 'bookings', bookingId), 
+      async (docSnap) => {
+        if (!docSnap.exists()) {
+          setError("Booking request could not be found.");
+          setLoading(false);
+          return;
         }
-        setBooking(b);
+
+        try {
+          const b = docSnap.data() as Booking;
+          // Ensure ID is populated even if missing in data
+          b.id = docSnap.id; 
+
+          if (b.customerId) {
+            const cust = await CustomerService.getCustomerProfile(b.customerId);
+            if (cust) {
+              b.customerSummary = { id: cust.id, name: cust.name, reliabilityScore: cust.rating };
+            }
+          }
+          setBooking(b);
+          setError(null);
+        } catch (err) {
+          console.error("Error hydrating booking:", err);
+          setError("Unable to load booking request. Please try again.");
+        } finally {
+          setLoading(false);
+        }
+      },
+      (err) => {
+        console.error("Firestore listen error:", err);
+        setError("Unable to load booking request. Please try again.");
+        setLoading(false);
       }
-    });
+    );
+
     return () => unsub();
-  }, [requestId]);
+  }, [bookingId]);
 
   const handleAction = async (status: 'accepted' | 'rejected') => {
+    if (actionLoading) return;
+    setActionLoading(true);
     try {
-      await BookingService.updateStatus(requestId, status);
+      if (!booking || booking.status !== 'requested') {
+        throw new Error("Booking is no longer requested.");
+      }
+      await BookingService.updateStatus(bookingId, status);
       Alert.alert("Success", `Booking request ${status}.`, [
         { text: "OK", onPress: () => navigation.goBack() }
       ]);
     } catch (e: any) {
       Alert.alert("Error", e.message || "Failed to update booking status.");
+    } finally {
+      setActionLoading(false);
     }
   };
 
-  if (!booking) return <View style={styles.center}><ActivityIndicator color={theme.colors.primary}/></View>;
+  if (loading) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator color={theme.colors.primary} size="large" />
+        <Text style={{marginTop: 12, color: theme.colors.textSecondary}}>Loading request...</Text>
+      </View>
+    );
+  }
+
+  if (error || !booking) {
+    return (
+      <View style={styles.center}>
+        <Text style={styles.errorText}>{error || "Booking request could not be found."}</Text>
+        <PrimaryButton title="Go Back" onPress={() => navigation.goBack()} style={{ marginTop: 20 }} />
+      </View>
+    );
+  }
+
+  const isRequested = booking.status === 'requested';
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+      {!isRequested && (
+        <View style={styles.warningBox}>
+          <Text style={styles.warningText}>This booking is already {booking.status}.</Text>
+        </View>
+      )}
+
       <BaseCard style={styles.card}>
         <Text style={styles.sectionTitle}>Customer Details</Text>
-        <Text style={styles.name}>{booking.customerName || 'Customer'}</Text>
-        <Text style={styles.reliab}>Platform Reliability: {booking.customerReliability}</Text>
+        <Text style={styles.name}>{booking.customerSummary?.name || booking.customerName || 'Customer'}</Text>
+        <Text style={styles.reliab}>Platform Reliability: {booking.customerSummary?.reliabilityScore || booking.customerReliability}</Text>
       </BaseCard>
 
       <BaseCard style={styles.card}>
@@ -64,13 +129,15 @@ export const RequestDetails = ({ route, navigation }: any) => {
         <PrimaryButton 
           title="Reject" 
           onPress={() => handleAction('rejected')} 
-          style={styles.rejectBtn} 
+          style={[styles.rejectBtn, !isRequested && { opacity: 0.5 }]} 
           textStyle={styles.rejectText} 
+          disabled={!isRequested || actionLoading}
         />
         <PrimaryButton 
-          title="Accept Trip" 
+          title={actionLoading ? "Processing..." : "Accept Trip"} 
           onPress={() => handleAction('accepted')} 
-          style={styles.acceptBtn} 
+          style={[styles.acceptBtn, !isRequested && { opacity: 0.5 }]} 
+          disabled={!isRequested || actionLoading}
         />
       </View>
     </ScrollView>
@@ -79,8 +146,11 @@ export const RequestDetails = ({ route, navigation }: any) => {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: theme.colors.background },
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: theme.spacing.lg },
+  errorText: { color: theme.colors.danger, fontSize: 16, textAlign: 'center' },
   content: { padding: theme.spacing.md },
+  warningBox: { backgroundColor: '#FEF3C7', padding: 12, borderRadius: 8, marginBottom: 16, borderColor: '#D97706', borderWidth: 1 },
+  warningText: { color: '#D97706', fontWeight: 'bold', textAlign: 'center' },
   card: { marginBottom: theme.spacing.md },
   sectionTitle: { fontSize: 16, fontWeight: 'bold', color: theme.colors.textPrimary, marginBottom: theme.spacing.sm },
   name: { fontSize: 18, color: theme.colors.textPrimary },

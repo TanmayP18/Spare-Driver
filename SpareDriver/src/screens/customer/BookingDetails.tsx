@@ -1,3 +1,4 @@
+import { DriverService } from '../../services/driverService';
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Alert } from 'react-native';
 import { theme } from '../../theme';
@@ -19,7 +20,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
       if (docSnap.exists()) {
         const b = docSnap.data() as Booking;
         if (b.driverId) {
-          const { DriverService } = await import('../../services/driverService');
+          
           const driver = await DriverService.getDriverById(b.driverId);
           if (driver) {
             b.driverSummary = { ...driver, phone: driver.phone };

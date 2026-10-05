@@ -1,3 +1,5 @@
+import { CustomerService } from './customerService';
+import { DriverService } from './driverService';
 import { getFirestore, collection, getDocs, doc, setDoc, updateDoc, getDoc, query, where, writeBatch } from '@react-native-firebase/firestore';
 import { Booking } from '../types';
 
@@ -36,10 +38,10 @@ export const BookingService = {
       const db = getFirestore();
       const q = query(collection(db, 'bookings'), where('customerId', '==', customerId));
       const snap = await getDocs(q);
-      const bookings = snap.docs.map(d => d.data() as Booking);
+      const bookings = snap.docs.map(d => ({ ...d.data(), id: d.id } as Booking));
 
       // Hydrate driver profiles
-      const { DriverService } = await import('./driverService');
+      
       const hydrated = await Promise.all(bookings.map(async (b) => {
         if (b.driverId) {
           const driver = await DriverService.getDriverById(b.driverId);
@@ -61,9 +63,9 @@ export const BookingService = {
       const db = getFirestore();
       const q = query(collection(db, 'bookings'), where('driverId', '==', driverId));
       const snap = await getDocs(q);
-      const bookings = snap.docs.map(d => d.data() as Booking).filter(b => b.status !== 'requested');
+      const bookings = snap.docs.map(d => ({ ...d.data(), id: d.id } as Booking)).filter(b => b.status !== 'requested');
 
-      const { CustomerService } = await import('./customerService');
+      
       const hydrated = await Promise.all(bookings.map(async (b) => {
         if (b.customerId) {
           const cust = await CustomerService.getCustomerProfile(b.customerId);
@@ -89,7 +91,7 @@ export const BookingService = {
       const db = getFirestore();
       const q = query(collection(db, 'bookings'), where('driverId', '==', driverId), where('status', '==', 'requested'));
       const snap = await getDocs(q);
-      return snap.docs.map(d => d.data() as Booking);
+      return snap.docs.map(d => ({ ...d.data(), id: d.id } as Booking));
     } catch (e) {
       console.error("Error getting driver requests", e);
       return [];
@@ -228,7 +230,7 @@ export const BookingService = {
       const db = getFirestore();
       const q = query(collection(db, 'bookings'), where('customerId', '==', customerId));
       const snap = await getDocs(q);
-      const bookings = snap.docs.map(d => d.data() as Booking);
+      const bookings = snap.docs.map(d => ({ ...d.data(), id: d.id } as Booking));
       
       const driverCounts: Record<string, number> = {};
       bookings.forEach(b => {
@@ -240,7 +242,7 @@ export const BookingService = {
       const uniqueDriverIds = Object.keys(driverCounts);
       if (uniqueDriverIds.length === 0) return [];
 
-      const { DriverService } = await import('./driverService');
+      
       const drivers = await Promise.all(
         uniqueDriverIds.map(async id => {
           const profile = await DriverService.getDriverById(id);

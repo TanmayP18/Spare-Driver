@@ -1,3 +1,4 @@
+import { CustomerService } from '../../services/customerService';
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
 import { theme } from '../../theme';
@@ -19,7 +20,7 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
       if (docSnap.exists()) {
         const b = docSnap.data() as Booking;
         if (b.customerId) {
-          const { CustomerService } = await import('../../services/customerService');
+          
           const cust = await CustomerService.getCustomerProfile(b.customerId);
           if (cust) {
             b.customerSummary = { id: cust.id, name: cust.name, reliabilityScore: cust.rating, phone: cust.phone };

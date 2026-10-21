@@ -1,0 +1,294 @@
+import { Booking, ScheduleBlock } from '../types';
+
+const MONTH_MAP: Record<string, number> = {
+  jan: 1, january: 1,
+  feb: 2, february: 2,
+  mar: 3, march: 3,
+  apr: 4, april: 4,
+  may: 5,
+  jun: 6, june: 6,
+  jul: 7, july: 7,
+  aug: 8, august: 8,
+  sep: 9, september: 9,
+  oct: 10, october: 10,
+  nov: 11, november: 11,
+  dec: 12, december: 12,
+};
+
+const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/**
+ * Deterministically parses a date string into { year, month, day } (1-indexed month)
+ * without timezone drift or local-time distortion.
+ * Supported formats:
+ * - "2026-10-21" (ISO YYYY-MM-DD)
+ * - "21 Oct 2026", "21 October 2026", "21-Oct-2026" (DD MMM YYYY)
+ * - "Oct 21, 2026", "October 21 2026" (MMM DD, YYYY)
+ */
+export function parseDateToParts(dateStr: string): { year: number; month: number; day: number } | null {
+  if (!dateStr || typeof dateStr !== 'string') return null;
+  const clean = dateStr.trim();
+
+  // Format 1: YYYY-MM-DD
+  const isoMatch = clean.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (isoMatch) {
+    return {
+      year: parseInt(isoMatch[1], 10),
+      month: parseInt(isoMatch[2], 10),
+      day: parseInt(isoMatch[3], 10),
+    };
+  }
+
+  // Format 2: "21 Oct 2026" or "21-Oct-2026"
+  const dmyMatch = clean.match(/^(\d{1,2})[\s\-]+([A-Za-z]+)[\s\-]+(\d{4})$/);
+  if (dmyMatch) {
+    const monthKey = dmyMatch[2].toLowerCase();
+    const monthNum = MONTH_MAP[monthKey] || MONTH_MAP[monthKey.substring(0, 3)];
+    if (monthNum) {
+      return {
+        year: parseInt(dmyMatch[3], 10),
+        month: monthNum,
+        day: parseInt(dmyMatch[1], 10),
+      };
+    }
+  }
+
+  // Format 3: "Oct 21, 2026"
+  const mdyMatch = clean.match(/^([A-Za-z]+)[\s\-]+(\d{1,2}),?[\s\-]+(\d{4})$/);
+  if (mdyMatch) {
+    const monthKey = mdyMatch[1].toLowerCase();
+    const monthNum = MONTH_MAP[monthKey] || MONTH_MAP[monthKey.substring(0, 3)];
+    if (monthNum) {
+      return {
+        year: parseInt(mdyMatch[3], 10),
+        month: monthNum,
+        day: parseInt(mdyMatch[2], 10),
+      };
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Converts any supported date format into standardized ISO string: "YYYY-MM-DD".
+ * Falls back to original string if unable to parse.
+ */
+export function normalizeDateToIso(dateStr: string): string {
+  const parts = parseDateToParts(dateStr);
+  if (!parts) return dateStr;
+  const mm = String(parts.month).padStart(2, '0');
+  const dd = String(parts.day).padStart(2, '0');
+  return `${parts.year}-${mm}-${dd}`;
+}
+
+/**
+ * Converts an ISO date "YYYY-MM-DD" into human-friendly display format "21 Oct 2026".
+ */
+export function formatIsoToDisplay(dateStr: string): string {
+  const parts = parseDateToParts(dateStr);
+  if (!parts) return dateStr;
+  const monthName = MONTH_NAMES[parts.month - 1] || 'Jan';
+  return `${parts.day} ${monthName} ${parts.year}`;
+}
+
+/**
+ * Parses time string (either 12-hour AM/PM or 24-hour) into minutes from midnight (0..1439).
+ * Handles: "03:30 PM", "3:30 pm", "12:00 AM", "12:00 PM", "15:30", "09:00", etc.
+ */
+export function parseTimeToMinutes(timeStr: string): number {
+  if (!timeStr || typeof timeStr !== 'string') return 0;
+  const clean = timeStr.trim();
+
+  // 12-hour format with AM/PM
+  const ampmMatch = clean.match(/^(\d{1,2}):(\d{2})\s*(AM|PM|am|pm)$/i);
+  if (ampmMatch) {
+    let h = parseInt(ampmMatch[1], 10);
+    const m = parseInt(ampmMatch[2], 10);
+    const mod = ampmMatch[3].toUpperCase();
+    if (h === 12) {
+      h = mod === 'PM' ? 12 : 0;
+    } else if (mod === 'PM') {
+      h += 12;
+    }
+    return h * 60 + m;
+  }
+
+  // 24-hour format: "14:30"
+  const h24Match = clean.match(/^(\d{1,2}):(\d{2})$/);
+  if (h24Match) {
+    const h = parseInt(h24Match[1], 10);
+    const m = parseInt(h24Match[2], 10);
+    return h * 60 + m;
+  }
+
+  return 0;
+}
+
+/**
+ * Formats minutes from midnight into 12-hour "hh:mm AM/PM" or 24-hour "HH:mm".
+ */
+export function formatMinutesToTime(totalMins: number, use24Hour: boolean = false): string {
+  const normalizedMins = Math.round(totalMins) % 1440;
+  const safeMins = normalizedMins < 0 ? normalizedMins + 1440 : normalizedMins;
+  const h24 = Math.floor(safeMins / 60);
+  const m = safeMins % 60;
+  const mm = String(m).padStart(2, '0');
+
+  if (use24Hour) {
+    return `${String(h24).padStart(2, '0')}:${mm}`;
+  }
+
+  const modifier = h24 >= 12 ? 'PM' : 'AM';
+  let h12 = h24 % 12;
+  if (h12 === 0) h12 = 12;
+  return `${h12}:${mm} ${modifier}`;
+}
+
+export interface TimeInterval {
+  startMs: number;
+  endMs: number;
+  startDate: string; // ISO YYYY-MM-DD
+  endDate: string;   // ISO YYYY-MM-DD
+  startTime: string;
+  endTime: string;
+}
+
+/**
+ * Universal time interval builder.
+ * Resolves dates, times, durations, overnight spans, and multi-day spans into UTC epoch timestamps.
+ */
+export function createTimeInterval(params: {
+  date?: string;
+  startDate?: string;
+  endDate?: string;
+  startTime: string;
+  endTime?: string;
+  durationHours?: number;
+}): TimeInterval {
+  const rawStartDate = params.startDate || params.date || '';
+  const startParts = parseDateToParts(rawStartDate) || { year: 2026, month: 1, day: 1 };
+  const startMins = parseTimeToMinutes(params.startTime);
+
+  const startYear = startParts.year;
+  const startMonth = startParts.month;
+  const startDay = startParts.day;
+  const startHour = Math.floor(startMins / 60);
+  const startMinute = startMins % 60;
+
+  const startMs = Date.UTC(startYear, startMonth - 1, startDay, startHour, startMinute, 0);
+
+  let endMs: number;
+  let endIsoDate: string;
+  let computedEndTimeStr: string;
+
+  if (params.durationHours !== undefined && params.durationHours > 0) {
+    // End time computed from start time + duration
+    endMs = startMs + Math.round(params.durationHours * 60) * 60 * 1000;
+    const endDateObj = new Date(endMs);
+    endIsoDate = `${endDateObj.getUTCFullYear()}-${String(endDateObj.getUTCMonth() + 1).padStart(2, '0')}-${String(endDateObj.getUTCDate()).padStart(2, '0')}`;
+    const endMinutesFromMidnight = endDateObj.getUTCHours() * 60 + endDateObj.getUTCMinutes();
+    computedEndTimeStr = formatMinutesToTime(endMinutesFromMidnight);
+  } else if (params.endDate && params.endTime) {
+    // Explicit multi-day end date and end time
+    const endParts = parseDateToParts(params.endDate) || startParts;
+    const endMins = parseTimeToMinutes(params.endTime);
+    endMs = Date.UTC(endParts.year, endParts.month - 1, endParts.day, Math.floor(endMins / 60), endMins % 60, 0);
+    endIsoDate = `${endParts.year}-${String(endParts.month).padStart(2, '0')}-${String(endParts.day).padStart(2, '0')}`;
+    computedEndTimeStr = params.endTime;
+  } else if (params.endTime) {
+    // Only endTime given (single day or overnight cross-midnight)
+    const endMins = parseTimeToMinutes(params.endTime);
+    if (endMins <= startMins) {
+      // Crosses midnight into next calendar day
+      endMs = Date.UTC(startYear, startMonth - 1, startDay + 1, Math.floor(endMins / 60), endMins % 60, 0);
+    } else {
+      // Same day
+      endMs = Date.UTC(startYear, startMonth - 1, startDay, Math.floor(endMins / 60), endMins % 60, 0);
+    }
+    const endDateObj = new Date(endMs);
+    endIsoDate = `${endDateObj.getUTCFullYear()}-${String(endDateObj.getUTCMonth() + 1).padStart(2, '0')}-${String(endDateObj.getUTCDate()).padStart(2, '0')}`;
+    computedEndTimeStr = params.endTime;
+  } else {
+    // Default 4 hours if nothing specified
+    endMs = startMs + 4 * 60 * 60 * 1000;
+    const endDateObj = new Date(endMs);
+    endIsoDate = `${endDateObj.getUTCFullYear()}-${String(endDateObj.getUTCMonth() + 1).padStart(2, '0')}-${String(endDateObj.getUTCDate()).padStart(2, '0')}`;
+    computedEndTimeStr = formatMinutesToTime((startMins + 240) % 1440);
+  }
+
+  const startIsoDate = `${startYear}-${String(startMonth).padStart(2, '0')}-${String(startDay).padStart(2, '0')}`;
+
+  return {
+    startMs,
+    endMs,
+    startDate: startIsoDate,
+    endDate: endIsoDate,
+    startTime: params.startTime,
+    endTime: computedEndTimeStr,
+  };
+}
+
+/**
+ * Standard interval overlap detector.
+ * Two time intervals [A_start, A_end] and [B_start, B_end] overlap
+ * if and only if: (A_start < B_end && A_end > B_start).
+ * Note: abutting intervals (e.g. 10:00-12:00 and 12:00-14:00) do NOT overlap.
+ */
+export function hasIntervalOverlap(
+  a: { startMs: number; endMs: number },
+  b: { startMs: number; endMs: number }
+): boolean {
+  return a.startMs < b.endMs && a.endMs > b.startMs;
+}
+
+/**
+ * Converts a ScheduleBlock into a standardized TimeInterval.
+ */
+export function blockToInterval(block: ScheduleBlock): TimeInterval {
+  return createTimeInterval({
+    startDate: block.startDate,
+    endDate: block.endDate,
+    date: block.date,
+    startTime: block.startTime,
+    endTime: block.endTime,
+  });
+}
+
+/**
+ * Converts a Booking (legacy or multi-day) into a standardized TimeInterval.
+ */
+export function bookingToInterval(booking: Partial<Booking>): TimeInterval {
+  return createTimeInterval({
+    startDate: booking.startDate,
+    endDate: booking.endDate,
+    date: booking.date,
+    startTime: booking.startTime || '09:00 AM',
+    durationHours: booking.durationHours,
+  });
+}
+
+/**
+ * Checks if a requested booking conflicts with any active schedule block for a driver.
+ */
+export function checkBookingConflict(
+  reqBooking: {
+    startDate?: string;
+    endDate?: string;
+    date?: string;
+    startTime: string;
+    durationHours?: number;
+    endTime?: string;
+  },
+  driverBlocks: ScheduleBlock[]
+): boolean {
+  const reqInterval = createTimeInterval(reqBooking);
+
+  for (const block of driverBlocks) {
+    const blockInterval = blockToInterval(block);
+    if (hasIntervalOverlap(reqInterval, blockInterval)) {
+      return true;
+    }
+  }
+  return false;
+}

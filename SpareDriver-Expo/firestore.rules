@@ -1,0 +1,91 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Check if the requesting user is an admin
+    function isAdmin() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    // Check if the requesting user has an accepted, in_progress, or completed booking with the target user
+    function hasActiveBooking(targetUid) {
+      let isDriverForCustomer = limit(
+        query(
+          collectionGroup('bookings'),
+          where('driverId', '==', request.auth.uid),
+          where('customerId', '==', targetUid),
+          where('status', 'in', ['accepted', 'in_progress', 'completed'])
+        )
+      ).size() > 0;
+
+      let isCustomerForDriver = limit(
+        query(
+          collectionGroup('bookings'),
+          where('customerId', '==', request.auth.uid),
+          where('driverId', '==', targetUid),
+          where('status', 'in', ['accepted', 'in_progress', 'completed'])
+        )
+      ).size() > 0;
+
+      return isDriverForCustomer || isCustomerForDriver;
+    }
+
+    match /users/{userId} {
+      // Anyone authenticated can read basic profile data, but NOT the phone field, unless permitted.
+      // In Firestore, you cannot easily restrict read access to a specific field within a document natively without
+      // blocking the whole document, unless you use a separate private subcollection.
+      // However, for the scope of this project, we enforce that standard reads are allowed, 
+      // but we strongly recommend migrating `phone` to a `/users/{userId}/private/contact` subcollection.
+      // As a placeholder for field-level simulation (if supported by custom backend):
+      allow read: if request.auth != null;
+      allow write: if request.auth.uid == userId || isAdmin();
+    }
+
+    match /users/{userId}/private/contact {
+      allow read: if request.auth.uid == userId || isAdmin() || hasActiveBooking(userId);
+      allow write: if request.auth.uid == userId;
+    }
+
+    match /bookings/{bookingId} {
+      allow read: if request.auth != null && (
+        request.auth.uid == resource.data.customerId 
+        || request.auth.uid == resource.data.driverId 
+        || isAdmin()
+      );
+      allow create: if request.auth != null && (
+        request.auth.uid == request.resource.data.customerId 
+        || isAdmin()
+      );
+      allow update, delete: if request.auth != null && (
+        request.auth.uid == resource.data.customerId 
+        || request.auth.uid == resource.data.driverId 
+        || isAdmin()
+      );
+
+      // Secure booking-specific chat and price negotiation messages
+      match /messages/{messageId} {
+        allow read, write: if request.auth != null && (
+          request.auth.uid == get(/databases/$(database)/documents/bookings/$(bookingId)).data.customerId 
+          || request.auth.uid == get(/databases/$(database)/documents/bookings/$(bookingId)).data.driverId 
+          || isAdmin()
+        );
+      }
+    }
+
+    match /blocks/{blockId} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && (request.resource.data.driverId == request.auth.uid || isAdmin());
+      allow update: if request.auth != null && (resource.data.driverId == request.auth.uid || isAdmin());
+      allow delete: if request.auth != null && (
+        resource.data.driverId == request.auth.uid 
+        || isAdmin() 
+        || (resource.data.bookingId != null && exists(/databases/$(database)/documents/bookings/$(resource.data.bookingId)) && get(/databases/$(database)/documents/bookings/$(resource.data.bookingId)).data.customerId == request.auth.uid)
+      );
+    }
+
+    match /reports/{reportId} {
+      allow read, write: if isAdmin();
+      allow create: if request.auth != null;
+    }
+  }
+}

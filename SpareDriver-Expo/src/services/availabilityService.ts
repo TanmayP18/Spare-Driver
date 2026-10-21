@@ -1,0 +1,75 @@
+import { getFirestore, collection, getDocs, doc, setDoc, deleteDoc, query, where } from '@react-native-firebase/firestore';
+import { ScheduleBlock } from '../types';
+import { createTimeInterval, blockToInterval, normalizeDateToIso } from '../utils/scheduleUtils';
+
+export const AvailabilityService = {
+  getDriverBlocks: async (driverId: string): Promise<ScheduleBlock[]> => {
+    try {
+      const db = getFirestore();
+      const q = query(collection(db, 'blocks'), where('driverId', '==', driverId));
+      const snapshot = await getDocs(q);
+      return snapshot.docs.map(d => ({ id: d.id, ...d.data() } as ScheduleBlock));
+    } catch (e) {
+      console.error("Failed to fetch blocks", e);
+      return [];
+    }
+  },
+
+  getBlocksForDate: async (driverId: string, date: string): Promise<ScheduleBlock[]> => {
+    try {
+      const db = getFirestore();
+      const q = query(
+        collection(db, 'blocks'), 
+        where('driverId', '==', driverId)
+      );
+      const snapshot = await getDocs(q);
+      const allBlocks = snapshot.docs.map(d => ({ id: d.id, ...d.data() } as ScheduleBlock));
+      
+      const targetIso = normalizeDateToIso(date);
+      return allBlocks.filter(b => {
+        const interval = blockToInterval(b);
+        return interval.startDate <= targetIso && interval.endDate >= targetIso;
+      });
+    } catch (e) {
+      console.error("Failed to fetch date blocks", e);
+      return [];
+    }
+  },
+
+  addBlock: async (block: Omit<ScheduleBlock, 'id'>): Promise<ScheduleBlock> => {
+    try {
+      const db = getFirestore();
+      const blockRef = doc(collection(db, 'blocks'));
+      const interval = createTimeInterval({
+        date: block.date,
+        startDate: block.startDate || block.date,
+        endDate: block.endDate || block.date,
+        startTime: block.startTime,
+        endTime: block.endTime,
+      });
+
+      const newBlock: ScheduleBlock = { 
+        ...block, 
+        id: blockRef.id,
+        startDate: block.startDate || interval.startDate,
+        endDate: block.endDate || interval.endDate,
+        date: block.date || interval.startDate,
+      };
+      await setDoc(blockRef, newBlock);
+      return newBlock;
+    } catch (e) {
+      console.error("Failed to add block", e);
+      throw e;
+    }
+  },
+
+  deleteBlock: async (id: string): Promise<void> => {
+    try {
+      const db = getFirestore();
+      await deleteDoc(doc(db, 'blocks', id));
+    } catch (e) {
+      console.error("Failed to delete block", e);
+      throw e;
+    }
+  }
+};

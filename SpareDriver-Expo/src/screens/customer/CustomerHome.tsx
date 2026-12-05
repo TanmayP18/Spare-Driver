@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, SafeAreaView, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { theme } from '../../theme';
 import { BaseCard } from '../../components/BaseCard';
+import { Avatar } from '../../components/Avatar';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { Logo } from '../../components/Logo';
 import { getAuth } from '@react-native-firebase/auth';
@@ -42,7 +44,7 @@ export const CustomerHome = ({ navigation }: any) => {
   }, [navigation]);
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={['left', 'right']}>
       <ScrollView contentContainerStyle={styles.scrollContent}>
         {/* HEADER */}
         <View style={styles.header}>
@@ -86,7 +88,7 @@ export const CustomerHome = ({ navigation }: any) => {
                 ? `${formatCurrency(b.agreedPrice)} (${t('agreedPrice')})`
                 : b.currentOffer && b.currentOffer.status === 'pending'
                 ? `${formatCurrency(b.currentOffer.amount)} (${t('pendingOffer')})`
-                : `Est. ${formatCurrency(b.estimatedRate || b.indicativePrice || 0)}`;
+                : `${t('estimatedPrefix')}${formatCurrency(b.estimatedRate || b.indicativePrice || 0)}`;
 
               return (
                 <TouchableOpacity
@@ -96,16 +98,39 @@ export const CustomerHome = ({ navigation }: any) => {
                 >
                   <BaseCard style={styles.activeBookingCard}>
                     <View style={styles.activeBookingHeader}>
-                      <StatusBadge status={b.status} />
+                      <StatusBadge status={b.status} booking={b} />
                       <Text style={[styles.activePrice, { color: colors.primary }]}>
                         {displayPrice}
                       </Text>
                     </View>
-                    <Text style={[styles.driverName, { color: colors.textPrimary }]}>
-                      {b.driverSummary?.name || 'Assigned Driver'}
-                    </Text>
+                    {b.status === 'accepted' && b.startConfirmation?.status === 'pending' && (
+                      <View style={{ backgroundColor: isDark ? '#1E3A8A' : '#EFF6FF', borderColor: colors.primary, borderWidth: 1, borderRadius: 6, padding: 8, marginVertical: 6 }}>
+                        <Text style={{ color: colors.primary, fontWeight: 'bold', fontSize: 13 }}>
+                          {t('driverArrivedBannerHome')}
+                        </Text>
+                      </View>
+                    )}
+                    {b.status === 'in_progress' && b.completionConfirmation?.status === 'pending' && (
+                      <View style={{ backgroundColor: isDark ? '#064E3B' : '#ECFDF5', borderColor: '#10B981', borderWidth: 1, borderRadius: 6, padding: 8, marginVertical: 6 }}>
+                        <Text style={{ color: '#047857', fontWeight: 'bold', fontSize: 13 }}>
+                          {t('completionReqBannerHome')}
+                        </Text>
+                      </View>
+                    )}
+                    <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8, marginTop: 4 }}>
+                      <Avatar
+                        name={b.driverSummary?.name || t('driverLabel')}
+                        initials={b.driverSummary?.initials}
+                        photoUrl={b.driverSummary?.photoUrl}
+                        size={40}
+                        style={{ marginRight: 10 }}
+                      />
+                      <Text style={[styles.driverName, { color: colors.textPrimary, flex: 1 }]}>
+                        {b.driverSummary?.name || t('assignedDriver')}
+                      </Text>
+                    </View>
                     <Text style={[styles.tripDetails, { color: colors.textSecondary }]}>
-                      📅 {b.date} at {b.startTime} ({b.durationHours}h)
+                      📅 {t('dateAtTime', { date: b.date, time: b.startTime })} ({t('durationHoursShort', { hours: b.durationHours })})
                     </Text>
                     <Text style={[styles.tripDetails, { color: colors.textSecondary }]}>
                       📍 {b.pickupLocation}
@@ -140,12 +165,19 @@ export const CustomerHome = ({ navigation }: any) => {
             myDrivers.map((driver: any) => (
               <BaseCard key={driver.id} style={styles.driverCard}>
                 <View style={styles.driverRow}>
+                  <Avatar
+                    name={driver.name}
+                    initials={driver.initials}
+                    photoUrl={driver.photoUrl}
+                    size={44}
+                    style={{ marginRight: 12 }}
+                  />
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.driverName, { color: colors.textPrimary }]}>
                       {driver.name}
                     </Text>
                     <Text style={[styles.driverStats, { color: colors.textSecondary }]}>
-                      {formatRating(driver.rating)} ★ Used {driver.tripsWithMe} time{driver.tripsWithMe !== 1 ? 's' : ''}
+                      {formatRating(driver.rating)} ★ • {t('tripsWithMeCount', { count: driver.tripsWithMe })}
                     </Text>
                   </View>
                   <PrimaryButton

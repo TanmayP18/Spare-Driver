@@ -290,6 +290,33 @@ describe('Notification Localization System', () => {
         .toBe('यात्रा और चैट देखने के लिए टैप करें →');
     });
 
+    it('correctly localizes trip updated with offer superseded across English, Marathi, Hindi', () => {
+      const notif: Notification = {
+        id: 'n_sup',
+        recipientUid: 'd1',
+        type: 'status_change',
+        title: 'Trip Updated & Offer Superseded',
+        message: 'The customer updated trip details for 2026-10-25. Any pending offer was superseded.',
+        titleKey: 'notif_trip_updated_offer_superseded_title',
+        messageKey: 'notif_trip_updated_offer_superseded_body',
+        params: { date: '2026-10-25' },
+        read: false,
+        createdAt: '2026-10-23T00:00:00Z',
+      };
+
+      const en = formatNotification(notif, createTranslator('en'));
+      expect(en.title).toBe('Trip Updated & Offer Superseded');
+      expect(en.message).toContain('2026-10-25');
+
+      const mr = formatNotification(notif, createTranslator('mr'));
+      expect(mr.title).toBe('सहल बदलली आणि ऑफर रद्द झाली');
+      expect(mr.message).toContain('2026-10-25');
+
+      const hi = formatNotification(notif, createTranslator('hi'));
+      expect(hi.title).toBe('यात्रा अपडेट हुई और ऑफ़र निरस्त हुआ');
+      expect(hi.message).toContain('2026-10-25');
+    });
+
     it('returns null when there is no relatedBookingId', () => {
       const notifWithoutBooking: Notification = {
         id: 'a4',

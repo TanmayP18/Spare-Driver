@@ -6,10 +6,15 @@ import { UserSummary } from '../../types';
 import { formatRating } from '../../utils/formatters';
 import { BaseCard } from '../../components/BaseCard';
 import { PrimaryButton } from '../../components/PrimaryButton';
+import { useAppTheme } from '../../context/ThemeContext';
+import { useLanguage } from '../../context/LanguageContext';
 
 export const UserDetails = ({ route, navigation }: any) => {
   const { userId } = route.params;
   const [user, setUser] = useState<UserSummary | null>(null);
+
+  const { colors, isDark } = useAppTheme();
+  const { t } = useLanguage();
 
   const fetchUser = async () => {
     const data = await AdminService.getUserById(userId);
@@ -18,62 +23,139 @@ export const UserDetails = ({ route, navigation }: any) => {
 
   useEffect(() => {
     const unsub = navigation.addListener('focus', fetchUser);
+    fetchUser();
     return unsub;
   }, [navigation, userId]);
 
-  const handleSuspend = () => {
-    Alert.alert("Action Not Permitted", "Account suspension logic must follow rigorous SRS rules (Not mocked).");
+  const handleToggleStatus = async () => {
+    if (!user) return;
+    const newStatus = user.status === 'active' ? 'suspended' : 'active';
+    Alert.alert(
+      newStatus === 'suspended' ? t('suspendAccountTitle') : t('reactivateAccountTitle'),
+      t('confirmUserStatusMsg', { status: newStatus }),
+      [
+        { text: t('cancel'), style: 'cancel' },
+        {
+          text: t('confirm'),
+          style: newStatus === 'suspended' ? 'destructive' : 'default',
+          onPress: async () => {
+            try {
+              await AdminService.updateUserStatus(user.id, newStatus);
+              setUser({ ...user, status: newStatus });
+              Alert.alert(t('success'), t('userStatusChangedMsg', { status: newStatus }));
+            } catch (e: any) {
+              Alert.alert(t('error'), e.message || t('failedUpdateUserStatus'));
+            }
+          },
+        },
+      ]
+    );
   };
 
-  if (!user) return <View style={styles.center}><ActivityIndicator color={theme.colors.primary} /></View>;
+  if (!user) {
+    return (
+      <View style={[styles.center, { backgroundColor: colors.background }]}>
+        <ActivityIndicator size="large" color={colors.primary} />
+        <Text style={[styles.loadingText, { color: colors.textSecondary }]}>{t('loading')}</Text>
+      </View>
+    );
+  }
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <BaseCard style={styles.card}>
+    <ScrollView style={[styles.container, { backgroundColor: colors.background }]} contentContainerStyle={styles.content}>
+      <BaseCard style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         <View style={styles.headerRow}>
-          <Text style={styles.name}>{user.name}</Text>
-          <Text style={styles.role}>{user.role.toUpperCase()}</Text>
+          <Text style={[styles.name, { color: colors.textPrimary }]}>{user.name}</Text>
+          <View
+            style={[
+              styles.roleBadge,
+              {
+                backgroundColor:
+                  user.role === 'driver'
+                    ? isDark ? '#065F46' : '#D1FAE5'
+                    : isDark ? '#1E40AF' : '#DBEAFE',
+              },
+            ]}
+          >
+            <Text
+              style={[
+                styles.roleText,
+                {
+                  color:
+                    user.role === 'driver'
+                      ? isDark ? '#A7F3D0' : '#047857'
+                      : isDark ? '#BFDBFE' : '#1D4ED8',
+                },
+              ]}
+            >
+              {user.role.toUpperCase()}
+            </Text>
+          </View>
         </View>
-        <Text style={styles.detailText}>ID: {user.id}</Text>
-        <Text style={styles.detailText}>Account Status: <Text style={{ color: user.status === 'active' ? '#059669' : theme.colors.danger }}>{user.status.toUpperCase()}</Text></Text>
+
+        <Text style={[styles.detailText, { color: colors.textSecondary }]}>UID: {user.id}</Text>
+        <Text style={[styles.detailText, { color: colors.textSecondary }]}>
+          {t('accountStatusLabel')}{' '}
+          <Text style={{ fontWeight: 'bold', color: user.status === 'active' ? colors.success : colors.danger }}>
+            {user.status.toUpperCase()}
+          </Text>
+        </Text>
         
         {user.role === 'driver' && (
           <>
-            <Text style={styles.detailText}>Verification: {user.verificationStatus}</Text>
-            <Text style={styles.detailText}>Rating: {formatRating(user.rating)} ★</Text>
+            <Text style={[styles.detailText, { color: colors.textSecondary }]}>
+              {t('verificationStatusPrefix')}{' '}
+              <Text style={{ fontWeight: 'bold', color: colors.textPrimary }}>
+                {(user.verificationStatus || 'unverified').toUpperCase()}
+              </Text>
+            </Text>
+            <Text style={[styles.detailText, { color: colors.textSecondary }]}>
+              {t('ratingPrefix')} ★ {formatRating(user.rating)}
+            </Text>
           </>
         )}
       </BaseCard>
 
-      <BaseCard style={styles.card}>
-        <Text style={styles.sectionTitle}>Platform Statistics</Text>
-        <View style={styles.statRow}>
-          <Text style={styles.statLabel}>Completed Trips:</Text>
-          <Text style={styles.statValue}>{user.completedTrips}</Text>
+      <BaseCard style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>{t('platformActivityTitle')}</Text>
+        <View style={[styles.statRow, { borderBottomColor: colors.border }]}>
+          <Text style={[styles.statLabel, { color: colors.textSecondary }]}>{t('completedTripsPrefix')}</Text>
+          <Text style={[styles.statValue, { color: colors.textPrimary }]}>{user.completedTrips}</Text>
         </View>
       </BaseCard>
 
-      <Text style={styles.sectionTitle}>Administrative Actions</Text>
-      <PrimaryButton title="Suspend User Account" onPress={handleSuspend} style={styles.suspendBtn} textStyle={styles.suspendText} />
-      <Text style={styles.note}>Note: Do not invent destructive account-management rules. Follow SRS guidelines.</Text>
+      <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>{t('administrativeControlsTitle')}</Text>
+      <PrimaryButton
+        title={user.status === 'active' ? t('suspendUserAccountBtn') : t('reactivateUserAccountBtn')}
+        onPress={handleToggleStatus}
+        style={[
+          styles.actionBtn,
+          {
+            backgroundColor: user.status === 'active' ? 'transparent' : colors.primary,
+            borderColor: colors.danger,
+            borderWidth: user.status === 'active' ? 1 : 0,
+          },
+        ]}
+        textStyle={{ color: user.status === 'active' ? colors.danger : '#FFFFFF' }}
+      />
     </ScrollView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: theme.colors.background },
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  container: { flex: 1 },
+  center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: theme.spacing.lg },
+  loadingText: { marginTop: 12, fontSize: 14 },
   content: { padding: theme.spacing.md },
-  card: { marginBottom: theme.spacing.md },
-  headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: theme.spacing.sm },
-  name: { fontSize: 22, fontWeight: 'bold', color: theme.colors.textPrimary },
-  role: { fontSize: 12, fontWeight: 'bold', color: theme.colors.primary, backgroundColor: '#EFF6FF', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12 },
-  detailText: { fontSize: 14, color: theme.colors.textSecondary, marginBottom: 4 },
-  sectionTitle: { fontSize: 16, fontWeight: 'bold', color: theme.colors.textPrimary, marginBottom: theme.spacing.sm, marginTop: theme.spacing.sm },
-  statRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: theme.colors.border },
-  statLabel: { color: theme.colors.textSecondary },
-  statValue: { color: theme.colors.textPrimary, fontWeight: 'bold' },
-  suspendBtn: { backgroundColor: 'transparent', borderWidth: 1, borderColor: theme.colors.danger, marginTop: theme.spacing.sm },
-  suspendText: { color: theme.colors.danger },
-  note: { fontSize: 12, color: theme.colors.textSecondary, fontStyle: 'italic', marginTop: 8, textAlign: 'center' }
+  card: { borderWidth: 1, marginBottom: theme.spacing.md, padding: theme.spacing.md },
+  headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
+  name: { fontSize: 20, fontWeight: 'bold' },
+  roleBadge: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12 },
+  roleText: { fontSize: 11, fontWeight: 'bold' },
+  detailText: { fontSize: 14, marginBottom: 4 },
+  sectionTitle: { fontSize: 16, fontWeight: 'bold', marginBottom: theme.spacing.sm, marginTop: theme.spacing.xs },
+  statRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8, borderBottomWidth: 1 },
+  statLabel: { fontSize: 14 },
+  statValue: { fontSize: 14, fontWeight: 'bold' },
+  actionBtn: { marginTop: 8 },
 });

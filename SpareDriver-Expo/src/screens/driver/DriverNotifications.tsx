@@ -46,14 +46,15 @@ export const DriverNotifications = ({ navigation }: any) => {
     }
 
     // Functional Notification Navigation for Driver
-    if (notif.type === 'new_booking' && notif.relatedBookingId) {
-      navigation.navigate('RequestDetails', { requestId: notif.relatedBookingId });
+    const targetBookingId = notif.bookingId || notif.relatedBookingId;
+    if (notif.type === 'new_booking' && targetBookingId) {
+      navigation.navigate('RequestDetails', { requestId: targetBookingId });
     } else if (notif.type === 'verification') {
       navigation.navigate('VerificationUI');
-    } else if (notif.relatedBookingId) {
+    } else if (targetBookingId) {
       const autoOpenChat = notif.type === 'chat_message' || notif.type === 'price_proposal';
       navigation.navigate('DriverBookingDetails', {
-        bookingId: notif.relatedBookingId,
+        bookingId: targetBookingId,
         autoOpenChat,
       });
     } else {

@@ -1,91 +1,489 @@
 rules_version = '2';
+
+// PROPOSED Firestore rules for Spare Driver. NOT DEPLOYED.
+//
+// - Drafted from the repository rules file (../firestore.rules, which cannot be deployed because it
+//   uses queries inside rules) and from the client code in src/services for Firebase Spark-plan
+//   operation (client SDK + atomic runTransaction, without deployed Cloud Functions).
+// - Rules marked with "Spark-mode client transaction allowance" permit tightly-scoped client
+//   transactions and should be tightened further once Cloud Functions are deployed on Blaze.
+// - Validated against the local rules structure and Jest suite; publish manually via Firebase Console.
+// - Booking lifecycle mirrors src/utils/bookingStateMachine.ts. Keep the two in sync.
+
 service cloud.firestore {
   match /databases/{database}/documents {
-    
-    // Check if the requesting user is an admin
+
+    // ---------- helpers ----------
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function userPath(uid) { return /databases/$(database)/documents/users/$(uid); }
+    function bookingPath(id) { return /databases/$(database)/documents/bookings/$(id); }
     function isAdmin() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+      return signedIn() && exists(userPath(me())) && get(userPath(me())).data.role == 'admin';
+    }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+
+    // ---------- users ----------
+    // Fields a user may never set on their own profile. Ratings/trip counts are aggregates,
+    // role/status/verification are admin decisions.
+    function privilegedUserFields() {
+      return ['role', 'status', 'verificationStatus', 'rating', 'completedTrips',
+              'reputationScore', 'level', 'id', 'email', 'createdAt',
+              // verification metadata (SRS FR-M10-07): written by the submission path or by admins
+              'verificationSubmittedAt', 'verificationConsentAt', 'verificationProvider',
+              'verificationMethod', 'verificationReference', 'verifiedAt', 'verificationReviewedAt',
+              'verificationReviewedBy', 'verificationRejectionReason'];
     }
 
-    // Check if the requesting user has an accepted, in_progress, or completed booking with the target user
-    function hasActiveBooking(targetUid) {
-      let isDriverForCustomer = limit(
-        query(
-          collectionGroup('bookings'),
-          where('driverId', '==', request.auth.uid),
-          where('customerId', '==', targetUid),
-          where('status', 'in', ['accepted', 'in_progress', 'completed'])
-        )
-      ).size() > 0;
+    function validNewUser(userId) {
+      let d = request.resource.data;
+      return d.role in ['customer', 'driver']
+        && d.get('id', userId) == userId
+        && d.get('status', 'active') == 'active'
+        && d.get('verificationStatus', 'unverified') in ['unverified', 'pending']
+        && d.get('rating', 5) == 5
+        && d.get('completedTrips', 0) == 0
+        && d.get('reputationScore', 100) == 100
+        && d.get('level', 1) == 1;
+    }
 
-      let isCustomerForDriver = limit(
-        query(
-          collectionGroup('bookings'),
-          where('customerId', '==', request.auth.uid),
-          where('driverId', '==', targetUid),
-          where('status', 'in', ['accepted', 'in_progress', 'completed'])
-        )
-      ).size() > 0;
+    function verificationDocPath(uid, type) {
+      return /databases/$(database)/documents/driverVerifications/$(uid)/documents/$(type);
+    }
+    // Mirrors utils/verificationRules.ts: required documents present before submission.
+    function requiredVerificationDocsPresent(uid) {
+      return exists(verificationDocPath(uid, 'driving_licence_front'))
+        && exists(verificationDocPath(uid, 'government_id_front'));
+    }
+    // Driver submits (or resubmits after a rejection) for manual review: only -> 'pending', with
+    // the required documents uploaded and the V1 manual-provider defaults (no provider reference).
+    function ownerVerificationSubmission() {
+      let d = request.resource.data;
+      return changed().hasOnly(['verificationStatus', 'photoUrl', 'verificationSubmittedAt', 'verificationConsentAt',
+                                'verificationProvider', 'verificationMethod', 'verificationReference'])
+        && d.verificationStatus == 'pending'
+        && resource.data.get('verificationStatus', 'unverified') in ['unverified', 'none', 'rejected']
+        && resource.data.role == 'driver'
+        && d.get('verificationProvider', 'manual') == 'manual'
+        && d.get('verificationMethod', 'document_upload') == 'document_upload'
+        && d.get('verificationReference', null) == null
+        && requiredVerificationDocsPresent(request.auth.uid);
+    }
+    // Admin verification decisions: never on their own account; rejection/suspension need a reason.
+    function adminVerificationChangeValid(userId) {
+      let d = request.resource.data;
+      return !changed().hasAny(['verificationStatus'])
+        || (userId != me()
+            && d.verificationStatus in ['verified', 'rejected', 'suspended', 'pending', 'unverified']
+            && (!(d.verificationStatus in ['rejected', 'suspended'])
+                || (d.get('verificationRejectionReason', '') is string && d.verificationRejectionReason.size() >= 5)));
+    }
 
-      return isDriverForCustomer || isCustomerForDriver;
+    function validVerificationProfileFields() {
+      let d = request.resource.data;
+      return !('aadhaarNumber' in d)
+        && !('aadhaarMasked' in d)
+        && (!('dlExpiryDate' in d) || (d.dlExpiryDate is string && d.dlExpiryDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')))
+        && (!('dlVehicleClasses' in d) || (d.dlVehicleClasses is list && d.dlVehicleClasses.size() >= 1));
     }
 
     match /users/{userId} {
-      // Anyone authenticated can read basic profile data, but NOT the phone field, unless permitted.
-      // In Firestore, you cannot easily restrict read access to a specific field within a document natively without
-      // blocking the whole document, unless you use a separate private subcollection.
-      // However, for the scope of this project, we enforce that standard reads are allowed, 
-      // but we strongly recommend migrating `phone` to a `/users/{userId}/private/contact` subcollection.
-      // As a placeholder for field-level simulation (if supported by custom backend):
-      allow read: if request.auth != null;
-      allow write: if request.auth.uid == userId || isAdmin();
+      allow read: if signedIn();
+      allow create: if signedIn() && me() == userId && validNewUser(userId) && validVerificationProfileFields();
+      allow update: if signedIn() && validVerificationProfileFields() && (
+        (me() == userId && !changed().hasAny(privilegedUserFields()))
+        || (me() == userId && ownerVerificationSubmission())
+        // Spark-mode client transaction allowance; tighten once Cloud Functions are deployed:
+        // Allow the reviewing counter-party to atomically update driver rating aggregates during ReviewService.submitReview.
+        || (me() != userId
+            && resource.data.role == 'driver'
+            && changed().hasOnly(['rating', 'completedTrips', 'reviewCount'])
+            && request.resource.data.rating is number
+            && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
+            && request.resource.data.reviewCount is number
+            && request.resource.data.reviewCount == resource.data.get('reviewCount', 0) + 1
+            && request.resource.data.completedTrips is number
+            && request.resource.data.completedTrips >= resource.data.get('completedTrips', 0))
+        || (isAdmin() && adminVerificationChangeValid(userId))
+      );
+      allow delete: if isAdmin() && me() != userId;
     }
 
-    match /users/{userId}/private/contact {
-      allow read: if request.auth.uid == userId || isAdmin() || hasActiveBooking(userId);
-      allow write: if request.auth.uid == userId;
-    }
+    // ---------- driver verifications (Phase 2) ----------
+    // Document metadata subcollection under driverVerifications/{uid}/documents/{type}.
+    // Storage upload rules enforce the actual file payload (size, contentType, path).
+    match /driverVerifications/{driverUid} {
+      allow read: if signedIn() && (me() == driverUid || isAdmin());
+      allow write: if false; // container document is not written directly
 
-    match /bookings/{bookingId} {
-      allow read: if request.auth != null && (
-        request.auth.uid == resource.data.customerId 
-        || request.auth.uid == resource.data.driverId 
-        || isAdmin()
-      );
-      allow create: if request.auth != null && (
-        request.auth.uid == request.resource.data.customerId 
-        || isAdmin()
-      );
-      allow update, delete: if request.auth != null && (
-        request.auth.uid == resource.data.customerId 
-        || request.auth.uid == resource.data.driverId 
-        || isAdmin()
-      );
-
-      // Secure booking-specific chat and price negotiation messages
-      match /messages/{messageId} {
-        allow read, write: if request.auth != null && (
-          request.auth.uid == get(/databases/$(database)/documents/bookings/$(bookingId)).data.customerId 
-          || request.auth.uid == get(/databases/$(database)/documents/bookings/$(bookingId)).data.driverId 
-          || isAdmin()
-        );
+      match /documents/{docType} {
+        allow read: if signedIn() && (me() == driverUid || isAdmin());
+        // Driver creates or updates metadata for allowed document types only.
+        // Requires a corresponding Storage path, an allowed ID type, and no ID number fields
+        // (Aadhaar / DL number are NOT stored here per Phase 2 decisions).
+        allow create, update: if signedIn() && me() == driverUid
+          && exists(userPath(driverUid)) && get(userPath(driverUid)).data.role == 'driver'
+          && get(userPath(driverUid)).data.get('verificationStatus', 'unverified') in ['unverified', 'none', 'rejected']
+          && docType in ['driving_licence_front', 'driving_licence_back', 'government_id_front', 'government_id_back']
+          && request.resource.data.type == docType
+          && request.resource.data.storagePath.matches('^driverVerification/' + driverUid + '/' + docType + '/[0-9]+\\.(jpg|jpeg|png)$')
+          && request.resource.data.contentType in ['image/jpeg', 'image/png']
+          && request.resource.data.sizeBytes is number
+          && request.resource.data.sizeBytes > 0 && request.resource.data.sizeBytes <= 5 * 1024 * 1024
+          && (!docType.matches('^government_id') || request.resource.data.get('governmentIdType', 'pan') in ['pan', 'voter_id', 'passport'])
+          && !('idNumber' in request.resource.data)
+          && !('aadhaarNumber' in request.resource.data)
+          && !('aadhaarMasked' in request.resource.data);
+        allow delete: if signedIn() && (isAdmin() || (me() == driverUid
+          && exists(userPath(driverUid))
+          && get(userPath(driverUid)).data.get('verificationStatus', 'unverified') in ['unverified', 'none', 'rejected']));
       }
     }
 
-    match /blocks/{blockId} {
-      allow read: if request.auth != null;
-      allow create: if request.auth != null && (request.resource.data.driverId == request.auth.uid || isAdmin());
-      allow update: if request.auth != null && (resource.data.driverId == request.auth.uid || isAdmin());
-      allow delete: if request.auth != null && (
-        resource.data.driverId == request.auth.uid 
-        || isAdmin() 
-        || (resource.data.bookingId != null && exists(/databases/$(database)/documents/bookings/$(resource.data.bookingId)) && get(/databases/$(database)/documents/bookings/$(resource.data.bookingId)).data.customerId == request.auth.uid)
+    // ---------- schedule locks ----------
+    // Deterministic per-driver calendar date locks for atomic booking acceptance.
+    // Writes are performed EXCLUSIVELY by the trusted server path (Admin SDK).
+    // Direct client writes are strictly forbidden.
+    match /drivers/{driverId}/schedule_locks/{date} {
+      allow read: if signedIn() && (me() == driverId || isAdmin());
+      allow write: if false; // Admin SDK bypasses rules; client writes forbidden
+    }
+
+    // ---------- bookings ----------
+    function bookingRole(b) {
+      return !signedIn() ? 'none'
+           : me() == b.customerId ? 'customer'
+           : me() == b.driverId   ? 'driver'
+           : 'none';
+    }
+    function isParticipant(b) { return bookingRole(b) != 'none'; }
+    function otherPartyUid(b) {
+      return me() == b.customerId ? b.driverId : b.customerId;
+    }
+
+    // Creation constraints (mirrors src/services/bookingService.ts).
+    // Note: status is strictly 'requested'. Price is established on acceptance; agreedPrice
+    // CANNOT be written at creation time.
+    function validNewBooking() {
+      let b = request.resource.data;
+      return b.customerId == me()
+        && b.driverId != me()
+        && exists(userPath(b.driverId))
+        && get(userPath(b.driverId)).data.role == 'driver'
+        && get(userPath(b.driverId)).data.get('status', 'active') == 'active'
+        && b.status == 'requested'
+        && !('agreedPrice' in b)
+        && !('agreedVia' in b)
+        && !('currentOffer' in b)
+        && !('negotiationHistory' in b)
+        && b.estimatedRate is number && b.estimatedRate > 0
+        && (!('indicativePrice' in b) || (b.indicativePrice is number && b.indicativePrice > 0))
+        && b.pickupLocation is string && b.pickupLocation.size() > 0
+        && b.date is string && b.date.size() > 0
+        && (!('hasPrivateTripDetails' in b) || b.hasPrivateTripDetails is bool)
+        && (!('stopAreas' in b) || (b.stopAreas is list && b.stopAreas.size() <= 5))
+        && (!('stopsCount' in b) || (b.stopsCount is number && b.stopsCount >= 0 && b.stopsCount <= 5));
+    }
+
+    // Valid price negotiation fields
+    function validOffer(o, bookingId, expectedFrom) {
+      return o.bookingId == bookingId
+        && o.proposedBy == expectedFrom
+        && o.status in ['pending', 'accepted', 'rejected', 'superseded']
+        && o.amount is number && o.amount > 0;
+    }
+
+    // Check if the current driver accepts at the standard / indicative price
+    // Spark-mode client transaction allowance; tighten once Cloud Functions are deployed
+    function driverAcceptsStandard() {
+      let before = resource.data;
+      let after = request.resource.data;
+      let expectedPrice = before.get('indicativePrice', before.estimatedRate);
+      return bookingRole(before) == 'driver'
+        && before.status in ['requested', 'negotiating']
+        && after.status == 'accepted'
+        && after.agreedPrice == expectedPrice
+        && after.agreedVia == 'standard'
+        && !changed().hasAny(['estimatedRate', 'indicativePrice', 'rateCardSnapshot', 'customerId', 'driverId'])
+        && (!('currentOffer' in before) || before.currentOffer == null
+            || before.currentOffer.status in ['rejected', 'superseded', 'pending'])
+        && (!('currentOffer' in after) || after.currentOffer == null
+            || after.currentOffer.status == 'superseded'
+            || after.currentOffer.status == 'rejected');
+    }
+
+    // Check if the counter-party accepts the other party's pending offer
+    // Spark-mode client transaction allowance; tighten once Cloud Functions are deployed
+    function partyAcceptsOffer() {
+      let before = resource.data;
+      let after = request.resource.data;
+      let off = before.currentOffer;
+      return isParticipant(before)
+        && before.status == 'negotiating'
+        && after.status == 'accepted'
+        && off != null && off.status == 'pending'
+        && off.proposedBy != bookingRole(before) // cannot accept your own offer
+        && after.agreedPrice == off.amount
+        && after.agreedVia == 'negotiated'
+        && after.currentOffer.status == 'accepted'
+        && after.currentOffer.amount == off.amount
+        && !changed().hasAny(['estimatedRate', 'indicativePrice', 'rateCardSnapshot', 'customerId', 'driverId']);
+    }
+
+    // Counter-party declines the other party's pending offer; negotiation stays open
+    function partyRejectsOffer() {
+      let before = resource.data;
+      let after = request.resource.data;
+      let off = before.currentOffer;
+      return isParticipant(before)
+        && before.status == 'negotiating'
+        && after.status == 'negotiating'
+        && off != null && off.status == 'pending'
+        && off.proposedBy != bookingRole(before)
+        && after.currentOffer.status == 'rejected'
+        && after.currentOffer.amount == off.amount
+        && changed().hasOnly(['currentOffer', 'negotiationHistory'])
+        && !changed().hasAny(['agreedPrice', 'agreedVia', 'estimatedRate', 'indicativePrice', 'rateCardSnapshot']);
+    }
+
+    // Proposing an offer
+    function partyProposesOffer() {
+      let before = resource.data;
+      let after = request.resource.data;
+      let role = bookingRole(before);
+      return isParticipant(before)
+        && before.status in ['requested', 'negotiating']
+        && before.get('agreedPrice', null) == null
+        && after.status == 'negotiating'
+        && validOffer(after.currentOffer, resource.id, role)
+        && after.currentOffer.status == 'pending'
+        && !changed().hasAny(['agreedPrice', 'agreedVia', 'estimatedRate', 'indicativePrice', 'rateCardSnapshot']);
+    }
+
+    // Trip details editable before acceptance only (mirrors Phase 1 close-out).
+    function customerEditsTripDetails() {
+      let before = resource.data;
+      return bookingRole(before) == 'customer'
+        && before.status in ['requested', 'negotiating']
+        && changed().hasOnly(['pickupLocation', 'pickupArea', 'destination', 'destinationArea',
+                              'stopAreas', 'stopsCount',
+                              'additionalRequirements', 'distanceKm', 'tripDetailsUpdatedAt',
+                              'currentOffer', 'negotiationHistory'])
+        && (!changed().hasAny(['currentOffer'])
+            || request.resource.data.currentOffer.status in ['pending', 'superseded'])
+        && !changed().hasAny(['hasPrivateTripDetails', 'status', 'agreedPrice', 'agreedVia',
+                              'estimatedRate', 'indicativePrice', 'rateCardSnapshot', 'driverId', 'customerId']);
+    }
+
+    // Lifecycle transitions (mirrors src/utils/bookingStateMachine.ts).
+    // Price and negotiation fields are FROZEN once accepted.
+    function validLifecycleTransition() {
+      let before = resource.data;
+      let after = request.resource.data;
+      let role = bookingRole(before);
+      let s0 = before.status;
+      let s1 = after.status;
+
+      // Price fields never mutate once established
+      let priceUntouched = !changed().hasAny(['agreedPrice', 'agreedVia', 'estimatedRate', 'indicativePrice', 'rateCardSnapshot', 'currentOffer']);
+
+      return (
+        // customer confirms driver arrival (two-party trip start; driver cannot bypass)
+        (role == 'customer' && s0 == 'accepted' && s1 == 'in_progress' && priceUntouched
+            && 'startConfirmation' in before && before.startConfirmation.status == 'pending'
+            && after.startConfirmation.status == 'confirmed'
+            && changed().hasOnly(['status', 'startConfirmation', 'updatedAt']))
+        // driver requests start / customer reports safety concern (status remains accepted)
+        || (role == 'driver' && s0 == 'accepted' && s1 == 'accepted' && priceUntouched
+            && after.startConfirmation.status == 'pending'
+            && changed().hasOnly(['startConfirmation', 'updatedAt']))
+        || (role == 'customer' && s0 == 'accepted' && s1 == 'accepted' && priceUntouched
+            && after.startConfirmation.status == 'safety_concern'
+            && changed().hasOnly(['startConfirmation', 'safetyConcernReported', 'safetyConcernDetails', 'safetyReportedAt', 'updatedAt']))
+        // customer confirms trip arrival (two-party trip completion; driver cannot bypass)
+        || (role == 'customer' && s0 == 'in_progress' && s1 == 'completed' && priceUntouched
+            && 'completionConfirmation' in before && before.completionConfirmation.status == 'pending'
+            && after.completionConfirmation.status == 'confirmed'
+            && changed().hasOnly(['status', 'completionConfirmation', 'updatedAt']))
+        // driver requests completion (status remains in_progress)
+        || (role == 'driver' && s0 == 'in_progress' && s1 == 'in_progress' && priceUntouched
+            && after.completionConfirmation.status == 'pending'
+            && changed().hasOnly(['completionConfirmation', 'updatedAt']))
+        // cancellation by customer (before in_progress)
+        || (role == 'customer' && s0 in ['requested', 'negotiating', 'accepted']
+            && s1 == 'cancelled_by_customer' && priceUntouched
+            && changed().hasOnly(['status', 'cancellationReason', 'updatedAt']))
+        // cancellation by driver (accepted or active trip emergency cancellation)
+        || (role == 'driver' && s0 in ['requested', 'negotiating', 'accepted', 'in_progress']
+            && s1 == 'cancelled_by_driver' && priceUntouched
+            && changed().hasOnly(['status', 'cancellationReason', 'updatedAt']))
+        // driver rejects an incoming request (manual decline or Spark-mode overlap auto-reject)
+        || (role == 'driver' && s0 in ['requested', 'negotiating']
+            && s1 == 'rejected' && priceUntouched
+            && (!('rejectionReason' in after) || (after.rejectionReason is string && after.rejectionReason.size() > 0))
+            && changed().hasOnly(['status', 'rejectionReason', 'updatedAt']))
       );
     }
 
+    match /bookings/{bookingId} {
+      allow read: if signedIn() && (isParticipant(resource.data) || isAdmin());
+      allow create: if signedIn() && validNewBooking();
+      allow update: if signedIn() && (
+        driverAcceptsStandard()
+        || partyAcceptsOffer()
+        || partyRejectsOffer()
+        || partyProposesOffer()
+        || customerEditsTripDetails()
+        || validLifecycleTransition()
+        || isAdmin()
+      );
+      allow delete: if isAdmin();
+
+      // Private trip subcollection (Phase 2): exact address & coordinates.
+      // - Created by customer in the same transaction as the booking.
+      // - Customer reads always; driver reads ONLY once accepted, in_progress, or completed.
+      // - Customer updates while request is open; locked after acceptance; never deleted.
+      match /private/trip {
+        allow read: if signedIn() && (
+          me() == get(bookingPath(bookingId)).data.customerId
+          || (me() == get(bookingPath(bookingId)).data.driverId
+              && get(bookingPath(bookingId)).data.status in ['accepted', 'in_progress', 'completed'])
+          || isAdmin()
+        );
+        allow create: if signedIn()
+          && me() == get(bookingPath(bookingId)).data.customerId
+          && get(bookingPath(bookingId)).data.get('hasPrivateTripDetails', false) == true
+          && get(bookingPath(bookingId)).data.status in ['requested', 'negotiating'];
+        allow update: if signedIn()
+          && me() == get(bookingPath(bookingId)).data.customerId
+          && get(bookingPath(bookingId)).data.status in ['requested', 'negotiating'];
+        allow delete: if false;
+      }
+
+      // Booking messages (chat & negotiation history)
+      match /messages/{messageId} {
+        allow read: if signedIn() && (
+          isParticipant(get(bookingPath(bookingId)).data) || isAdmin()
+        );
+        allow create: if signedIn()
+          && isParticipant(get(bookingPath(bookingId)).data)
+          && request.resource.data.senderId == me()
+          && request.resource.data.bookingId == bookingId
+          && get(bookingPath(bookingId)).data.status in ['requested', 'negotiating', 'accepted', 'in_progress'];
+        allow update, delete: if false;
+      }
+    }
+
+    // ---------- driver availability schedule blocks ----------
+    match /blocks/{blockId} {
+      allow read: if signedIn();
+      allow create: if signedIn() && (
+        request.resource.data.driverId == me()
+        || isAdmin()
+        || (
+          request.resource.data.bookingId != null
+          && exists(bookingPath(request.resource.data.bookingId))
+          && get(bookingPath(request.resource.data.bookingId)).data.customerId == me()
+        )
+      );
+      allow update: if signedIn() && (resource.data.driverId == me() || isAdmin());
+      allow delete: if signedIn() && (
+        resource.data.driverId == me()
+        || isAdmin()
+        || (
+          resource.data.bookingId != null
+          && exists(bookingPath(resource.data.bookingId))
+          && get(bookingPath(resource.data.bookingId)).data.customerId == me()
+        )
+      );
+    }
+
+    // ---------- notifications ----------
+    function sharesBookingWith(otherUid) {
+      let bId = request.resource.data.get('bookingId', 'none');
+      return exists(bookingPath(bId))
+        && isParticipant(get(bookingPath(bId)).data)
+        && (otherUid == get(bookingPath(bId)).data.customerId
+            || otherUid == get(bookingPath(bId)).data.driverId);
+    }
+
+    match /notifications/{notificationId} {
+      allow read: if signedIn() && (resource.data.recipientUid == me() || isAdmin());
+      allow create: if signedIn()
+        && request.resource.data.recipientUid is string
+        && request.resource.data.read == false
+        && (request.resource.data.recipientUid == me() || isAdmin()
+            || sharesBookingWith(request.resource.data.recipientUid));
+      allow update: if signedIn() && resource.data.recipientUid == me() && changed().hasOnly(['read']);
+      allow delete: if false;
+    }
+
+    // ---------- reviews ----------
+    function linkedBooking(id) { return get(bookingPath(id)).data; }
+
+    match /reviews/{reviewId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.reviewerUid == me()
+        && reviewId == request.resource.data.bookingId + '_' + me()
+        && exists(bookingPath(request.resource.data.bookingId))
+        && linkedBooking(request.resource.data.bookingId).status == 'completed'
+        && bookingRole(linkedBooking(request.resource.data.bookingId)) != 'none'
+        && request.resource.data.revieweeUid != me()
+        && request.resource.data.revieweeUid in [
+             linkedBooking(request.resource.data.bookingId).customerId,
+             linkedBooking(request.resource.data.bookingId).driverId]
+        && request.resource.data.rating is number
+        && request.resource.data.rating >= 1 && request.resource.data.rating <= 5;
+      allow update, delete: if isAdmin();
+    }
+
+    // ---------- reports (silent trust & safety) ----------
     match /reports/{reportId} {
-      allow read, write: if isAdmin();
-      allow create: if request.auth != null;
+      allow create: if signedIn()
+        && request.resource.data.reporterUid == me()
+        && request.resource.data.status == 'open';
+      allow read, update: if isAdmin();
+      allow delete: if false;
+    }
+
+    // ---------- digilocker verification sessions (Phase 4) ----------
+    match /digilocker_sessions/{sessionId} {
+      allow read: if signedIn() && (resource.data.driverId == me() || isAdmin());
+      allow create: if signedIn() && (request.resource.data.driverId == me() || isAdmin());
+      allow update: if signedIn() && (resource.data.driverId == me() || isAdmin());
+      allow delete: if isAdmin();
+    }
+
+    // ---------- customer references & privacy-safe contact (Phase 4) ----------
+    match /customer_references/{referenceId} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.customerId == me();
+      allow update: if signedIn() && (resource.data.customerId == me() || isAdmin());
+      allow delete: if isAdmin();
+    }
+
+    match /reference_contact_requests/{requestId} {
+      allow read: if signedIn() && (
+        resource.data.requesterCustomerId == me()
+        || resource.data.driverId == me()
+        || isAdmin()
+      );
+      allow create: if signedIn() && request.resource.data.requesterCustomerId == me();
+      allow update: if signedIn() && (resource.data.driverId == me() || isAdmin());
+      allow delete: if isAdmin();
+    }
+
+    // ---------- platform configuration (central rate card) ----------
+    match /system_settings/{settingId} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+
+      match /history/{historyId} {
+        allow read: if signedIn();
+        allow create: if isAdmin();
+        allow update, delete: if false;
+      }
     }
   }
 }

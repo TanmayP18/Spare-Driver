@@ -28,7 +28,7 @@ export const ForgotPasswordScreen = ({ navigation }: any) => {
       await AuthService.resetPassword(email);
       setSuccess(true);
     } catch (e: any) {
-      setError(e.message || 'Failed to send reset email');
+      setError(e.message || t('failedSendResetEmail'));
     } finally {
       setLoading(false);
     }
@@ -48,11 +48,11 @@ export const ForgotPasswordScreen = ({ navigation }: any) => {
         <Text style={[styles.subtitle, { color: colors.textSecondary }]}>{t('resetPasswordSub')}</Text>
         
         {error ? <Text style={styles.errorText}>{error}</Text> : null}
-        {success ? <Text style={styles.successText}>Password reset email sent! Check your inbox.</Text> : null}
+        {success ? <Text style={styles.successText}>{t('passwordResetSent')}</Text> : null}
 
         <FormInput 
           label={t('email')} 
-          placeholder="e.g. john@example.com" 
+          placeholder={t('exampleEmailPlaceholder')} 
           value={email} 
           onChangeText={setEmail} 
           keyboardType="email-address" 

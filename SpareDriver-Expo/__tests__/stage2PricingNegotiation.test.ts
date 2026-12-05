@@ -1,4 +1,14 @@
-import { calculateDaysCount, calculateIndicativePrice, formatCurrency, DEFAULT_RATES } from '../src/utils/pricingUtils';
+import {
+  calculateDaysCount,
+  calculateIndicativePrice,
+  formatCurrency,
+  DEFAULT_RATES,
+  DEFAULT_STANDARD_RATE_CARD,
+  calculateAdvanceDeposit,
+  calculateOvertimeCost,
+  calculateNightAllowance,
+  calculateFoodAllowance,
+} from '../src/utils/pricingUtils';
 import { Booking, PriceOffer } from '../src/types';
 
 describe('Stage 2: Daily Rate Calculations', () => {
@@ -75,6 +85,68 @@ describe('Stage 2: Daily Rate Calculations', () => {
     expect(formatCurrency(800)).toBe('₹800');
     expect(formatCurrency(2300)).toBe('₹2,300');
     expect(formatCurrency(0)).toBe('₹0');
+  });
+
+  describe('Central Platform Rate Card & Pricing Standardization', () => {
+    test('adheres strictly to platform standard central rate card values', () => {
+      expect(DEFAULT_STANDARD_RATE_CARD.dailyRateLocal).toBe(800);
+      expect(DEFAULT_STANDARD_RATE_CARD.dailyRateOutstation).toBe(1000);
+      expect(DEFAULT_STANDARD_RATE_CARD.standardDutyHours).toBe(8);
+      expect(DEFAULT_STANDARD_RATE_CARD.extraHourRate).toBe(100);
+      expect(DEFAULT_STANDARD_RATE_CARD.multiDayDiscountDailyRate).toBe(900);
+      expect(DEFAULT_STANDARD_RATE_CARD.nightAllowance).toBe(300);
+      expect(DEFAULT_STANDARD_RATE_CARD.foodAllowancePerDay).toBe(500);
+      expect(DEFAULT_STANDARD_RATE_CARD.advanceDepositPercent).toBe(20);
+    });
+
+    test('calculates advance deposit (standard 20%) correctly', () => {
+      expect(calculateAdvanceDeposit(800)).toBe(160);
+      expect(calculateAdvanceDeposit(1000)).toBe(200);
+      expect(calculateAdvanceDeposit(2000)).toBe(400);
+      expect(calculateAdvanceDeposit(5000)).toBe(1000);
+      expect(calculateAdvanceDeposit(0)).toBe(0);
+      // Custom percentage override
+      expect(calculateAdvanceDeposit(1000, 25)).toBe(250);
+    });
+
+    test('calculates overtime costs at ₹100/hr correctly', () => {
+      expect(calculateOvertimeCost(0)).toBe(0);
+      expect(calculateOvertimeCost(1)).toBe(100);
+      expect(calculateOvertimeCost(3)).toBe(300);
+      expect(calculateOvertimeCost(2.5)).toBe(250);
+    });
+
+    test('calculates night allowance at ₹300/night correctly', () => {
+      expect(calculateNightAllowance(0)).toBe(0);
+      expect(calculateNightAllowance(1)).toBe(300);
+      expect(calculateNightAllowance(2)).toBe(600);
+    });
+
+    test('calculates mandatory food allowance at ₹500/day correctly', () => {
+      expect(calculateFoodAllowance(1)).toBe(500);
+      expect(calculateFoodAllowance(3)).toBe(1500);
+    });
+
+    test('calculates complete multi-day journey with rate card, allowances, and deposit', () => {
+      // 3-day outstation trip using central rate card (₹900/day multi-day rate = ₹2,700)
+      // + 3 days mandatory food allowance (₹500/day = ₹1,500)
+      // + 2 nights allowance (₹300/night = ₹600)
+      // + 2 hours overtime (₹100/hr = ₹200)
+      // Expected total = ₹5,000
+      const totalCost = calculateIndicativePrice({
+        tripType: 'outstation',
+        daysCount: 3,
+        rateCard: DEFAULT_STANDARD_RATE_CARD,
+        foodArrangement: 'allowance',
+        nightCount: 2,
+        extraHours: 2,
+      });
+      expect(totalCost).toBe(5000);
+
+      // Advance deposit for this booking (20% of ₹5,000) = ₹1,000
+      const deposit = calculateAdvanceDeposit(totalCost, undefined, DEFAULT_STANDARD_RATE_CARD);
+      expect(deposit).toBe(1000);
+    });
   });
 });
 

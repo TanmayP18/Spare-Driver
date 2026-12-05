@@ -81,6 +81,31 @@ def enableMinifyInReleaseBuilds = (findProperty('android.enableMinifyInReleaseBu
  */
 def jscFlavor = 'io.github.react-native-community:jsc-android:2026004.+'
 
+def resolveGoogleMapsApiKey() {
+    def envKey = System.getenv("GOOGLE_MAPS_API_KEY") ?: System.getenv("EXPO_PUBLIC_GOOGLE_MAPS_API_KEY")
+    if (envKey) return envKey
+
+    if (project.hasProperty("GOOGLE_MAPS_API_KEY")) {
+        return project.property("GOOGLE_MAPS_API_KEY")
+    }
+
+    for (String filename : [".env", ".env.local"]) {
+        def envFile = rootProject.file("../" + filename)
+        if (envFile.exists()) {
+            for (String line : envFile.readLines()) {
+                def trimmed = line.trim()
+                if (trimmed.startsWith("GOOGLE_MAPS_API_KEY=") || trimmed.startsWith("EXPO_PUBLIC_GOOGLE_MAPS_API_KEY=")) {
+                    def val = trimmed.substring(trimmed.indexOf("=") + 1).trim()
+                    if (val.startsWith("\"") && val.endsWith("\"")) val = val.substring(1, val.length() - 1)
+                    if (val.startsWith("'") && val.endsWith("'")) val = val.substring(1, val.length() - 1)
+                    if (val) return val
+                }
+            }
+        }
+    }
+    return ""
+}
+
 android {
     ndkVersion rootProject.ext.ndkVersion
 
@@ -96,6 +121,10 @@ android {
         versionName "0.0.1"
 
         buildConfigField "String", "REACT_NATIVE_RELEASE_LEVEL", "\"${findProperty('reactNativeReleaseLevel') ?: 'stable'}\""
+
+        manifestPlaceholders = [
+            GOOGLE_MAPS_API_KEY: resolveGoogleMapsApiKey()
+        ]
     }
     signingConfigs {
         debug {

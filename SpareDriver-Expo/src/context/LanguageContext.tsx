@@ -4,16 +4,45 @@ import { translations, LanguageCode } from '../i18n/translations';
 
 const LANGUAGE_STORAGE_KEY = '@sparedriver_language';
 
+/**
+ * Converts a raw camelCase, snake_case or SCREAMING_SNAKE key into a clean, human-readable sentence.
+ * Guarantees that internal code identifiers (e.g. tripStartedTitle, notif_trip_start_req_title)
+ * are NEVER displayed directly to users.
+ */
+function humanizeKey(key: string): string {
+  if (!key || typeof key !== 'string') return '';
+  
+  // Clean prefixes like notif_
+  let clean = key.replace(/^notif_/, '');
+  
+  // Remove suffixes like Title, Message, Prompt, Body, Desc, Btn
+  clean = clean.replace(/(?:_body|_title|_prompt|_desc|_msg|_btn|Title|Message|Prompt|Body|Desc|Btn)$/i, '');
+  
+  // Split on underscores or camelCase boundaries
+  const words = clean
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replace(/[_-]+/g, ' ')
+    .trim()
+    .split(/\s+/);
+    
+  const humanized = words
+    .filter(Boolean)
+    .map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+    .join(' ');
+
+  return humanized || key;
+}
+
 interface LanguageContextType {
   language: LanguageCode;
   setLanguage: (lang: LanguageCode) => Promise<void>;
-  t: (key: string, params?: Record<string, string | number>) => string;
+  t: (key: string, params?: Record<string, string | number>, fallback?: string) => string;
 }
 
 const LanguageContext = createContext<LanguageContextType>({
   language: 'en',
   setLanguage: async () => {},
-  t: (key) => key,
+  t: (key, _params, fallback) => fallback || humanizeKey(key),
 });
 
 export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -42,9 +71,15 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   };
 
-  const t = (key: string, params?: Record<string, string | number>): string => {
+  const t = (
+    key: string,
+    params?: Record<string, string | number>,
+    fallback?: string
+  ): string => {
     const entry = translations[key];
-    let text = entry ? (entry[language] || entry.en || key) : key;
+    let text = entry
+      ? (entry[language] || entry.en || entry.hi || entry.mr || fallback || humanizeKey(key))
+      : (fallback || humanizeKey(key));
 
     if (params) {
       Object.keys(params).forEach((paramKey) => {

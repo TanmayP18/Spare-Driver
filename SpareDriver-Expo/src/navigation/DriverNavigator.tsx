@@ -14,6 +14,7 @@ import { ReputationXP } from '../screens/driver/ReputationXP';
 import { VerificationUI } from '../screens/driver/VerificationUI';
 import { DriverNotifications } from '../screens/driver/DriverNotifications';
 import { DriverReviews } from '../screens/driver/DriverReviews';
+import { MonthlyEarningsReport } from '../screens/driver/MonthlyEarningsReport';
 
 import { Home, Calendar, Inbox, Bell, User } from 'lucide-react-native';
 import { useAppTheme } from '../context/ThemeContext';
@@ -116,6 +117,7 @@ export const DriverNavigator = () => {
       <Stack.Screen name="ReputationXP" component={ReputationXP} options={{ title: t('titleReputationXP') }} />
       <Stack.Screen name="VerificationUI" component={VerificationUI} options={{ title: t('titleVerificationHub') }} />
       <Stack.Screen name="DriverReviews" component={DriverReviews} options={{ title: t('titleCustomerReviews') }} />
+      <Stack.Screen name="MonthlyEarningsReport" component={MonthlyEarningsReport} options={{ title: t('monthlyEarningsReport') || 'Monthly Earnings Report' }} />
     </Stack.Navigator>
   );
 };

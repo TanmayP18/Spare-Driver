@@ -2,34 +2,39 @@ import React from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { theme } from '../../theme';
 import { BaseCard } from '../../components/BaseCard';
+import { useLanguage } from '../../context/LanguageContext';
+import { useAppTheme } from '../../context/ThemeContext';
 
 export const ReputationXP = () => {
+  const { t } = useLanguage();
+  const { colors } = useAppTheme();
+
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView style={[styles.container, { backgroundColor: colors.background }]} contentContainerStyle={styles.content}>
       <View style={styles.header}>
-        <Text style={styles.levelText}>Level 4</Text>
-        <Text style={styles.title}>Senior Driver</Text>
+        <Text style={styles.levelText}>{t('reputationLevelHeader', { level: 4 })}</Text>
+        <Text style={[styles.title, { color: colors.textPrimary }]}>{t('seniorDriverTitle')}</Text>
       </View>
 
       <BaseCard style={styles.card}>
-        <Text style={styles.label}>Reputation Score</Text>
-        <Text style={styles.score}>98 / 100</Text>
-        <View style={styles.barBg}><View style={[styles.barFill, { width: '98%' }]} /></View>
-        <Text style={styles.desc}>Excellent standing. You are receiving priority requests.</Text>
+        <Text style={[styles.label, { color: colors.textSecondary }]}>{t('reputationScoreLabel')}</Text>
+        <Text style={[styles.score, { color: colors.primary }]}>98 / 100</Text>
+        <View style={[styles.barBg, { backgroundColor: colors.border }]}><View style={[styles.barFill, { width: '98%' }]} /></View>
+        <Text style={[styles.desc, { color: colors.textSecondary }]}>{t('reputationStandingGood')}</Text>
       </BaseCard>
 
       <BaseCard style={styles.card}>
-        <Text style={styles.label}>Experience Points (XP)</Text>
-        <Text style={styles.score}>4,250 XP</Text>
-        <Text style={styles.desc}>750 XP to Level 5. Complete trips without cancellations to earn more XP.</Text>
+        <Text style={[styles.label, { color: colors.textSecondary }]}>{t('experiencePointsLabel')}</Text>
+        <Text style={[styles.score, { color: colors.primary }]}>4,250 XP</Text>
+        <Text style={[styles.desc, { color: colors.textSecondary }]}>{t('xpLevelTargetDesc', { xpNeeded: 750, nextLevel: 5 })}</Text>
       </BaseCard>
 
-      <Text style={styles.rulesTitle}>How Reputation Works</Text>
+      <Text style={[styles.rulesTitle, { color: colors.textPrimary }]}>{t('howReputationWorks')}</Text>
       <BaseCard>
-        <Text style={styles.ruleItem}>• +5 points for 5-star reviews</Text>
-        <Text style={styles.ruleItem}>• -10 points for driver cancellations</Text>
-        <Text style={styles.ruleItem}>• -20 points for no-shows</Text>
-        <Text style={styles.ruleItem}>• No penalty for customer cancellations</Text>
+        <Text style={[styles.ruleItem, { color: colors.textSecondary }]}>{t('repRuleFiveStar')}</Text>
+        <Text style={[styles.ruleItem, { color: colors.textSecondary }]}>{t('repRuleDriverCancel')}</Text>
+        <Text style={[styles.ruleItem, { color: colors.textSecondary }]}>{t('repRuleNoShow')}</Text>
+        <Text style={[styles.ruleItem, { color: colors.textSecondary }]}>{t('repRuleCustCancel')}</Text>
       </BaseCard>
     </ScrollView>
   );

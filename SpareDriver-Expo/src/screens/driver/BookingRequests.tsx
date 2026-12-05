@@ -119,22 +119,23 @@ export const BookingRequests = ({ navigation }: any) => {
               ]}
             >
               <Text style={{ color: isDark ? colors.primary : '#0369A1', fontWeight: 'bold' }}>
-                📋 {t('tabBookingHistory')} & Confirmed Trips →
+                📋 {t('viewBookingHistoryAndTrips')} →
               </Text>
             </TouchableOpacity>
           }
           renderItem={({ item }) => {
             const isNegotiating = item.status === 'negotiating';
+            const isAcceptedOrActive = item.status === 'accepted' || item.status === 'in_progress' || item.status === 'completed' || isNegotiating;
             const price = item.agreedPrice
               ? formatCurrency(item.agreedPrice)
               : item.currentOffer
               ? `${formatCurrency(item.currentOffer.amount)} (${t('pendingOffer')})`
-              : `Est. ${formatCurrency(item.estimatedRate || item.indicativePrice || 0)}`;
+              : `${t('estimatedPrefix')}${formatCurrency(item.estimatedRate || item.indicativePrice || 0)}`;
 
             return (
               <TouchableOpacity
                 onPress={() => {
-                  if (isNegotiating) {
+                  if (isAcceptedOrActive) {
                     navigation.navigate('DriverBookingDetails', { bookingId: item.id });
                   } else {
                     navigation.navigate('RequestDetails', { requestId: item.id });
@@ -150,7 +151,7 @@ export const BookingRequests = ({ navigation }: any) => {
                     <Text style={[styles.rate, { color: colors.primary }]}>{price}</Text>
                   </View>
                   <View style={styles.badgeRow}>
-                    <StatusBadge status={item.status} />
+                    <StatusBadge status={item.status} booking={item} />
                     <Text style={styles.reliab}>
                       ★ {formatRating(item.customerReliability || item.customerSummary?.reliabilityScore || 5.0)}
                     </Text>
@@ -164,7 +165,7 @@ export const BookingRequests = ({ navigation }: any) => {
                   <TouchableOpacity
                     style={[styles.actionBtn, { backgroundColor: colors.primary }]}
                     onPress={() => {
-                      if (isNegotiating) {
+                      if (isAcceptedOrActive) {
                         navigation.navigate('DriverBookingDetails', { bookingId: item.id });
                       } else {
                         navigation.navigate('RequestDetails', { requestId: item.id });
@@ -172,7 +173,13 @@ export const BookingRequests = ({ navigation }: any) => {
                     }}
                   >
                     <Text style={styles.actionBtnText}>
-                      {isNegotiating ? `💬 ${t('openChatAndNegotiate')}` : `👉 ${t('reviewAndRespond')}`}
+                      {item.status === 'accepted'
+                        ? '🚗 Open Trip Actions'
+                        : item.status === 'in_progress'
+                        ? '🏁 Complete Trip'
+                        : isNegotiating
+                        ? `💬 ${t('openChatAndNegotiate')}`
+                        : `👉 ${t('reviewAndRespond')}`}
                     </Text>
                   </TouchableOpacity>
                 </BaseCard>

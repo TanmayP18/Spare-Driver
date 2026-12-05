@@ -1,28 +1,68 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, ActivityIndicator, TouchableOpacity, Alert } from 'react-native';
 import { theme } from '../../theme';
 import { DriverService } from '../../services/driverService';
-import { DriverSummary } from '../../types';
+import { ReviewService } from '../../services/reviewService';
+import { ReferenceService } from '../../services/referenceService';
+import { CustomerReference, DriverSummary, Review } from '../../types';
 import { Avatar } from '../../components/Avatar';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { BaseCard } from '../../components/BaseCard';
+import { getAuth } from '@react-native-firebase/auth';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 
 export const DriverProfile = ({ route, navigation }: any) => {
   const { driverId, searchParams } = route.params;
   const [driver, setDriver] = useState<DriverSummary | null>(null);
+  const [reviews, setReviews] = useState<Review[]>([]);
+  const [references, setReferences] = useState<CustomerReference[]>([]);
+  const [contactRequested, setContactRequested] = useState<Record<string, boolean>>({});
 
   const { colors, isDark } = useAppTheme();
   const { t } = useLanguage();
 
   useEffect(() => {
-    const fetchDriver = async () => {
-      const data = await DriverService.getDriverById(driverId);
-      if (data) setDriver(data);
+    const fetchData = async () => {
+      try {
+        const [driverData, reviewList, refList] = await Promise.all([
+          DriverService.getDriverById(driverId),
+          ReviewService.getDriverReviews(driverId),
+          ReferenceService.getDriverReferences(driverId),
+        ]);
+        if (driverData) setDriver(driverData);
+        setReviews(reviewList);
+        setReferences(refList);
+      } catch (e) {
+        console.warn('Error loading driver profile details:', e);
+      }
     };
-    fetchDriver();
+    fetchData();
   }, [driverId]);
+
+  const handleRequestContact = async (ref: CustomerReference) => {
+    const user = getAuth().currentUser;
+    if (!user) {
+      Alert.alert(t('authRequiredTitle'), t('pleaseLoginReference'));
+      return;
+    }
+
+    try {
+      await ReferenceService.requestReferenceContact({
+        referenceId: ref.id,
+        driverId,
+        requesterCustomerId: user.uid,
+        requesterName: user.displayName || t('prospectiveCustomer'),
+      });
+      setContactRequested((prev) => ({ ...prev, [ref.id]: true }));
+      Alert.alert(
+        t('contactRequestSentTitle'),
+        t('referenceContactSentMsg', { name: ref.customerDisplayName })
+      );
+    } catch (e: any) {
+      Alert.alert(t('error'), e.message || t('failedContactRequest'));
+    }
+  };
 
   if (!driver) {
     return (
@@ -35,7 +75,7 @@ export const DriverProfile = ({ route, navigation }: any) => {
   return (
     <ScrollView style={[styles.container, { backgroundColor: colors.background }]} contentContainerStyle={styles.content}>
       <BaseCard style={styles.headerCard}>
-        <Avatar initials={driver.initials} size={80} style={styles.avatar} />
+        <Avatar initials={driver.initials} photoUrl={driver.photoUrl} size={80} style={styles.avatar} />
         <Text style={[styles.name, { color: colors.textPrimary }]}>{driver.name}</Text>
         {driver.verificationStatus === 'verified' && (
           <Text style={[styles.verified, { color: colors.success }]}>✓ {t('verified')}</Text>
@@ -43,37 +83,44 @@ export const DriverProfile = ({ route, navigation }: any) => {
         
         <View style={[styles.statsRow, { borderTopColor: colors.border }]}>
           <View style={styles.statBox}>
-            <Text style={[styles.statValue, { color: colors.textPrimary }]}>★ {driver.avgRating}</Text>
-            <Text style={[styles.statLabel, { color: colors.textSecondary }]}>{driver.reviewCount} Reviews</Text>
+            <Text style={[styles.statValue, { color: colors.textPrimary }]}>★ {driver.avgRating || '5.0'}</Text>
+            <Text style={[styles.statLabel, { color: colors.textSecondary }]}>
+              {t('reviewsCountBadge', { count: reviews.length || driver.reviewCount || 0 })}
+            </Text>
           </View>
           <View style={styles.statBox}>
-            <Text style={[styles.statValue, { color: colors.textPrimary }]}>{driver.experienceYears} Yrs</Text>
+            <Text style={[styles.statValue, { color: colors.textPrimary }]}>
+              {t('yearsShortVal', { years: driver.experienceYears })}
+            </Text>
             <Text style={[styles.statLabel, { color: colors.textSecondary }]}>{t('yearsOfExp')}</Text>
           </View>
           <View style={styles.statBox}>
-            <Text style={[styles.statValue, { color: colors.primary }]}>₹{driver.dailyRateLocal || 800}/day</Text>
+            <Text style={[styles.statValue, { color: colors.primary }]}>₹{driver.dailyRateLocal || 800}{t('perDay')}</Text>
             <Text style={[styles.statLabel, { color: colors.textSecondary }]}>{t('basicRatePerDay')}</Text>
           </View>
         </View>
       </BaseCard>
 
       <BaseCard>
-        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>Rate Card & Terms</Text>
+        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>{t('rateCardAndTerms')}</Text>
         <View style={{ marginTop: 4 }}>
           <Text style={[styles.bodyText, { color: colors.textPrimary }]}>
-            • {t('localDayRate')}: ₹{driver.dailyRateLocal || 800}/day
+            • {t('localDayRate')}: ₹{driver.dailyRateLocal || 800}{t('perDay')}
           </Text>
           <Text style={[styles.bodyText, { color: colors.textPrimary }]}>
-            • {t('outstationDayRate')}: ₹{driver.dailyRateOutstation || 1000}/day
+            • {t('outstationDayRate')}: ₹{driver.dailyRateOutstation || 1000}{t('perDay')}
+          </Text>
+          <Text style={[styles.bodyText, { color: colors.textPrimary }]}>
+            • {t('mandatoryFoodAllowanceTitle')}: ₹500{t('perDay')}
           </Text>
           {driver.multiDayDailyRate ? (
             <Text style={[styles.bodyText, { color: colors.primary, fontWeight: '600' }]}>
-              • {t('multiDayDailyRateLabel')}: ₹{driver.multiDayDailyRate}/day
+              • {t('multiDayDailyRateLabel')}: ₹{driver.multiDayDailyRate}{t('perDay')}
             </Text>
           ) : null}
           {driver.extraHourRate ? (
             <Text style={[styles.bodyText, { color: colors.textPrimary }]}>
-              • {t('extraHourRate')}: ₹{driver.extraHourRate}/hr (only when mutually agreed)
+              • {t('extraHourRate')}: ₹{driver.extraHourRate}{t('perHr')} {t('extraHourMutuallyAgreed')}
             </Text>
           ) : null}
           {driver.advanceDepositRequired ? (
@@ -93,23 +140,102 @@ export const DriverProfile = ({ route, navigation }: any) => {
       </BaseCard>
 
       <BaseCard>
-        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>About</Text>
-        <Text style={[styles.bodyText, { color: colors.textPrimary }]}>{driver.about || 'Professional driver on Spare Driver platform.'}</Text>
+        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>{t('aboutSection')}</Text>
+        <Text style={[styles.bodyText, { color: colors.textPrimary }]}>{driver.about || t('defaultDriverBio')}</Text>
       </BaseCard>
 
+      {/* PREVIOUS CUSTOMER REFERENCES (UP TO 2) */}
       <BaseCard>
-        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>AI Review Summary</Text>
-        <Text style={[styles.bodyText, { color: colors.textPrimary }]}>
-          "Customers frequently praise {driver.name} for punctuality and smooth driving on outstation trips. Highly reliable."
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+          <Text style={[styles.sectionTitle, { color: colors.textPrimary, marginBottom: 0 }]}>
+            {t('previousCustomerReferences')}
+          </Text>
+          <Text style={{ fontSize: 11, color: colors.textSecondary }}>{t('maxTwoRefs')}</Text>
+        </View>
+
+        {references.length > 0 ? (
+          references.map((ref) => (
+            <View key={ref.id} style={[styles.referenceCard, { borderColor: colors.border, backgroundColor: isDark ? colors.surfaceVariant : '#F8FAFC' }]}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+                <Text style={[styles.refCustomerName, { color: colors.textPrimary }]}>
+                  👤 {ref.customerDisplayName}
+                </Text>
+                <Text style={{ fontSize: 12, color: colors.primary, fontWeight: 'bold' }}>
+                  ★ {ref.rating}.0
+                </Text>
+              </View>
+              <Text style={{ fontSize: 11, color: colors.textSecondary, marginBottom: 6 }}>
+                {t('tripCompletedMonthLabel', { month: ref.tripDateMonth })}
+              </Text>
+              <Text style={[styles.refQuote, { color: colors.textPrimary }]}>
+                "{ref.quote}"
+              </Text>
+              <TouchableOpacity
+                style={[
+                  styles.contactRequestBtn,
+                  { borderColor: colors.primary, backgroundColor: contactRequested[ref.id] ? colors.primary : 'transparent' },
+                ]}
+                onPress={() => handleRequestContact(ref)}
+                disabled={contactRequested[ref.id]}
+                activeOpacity={0.8}
+              >
+                <Text style={[styles.contactRequestBtnText, { color: contactRequested[ref.id] ? '#FFFFFF' : colors.primary }]}>
+                  {contactRequested[ref.id] ? t('requestSentCheck') : t('requestInAppContact')}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          ))
+        ) : (
+          <View style={[styles.newDriverCard, { backgroundColor: isDark ? colors.surfaceVariant : '#F0FDF4', borderColor: isDark ? colors.border : '#BBF7D0' }]}>
+            <Text style={{ fontSize: 18, marginBottom: 4 }}>🌟</Text>
+            <Text style={[styles.newDriverTitle, { color: isDark ? colors.textPrimary : '#166534' }]}>
+              {t('newDriverWelcomeTitle') || 'Verified Driver — Ready for First Trips!'}
+            </Text>
+            <Text style={[styles.newDriverDesc, { color: isDark ? colors.textSecondary : '#166534' }]}>
+              {t('newDriverWelcomeDesc') || 'This driver is verified and available for local and outstation trips. Previous customer references will appear here as trips are completed.'}
+            </Text>
+          </View>
+        )}
+      </BaseCard>
+
+      {/* VERIFIED CUSTOMER REVIEWS */}
+      <BaseCard>
+        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
+          {t('customerReviews') || 'Customer Reviews'} ({reviews.length})
         </Text>
-        <Text style={[styles.disclaimer, { color: colors.textSecondary }]}>
-          (Summary generated securely based on past reviews)
-        </Text>
+
+        {reviews.length > 0 ? (
+          reviews.map((r) => (
+            <View key={r.id} style={[styles.reviewRow, { borderBottomColor: colors.border }]}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                <Text style={{ fontWeight: '600', color: colors.textPrimary }}>
+                  {r.reviewerName || t('customerLabel')}
+                </Text>
+                <Text style={{ color: colors.primary, fontWeight: 'bold' }}>★ {r.rating}</Text>
+              </View>
+              <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 2, marginBottom: 4 }}>
+                <Text style={{ fontSize: 11, color: colors.success, fontWeight: '600' }}>
+                  ✓ {t('verifiedTrip') || 'Verified Trip'}
+                </Text>
+                <Text style={{ fontSize: 11, color: colors.textSecondary, marginLeft: 8 }}>
+                  {r.createdAt ? new Date(r.createdAt).toLocaleDateString() : ''}
+                </Text>
+              </View>
+              {r.reviewText ? (
+                <Text style={[styles.reviewText, { color: colors.textPrimary }]}>{r.reviewText}</Text>
+              ) : null}
+            </View>
+          ))
+        ) : (
+          <Text style={[styles.bodyText, { color: colors.textSecondary, fontStyle: 'italic' }]}>
+            {t('noReviewsYet') || 'No reviews yet for this driver.'}
+          </Text>
+        )}
       </BaseCard>
 
       <View style={styles.footer}>
         <PrimaryButton 
-          title="Book This Driver" 
+          title={t('bookThisDriver')} 
           onPress={() => navigation.navigate('BookingReview', { driver, searchParams })}
         />
       </View>
@@ -132,5 +258,58 @@ const styles = StyleSheet.create({
   sectionTitle: { fontSize: 18, fontWeight: '600', marginBottom: theme.spacing.sm },
   bodyText: { lineHeight: 22, fontSize: 14 },
   disclaimer: { fontSize: 11, fontStyle: 'italic', marginTop: theme.spacing.sm },
+  referenceCard: {
+    padding: 12,
+    borderRadius: 8,
+    borderWidth: 1,
+    marginBottom: 10,
+  },
+  refCustomerName: {
+    fontSize: 13,
+    fontWeight: 'bold',
+  },
+  refQuote: {
+    fontSize: 13,
+    fontStyle: 'italic',
+    lineHeight: 18,
+    marginBottom: 8,
+  },
+  contactRequestBtn: {
+    borderWidth: 1,
+    borderRadius: 6,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    alignSelf: 'flex-start',
+  },
+  contactRequestBtnText: {
+    fontSize: 11,
+    fontWeight: 'bold',
+  },
+  newDriverCard: {
+    padding: 12,
+    borderRadius: 8,
+    borderWidth: 1,
+    alignItems: 'center',
+    marginVertical: 4,
+  },
+  newDriverTitle: {
+    fontSize: 13,
+    fontWeight: 'bold',
+    marginBottom: 4,
+  },
+  newDriverDesc: {
+    fontSize: 11,
+    lineHeight: 16,
+    textAlign: 'center',
+  },
+  reviewRow: {
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+  },
+  reviewText: {
+    fontSize: 13,
+    lineHeight: 18,
+    marginTop: 2,
+  },
   footer: { marginTop: theme.spacing.md, marginBottom: theme.spacing.xxl },
 });

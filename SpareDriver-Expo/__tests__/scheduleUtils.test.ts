@@ -7,6 +7,11 @@ import {
   createTimeInterval,
   hasIntervalOverlap,
   checkBookingConflict,
+  sortBlocksAscending,
+  sortBookingsAscending,
+  sortBookingsDescending,
+  isBookingActive,
+  isBookingHistory,
 } from '../src/utils/scheduleUtils';
 import { ScheduleBlock } from '../src/types';
 
@@ -201,5 +206,75 @@ describe('scheduleUtils - Conflict Detection', () => {
 
     expect(checkBookingConflict(legacyBooking, [conflictingBlock])).toBe(true);
     expect(checkBookingConflict(legacyBooking, [safeBlock])).toBe(false);
+  });
+});
+
+describe('scheduleUtils - Chronological Sorting & Active/History Classification', () => {
+  const blockA: ScheduleBlock = {
+    id: 'b1',
+    driverId: 'drv-1',
+    type: 'BOOKED',
+    date: '2026-10-25',
+    startTime: '10:00 AM',
+    endTime: '02:00 PM',
+  };
+
+  const blockB: ScheduleBlock = {
+    id: 'b2',
+    driverId: 'drv-1',
+    type: 'BOOKED',
+    date: '2026-10-23',
+    startTime: '08:00 AM',
+    endTime: '12:00 PM',
+  };
+
+  const blockC: ScheduleBlock = {
+    id: 'b3',
+    driverId: 'drv-1',
+    type: 'UNAVAILABLE',
+    date: '2026-10-23',
+    startTime: '02:00 PM',
+    endTime: '06:00 PM',
+  };
+
+  test('sortBlocksAscending places earliest upcoming trip first', () => {
+    const sorted = sortBlocksAscending([blockA, blockB, blockC]);
+    expect(sorted.map(b => b.id)).toEqual(['b2', 'b3', 'b1']);
+  });
+
+  test('sortBookingsAscending places earliest booking first', () => {
+    const booking1: any = { id: 'bk-late', date: '2026-10-26', startTime: '09:00 AM' };
+    const booking2: any = { id: 'bk-early', date: '2026-10-22', startTime: '09:00 AM' };
+    const sorted = sortBookingsAscending([booking1, booking2]);
+    expect(sorted[0].id).toBe('bk-early');
+    expect(sorted[1].id).toBe('bk-late');
+  });
+
+  test('sortBookingsDescending places most recent booking first for history', () => {
+    const booking1: any = { id: 'bk-past-old', date: '2026-10-01', startTime: '09:00 AM' };
+    const booking2: any = { id: 'bk-past-recent', date: '2026-10-20', startTime: '09:00 AM' };
+    const sorted = sortBookingsDescending([booking1, booking2]);
+    expect(sorted[0].id).toBe('bk-past-recent');
+    expect(sorted[1].id).toBe('bk-past-old');
+  });
+
+  test('isBookingActive returns true only for active lifecycle statuses', () => {
+    expect(isBookingActive('accepted')).toBe(true);
+    expect(isBookingActive('in_progress')).toBe(true);
+    expect(isBookingActive('negotiating')).toBe(true);
+    expect(isBookingActive('completed')).toBe(false);
+    expect(isBookingActive('cancelled_by_driver')).toBe(false);
+    expect(isBookingActive('cancelled_by_customer')).toBe(false);
+    expect(isBookingActive('rejected')).toBe(false);
+  });
+
+  test('isBookingHistory returns true only for terminal history statuses', () => {
+    expect(isBookingHistory('completed')).toBe(true);
+    expect(isBookingHistory('cancelled_by_driver')).toBe(true);
+    expect(isBookingHistory('cancelled_by_customer')).toBe(true);
+    expect(isBookingHistory('rejected')).toBe(true);
+    expect(isBookingHistory('accepted')).toBe(false);
+    expect(isBookingHistory('in_progress')).toBe(false);
+    expect(isBookingHistory('negotiating')).toBe(false);
   });
 });

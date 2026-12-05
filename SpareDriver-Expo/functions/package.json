@@ -1,0 +1,20 @@
+{
+  "name": "sparedriver-functions",
+  "private": true,
+  "description": "Trusted server path for Spare Driver atomic booking acceptance, schedule locks, and negotiation (NOT DEPLOYED).",
+  "main": "lib/functions/src/index.js",
+  "engines": {
+    "node": "22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "firebase-admin": "14.5.0",
+    "firebase-functions": "7.4.0"
+  },
+  "devDependencies": {
+    "typescript": "6.0.3"
+  }
+}

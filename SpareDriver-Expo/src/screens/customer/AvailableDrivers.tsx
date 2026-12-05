@@ -2,8 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { View, FlatList, StyleSheet, Text, ActivityIndicator, TouchableOpacity, Modal, ScrollView } from 'react-native';
 import { theme } from '../../theme';
 import { DriverCard } from '../../components/DriverCard';
+import { TripMapView } from '../../components/TripMapView';
 import { DriverService } from '../../services/driverService';
 import { DriverSummary } from '../../types';
+import { isValidCoordinate } from '../../utils/locationUtils';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -13,10 +15,16 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
   const [drivers, setDrivers] = useState<DriverSummary[]>([]);
   const [filteredDrivers, setFilteredDrivers] = useState<DriverSummary[]>([]);
   const [loading, setLoading] = useState(true);
+  const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
+  const [selectedDriver, setSelectedDriver] = useState<DriverSummary | null>(null);
+
+  const hasCoords = isValidCoordinate(searchParams.pickup?.lat, searchParams.pickup?.lng);
 
   // Filter & Sort State
   const [showFilter, setShowFilter] = useState(false);
-  const [sortBy, setSortBy] = useState<'recommended' | 'rating' | 'experience' | 'rate'>('recommended');
+  const [sortBy, setSortBy] = useState<'recommended' | 'distance' | 'rating' | 'experience' | 'rate'>(
+    hasCoords ? 'distance' : 'recommended'
+  );
   const [minRating, setMinRating] = useState<number>(0);
   const [verifOnly, setVerifOnly] = useState(false);
 
@@ -36,10 +44,14 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
       searchParams.date, 
       searchParams.time, 
       duration,
-      searchParams.endDate
+      searchParams.endDate,
+      searchParams.pickup,
+      10
     );
     setDrivers(results);
-    applyFiltersAndSort(results, 'recommended', 0, false);
+    const initialSort = hasCoords ? 'distance' : 'recommended';
+    setSortBy(initialSort);
+    applyFiltersAndSort(results, initialSort, 0, false);
     setLoading(false);
   };
 
@@ -52,10 +64,11 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
     
     // Sorting
     result.sort((a, b) => {
+      if (sort === 'distance') return (a.distanceKm ?? 9999) - (b.distanceKm ?? 9999);
       if (sort === 'recommended') return (b.isRecommended ? 1 : 0) - (a.isRecommended ? 1 : 0);
       if (sort === 'rating') return b.avgRating - a.avgRating;
       if (sort === 'experience') return b.experienceYears - a.experienceYears;
-      if (sort === 'rate') return a.indicativeRate - b.indicativeRate;
+      if (sort === 'rate') return (a.dailyRateLocal || 800) - (b.dailyRateLocal || 800);
       return 0;
     });
 
@@ -68,10 +81,11 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
   };
 
   const handleResetFilters = () => {
-    setSortBy('recommended');
+    const defaultSort = hasCoords ? 'distance' : 'recommended';
+    setSortBy(defaultSort);
     setMinRating(0);
     setVerifOnly(false);
-    applyFiltersAndSort(drivers, 'recommended', 0, false);
+    applyFiltersAndSort(drivers, defaultSort, 0, false);
     setShowFilter(false);
   };
 
@@ -90,16 +104,111 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.list}
         ListHeaderComponent={
-          <View style={styles.header}>
-            <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-              {searchParams.isMultiDay && searchParams.endDate ? `${searchParams.date} - ${searchParams.endDate}` : searchParams.date}
+          <View style={styles.headerContainer}>
+            <View style={styles.header}>
+              <View style={{ flex: 1, paddingRight: 8 }}>
+                <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
+                  {searchParams.isMultiDay && searchParams.endDate ? `${searchParams.date} - ${searchParams.endDate}` : searchParams.date}
+                </Text>
+                {hasCoords ? (
+                  <Text style={[styles.radiusNotice, { color: isDark ? '#60A5FA' : '#2563EB' }]}>
+                    🎯 10 km straight-line radius from {searchParams.pickup?.area || 'pickup'}
+                  </Text>
+                ) : (
+                  <Text style={[styles.radiusNotice, { color: colors.textSecondary }]}>
+                    ℹ️ Showing all schedule-available drivers (GPS coordinates needed for 10 km map)
+                  </Text>
+                )}
+              </View>
+              <TouchableOpacity
+                onPress={() => setShowFilter(true)}
+                style={[styles.filterBtn, { backgroundColor: isDark ? colors.surfaceVariant : '#DBEAFE' }]}
+              >
+                <Text style={[styles.filterBtnText, { color: colors.primary }]}>{t('filterAndSort')}</Text>
+              </TouchableOpacity>
+            </View>
+
+            {/* VIEW MODE TOGGLE (LIST / MAP) */}
+            <View style={[styles.toggleContainer, { borderColor: colors.border, backgroundColor: isDark ? colors.surface : '#F1F5F9' }]}>
+              <TouchableOpacity
+                style={[
+                  styles.toggleTab,
+                  viewMode === 'list' && [styles.toggleTabActive, { backgroundColor: colors.primary }],
+                ]}
+                onPress={() => setViewMode('list')}
+                accessibilityRole="button"
+              >
+                <Text
+                  style={[
+                    styles.toggleTabText,
+                    { color: colors.textSecondary },
+                    viewMode === 'list' && styles.toggleTabTextActive,
+                  ]}
+                >
+                  📋 List ({filteredDrivers.length})
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[
+                  styles.toggleTab,
+                  viewMode === 'map' && [styles.toggleTabActive, { backgroundColor: colors.primary }],
+                ]}
+                onPress={() => setViewMode('map')}
+                accessibilityRole="button"
+              >
+                <Text
+                  style={[
+                    styles.toggleTabText,
+                    { color: colors.textSecondary },
+                    viewMode === 'map' && styles.toggleTabTextActive,
+                  ]}
+                >
+                  🗺️ 10 km Map
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            {/* MAP VIEW WHEN SELECTED */}
+            {viewMode === 'map' && (
+              <View style={styles.mapSection}>
+                <TripMapView
+                  pickupLocation={searchParams.pickup}
+                  stops={searchParams.stops}
+                  destinationLocation={searchParams.destinationPlace}
+                  drivers={filteredDrivers}
+                  selectedDriverId={selectedDriver?.id}
+                  onSelectDriver={(d) => setSelectedDriver(d)}
+                  radiusKm={10}
+                  height={320}
+                />
+                {selectedDriver && (
+                  <View style={styles.selectedDriverCardWrapper}>
+                    <Text style={[styles.selectedDriverPrompt, { color: colors.textSecondary }]}>
+                      {t('selectedOnMapLabel')}
+                    </Text>
+                    <DriverCard
+                      driver={selectedDriver}
+                      onPress={() => navigation.navigate('DriverProfile', { driverId: selectedDriver.id, searchParams })}
+                    />
+                  </View>
+                )}
+              </View>
+            )}
+          </View>
+        }
+        ListEmptyComponent={
+          <View style={styles.emptyContainer}>
+            <Text style={styles.emptyIcon}>📍</Text>
+            <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>
+              {hasCoords
+                ? t('noDriversWithin10Km')
+                : t('noDriversAvailable')}
             </Text>
-            <TouchableOpacity
-              onPress={() => setShowFilter(true)}
-              style={[styles.filterBtn, { backgroundColor: isDark ? colors.surfaceVariant : '#DBEAFE' }]}
-            >
-              <Text style={[styles.filterBtnText, { color: colors.primary }]}>{t('filterAndSort')}</Text>
-            </TouchableOpacity>
+            <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>
+              {hasCoords
+                ? t('noDriversWithin10KmDesc', { area: searchParams.pickup?.area || t('yourPickupFallback') })
+                : t('tryAdjustingDateTime')}
+            </Text>
           </View>
         }
         renderItem={({ item }) => (
@@ -113,36 +222,46 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
             <Text style={[styles.modalTitle, { color: colors.textPrimary }]}>{t('filterAndSort')}</Text>
             <ScrollView>
               <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>{t('sortBy')}</Text>
-              {['recommended', 'rating', 'experience', 'rate'].map(s => (
+              {[
+                { id: 'distance', label: t('sortNearestDistance') },
+                { id: 'recommended', label: t('sortRecommended') },
+                { id: 'rating', label: t('sortRating') },
+                { id: 'experience', label: t('sortExperience') },
+                { id: 'rate', label: t('sortRate') },
+              ].map(item => (
                 <TouchableOpacity
-                  key={s}
+                  key={item.id}
                   style={[
                     styles.chip,
                     { borderColor: colors.border },
-                    sortBy === s && [styles.chipActive, { backgroundColor: colors.primary, borderColor: colors.primary }],
+                    sortBy === item.id && [styles.chipActive, { backgroundColor: colors.primary, borderColor: colors.primary }],
                   ]}
-                  onPress={() => setSortBy(s as any)}
+                  onPress={() => setSortBy(item.id as any)}
                 >
-                  <Text style={[styles.chipText, { color: colors.textSecondary }, sortBy === s && styles.chipTextActive]}>
-                    {s === 'recommended' ? (t('recommended') || 'Recommended') : s.charAt(0).toUpperCase() + s.slice(1)}
+                  <Text style={[styles.chipText, { color: colors.textSecondary }, sortBy === item.id && styles.chipTextActive]}>
+                    {item.label}
                   </Text>
                 </TouchableOpacity>
               ))}
 
               <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>{t('minimumRating')}</Text>
               <View style={styles.row}>
-                {[0, 4, 4.5].map(r => (
+                {[
+                  { val: 0, label: t('ratingAny') },
+                  { val: 4, label: '4+ ★' },
+                  { val: 4.5, label: '4.5+ ★' },
+                ].map(item => (
                   <TouchableOpacity
-                    key={r}
+                    key={item.val}
                     style={[
                       styles.chip,
                       { borderColor: colors.border },
-                      minRating === r && [styles.chipActive, { backgroundColor: colors.primary, borderColor: colors.primary }],
+                      minRating === item.val && [styles.chipActive, { backgroundColor: colors.primary, borderColor: colors.primary }],
                     ]}
-                    onPress={() => setMinRating(r)}
+                    onPress={() => setMinRating(item.val)}
                   >
-                    <Text style={[styles.chipText, { color: colors.textSecondary }, minRating === r && styles.chipTextActive]}>
-                      {r === 0 ? 'Any' : `${r}+ ★`}
+                    <Text style={[styles.chipText, { color: colors.textSecondary }, minRating === item.val && styles.chipTextActive]}>
+                      {item.label}
                     </Text>
                   </TouchableOpacity>
                 ))}
@@ -179,10 +298,24 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   list: { padding: theme.spacing.md },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: theme.spacing.md },
+  headerContainer: { marginBottom: theme.spacing.xs },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 },
   subtitle: { fontSize: 13 },
+  radiusNotice: { fontSize: 11, fontWeight: '600', marginTop: 2 },
   filterBtn: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16 },
   filterBtnText: { fontWeight: '600', fontSize: 12 },
+  toggleContainer: { flexDirection: 'row', borderRadius: theme.radii.standard, borderWidth: 1, padding: 3, marginVertical: 8 },
+  toggleTab: { flex: 1, paddingVertical: 8, alignItems: 'center', borderRadius: 6 },
+  toggleTabActive: {},
+  toggleTabText: { fontSize: 12, fontWeight: '600' },
+  toggleTabTextActive: { color: '#FFFFFF', fontWeight: 'bold' },
+  mapSection: { marginTop: 4, marginBottom: 8 },
+  selectedDriverCardWrapper: { marginTop: 6, marginBottom: 4 },
+  selectedDriverPrompt: { fontSize: 11, fontWeight: '600', marginBottom: 4 },
+  emptyContainer: { alignItems: 'center', justifyContent: 'center', paddingVertical: 40, paddingHorizontal: 20 },
+  emptyIcon: { fontSize: 36, marginBottom: 12 },
+  emptyTitle: { fontSize: 16, fontWeight: 'bold', marginBottom: 6, textAlign: 'center' },
+  emptySubtitle: { fontSize: 13, textAlign: 'center', lineHeight: 18 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
   modalContent: { padding: theme.spacing.lg, borderTopLeftRadius: 24, borderTopRightRadius: 24, maxHeight: '80%' },

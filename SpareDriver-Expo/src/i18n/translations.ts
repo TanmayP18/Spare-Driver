@@ -65,6 +65,11 @@ export const translations: Translations = {
     mr: 'लॉगआउट',
     hi: 'लॉगआउट',
   },
+  confirmLogout: {
+    en: 'Are you sure you want to logout?',
+    mr: 'तुम्हाला नक्की लॉगआउट करायचे आहे का?',
+    hi: 'क्या आप वाकई लॉगआउट करना चाहते हैं?',
+  },
   edit: {
     en: 'Edit',
     mr: 'संपादित करा',
@@ -221,6 +226,26 @@ export const translations: Translations = {
     en: 'Years of Experience',
     mr: 'कामाचा अनुभव (वर्षे)',
     hi: 'अनुभव (वर्ष)',
+  },
+  yearsShort: {
+    en: 'Yrs',
+    mr: 'वर्षे',
+    hi: 'वर्ष',
+  },
+  day: {
+    en: 'Day',
+    mr: 'दिवस',
+    hi: 'दिन',
+  },
+  days: {
+    en: 'Days',
+    mr: 'दिवस',
+    hi: 'दिन',
+  },
+  daysCount: {
+    en: 'Days',
+    mr: 'दिवस',
+    hi: 'दिन',
   },
   basicRatePerDay: {
     en: 'Basic Day Rate (₹)',
@@ -406,6 +431,21 @@ export const translations: Translations = {
     mr: 'तपशील आणि चॅट पहा',
     hi: 'विवरण और चैट देखें',
   },
+  tripsWithMeCount: {
+    en: 'Used {count} time(s)',
+    mr: '{count} वेळा वापरले',
+    hi: '{count} बार उपयोग किया',
+  },
+  assignedDriver: {
+    en: 'Assigned Driver',
+    mr: 'नेमलेला ड्रायव्हर',
+    hi: 'नियुक्त ड्राइवर',
+  },
+  estimatedPrefix: {
+    en: 'Est. ',
+    mr: 'अंदाजे ',
+    hi: 'अनुमानित ',
+  },
 
   // Driver Dashboard
   driverGreeting: {
@@ -499,6 +539,11 @@ export const translations: Translations = {
     en: 'Active Trips',
     mr: 'सक्रिय सहली',
     hi: 'सक्रिय यात्राएं',
+  },
+  viewBookingHistoryAndTrips: {
+    en: 'Booking History & Confirmed Trips',
+    mr: 'बुकिंग इतिहास आणि निश्चित सहली',
+    hi: 'बुकिंग इतिहास और पुष्ट यात्राएं',
   },
   noBookingsFound: {
     en: 'No bookings found.',
@@ -913,6 +958,26 @@ export const translations: Translations = {
     mr: 'दैनिक भोजन भत्ता',
     hi: 'दैनिक भोजन भत्ता',
   },
+  mandatoryFoodAllowanceTitle: {
+    en: 'Mandatory Daily Food Allowance',
+    mr: 'अनिवार्य दैनिक भोजन भत्ता',
+    hi: 'अनिवार्य दैनिक भोजन भत्ता',
+  },
+  mandatoryFoodAllowanceDescription: {
+    en: 'Platform standard policy requires a mandatory ₹500/day food allowance paid by the customer to the driver for daily meals.',
+    mr: 'प्लॅटफॉर्म मानकांनुसार दैनंदिन जेवणासाठी ग्राहकाकडून ड्रायव्हरला दररोज ₹५०० भोजन भत्ता देणे अनिवार्य आहे.',
+    hi: 'प्लेटफ़ॉर्म नीति के अनुसार दैनिक भोजन के लिए ग्राहक द्वारा ड्राइवर को ₹५००/दिन भोजन भत्ता देना अनिवार्य है.',
+  },
+  driverServiceCharge: {
+    en: 'Driver Service Charge',
+    mr: 'ड्रायव्हर सेवा शुल्क',
+    hi: 'ड्राइवर सेवा शुल्क',
+  },
+  advanceDepositPercentLabel: {
+    en: 'Advance Deposit (20%)',
+    mr: 'आगाऊ अनामत (२०%)',
+    hi: 'अग्रिम जमा (२०%)',
+  },
   accommodation: {
     en: "Driver's Night Stay",
     mr: 'ड्रायव्हरची रात्रीची सोय',
@@ -947,7 +1012,7 @@ export const translations: Translations = {
   },
   themeDark: {
     en: 'Dark',
-    mr: 'डार्क',
+    mr: 'गडद',
     hi: 'डार्क',
   },
   themeSystem: {
@@ -959,6 +1024,21 @@ export const translations: Translations = {
     en: 'Edit Profile',
     mr: 'प्रोफाइल संपादित करा',
     hi: 'प्रोफ़ाइल संपादित करें',
+  },
+  emailReadOnly: {
+    en: 'Email (Read Only)',
+    mr: 'ईमेल (फक्त वाचन)',
+    hi: 'ईमेल (केवल पढ़ने योग्य)',
+  },
+  profileUpdatedSuccess: {
+    en: 'Profile updated successfully.',
+    mr: 'प्रोफाइल यशस्वीरित्या अपडेट केली.',
+    hi: 'प्रोफ़ाइल सफलतापूर्वक अपडेट की गई।',
+  },
+  profileUpdateError: {
+    en: 'Unable to update profile. Please try again.',
+    mr: 'प्रोफाइल अपडेट करणे शक्य नाही. कृपया पुन्हा प्रयत्न करा.',
+    hi: 'प्रोफ़ाइल अपडेट करने में असमर्थ। कृपया पुनः प्रयास करें।',
   },
   verificationStatus: {
     en: 'Verification Status',
@@ -1077,9 +1157,9 @@ export const translations: Translations = {
     hi: 'कई दिन',
   },
   destinationCity: {
-    en: 'Destination City (e.g. Pune, Mumbai, Goa)',
-    mr: 'गंतव्य शहर (उदा. पुणे, मुंबई, गोवा)',
-    hi: 'गंतव्य शहर (उदा. पुणे, मुंबई, गोवा)',
+    en: 'Destination City (e.g. Pune, Goa, Mumbai, Belagavi)',
+    mr: 'गंतव्य शहर (उदा. पुणे, गोवा, मुंबई, बेळगाव)',
+    hi: 'गंतव्य शहर (उदा. पुणे, गोवा, मुंबई, बेलगाम)',
   },
   localDestinationArea: {
     en: 'Local Destination / Service Area',
@@ -1131,6 +1211,21 @@ export const translations: Translations = {
     mr: 'विनंती पाठवत आहे...',
     hi: 'अनुरोध भेजा जा रहा है...',
   },
+  requestSentTitle: {
+    en: 'Request Sent!',
+    mr: 'विनंती पाठवली!',
+    hi: 'अनुरोध भेजा गया!',
+  },
+  waitingDriverAccept: {
+    en: 'Waiting for the driver to accept.',
+    mr: 'ड्रायव्हरने स्वीकारण्याची वाट पाहत आहे.',
+    hi: 'ड्राइवर द्वारा स्वीकार किए जाने की प्रतीक्षा है।',
+  },
+  viewBookingDetails: {
+    en: 'View Booking Details',
+    mr: 'बुकिंग तपशील पहा',
+    hi: 'बुकिंग विवरण देखें',
+  },
   negotiateDisclaimer: {
     en: 'Indicative estimate only. You and the driver can discuss requirements and agree on the final price directly via in-app booking chat.',
     mr: 'फक्त अंदाजे रक्कम. तुम्ही आणि ड्रायव्हर इन-ॲप चॅटद्वारे गरजांवर चर्चा करून अंतिम किंमत ठरवू शकता.',
@@ -1147,6 +1242,31 @@ export const translations: Translations = {
     en: 'Sort By',
     mr: 'यानुसार क्रमवारी',
     hi: 'क्रमबद्ध करें',
+  },
+  sortRecommended: {
+    en: 'Recommended',
+    mr: 'शिफारस केलेले',
+    hi: 'अनुशंसित',
+  },
+  sortRating: {
+    en: 'Highest Rating',
+    mr: 'सर्वोच्च रेटिंग',
+    hi: 'उच्चतम रेटिंग',
+  },
+  sortExperience: {
+    en: 'Most Experience',
+    mr: 'सर्वाधिक अनुभव',
+    hi: 'सर्वाधिक अनुभव',
+  },
+  sortRate: {
+    en: 'Lowest Daily Rate',
+    mr: 'कमी दैनिक दर',
+    hi: 'न्यूनतम दैनिक दर',
+  },
+  ratingAny: {
+    en: 'Any Rating',
+    mr: 'कोणतेही रेटिंग',
+    hi: 'कोई भी रेटिंग',
   },
   minimumRating: {
     en: 'Minimum Rating',
@@ -1200,15 +1320,110 @@ export const translations: Translations = {
     mr: 'पुनरावलोकन लिहा',
     hi: 'समीक्षा लिखें',
   },
+  submitReview: {
+    en: 'Submit Review',
+    mr: 'पुनरावलोकन सबमिट करा',
+    hi: 'समीक्षा सबमिट करें',
+  },
+  reviewOptional: {
+    en: 'Review (Optional)',
+    mr: 'पुनरावलोकन (पर्यायी)',
+    hi: 'समीक्षा (वैकल्पिक)',
+  },
+  howWasRide: {
+    en: 'How was the ride?',
+    mr: 'प्रवास कसा झाला?',
+    hi: 'सवारी कैसी रही?',
+  },
+  selectRatingError: {
+    en: 'Please select a rating from 1 to 5 stars.',
+    mr: 'कृपया 1 ते 5 स्टार रेटिंग निवडा.',
+    hi: 'कृपया 1 से 5 स्टार रेटिंग चुनें.',
+  },
+  reviewSubmittedSuccess: {
+    en: 'Review submitted successfully.',
+    mr: 'पुनरावलोकन यशस्वीरित्या सबमिट केले.',
+    hi: 'समीक्षा सफलतापूर्वक सबमिट की गई।',
+  },
+  reviewSubmitError: {
+    en: 'Unable to submit review. Please try again.',
+    mr: 'पुनरावलोकन सबमिट करणे शक्य नाही. कृपया पुन्हा प्रयत्न करा.',
+    hi: 'समीक्षा सबमिट करने में असमर्थ। कृपया पुनः प्रयास करें।',
+  },
   reportUser: {
     en: 'Report',
     mr: 'तक्रार नोंदवा',
     hi: 'शिकायत दर्ज करें',
   },
+  submitReport: {
+    en: 'Submit Report',
+    mr: 'तक्रार सबमिट करा',
+    hi: 'शिकायत सबमिट करें',
+  },
+  reportConfidential: {
+    en: 'This report is confidential and will not be shared with the driver.',
+    mr: 'ही तक्रार गोपनीय आहे आणि ती ड्रायव्हरसोबत शेअर केली जाणार नाही.',
+    hi: 'यह शिकायत गोपनीय है और ड्राइवर के साथ साझा नहीं की जाएगी।',
+  },
+  selectReasonError: {
+    en: 'Please select a reason.',
+    mr: 'कृपया एक कारण निवडा.',
+    hi: 'कृपया एक कारण चुनें.',
+  },
+  reportSubmittedSuccess: {
+    en: 'Your report has been submitted successfully.',
+    mr: 'तुमची तक्रार यशस्वीरित्या सबमिट केली आहे.',
+    hi: 'आपकी शिकायत सफलतापूर्वक सबमिट की गई है।',
+  },
+  reportSubmitError: {
+    en: 'Unable to submit report. Please try again.',
+    mr: 'तक्रार सबमिट करणे शक्य नाही. कृपया पुन्हा प्रयत्न करा.',
+    hi: 'शिकायत सबमिट करने में असमर्थ। कृपया पुनः प्रयास करें।',
+  },
+  descriptionOptional: {
+    en: 'Description (Optional)',
+    mr: 'वर्णन (पर्यायी)',
+    hi: 'विवरण (वैकल्पिक)',
+  },
+  provideDetails: {
+    en: 'Provide additional details...',
+    mr: 'अतिरिक्त तपशील द्या...',
+    hi: 'अतिरिक्त विवरण प्रदान करें...',
+  },
+  catMisconduct: {
+    en: 'Misconduct',
+    mr: 'गैरवर्तन',
+    hi: 'दुर्व्यवहार',
+  },
+  catIncorrectInfo: {
+    en: 'Incorrect information',
+    mr: 'चुकीची माहिती',
+    hi: 'गलत जानकारी',
+  },
+  catUnprofessional: {
+    en: 'Unprofessional behaviour',
+    mr: 'अव्यावसायिक वर्तन',
+    hi: 'अव्यवसायिक व्यवहार',
+  },
+  catOther: {
+    en: 'Other',
+    mr: 'इतर',
+    hi: 'अन्य',
+  },
   findReplacement: {
     en: 'Find Replacement Driver',
     mr: 'पर्यायी ड्रायव्हर शोधा',
     hi: 'वैकल्पिक ड्राइवर खोजें',
+  },
+  replacementBanner: {
+    en: 'Replacement for cancelled booking (Attempt {attempt} of 2)',
+    mr: 'रद्द केलेल्या बुकिंगसाठी पर्यायी ड्रायव्हर (प्रयत्न {attempt} पैकी 2)',
+    hi: 'रद्द बुकिंग के लिए वैकल्पिक ड्राइवर (प्रयास {attempt} में से 2)',
+  },
+  noReplacementDrivers: {
+    en: 'No replacement drivers available at this time.',
+    mr: 'या वेळी कोणतेही पर्यायी ड्रायव्हर उपलब्ध नाहीत.',
+    hi: 'इस समय कोई वैकल्पिक ड्राइवर उपलब्ध नहीं है।',
   },
   mySchedule: {
     en: 'My Schedule',
@@ -1219,6 +1434,26 @@ export const translations: Translations = {
     en: 'Mark Unavailable',
     mr: 'अनुपलब्ध चिन्हांकित करा',
     hi: 'अनुपलब्ध चिह्नित करें',
+  },
+  setUnavailableSlot: {
+    en: 'Set Unavailable Time Slot',
+    mr: 'अनुपलब्ध वेळ स्लॉट सेट करा',
+    hi: 'अनुपलब्ध समय स्लॉट सेट करें',
+  },
+  date: {
+    en: 'Date',
+    mr: 'तारीख',
+    hi: 'तारीख',
+  },
+  slotStartTime: {
+    en: 'Start Time',
+    mr: 'सुरुवात वेळ',
+    hi: 'प्रारंभ समय',
+  },
+  endTime: {
+    en: 'End Time',
+    mr: 'शेवटची वेळ',
+    hi: 'समाप्ति समय',
   },
   deleteBlock: {
     en: 'Delete Block',
@@ -1259,6 +1494,31 @@ export const translations: Translations = {
     en: 'Your documents are being reviewed by the admin team. Please wait up to 24 hours.',
     mr: 'तुमच्या कागदपत्रांची ॲडमिन टीमद्वारे तपासणी सुरू आहे. कृपया २४ तासांपर्यंत प्रतीक्षा करा.',
     hi: 'आपके दस्तावेज़ों की व्यवस्थापक टीम द्वारा समीक्षा की जा रही है। कृपया 24 घंटे तक प्रतीक्षा करें।',
+  },
+  photoRequiredTitle: {
+    en: 'Profile Photo Required 📷',
+    mr: 'प्रोफाइल फोटो आवश्यक आहे 📷',
+    hi: 'प्रोफ़ाइल फ़ोटो आवश्यक है 📷',
+  },
+  photoRequiredDesc: {
+    en: 'A clear driver profile photo selected from your device is strictly mandatory before submitting your verification request. Please upload your photo to proceed.',
+    mr: 'पडताळणी विनंती सबमिट करण्यापूर्वी डिव्हाइसवरून स्पष्ट प्रोफाइल फोटो निवडणे अनिवार्य आहे. पुढे जाण्यासाठी कृपया फोटो अपलोड करा.',
+    hi: 'सत्यापन अनुरोध सबमिट करने से पहले डिवाइस से स्पष्ट प्रोफ़ाइल फ़ोटो चुनना अनिवार्य है। आगे बढ़ने के लिए कृपया फ़ोटो अपलोड करें।',
+  },
+  uploadPhotoNow: {
+    en: 'Upload Photo Now',
+    mr: 'आत्ताच फोटो अपलोड करा',
+    hi: 'अभी फ़ोटो अपलोड करें',
+  },
+  verificationSubmittedDesc: {
+    en: 'Your profile photo and verification request have been submitted for admin review.',
+    mr: 'तुमचा प्रोफाइल फोटो आणि पडताळणी विनंती ॲडमिन पुनरावलोकनासाठी सबमिट केली गेली आहे.',
+    hi: 'आपकी प्रोफ़ाइल फ़ोटो और सत्यापन अनुरोध एडमिन समीक्षा के लिए सबमिट कर दिया गया है।',
+  },
+  verificationSubmitError: {
+    en: 'Could not submit verification request.',
+    mr: 'पडताळणी विनंती सबमिट करण्यात अक्षम.',
+    hi: 'सत्यापन अनुरोध सबमिट नहीं किया जा सका।',
   },
   // Stage 5 Audit & Polish keys
   cancelBooking: {
@@ -1316,4 +1576,3066 @@ export const translations: Translations = {
     mr: 'कृती',
     hi: 'कार्रवाइयां',
   },
+  tripsCompleted: {
+    en: 'Completed',
+    mr: 'पूर्ण झाले',
+    hi: 'पूर्ण हुआ',
+  },
+  activeTrips: {
+    en: 'Active',
+    mr: 'सक्रिय',
+    hi: 'सक्रिय',
+  },
+  reliability: {
+    en: 'Reliability',
+    mr: 'विश्वसनीयता',
+    hi: 'विश्वसनीयता',
+  },
+  standardRates: {
+    en: 'Platform Standard Rates',
+    mr: 'प्लॅटफॉर्म मानक दर',
+    hi: 'प्लेटफॉर्म मानक दर',
+  },
+  manageRates: {
+    en: 'Manage Standard Rates',
+    mr: 'मानक दर व्यवस्थापित करा',
+    hi: 'मानक दर प्रबंधित करें',
+  },
+  uploadProfilePhoto: {
+    en: 'Upload Profile Photo',
+    mr: 'प्रोफाइल फोटो अपलोड करा',
+    hi: 'प्रोफाइल फोटो अपलोड करें',
+  },
+  changeProfilePhoto: {
+    en: 'Change Profile Photo',
+    mr: 'प्रोफाइल फोटो बदला',
+    hi: 'प्रोफाइल फोटो बदलें',
+  },
+  photoRequired: {
+    en: 'Profile photo is required',
+    mr: 'प्रोफाइल फोटो आवश्यक आहे',
+    hi: 'प्रोफाइल फोटो आवश्यक है',
+  },
+  recentReviews: {
+    en: 'Recent Reviews',
+    mr: 'अलीकडील पुनरावलोकने',
+    hi: 'हाल की समीक्षाएं',
+  },
+  noReviewsYet: {
+    en: 'No reviews yet',
+    mr: 'अद्याप कोणतीही पुनरावलोकने नाहीत',
+    hi: 'अभी तक कोई समीक्षा नहीं',
+  },
+  nightAllowance: {
+    en: 'Night Allowance',
+    mr: 'रात्र भत्ता',
+    hi: 'रात का भत्ता',
+  },
+  advanceDeposit: {
+    en: 'Advance Deposit',
+    mr: 'अग्रिम अनामत',
+    hi: 'अग्रिम जमा',
+  },
+  cancellationPolicy: {
+    en: 'Cancellation Policy',
+    mr: 'रद्दीकरण धोरण',
+    hi: 'रद्दीकरण नीति',
+  },
+  confirmedNextTrip: {
+    en: 'Confirmed Next Trip',
+    mr: 'पुष्टी केलेली पुढील सहल',
+    hi: 'पुष्टि की गई अगली यात्रा',
+  },
+  authRequiredTitle: {
+    en: 'Login Required',
+    mr: 'लॉगिन आवश्यक',
+    hi: 'लॉगिन आवश्यक',
+  },
+  authRequiredMessage: {
+    en: 'Please log in to submit a booking request.',
+    mr: 'बुकिंग विनंती सबमिट करण्यासाठी कृपया साइन इन करा.',
+    hi: 'बुकिंग अनुरोध सबमिट करने के लिए कृपया साइन इन करें।',
+  },
+  bookingFailedTitle: {
+    en: 'Request Failed',
+    mr: 'विनंती अयशस्वी',
+    hi: 'अनुरोध विफल',
+  },
+  bookingFailedMessage: {
+    en: 'Unable to submit booking request. Please check your connection and try again.',
+    mr: 'बुकिंग विनंती पाठवता आली नाही. कृपया आपले नेटवर्क तपासा आणि पुन्हा प्रयत्न करा.',
+    hi: 'बुकिंग अनुरोध भेजा नहीं जा सका। कृपया अपना कनेक्शन जांचें और पुनः प्रयास करें।',
+  },
+  bookingPermissionDenied: {
+    en: 'Permission denied. Please ensure your account is authenticated.',
+    mr: 'परवानगी नाकारली. कृपया आपले खाते सत्यापित असल्याची खात्री करा.',
+    hi: 'अनुमति अस्वीकृत। कृपया सुनिश्चित करें कि आपका खाता प्रमाणित है।',
+  },
+  driverNotFound: {
+    en: 'Selected driver could not be verified. Please select a driver again.',
+    mr: 'निवडलेला ड्रायव्हर पडताळला जाऊ शकला नाही. कृपया पुन्हा ड्रायव्हर निवडा.',
+    hi: 'चयनित ड्राइवर सत्यापित नहीं किया जा सका। कृपया पुनः ड्राइवर चुनें।',
+  },
+  straightLineDistance: {
+    en: 'Straight-line distance',
+    mr: 'सरळ रेषेतील अंतर (अंदाजे)',
+    hi: 'हवाई दूरी (अनुमानित)',
+  },
+  approxKm: {
+    en: '≈ {km} km (approx.)',
+    mr: '≈ {km} किमी (अंदाजे)',
+    hi: '≈ {km} किमी (अनुमानित)',
+  },
+  enterAddressManually: {
+    en: 'Enter address manually',
+    mr: 'पत्ता स्वतः प्रविष्ट करा',
+    hi: 'पता मैन्युअल रूप से दर्ज करें',
+  },
+  searchAddressInstead: {
+    en: 'Search address instead',
+    mr: 'पत्ता शोधा',
+    hi: 'पता खोजें',
+  },
+  searchAddress: {
+    en: 'Search Address',
+    mr: 'पत्ता शोधा',
+    hi: 'पता खोजें',
+  },
+  searchAddressPlaceholder: {
+    en: 'Enter landmark, street or area...',
+    mr: 'जवळची खूण, रस्ता किंवा परिसर प्रविष्ट करा...',
+    hi: 'पास का लैंडमार्क, सड़क या इलाका दर्ज करें...',
+  },
+  changeLocation: {
+    en: 'Change Location',
+    mr: 'ठिकाण बदला',
+    hi: 'स्थान बदलें',
+  },
+  locationAreaLabel: {
+    en: 'Area / Locality',
+    mr: 'परिसर / विभाग',
+    hi: 'क्षेत्र / इलाका',
+  },
+  locationAreaPlaceholder: {
+    en: 'e.g. Tarabai Park, Shahupuri, Rajarampuri',
+    mr: 'उदा. ताराबाई पार्क, शाहूपुरी, राजारामपुरी',
+    hi: 'उदा. ताराबाई पार्क, शाहूपुरी, राजारामपुरी',
+  },
+  exactAddressLabel: {
+    en: 'Exact Address / Landmark',
+    mr: 'अचूक पत्ता / लँडमार्क',
+    hi: 'सटीक पता / लैंडमार्क',
+  },
+  exactAddressPlaceholder: {
+    en: 'Building, street, flat no., landmark',
+    mr: 'इमारत, रस्ता, फ्लॅट क्र., लँडमार्क',
+    hi: 'इमारत, सड़क, फ़्लैट नं., लैंडमार्क',
+  },
+  exactAddressHintShared: {
+    en: 'Visible to the driver so they can reach your pickup point.',
+    mr: 'ड्रायव्हरला दिसेल जेणेकरून ते तुमच्या पिकअप ठिकाणी पोहोचू शकतील.',
+    hi: 'ड्राइवर को दिखाई देगा ताकि वे आपके पिकअप स्थान तक पहुँच सकें।',
+  },
+  exactAddressHintPrivate: {
+    en: 'Shared with the driver only after they accept your request.',
+    mr: 'ड्रायव्हरने विनंती स्वीकारल्यानंतरच त्यांच्याशी शेअर केले जाईल.',
+    hi: 'ड्राइवर द्वारा अनुरोध स्वीकार करने के बाद ही उनके साथ साझा किया जाएगा।',
+  },
+  locationNoResults: {
+    en: 'No matching places found. Enter the address manually below.',
+    mr: 'कोणतीही जुळणारी ठिकाणे सापडली नाहीत. खाली पत्ता स्वतः टाका.',
+    hi: 'कोई मेल खाते स्थान नहीं मिले। नीचे मैन्युअल रूप से पता दर्ज करें।',
+  },
+  locationSearchOffline: {
+    en: 'Location search is offline. Enter the address manually below.',
+    mr: 'स्थान शोध ऑफलाइन आहे. खाली पत्ता स्वतः टाका.',
+    hi: 'स्थान खोज ऑफ़लाइन है। नीचे मैन्युअल रूप से पता दर्ज करें।',
+  },
+  locationSearchUnavailable: {
+    en: 'Location search is unavailable. Enter the address manually below.',
+    mr: 'स्थान शोध अनुपलब्ध आहे. खाली पत्ता स्वतः टाका.',
+    hi: 'स्थान खोज अनुपलब्ध है। नीचे मैन्युअल रूप से पता दर्ज करें।',
+  },
+  openInGoogleMaps: {
+    en: 'Open in Google Maps',
+    mr: 'गुगल मॅप्समध्ये उघडा',
+    hi: 'गूगल मैप्स में खोलें',
+  },
+  duplicateRequestTitle: {
+    en: 'Duplicate Request',
+    mr: 'दुहेरी विनंती',
+    hi: 'डुप्लिकेट अनुरोध',
+  },
+  duplicateRequestMessage: {
+    en: 'You already have an active request or booking with this driver for this time slot.',
+    mr: 'तुमची या ड्रायव्हरकडे या वेळेसाठी आधीच एक सक्रिय विनंती किंवा बुकिंग आहे.',
+    hi: 'इस समय स्लॉट के लिए आपके पास पहले से ही इस ड्राइवर के साथ एक सक्रिय अनुरोध या बुकिंग है।',
+  },
+  bookingNotSavedMessage: {
+    en: 'The booking request was not saved. Please check your connection and try again.',
+    mr: 'बुकिंग विनंती सेव्ह झाली नाही. कृपया तुमचे कनेक्शन तपासा आणि पुन्हा प्रयत्न करा.',
+    hi: 'बुकिंग अनुरोध सहेजा नहीं गया। कृपया अपना कनेक्शन जांचें और पुनः प्रयास करें।',
+  },
+  bookingOutcomeUnknownMessage: {
+    en: 'Could not confirm whether the request was saved. Please check My Bookings before retrying.',
+    mr: 'विनंती सेव्ह झाली की नाही याची खात्री करता आली नाही. कृपया पुन्हा प्रयत्न करण्यापूर्वी माझे बुकिंग तपासा.',
+    hi: 'पुष्टि नहीं हो सकी कि अनुरोध सहेजा गया या नहीं। पुनः प्रयास करने से पहले मेरी बुकिंग जांचें।',
+  },
+  confirmingRequest: {
+    en: 'Confirming request...',
+    mr: 'विनंतीची खात्री करत आहे...',
+    hi: 'अनुरोध की पुष्टि की जा रही है...',
+  },
+  bookingDetailsIncomplete: {
+    en: 'Some trip details are missing. Please go back and check the driver, date, and pickup location.',
+    mr: 'काही प्रवासाचे तपशील अपूर्ण आहेत. कृपया मागे जाऊन ड्रायव्हर, तारीख आणि पिकअप ठिकाण तपासा.',
+    hi: 'यात्रा का कुछ विवरण अधूरा है। कृपया वापस जाकर ड्राइवर, तारीख और पिकअप स्थान जाँचें।',
+  },
+  rateCardChangedTitle: {
+    en: 'Rates Updated',
+    mr: 'दर अद्ययावत केले',
+    hi: 'दरें अपडेट की गईं',
+  },
+  rateCardChangedMessage: {
+    en: 'The standard rates have changed. The price shown has been updated; please review it and send again.',
+    mr: 'प्रमाणित दर बदलले आहेत. दाखवलेली किंमत अद्ययावत केली आहे; कृपया ती तपासून पुन्हा पाठवा.',
+    hi: 'मानक दरें बदल गई हैं। दिखाई गई कीमत अपडेट कर दी गई है; कृपया उसे देखकर फिर से भेजें।',
+  },
+  rateCardUnavailableTitle: {
+    en: 'Rates Unavailable',
+    mr: 'दर अनुपलब्ध',
+    hi: 'दरें अनुपलब्ध',
+  },
+  rateCardUnavailableMessage: {
+    en: 'Could not load the current standard rates. Please check your connection and try again.',
+    mr: 'सध्याचे प्रमाणित दर लोड करता आले नाहीत. कृपया इंटरनेट कनेक्शन तपासा आणि पुन्हा प्रयत्न करा.',
+    hi: 'वर्तमान मानक दरें लोड नहीं हो सकीं। कृपया इंटरनेट कनेक्शन जांचें और फिर से प्रयास करें।',
+  },
+  scheduleConflictTitle: {
+    en: 'Schedule Conflict',
+    mr: 'वेळेचा ताळमेळ नाही',
+    hi: 'समय का टकराव',
+  },
+  scheduleConflictMessage: {
+    en: 'This driver is no longer available for the selected time. Please choose another driver or time.',
+    mr: 'हा ड्रायव्हर निवडलेल्या वेळेसाठी उपलब्ध नाही. कृपया दुसरा ड्रायव्हर किंवा वेळ निवडा.',
+    hi: 'यह ड्राइवर चुने गए समय के लिए उपलब्ध नहीं है। कृपया कोई दूसरा ड्राइवर या समय चुनें।',
+  },
+  governmentIdType: {
+    en: 'Alternative Government Photo ID',
+    mr: 'पर्यायी सरकारी फोटो ओळखपत्र',
+    hi: 'वैकल्पिक सरकारी फोटो पहचान पत्र',
+  },
+  panCard: {
+    en: 'PAN Card',
+    mr: 'पॅन कार्ड',
+    hi: 'पैन कार्ड',
+  },
+  voterId: {
+    en: 'Voter ID',
+    mr: 'मतदार ओळखपत्र',
+    hi: 'वोटर आईडी',
+  },
+  passport: {
+    en: 'Passport',
+    mr: 'पासपोर्ट',
+    hi: 'पासपोर्ट',
+  },
+  governmentIdNumber: {
+    en: 'Government ID Document Number',
+    mr: 'सरकारी ओळखपत्र दस्तऐवज क्रमांक',
+    hi: 'सरकारी पहचान पत्र दस्तावेज़ नंबर',
+  },
+  govIdFormatHint: {
+    en: 'Accepted documents: PAN card (e.g. ABCDE1234F), Voter ID, or Indian Passport.',
+    mr: 'स्वीकार्य कागदपत्रे: पॅन कार्ड (उदा. ABCDE1234F), मतदार ओळखपत्र किंवा भारतीय पासपोर्ट.',
+    hi: 'स्वीकार्य दस्तावेज़: पैन कार्ड (उदा. ABCDE1234F), वोटर आईडी, या भारतीय पासपोर्ट।',
+  },
+  invalidGovId: {
+    en: 'Please enter a valid government ID document number.',
+    mr: 'कृपया वैध सरकारी ओळखपत्र क्रमांक प्रविष्ट करा.',
+    hi: 'कृपया एक मान्य सरकारी पहचान पत्र नंबर दर्ज करें।',
+  },
+  drivingLicenceNumber: {
+    en: 'Driving Licence Number',
+    mr: 'वाहन चालविण्याचा परवाना (DL) क्रमांक',
+    hi: 'ड्राइविंग लाइसेंस (DL) नंबर',
+  },
+  dlFormatHint: {
+    en: 'Format: State code + RTO + Year + 7 digits (e.g. MH12 20180012345)',
+    mr: 'स्वरूप: राज्य कोड + RTO + वर्ष + ७ अंक (उदा. MH12 20180012345)',
+    hi: 'प्रारूप: राज्य कोड + RTO + वर्ष + ७ अंक (उदा. MH12 20180012345)',
+  },
+  invalidDL: {
+    en: 'Please enter a valid Indian Driving Licence number (e.g. MH12 20180012345).',
+    mr: 'कृपया वैध भारतीय ड्रायव्हिंग लायसन्स क्रमांक प्रविष्ट करा (उदा. MH12 20180012345).',
+    hi: 'कृपया एक मान्य भारतीय ड्राइविंग लाइसेंस नंबर दर्ज करें (उदा. MH12 20180012345)।',
+  },
+  verificationDisclaimer: {
+    en: 'Notice: Platform document review is solely for onboarding eligibility and does not constitute statutory identity verification.',
+    mr: 'सूचना: प्लॅटफॉर्म दस्तऐवज पुनरावलोकन केवळ ऑनबोर्डिंग पात्रतेसाठी आहे आणि ती वैधानिक ओळख पडताळणी नाही.',
+    hi: 'सूचना: प्लेटफॉर्म दस्तावेज़ समीक्षा केवल ऑनबोर्डिंग पात्रता के लिए है और यह वैधानिक पहचान सत्यापन नहीं है।',
+  },
+  notif_trip_updated_offer_superseded_title: {
+    en: 'Trip Updated & Offer Superseded',
+    mr: 'सहल बदलली आणि ऑफर रद्द झाली',
+    hi: 'यात्रा अपडेट हुई और ऑफ़र निरस्त हुआ',
+  },
+  notif_trip_updated_offer_superseded_body: {
+    en: 'The customer updated trip details for {date}. Any pending offer was superseded. Please review the updated trip and submit a new offer if needed.',
+    mr: 'ग्राहकाने {date} साठी सहल तपशील अद्यतनित केले. प्रलंबित ऑफर रद्द झाली. कृपया सहल तपासा आणि नवीन ऑफर पाठवा.',
+    hi: 'ग्राहक ने {date} के लिए यात्रा विवरण अपडेट किया। लंबित ऑफ़र निरस्त हो गया। कृपया विवरण देखें और नया ऑफ़र भेजें।',
+  },
+  driverSuspendedError: {
+    en: 'This driver is currently suspended and cannot accept booking requests.',
+    mr: 'हा चालक सध्या निलंबित आहे आणि बुकिंग विनंत्या स्वीकारू शकत नाही.',
+    hi: 'यह ड्राइवर वर्तमान में निलंबित है और बुकिंग अनुरोध स्वीकार नहीं कर सकता।',
+  },
+  // Two-Party Trip Confirmation
+  driverHasArrivedTitle: {
+    en: 'Driver Has Arrived!',
+    mr: 'चालक पोहोचला आहे!',
+    hi: 'ड्राइवर पहुंच गया है!',
+  },
+  driverStartPrompt: {
+    en: 'Your driver has arrived at the pickup location and requested to start the trip. Are you in the vehicle and ready to go?',
+    mr: 'तुमचा चालक पिकअप ठिकाणी पोहोचला आहे आणि सहल सुरू करण्याची विनंती केली आहे. तुम्ही गाडीत आहात आणि जाण्यासाठी तयार आहात का?',
+    hi: 'आपका ड्राइवर पिकअप स्थान पर पहुंच गया है और यात्रा शुरू करने का अनुरोध किया है। क्या आप वाहन में हैं और जाने के लिए तैयार हैं?',
+  },
+  confirmAndStartTrip: {
+    en: '✓ Confirm & Start Trip',
+    mr: '✓ पुष्टी करा आणि सहल सुरू करा',
+    hi: '✓ पुष्टि करें और यात्रा शुरू करें',
+  },
+  reportSafetyConcernBtn: {
+    en: '⚠️ I have a safety concern / Not with driver',
+    mr: '⚠️ मला सुरक्षिततेची चिंता आहे / चालकासोबत नाही',
+    hi: '⚠️ मुझे सुरक्षा संबंधी चिंता है / ड्राइवर के साथ नहीं',
+  },
+  safetyConcernTitle: {
+    en: 'Customer Reported a Safety Concern',
+    mr: 'ग्राहकाने सुरक्षिततेची चिंता नोंदवली',
+    hi: 'ग्राहक ने सुरक्षा संबंधी चिंता दर्ज की',
+  },
+  safetyConcernDesc: {
+    en: 'Trip start has been paused for safety review.',
+    mr: 'सुरक्षा पुनरावलोकनासाठी सहल सुरू करणे थांबवले आहे.',
+    hi: 'सुरक्षा समीक्षा के लिए यात्रा शुरू करना रोक दिया गया है।',
+  },
+  driverCompletedTitle: {
+    en: 'Confirm Safe Arrival & Completion',
+    mr: 'सुरक्षित आगमन आणि पूर्णतेची पुष्टी करा',
+    hi: 'सुरक्षित आगमन और पूर्णता की पुष्टि करें',
+  },
+  driverCompletePrompt: {
+    en: 'Your driver has reached the destination and requested trip completion. Please confirm that you have safely arrived.',
+    mr: 'तुमचा चालक गंतव्यस्थानी पोहोचला आहे आणि सहल पूर्ण करण्याची विनंती केली आहे. कृपया तुम्ही सुरक्षित पोहोचल्याची पुष्टी करा.',
+    hi: 'आपका ड्राइवर गंतव्य स्थान पर पहुंच गया है और यात्रा पूरी करने का अनुरोध किया है। कृपया पुष्टि करें कि आप सुरक्षित पहुंच गए हैं।',
+  },
+  confirmTripCompleted: {
+    en: '✓ Confirm Safe Arrival & Complete Trip',
+    mr: '✓ सुरक्षित आगमन पुष्टी करा आणि सहल पूर्ण करा',
+    hi: '✓ सुरक्षित आगमन पुष्टि करें और यात्रा पूरी करें',
+  },
+  driverArrivedStart: {
+    en: '🚗 Driver Arrived / Request Start',
+    mr: '🚗 चालक पोहोचला / सहल सुरू करण्याची विनंती करा',
+    hi: '🚗 ड्राइवर पहुंच गया / शुरू करने का अनुरोध करें',
+  },
+  requestCompleteTrip: {
+    en: '🏁 Request Trip Completion',
+    mr: '🏁 सहल पूर्ण करण्याची विनंती करा',
+    hi: '🏁 यात्रा पूरी करने का अनुरोध करें',
+  },
+  waitingCustomerConfirmation: {
+    en: 'Waiting for Customer Confirmation...',
+    mr: 'ग्राहक पुष्टी करण्याची वाट पाहत आहे...',
+    hi: 'ग्राहक की पुष्टि की प्रतीक्षा है...',
+  },
+  waitingCompletionConfirmation: {
+    en: 'Waiting for Customer to Confirm Arrival...',
+    mr: 'ग्राहक आगमनाची पुष्टी करण्याची वाट पाहत आहे...',
+    hi: 'ग्राहक द्वारा आगमन की पुष्टि की प्रतीक्षा है...',
+  },
+  // Monthly Driver Revenue Report
+  monthlyEarningsReport: {
+    en: 'Monthly Earnings Report',
+    mr: 'मासिक कमाई अहवाल',
+    hi: 'मासिक कमाई रिपोर्ट',
+  },
+  selectMonthYear: {
+    en: 'Select Month & Year',
+    mr: 'महिना आणि वर्ष निवडा',
+    hi: 'महीना और वर्ष चुनें',
+  },
+  saveOrSharePdf: {
+    en: '📄 Save / Share PDF',
+    mr: '📄 पीडीएफ जतन / शेअर करा',
+    hi: '📄 पीडीएफ सहेजें / शेयर करें',
+  },
+  printReport: {
+    en: '🖨️ Print Report',
+    mr: '🖨️ अहवाल मुद्रित करा',
+    hi: '🖨️ रिपोर्ट प्रिंट करें',
+  },
+  totalMonthlyRevenue: {
+    en: 'Total Monthly Revenue',
+    mr: 'एकूण मासिक महसूल',
+    hi: 'कुल मासिक राजस्व',
+  },
+  completedTrips: {
+    en: 'Completed Trips',
+    mr: 'पूर्ण झालेल्या सहली',
+    hi: 'पूर्ण हुई यात्राएं',
+  },
+  baseDriverFares: {
+    en: 'Base Driver Fares',
+    mr: 'मूळ चालक भाडे',
+    hi: 'मूल ड्राइवर किराया',
+  },
+  foodAllowanceReimbursements: {
+    en: 'Food Allowance Reimbursements',
+    mr: 'अन्न भत्ता परतावा',
+    hi: 'भोजन भत्ता प्रतिपूर्ति',
+  },
+  nightOvertimeAllowances: {
+    en: 'Night & Overtime Allowances',
+    mr: 'रात्र आणि ओव्हरटाईम भत्ते',
+    hi: 'रात और ओवरटाइम भत्ते',
+  },
+  tollsAndExtras: {
+    en: 'Tolls & Extras',
+    mr: 'टोल आणि अतिरिक्त खर्च',
+    hi: 'टोल और अतिरिक्त शुल्क',
+  },
+  noCompletedTripsMonth: {
+    en: 'No completed bookings found for this month.',
+    mr: 'या महिन्यासाठी कोणतीही पूर्ण झालेली बुकिंग आढळली नाही.',
+    hi: 'इस महीने के लिए कोई पूर्ण बुकिंग नहीं मिली।',
+  },
+  tripStartedTitle: {
+    en: 'Trip Started',
+    mr: 'प्रवास सुरू झाला',
+    hi: 'यात्रा शुरू हुई',
+  },
+  tripStartedMessage: {
+    en: 'Have a safe journey! The trip is now in progress.',
+    mr: 'तुमचा प्रवास सुरक्षित होवो! प्रवास आता सुरू झाला आहे.',
+    hi: 'आपकी यात्रा सुरक्षित रहे! यात्रा अब शुरू हो चुकी है।',
+  },
+  tripStartRequestedTitle: {
+    en: 'Trip Start Requested',
+    mr: 'प्रवास सुरू करण्याची विनंती पाठवली',
+    hi: 'यात्रा शुरू करने का अनुरोध भेजा गया',
+  },
+  tripStartRequestedMessage: {
+    en: 'You have notified the customer that you arrived. Trip will start once they confirm.',
+    mr: 'तुम्ही पोहचल्याचे ग्राहकाला कळवले आहे. ग्राहकाने पुष्टी केल्यावर प्रवास सुरू होईल.',
+    hi: 'आपने ग्राहक को सूचित किया है कि आप पहुंच गए हैं। ग्राहक द्वारा पुष्टि करने पर यात्रा शुरू होगी।',
+  },
+  driverArrivedSentDesc: {
+    en: 'You marked that you have arrived. Trip will transition to In Progress once the customer confirms.',
+    mr: 'तुम्ही आल्याची नोंद केली आहे. ग्राहकाने पुष्टी केल्यावर प्रवास सुरू होईल.',
+    hi: 'आपने आगमन दर्ज किया है। ग्राहक के पुष्टि करने के बाद यात्रा शुरू होगी।',
+  },
+  reportSafetyConcernTitle: {
+    en: 'Report Safety Concern',
+    mr: 'सुरक्षा अडचण नोंदवा',
+    hi: 'सुरक्षा चिंता दर्ज करें',
+  },
+  safetyConcernPrompt: {
+    en: 'Are you experiencing a safety concern or is the driver not at your location? Trip start will be halted.',
+    mr: 'तुम्हाला काही सुरक्षेची अडचण आहे का किंवा चालक तुमच्या ठिकाणी नाही का? प्रवास थांबवला जाईल.',
+    hi: 'क्या आपको कोई सुरक्षा चिंता है या चालक आपके स्थान पर नहीं है? यात्रा रोक दी जाएगी।',
+  },
+  haltStart: {
+    en: 'Halt Trip Start',
+    mr: 'प्रवास सुरू करणे थांबवा',
+    hi: 'यात्रा शुरू करना रोकें',
+  },
+  safetyConcernReportedTitle: {
+    en: 'Trip Start Paused',
+    mr: 'प्रवास सुरू करणे थांबवले आहे',
+    hi: 'यात्रा प्रारंभ रोक दिया गया है',
+  },
+  safetyConcernReportedMessage: {
+    en: 'Trip start has been paused for safety review. Our support team has been notified.',
+    mr: 'सुरक्षेच्या तपासणीसाठी प्रवास थांबवला आहे. आमच्या सपोर्ट टीमला कळवले आहे.',
+    hi: 'सुरक्षा समीक्षा के लिए यात्रा रोक दी गई है। हमारी सहायता टीम को सूचित कर दिया गया है।',
+  },
+  tripCompletedTitle: {
+    en: 'Trip Completed',
+    mr: 'प्रवास पूर्ण झाला',
+    hi: 'यात्रा पूरी हुई',
+  },
+  tripCompletedPrompt: {
+    en: 'Thank you for riding with Spare Driver! Please take a moment to rate and review your driver.',
+    mr: 'स्पेयर ड्रायव्हरसोबत प्रवास केल्याबद्दल धन्यवाद! कृपया तुमच्या चालकाचे मूल्यांकन करा.',
+    hi: 'स्पेयर ड्राइवर के साथ यात्रा करने के लिए धन्यवाद! कृपया अपने चालक का मूल्यांकन करें।',
+  },
+  completionRequestedTitle: {
+    en: 'Trip Completion Requested',
+    mr: 'प्रवास पूर्ण करण्याची विनंती पाठवली',
+    hi: 'यात्रा पूर्ण करने का अनुरोध भेजा गया',
+  },
+  completionRequestedMessage: {
+    en: 'Completion request sent to customer. The booking will close once customer confirms safe arrival.',
+    mr: 'ग्राहकाला प्रवास पूर्ण झाल्याची विनंती पाठवली आहे. ग्राहकाने पुष्टी केल्यावर बुकिंग पूर्ण होईल.',
+    hi: 'ग्राहक को यात्रा पूर्ण होने का अनुरोध भेजा गया है। ग्राहक की पुष्टि के बाद बुकिंग समाप्त होगी।',
+  },
+  completionSentDesc: {
+    en: 'Completion request sent. Once customer confirms safe arrival, the trip will be marked Completed.',
+    mr: 'पूर्णतेची विनंती पाठवली. ग्राहकाने सुरक्षित आगमनाची पुष्टी केल्यावर प्रवास पूर्ण म्हणून नोंदवला जाईल.',
+    hi: 'पूर्णता अनुरोध भेजा गया। ग्राहक द्वारा सुरक्षित आगमन की पुष्टि करने पर यात्रा पूरी चिह्नित होगी।',
+  },
+  rateAndReview: {
+    en: 'Rate & Review',
+    mr: 'मूल्यांकन व पुनरावलोकन',
+    hi: 'रेट और समीक्षा करें',
+  },
+  later: {
+    en: 'Later',
+    mr: 'नंतर',
+    hi: 'बाद में',
+  },
+  bookingNotFound: {
+    en: 'Booking not found.',
+    mr: 'बुकिंग सापडले नाही.',
+    hi: 'बुकिंग नहीं मिली।',
+  },
+  estimatedReturnTime: {
+    en: 'Estimated Return Time',
+    mr: 'अंदाजे परतीची वेळ',
+    hi: 'अनुमानित वापसी का समय',
+  },
+  respondToOffer: {
+    en: 'Respond to Offer',
+    mr: 'ऑफरला उत्तर द्या',
+    hi: 'ऑफ़र का उत्तर दें',
+  },
+  chatAndNegotiate: {
+    en: 'Chat & Negotiate Price',
+    mr: 'चॅट करा आणि किंमत ठरवा',
+    hi: 'चैट करें और कीमत तय करें',
+  },
+  mapViewUnavailable: {
+    en: 'Map view unavailable. Please check location permissions or network connection.',
+    mr: 'नकाशा उपलब्ध नाही. कृपया स्थान परवानगी किंवा इंटरनेट तपासा.',
+    hi: 'मानचित्र उपलब्ध नहीं है। कृपया स्थान अनुमति या नेटवर्क जांचें।',
+  },
+  noDriversAvailable: {
+    en: 'No drivers available in this area right now.',
+    mr: 'या भागात सध्या कोणतेही चालक उपलब्ध नाहीत.',
+    hi: 'इस क्षेत्र में अभी कोई चालक उपलब्ध नहीं हैं।',
+  },
+  verification: {
+    en: 'Verification',
+    mr: 'पडताळणी',
+    hi: 'सत्यापन',
+  },
+  contactRequestSentTitle: {
+    en: 'Contact Request Sent',
+    mr: 'संपर्क विनंती पाठवली',
+    hi: 'संपर्क अनुरोध भेजा गया',
+  },
+  previousCustomerReferences: {
+    en: 'Previous Customer References',
+    mr: 'मागील ग्राहकांचे संदर्भ',
+    hi: 'पिछले ग्राहकों के संदर्भ',
+  },
+  newDriverWelcomeTitle: {
+    en: 'New Verified Driver',
+    mr: 'नवीन पडताळलेला चालक',
+    hi: 'नए सत्यापित चालक',
+  },
+  newDriverWelcomeDesc: {
+    en: 'This driver is fully verified with driving licence and background checks. Be their first customer review!',
+    mr: 'हा चालक परवाना आणि पार्श्वभूमी तपासणीसह पूर्णपणे पडताळलेला आहे. पहिले ग्राहक पुनरावलोकन द्या!',
+    hi: 'यह चालक ड्राइविंग लाइसेंस और पृष्ठभूमि सत्यापन के साथ पूरी तरह सत्यापित है। पहले ग्राहक समीक्षा दें!',
+  },
+  customerReviews: {
+    en: 'Customer Reviews',
+    mr: 'ग्राहक अभिप्राय',
+    hi: 'ग्राहक समीक्षाएं',
+  },
+  verifiedTrip: {
+    en: 'Verified Trip',
+    mr: 'पडताळलेला प्रवास',
+    hi: 'सत्यापित यात्रा',
+  },
+  total: {
+    en: 'Total',
+    mr: 'एकूण',
+    hi: 'कुल',
+  },
+  notes: {
+    en: 'Notes',
+    mr: 'नोंदी',
+    hi: 'नोट्स',
+  },
+  agreeToReferenceTitle: {
+    en: 'Agree to be a Reference?',
+    mr: 'संदर्भ म्हणून संमती देता का?',
+    hi: 'क्या संदर्भ बनने की सहमति है?',
+  },
+  agreeToReferenceDesc: {
+    en: 'Allow future customers to see your rating and review as a verified reference for this driver.',
+    mr: 'भविष्यातील ग्राहकांना या चालकासाठी तुमचा पडताळलेला संदर्भ पाहण्याची परवानगी द्या.',
+    hi: 'भविष्य के ग्राहकों को इस चालक के लिए आपका सत्यापित संदर्भ देखने की अनुमति दें।',
+  },
+  consentRequired: {
+    en: 'Consent Required',
+    mr: 'संमती आवश्यक आहे',
+    hi: 'सहमति आवश्यक है',
+  },
+  cancelled: {
+    en: 'Cancelled',
+    mr: 'रद्द केले',
+    hi: 'रद्द',
+  },
+  notif_trip_start_req_title: {
+    en: 'Driver Arrived / Start Trip',
+    mr: 'चालक आले आहेत / प्रवास सुरू करा',
+    hi: 'चालक पहुंच गए हैं / यात्रा शुरू करें',
+  },
+  notif_trip_start_req_body: {
+    en: 'Your driver has arrived at the pickup location. Please confirm when you are in the vehicle.',
+    mr: 'तुमचे चालक पिकअप ठिकाणी आले आहेत. तुम्ही वाहनात बसल्यावर कृपया पुष्टी करा.',
+    hi: 'आपके चालक पिकअप स्थान पर पहुंच गए हैं। कृपया वाहन में बैठने पर पुष्टि करें।',
+  },
+  notif_safety_concern_title: {
+    en: 'Safety Alert: Trip Start Halted',
+    mr: 'सुरक्षा सूचना: प्रवास थांबवला आहे',
+    hi: 'सुरक्षा अलर्ट: यात्रा रोक दी गई है',
+  },
+  notif_safety_concern_body: {
+    en: 'Customer reported a safety concern for booking on {date}. Trip start is paused.',
+    mr: '{date} च्या बुकिंगसाठी ग्राहकाने सुरक्षा अडचण नोंदवली आहे. प्रवास थांबवला आहे.',
+    hi: '{date} की बुकिंग के लिए ग्राहक ने सुरक्षा चिंता दर्ज की है। यात्रा रोक दी गई है।',
+  },
+  notif_trip_complete_req_title: {
+    en: 'Confirm Trip Completion',
+    mr: 'प्रवास पूर्ण झाल्याची पुष्टी करा',
+    hi: 'यात्रा पूरी होने की पुष्टि करें',
+  },
+  notif_trip_complete_req_body: {
+    en: 'Your driver marked the trip on {date} as completed. Please confirm your safe arrival.',
+    mr: 'चालकाने {date} चा प्रवास पूर्ण नोंदवला आहे. कृपया सुरक्षित आगमनाची पुष्टी करा.',
+    hi: 'चालक ने {date} की यात्रा को पूर्ण चिह्नित किया है। कृपया सुरक्षित आगमन की पुष्टि करें।',
+  },
+  status_confirm_arrival: {
+    en: '🏁 Confirm Arrival',
+    mr: '🏁 आगमन पुष्टी करा',
+    hi: '🏁 आगमन की पुष्टि करें',
+  },
+  status_driver_arrived: {
+    en: '🚖 Driver Arrived',
+    mr: '🚖 चालक पोहचले आहेत',
+    hi: '🚖 चालक पहुंच गए हैं',
+  },
+  status_safety_paused: {
+    en: '⚠️ Safety Paused',
+    mr: '⚠️ सुरक्षा तपासणीसाठी थांबवले',
+    hi: '⚠️ सुरक्षा के लिए रोका गया',
+  },
+  platformStandardRatesApply: {
+    en: '🏛️ Platform Standard Rates Apply',
+    mr: '🏛️ प्लॅटफॉर्मचे मानक दर लागू आहेत',
+    hi: '🏛️ प्लेटफ़ॉर्म की मानक दरें लागू हैं',
+  },
+  platformStandardRatesSummary: {
+    en: '₹800/day Local • ₹1,000/day Outstation • ₹500/day Mandatory Food Allowance • Duty 8 hrs',
+    mr: '₹800/दिवस स्थानिक • ₹1,000/दिवस बाह्यगाव • ₹500/दिवस अनिवार्य जेवण भत्ता • ड्यूटी 8 तास',
+    hi: '₹800/दिन स्थानीय • ₹1,000/दिन आउटस्टेशन • ₹500/दिन अनिवार्य भोजन भत्ता • ड्यूटी 8 घंटे',
+  },
+  allDriversStandardRatesNote: {
+    en: 'All drivers follow platform-wide standard rates.',
+    mr: 'सर्व चालक प्लॅटफॉर्म-व्यापी मानक दरांचे पालन करतात.',
+    hi: 'सभी चालक प्लेटफ़ॉर्म की मानक दरों का पालन करते हैं।',
+  },
+  zeroFeeVerificationTitle: {
+    en: '100% Free Driver Onboarding',
+    mr: '१००% मोफत चालक नोंदणी',
+    hi: '100% निःशुल्क चालक ऑनबोर्डिंग',
+  },
+  zeroFeeVerificationBody: {
+    en: 'Spare Driver charges ₹0 verification or registration fee. Upload your commercial Driving Licence & Govt Photo ID manually for review.',
+    mr: 'स्पेअर ड्रायव्हर कोणतेही पडताळणी किंवा नोंदणी शुल्क घेत नाही. पुनरावलोकनासाठी तुमचा व्यावसायिक ड्रायव्हिंग लायसन्स व सरकारी ओळखपत्र अपलोड करा.',
+    hi: 'स्पेयर ड्राइवर कोई सत्यापन या पंजीकरण शुल्क नहीं लेता है। समीक्षा के लिए अपना वाणिज्यिक ड्राइविंग लाइसेंस और सरकारी पहचान पत्र अपलोड करें।',
+  },
+  dlExpiryDate: {
+    en: 'DL Expiry Date',
+    mr: 'लायसन्स कालबाह्यता तारीख',
+    hi: 'लाइसेंस समाप्ति तिथि',
+  },
+  dlExpiryPlaceholder: {
+    en: 'YYYY-MM-DD (Tap to select)',
+    mr: 'YYYY-MM-DD (तारीख निवडा)',
+    hi: 'YYYY-MM-DD (तिथि चुनें)',
+  },
+  dlExpiryInvalid: {
+    en: 'Enter a valid DL expiry date (YYYY-MM-DD) that has not expired.',
+    mr: 'कृपया वैध आणि कालबाह्य न झालेली लायसन्स तारीख (YYYY-MM-DD) निवडा.',
+    hi: 'कृपया मान्य और समाप्त न हुई लाइसेंस तिथि (YYYY-MM-DD) दर्ज करें।',
+  },
+  dlExpiredError: {
+    en: 'Your Driving Licence appears to be expired. Please renew it before applying.',
+    mr: 'तुमचा ड्रायव्हिंग लायसन्स कालबाह्य झाला आहे. कृपया नूतनीकरण करून अर्ज करा.',
+    hi: 'आपका ड्राइविंग लाइसेंस समाप्त हो चुका है। कृपया नवीनीकरण के बाद आवेदन करें।',
+  },
+  dlExpiringSoonNotice: {
+    en: 'Note: Your licence expires within 30 days. Please keep renewal ready.',
+    mr: 'टीप: तुमचा लायसन्स ३० दिवसांत कालबाह्य होत आहे. कृपया नूतनीकरण तयार ठेवा.',
+    hi: 'नोट: आपका लाइसेंस 30 दिनों में समाप्त हो रहा है। कृपया नवीनीकरण तैयार रखें।',
+  },
+  dlVehicleClassesLabel: {
+    en: 'Licence Vehicle Classes',
+    mr: 'परवाना वाहन श्रेणी',
+    hi: 'लाइसेंस वाहन श्रेणियां',
+  },
+  dlVehicleClassesHint: {
+    en: 'Select at least one vehicle class endorsed on your licence.',
+    mr: 'तुमच्या लायसन्सवरील किमान एक वाहन श्रेणी निवडा.',
+    hi: 'अपने लाइसेंस पर अंकित कम से कम एक वाहन श्रेणी चुनें।',
+  },
+  dlVehicleClassesRequired: {
+    en: 'Please select at least one licence vehicle class.',
+    mr: 'कृपया किमान एक परवाना वाहन श्रेणी निवडा.',
+    hi: 'कृपया कम से कम एक लाइसेंस वाहन श्रेणी चुनें।',
+  },
+  govIdFormatHintPan: {
+    en: '10-character PAN format: 5 letters, 4 digits, 1 letter (e.g. ABCDE1234F).',
+    mr: '१०-अक्षरी पॅन कार्ड स्वरूप: ५ अक्षरे, ४ अंक, १ अक्षर (उदा. ABCDE1234F).',
+    hi: '10-अक्षर पैन प्रारूप: 5 अक्षर, 4 अंक, 1 अक्षर (उदा. ABCDE1234F)।',
+  },
+  govIdFormatHintVoter: {
+    en: '10-character Voter ID (EPIC) format: 3 letters + 7 digits (e.g. ABC1234567).',
+    mr: '१०-अक्षरी मतदार ओळखपत्र (EPIC) स्वरूप: ३ अक्षरे + ७ अंक (उदा. ABC1234567).',
+    hi: '10-अक्षर वोटर आईडी (EPIC) प्रारूप: 3 अक्षर + 7 अंक (उदा. ABC1234567)।',
+  },
+  govIdFormatHintPassport: {
+    en: '8-character Indian Passport format: 1 letter + 7 digits (e.g. J1234567).',
+    mr: '८-अक्षरी भारतीय पासपोर्ट स्वरूप: १ अक्षर + ७ अंक (उदा. J1234567).',
+    hi: '8-अक्षर भारतीय पासपोर्ट प्रारूप: 1 अक्षर + 7 अंक (उदा. J1234567)।',
+  },
+  aadhaarNotAllowedError: {
+    en: 'Aadhaar numbers are strictly excluded. Please use PAN, Voter ID, or Passport.',
+    mr: 'आधार क्रमांक वापरण्यास सक्त मनाई आहे. कृपया पॅन, मतदार ओळखपत्र किंवा पासपोर्ट वापरा.',
+    hi: 'आधार नंबर का उपयोग सख्त वर्जित है। कृपया पैन, वोटर आईडी या पासपोर्ट का उपयोग करें।',
+  },
+  imageTooLargeForUpload: {
+    en: 'Selected image exceeds the 250 KB upload limit. Please crop or pick a smaller photo.',
+    mr: 'निवडलेला फोटो २५० KB मर्यादेपेक्षा मोठा आहे. कृपया क्रॉप करा किंवा लहान फोटो निवडा.',
+    hi: 'चुनी गई छवि 250 KB की सीमा से बड़ी है। कृपया क्रॉप करें या छोटी फ़ोटो चुनें।',
+  },
+  continueWithGoogle: {
+    en: 'Continue with Google',
+    mr: 'Google सह पुढे जा',
+    hi: 'Google के साथ जारी रखें',
+  },
+  orDivider: {
+    en: 'OR',
+    mr: 'किंवा',
+    hi: 'या',
+  },
+  googleSignInCancelled: {
+    en: 'Google sign-in was cancelled.',
+    mr: 'Google साइन-इन रद्द केले गेले.',
+    hi: 'Google साइन-इन रद्द किया गया।',
+  },
+  googleSignInInProgress: {
+    en: 'Google sign-in is already in progress. Please wait.',
+    mr: 'Google साइन-इन आधीच सुरू आहे. कृपया प्रतीक्षा करा.',
+    hi: 'Google साइन-इन पहले से चल रहा है। कृपया प्रतीक्षा करें।',
+  },
+  googlePlayServicesUnavailable: {
+    en: 'Google Play Services are unavailable or outdated on this device.',
+    mr: 'या डिव्हाइसवर Google Play सेवा उपलब्ध नाहीत किंवा कालबाह्य आहेत.',
+    hi: 'इस डिवाइस पर Google Play सेवाएं उपलब्ध नहीं हैं या पुरानी हैं।',
+  },
+  googleDeveloperError: {
+    en: 'Google Sign-In configuration mismatch. Please contact support.',
+    mr: 'Google साइन-इन कॉन्फिगरेशन त्रुटी आढळली. कृपया समर्थनाशी संपर्क साधा.',
+    hi: 'Google साइन-इन कॉन्फ़िगरेशन त्रुटि। कृपया सहायता से संपर्क करें।',
+  },
+  googleSignInFailed: {
+    en: 'Unable to sign in with Google. Please try again.',
+    mr: 'Google द्वारे साइन-इन करता आले नाही. कृपया पुन्हा प्रयत्न करा.',
+    hi: 'Google से साइन-इन नहीं हो सका। कृपया पुनः प्रयास करें।',
+  },
+  completeGoogleProfileTitle: {
+    en: 'Complete Your Profile',
+    mr: 'तुमचे प्रोफाइल पूर्ण करा',
+    hi: 'अपनी प्रोफ़ाइल पूरी करें',
+  },
+  completeGoogleProfileDesc: {
+    en: 'Signed in with Google. Confirm your mobile number to finish setting up your account.',
+    mr: 'Google सह साइन-इन झाले आहे. खाते तयार करण्यासाठी मोबाइल नंबर तपासा.',
+    hi: 'Google से साइन-इन हो गया है। खाता पूरा करने के लिए अपना मोबाइल नंबर दर्ज करें।',
+  },
+  finishSetup: {
+    en: 'Complete Setup',
+    mr: 'नोंदणी पूर्ण करा',
+    hi: 'सेटअप पूरा करें',
+  },
+  googleChooseRoleHint: {
+    en: 'Google account connected. Choose how you want to use Spare Driver:',
+    mr: 'Google खाते जोडले आहे. स्पेअर ड्रायव्हर कसे वापरायचे ते निवडा:',
+    hi: 'Google खाता जुड़ा हुआ है। चुनें कि आप स्पेयर ड्राइवर का उपयोग कैसे करना चाहते हैं:',
+  },
+  incompleteProfileChooseRoleHint: {
+    en: 'Your profile setup is incomplete. Choose your role to finish:',
+    mr: 'तुमच्या खात्याचे प्रोफाइल अपूर्ण आहे. पूर्ण करण्यासाठी तुमची भूमिका निवडा:',
+    hi: 'आपकी प्रोफ़ाइल सेटअप अधूरी है। पूरा करने के लिए अपनी भूमिका चुनें:',
+  },
+  completeAccountProfileTitle: {
+    en: 'Finish Account Setup',
+    mr: 'खाते सेटअप पूर्ण करा',
+    hi: 'खाता सेटअप पूरा करें',
+  },
+  completeAccountProfileDesc: {
+    en: 'Your login succeeded, but your profile details were missing. Confirm your name and mobile number below.',
+    mr: 'तुमचे लॉगिन यशस्वी झाले, पण प्रोफाइल माहिती अपूर्ण होती. खाली तुमचे नाव व मोबाइल नंबर नोंदवा.',
+    hi: 'आपका लॉगिन सफल रहा, लेकिन प्रोफ़ाइल जानकारी अधूरी थी। नीचे अपना नाम और मोबाइल नंबर दर्ज करें।',
+  },
+  profileLoadErrorTitle: {
+    en: 'Unable to Load Account Profile',
+    mr: 'खाते प्रोफाइल लोड करता आले नाही',
+    hi: 'खाता प्रोफ़ाइल लोड नहीं हो सकी',
+  },
+  profileLoadErrorDesc: {
+    en: 'You are signed in, but your profile could not be read from the server. Check your connection or Firestore permissions and retry.',
+    mr: 'तुम्ही साइन-इन आहात, पण सर्व्हरवरून तुमचे प्रोफाइल वाचता आले नाही. इंटरनेट किंवा परवानग्या तपासून पुन्हा प्रयत्न करा.',
+    hi: 'आप साइन-इन हैं, लेकिन सर्वर से आपकी प्रोफ़ाइल पढ़ी नहीं जा सकी। अपना कनेक्शन या अनुमतियां जांचकर पुनः प्रयास करें।',
+  },
+  retry: {
+    en: 'Retry',
+    mr: 'पुन्हा प्रयत्न करा',
+    hi: 'पुनः प्रयास करें',
+  },
+  signOut: {
+    en: 'Sign Out',
+    mr: 'साइन आउट करा',
+    hi: 'साइन आउट करें',
+  },
+  authErrorInvalidEmail: {
+    en: 'Please enter a valid email address.',
+    mr: 'कृपया वैध ईमेल पत्ता प्रविष्ट करा.',
+    hi: 'कृपया एक मान्य ईमेल पता दर्ज करें।',
+  },
+  authErrorInvalidCredentials: {
+    en: 'Invalid email or password.',
+    mr: 'ईमेल किंवा पासवर्ड चुकीचा आहे.',
+    hi: 'अमान्य ईमेल या पासवर्ड।',
+  },
+  authErrorUserDisabled: {
+    en: 'This account has been disabled. Contact support.',
+    mr: 'हे खाते निष्क्रिय केले गेले आहे. समर्थनाशी संपर्क साधा.',
+    hi: 'यह खाता अक्षम कर दिया गया है। सहायता से संपर्क करें।',
+  },
+  authErrorEmailInUse: {
+    en: 'This email is already registered. Please log in instead.',
+    mr: 'हा ईमेल आधीच नोंदणीकृत आहे. कृपया लॉगिन करा.',
+    hi: 'यह ईमेल पहले से पंजीकृत है। कृपया लॉगिन करें।',
+  },
+  authErrorWeakPassword: {
+    en: 'Password must be at least 6 characters long.',
+    mr: 'पासवर्ड किमान ६ अक्षरांचा असावा.',
+    hi: 'पासवर्ड कम से कम 6 अक्षरों का होना चाहिए।',
+  },
+  authErrorTooManyRequests: {
+    en: 'Too many attempts. Please wait a moment and try again.',
+    mr: 'अनेक प्रयत्न झाले आहेत. कृपया थोड्या वेळाने पुन्हा प्रयत्न करा.',
+    hi: 'बहुत अधिक प्रयास किए गए हैं। कृपया थोड़ी देर बाद पुनः प्रयास करें।',
+  },
+  authErrorNetwork: {
+    en: 'Unable to connect. Please check your internet connection.',
+    mr: 'इंटरनेट कनेक्शन नाही. कृपया नेटवर्क तपासा.',
+    hi: 'कनेक्ट नहीं हो पा रहा है। कृपया अपना इंटरनेट कनेक्शन जांचें।',
+  },
+  authErrorProfilePermissionDenied: {
+    en: 'Database permission denied while saving profile. Please check Firestore rules.',
+    mr: 'प्रोफाइल जतन करताना डेटाबेस परवानगी नाकारली गेली.',
+    hi: 'प्रोफ़ाइल सहेजते समय डेटाबेस अनुमति अस्वीकार की गई।',
+  },
+  authErrorGeneric: {
+    en: 'Authentication failed. Please try again.',
+    mr: 'प्रमाणीकरण अयशस्वी झाले. कृपया पुन्हा प्रयत्न करा.',
+    hi: 'प्रमाणीकरण विफल रहा। कृपया पुनः प्रयास करें।',
+  },
+  dateAtTime: {
+    en: '{date} at {time}',
+    mr: '{date} रोजी {time}',
+    hi: '{date} को {time}',
+  },
+  durationHoursShort: {
+    en: '{hours}h',
+    mr: '{hours} तास',
+    hi: '{hours} घंटे',
+  },
+  hrsUnit: {
+    en: 'hrs',
+    mr: 'तास',
+    hi: 'घंटे',
+  },
+  pickupPrefix: {
+    en: 'Pickup',
+    mr: 'पिकअप',
+    hi: 'पिकअप',
+  },
+  asDirected: {
+    en: 'As directed',
+    mr: 'दिलेल्या सूचनेनुसार',
+    hi: 'निर्देशानुसार',
+  },
+  mandatoryTag: {
+    en: '(Mandatory)',
+    mr: '(अनिवार्य)',
+    hi: '(अनिवार्य)',
+  },
+  daysBracket: {
+    en: '({count} days)',
+    mr: '({count} दिवस)',
+    hi: '({count} दिन)',
+  },
+  driverLabel: {
+    en: 'Driver',
+    mr: 'चालक',
+    hi: 'चालक',
+  },
+  customerLabel: {
+    en: 'Customer',
+    mr: 'ग्राहक',
+    hi: 'ग्राहक',
+  },
+  processingLabel: {
+    en: 'Processing...',
+    mr: 'प्रक्रिया सुरू आहे...',
+    hi: 'प्रक्रिया जारी है...',
+  },
+  uploadingLabel: {
+    en: 'Uploading...',
+    mr: 'अपलोड होत आहे...',
+    hi: 'अपलोड हो रहा है...',
+  },
+  notAuthenticatedError: {
+    en: 'Not authenticated',
+    mr: 'प्रमाणीकरण उपलब्ध नाही',
+    hi: 'प्रमाणीकरण उपलब्ध नहीं है',
+  },
+  permissionRequiredTitle: {
+    en: 'Permission Required',
+    mr: 'परवानगी आवश्यक आहे',
+    hi: 'अनुमति आवश्यक है',
+  },
+  validationErrorTitle: {
+    en: 'Validation Error',
+    mr: 'पडताळणी त्रुटी',
+    hi: 'सत्यापन त्रुटि',
+  },
+  uploadFailedTitle: {
+    en: 'Upload Failed',
+    mr: 'अपलोड अयशस्वी',
+    hi: 'अपलोड विफल',
+  },
+  couldNotPickImage: {
+    en: 'Could not pick image.',
+    mr: 'फोटो निवडता आला नाही.',
+    hi: 'छवि चुनी नहीं जा सकी।',
+  },
+  invalidPhotoFormat: {
+    en: 'Invalid photo format.',
+    mr: 'फोटो स्वरूप अयोग्य आहे.',
+    hi: 'अमान्य फोटो प्रारूप।',
+  },
+  cameraPermissionRequired: {
+    en: 'Camera permission is required.',
+    mr: 'कॅमेरा परवानगी आवश्यक आहे.',
+    hi: 'कैमरा अनुमति आवश्यक है।',
+  },
+  galleryAccessRequired: {
+    en: 'Gallery access is required.',
+    mr: 'गॅलरी परवानगी आवश्यक आहे.',
+    hi: 'गैलरी अनुमति आवश्यक है।',
+  },
+  exampleNamePlaceholder: {
+    en: 'e.g. Rohan Patil',
+    mr: 'उदा. रोहन पाटील',
+    hi: 'उदा. रोहन पाटिल',
+  },
+  exampleEmailPlaceholder: {
+    en: 'e.g. rohan@example.com',
+    mr: 'उदा. rohan@example.com',
+    hi: 'उदा. rohan@example.com',
+  },
+  exampleYearsPlaceholder: {
+    en: 'e.g. 5',
+    mr: 'उदा. 5',
+    hi: 'उदा. 5',
+  },
+  exampleDistancePlaceholder: {
+    en: 'e.g. 250',
+    mr: 'उदा. 250',
+    hi: 'उदा. 250',
+  },
+  notesPlaceholder: {
+    en: 'e.g. Car model, luggage space',
+    mr: 'उदा. कारचे मॉडेल, सामानाची जागा',
+    hi: 'उदा. कार मॉडल, सामान की जगह',
+  },
+  writeReviewFallbackQuote: {
+    en: 'Great experience with this driver!',
+    mr: 'या चालकासोबतचा अनुभव उत्तम होता!',
+    hi: 'इस चालक के साथ बहुत अच्छा अनुभव रहा!',
+  },
+  titleFindReplacement: {
+    en: 'Find Replacement',
+    mr: 'पर्यायी चालक शोधा',
+    hi: 'वैकल्पिक चालक खोजें',
+  },
+  adminTabDashboard: {
+    en: 'Dashboard',
+    mr: 'डॅशबोर्ड',
+    hi: 'डैशबोर्ड',
+  },
+  adminTabVerify: {
+    en: 'Verify',
+    mr: 'पडताळणी',
+    hi: 'सत्यापन',
+  },
+  adminTabReports: {
+    en: 'Reports',
+    mr: 'तक्रारी',
+    hi: 'रिपोर्ट्स',
+  },
+  adminTabUsers: {
+    en: 'Users',
+    mr: 'वापरकर्ते',
+    hi: 'उपयोगकर्ता',
+  },
+  adminTabStats: {
+    en: 'Stats',
+    mr: 'आकडेवारी',
+    hi: 'आंकड़े',
+  },
+  titleVerificationQueue: {
+    en: 'Verification Queue',
+    mr: 'पडताळणी रांग',
+    hi: 'सत्यापन कतार',
+  },
+  titleReviewDriver: {
+    en: 'Review Driver',
+    mr: 'चालक पडताळणी',
+    hi: 'चालक समीक्षा',
+  },
+  titleAdminReports: {
+    en: 'Reports',
+    mr: 'तक्रार यादी',
+    hi: 'रिपोर्ट्स',
+  },
+  titleReportDetails: {
+    en: 'Report Details',
+    mr: 'तक्रार तपशील',
+    hi: 'रिपोर्ट विवरण',
+  },
+  titleUserManagement: {
+    en: 'User Management',
+    mr: 'वापरकर्ता व्यवस्थापन',
+    hi: 'उपयोगकर्ता प्रबंधन',
+  },
+  titleUserDetails: {
+    en: 'User Details',
+    mr: 'वापरकर्ता तपशील',
+    hi: 'उपयोगकर्ता विवरण',
+  },
+  titleStandardRates: {
+    en: 'Standard Rates',
+    mr: 'मानक दरपत्रक',
+    hi: 'मानक दरें',
+  },
+  failedSendMessage: {
+    en: 'Failed to send message.',
+    mr: 'संदेश पाठवता आला नाही.',
+    hi: 'संदेश भेजा नहीं जा सका।',
+  },
+  invalidPositiveAmount: {
+    en: 'Please enter a valid positive amount.',
+    mr: 'कृपया वैध सकारात्मक रक्कम प्रविष्ट करा.',
+    hi: 'कृपया मान्य सकारात्मक राशि दर्ज करें।',
+  },
+  failedSubmitProposal: {
+    en: 'Failed to submit proposal.',
+    mr: 'प्रस्ताव पाठवता आला नाही.',
+    hi: 'प्रस्ताव सबमिट नहीं हो सका।',
+  },
+  failedUpdateOffer: {
+    en: 'Failed to update offer.',
+    mr: 'प्रस्ताव अद्यतनित करता आला नाही.',
+    hi: 'प्रस्ताव अपडेट नहीं हो सका।',
+  },
+  replacementBadge: {
+    en: 'Replacement',
+    mr: 'पर्यायी',
+    hi: 'वैकल्पिक',
+  },
+  driverPendingLabel: {
+    en: 'Driver pending...',
+    mr: 'चालक प्रतीक्षेत...',
+    hi: 'चालक प्रतीक्षारत...',
+  },
+  approxStraightLineDist: {
+    en: '📍 ~{km} km (straight-line)',
+    mr: '📍 ~{km} किमी (सरळ रेषा अंतर)',
+    hi: '📍 ~{km} किमी (सीधी दूरी)',
+  },
+  locationPermissionNotGranted: {
+    en: 'Location permission was not granted. Please search or enter manually.',
+    mr: 'लोकेशन परवानगी मिळाली नाही. कृपया शोधा किंवा स्वतः पत्ता भरा.',
+    hi: 'लोकेशन अनुमति नहीं मिली। कृपया खोजें या मैन्युअल रूप से दर्ज करें।',
+  },
+  couldNotRetrieveLocation: {
+    en: 'Could not retrieve device location. Enter address manually.',
+    mr: 'डिव्हाइस लोकेशन मिळवता आले नाही. कृपया पत्ता स्वतः प्रविष्ट करा.',
+    hi: 'डिवाइस लोकेशन प्राप्त नहीं हो सकी। पता मैन्युअल रूप से दर्ज करें।',
+  },
+  gpsCoordinatesActive: {
+    en: 'GPS coordinates active',
+    mr: 'GPS निर्देशांक सक्रिय',
+    hi: 'GPS निर्देशांक सक्रिय',
+  },
+  manualEntryLabel: {
+    en: 'Manual entry',
+    mr: 'स्वतः प्रविष्ट',
+    hi: 'मैन्युअल प्रविष्टि',
+  },
+  determiningGpsLocation: {
+    en: 'Determining GPS location...',
+    mr: 'GPS लोकेशन शोधत आहे...',
+    hi: 'GPS लोकेशन प्राप्त की जा रही है...',
+  },
+  useCurrentLocation: {
+    en: 'Use Current Location',
+    mr: 'सध्याचे लोकेशन वापरा',
+    hi: 'वर्तमान लोकेशन उपयोग करें',
+  },
+  mapPickupMissingCoords: {
+    en: 'The entered pickup location has no GPS coordinates. Choose an address from search to see the 10 km discovery radius map.',
+    mr: 'प्रविष्ट केलेल्या पिकअप पत्त्याचे GPS निर्देशांक नाहीत. १० किमी नकाशा पाहण्यासाठी शोधातून पत्ता निवडा.',
+    hi: 'दर्ज पिकअप स्थान में GPS निर्देशांक नहीं हैं। 10 किमी मानचित्र देखने के लिए खोज से पता चुनें।',
+  },
+  mapSelectPickupPrompt: {
+    en: 'Select a pickup location to view nearby drivers on the 10 km discovery map.',
+    mr: '१० किमी नकाशावर जवळचे चालक पाहण्यासाठी पिकअप ठिकाण निवडा.',
+    hi: '10 किमी मानचित्र पर नजदीकी चालक देखने के लिए पिकअप स्थान चुनें।',
+  },
+  mapDiscoveryRadiusActive: {
+    en: '10 km discovery radius active',
+    mr: '१० किमी शोध परिघ सक्रिय',
+    hi: '10 किमी खोज दायरा सक्रिय',
+  },
+  mapTapViewProfile: {
+    en: 'Tap to view profile →',
+    mr: 'प्रोफाइल पाहण्यासाठी टॅप करा →',
+    hi: 'प्रोफ़ाइल देखने के लिए टैप करें →',
+  },
+  mapRadiusBadgeCount: {
+    en: '🎯 10 km straight-line radius • {count} available',
+    mr: '🎯 १० किमी सरळ रेषा परिघ • {count} उपलब्ध',
+    hi: '🎯 10 किमी सीधी दूरी दायरा • {count} उपलब्ध',
+  },
+  reviewsCountLabel: {
+    en: '{count} reviews',
+    mr: '{count} पुनरावलोकने',
+    hi: '{count} समीक्षाएं',
+  },
+  yrsExpShort: {
+    en: '{years} yrs exp',
+    mr: '{years} वर्षे अनुभव',
+    hi: '{years} वर्ष अनुभव',
+  },
+  passwordResetSent: {
+    en: 'Password reset email sent! Check your inbox.',
+    mr: 'पासवर्ड रीसेट ईमेल पाठवला आहे! कृपया तुमचा इनबॉक्स तपासा.',
+    hi: 'पासवर्ड रीसेट ईमेल भेजा गया! अपना इनबॉक्स जांचें।',
+  },
+  failedSendResetEmail: {
+    en: 'Failed to send reset email.',
+    mr: 'रीसेट ईमेल पाठवता आला नाही.',
+    hi: 'रीसेट ईमेल भेजा नहीं जा सका।',
+  },
+  driverArrivedBannerHome: {
+    en: '🚗 Driver has arrived! Tap to confirm and start trip.',
+    mr: '🚗 चालक पोहचले आहेत! प्रवास सुरू करण्यासाठी पुष्टी करा.',
+    hi: '🚗 चालक पहुंच गए हैं! यात्रा शुरू करने के लिए पुष्टि करें।',
+  },
+  completionReqBannerHome: {
+    en: '🏁 Driver requested completion! Tap to confirm arrival.',
+    mr: '🏁 चालकाने प्रवास पूर्ण विनंती पाठवली आहे! आगमन पुष्टी करा.',
+    hi: '🏁 चालक ने यात्रा समाप्ति का अनुरोध भेजा है! आगमन की पुष्टि करें।',
+  },
+  bookingStatistics: {
+    en: 'Booking Statistics',
+    mr: 'बुकिंग आकडेवारी',
+    hi: 'बुकिंग आंकड़े',
+  },
+  totalLabel: {
+    en: 'Total',
+    mr: 'एकूण',
+    hi: 'कुल',
+  },
+  completedLabel: {
+    en: 'Completed',
+    mr: 'पूर्ण',
+    hi: 'पूर्ण',
+  },
+  cancelledLabel: {
+    en: 'Cancelled',
+    mr: 'रद्द',
+    hi: 'रद्द',
+  },
+  reliabilitySummary: {
+    en: 'Reliability Summary',
+    mr: 'विश्वासार्हता सारांश',
+    hi: 'विश्वसनीयता सारांश',
+  },
+  reliabilityGoodStanding: {
+    en: 'Excellent cancellation ratio. Account is in good standing.',
+    mr: 'उत्कृष्ट रद्दीकरण प्रमाण. तुमचे खाते उत्तम स्थितीत आहे.',
+    hi: 'उत्कृष्ट रद्दीकरण अनुपात। आपका खाता अच्छी स्थिति में है।',
+  },
+  pleaseLoginReference: {
+    en: 'Please log in to request contact with a reference.',
+    mr: 'संदर्भ संपर्क विनंती पाठवण्यासाठी कृपया लॉगिन करा.',
+    hi: 'संदर्भ संपर्क अनुरोध भेजने के लिए कृपया लॉगिन करें।',
+  },
+  prospectiveCustomer: {
+    en: 'Prospective Customer',
+    mr: 'इच्छुक ग्राहक',
+    hi: 'संभावित ग्राहक',
+  },
+  referenceContactSentMsg: {
+    en: 'A secure in-app contact request has been sent to {name}. When accepted, you will be notified in-app. Phone numbers are kept completely private.',
+    mr: '{name} यांना सुरक्षित इन-अॅप संपर्क विनंती पाठवली आहे. स्वीकारल्यावर तुम्हाला अॅपमध्ये सूचना मिळेल. फोन नंबर पूर्णपणे गोपनीय ठेवले जातात.',
+    hi: '{name} को सुरक्षित इन-ऐप संपर्क अनुरोध भेजा गया है। स्वीकार किए जाने पर आपको ऐप में सूचित किया जाएगा। फोन नंबर पूरी तरह निजी रखे जाते हैं।',
+  },
+  failedContactRequest: {
+    en: 'Failed to send contact request.',
+    mr: 'संपर्क विनंती पाठवता आली नाही.',
+    hi: 'संपर्क अनुरोध भेजा नहीं जा सका।',
+  },
+  reviewsCountBadge: {
+    en: '{count} Reviews',
+    mr: '{count} पुनरावलोकने',
+    hi: '{count} समीक्षाएं',
+  },
+  yearsShortVal: {
+    en: '{years} Yrs',
+    mr: '{years} वर्षे',
+    hi: '{years} वर्ष',
+  },
+  rateCardAndTerms: {
+    en: 'Rate Card & Terms',
+    mr: 'दरपत्रक आणि अटी',
+    hi: 'दर कार्ड और शर्तें',
+  },
+  aboutSection: {
+    en: 'About',
+    mr: 'माहिती',
+    hi: 'परिचय',
+  },
+  defaultDriverBio: {
+    en: 'Professional driver on Spare Driver platform.',
+    mr: 'स्पेअर ड्रायव्हर प्लॅटफॉर्मवरील व्यावसायिक चालक.',
+    hi: 'स्पेयर ड्राइवर प्लेटफ़ॉर्म पर पेशेवर चालक।',
+  },
+  maxTwoRefs: {
+    en: 'Max 2',
+    mr: 'कमाल २',
+    hi: 'अधिकतम 2',
+  },
+  tripCompletedMonthLabel: {
+    en: 'Trip completed: {month}',
+    mr: 'प्रवास पूर्ण: {month}',
+    hi: 'यात्रा पूर्ण: {month}',
+  },
+  requestSentCheck: {
+    en: '✓ Request Sent',
+    mr: '✓ विनंती पाठवली',
+    hi: '✓ अनुरोध भेजा गया',
+  },
+  requestInAppContact: {
+    en: '💬 Request In-App Contact',
+    mr: '💬 इन-अॅप संपर्क विनंती करा',
+    hi: '💬 इन-ऐप संपर्क अनुरोध करें',
+  },
+  bookThisDriver: {
+    en: 'Book This Driver',
+    mr: 'या चालकाला बुक करा',
+    hi: 'इस चालक को बुक करें',
+  },
+  extraHourMutuallyAgreed: {
+    en: '(only when mutually agreed)',
+    mr: '(फक्त परस्पर संमतीने)',
+    hi: '(केवल आपसी सहमति से)',
+  },
+  selectedOnMapLabel: {
+    en: 'Selected on Map:',
+    mr: 'नकाशावर निवडलेले:',
+    hi: 'मानचित्र पर चयनित:',
+  },
+  noDriversWithin10Km: {
+    en: 'No drivers found within 10 km',
+    mr: '१० किमी परिघात कोणताही चालक उपलब्ध नाही',
+    hi: '10 किमी के भीतर कोई चालक नहीं मिला',
+  },
+  noDriversWithin10KmDesc: {
+    en: 'No drivers with operating base within 10 km straight-line radius of {area} are available for this time slot.',
+    mr: '{area} पासून १० किमी सरळ रेषा परिघातील कोणताही चालक या वेळेसाठी उपलब्ध नाही.',
+    hi: '{area} के 10 किमी सीधी दूरी दायरे में इस समय के लिए कोई चालक उपलब्ध नहीं है।',
+  },
+  yourPickupFallback: {
+    en: 'your pickup',
+    mr: 'तुमचे पिकअप ठिकाण',
+    hi: 'आपका पिकअप स्थान',
+  },
+  tryAdjustingDateTime: {
+    en: 'Try adjusting your trip date or time.',
+    mr: 'कृपया प्रवासाची तारीख किंवा वेळ बदलून पहा.',
+    hi: 'कृपया अपनी यात्रा की तिथि या समय बदलकर देखें।',
+  },
+  sortNearestDistance: {
+    en: '📍 Nearest (~km straight-line)',
+    mr: '📍 सर्वात जवळचा (~किमी अंतर)',
+    hi: '📍 सबसे नज़दीकी (~किमी दूरी)',
+  },
+  fullDayLabel: {
+    en: 'Full Day',
+    mr: 'पूर्ण दिवस',
+    hi: 'पूरा दिन',
+  },
+  localCityLabel: {
+    en: 'Local City',
+    mr: 'स्थानिक शहर',
+    hi: 'स्थानीय शहर',
+  },
+  bookingDatePastError: {
+    en: 'Booking date cannot be in the past',
+    mr: 'बुकिंगची तारीख मागील असू शकत नाही',
+    hi: 'बुकिंग की तिथि बीती हुई नहीं हो सकती',
+  },
+  endDateBeforeStartError: {
+    en: 'End date cannot be earlier than start date',
+    mr: 'शेवटची तारीख सुरुवातीच्या तारखेपूर्वीची असू शकत नाही',
+    hi: 'समाप्ति तिथि प्रारंभ तिथि से पहले नहीं हो सकती',
+  },
+  driverServiceChargeLabel: {
+    en: 'Driver Service',
+    mr: 'चालक सेवा शुल्क',
+    hi: 'चालक सेवा शुल्क',
+  },
+  failedProcessBooking: {
+    en: 'Failed to process booking details.',
+    mr: 'बुकिंग तपशील प्रक्रिया करता आले नाहीत.',
+    hi: 'बुकिंग विवरण संसाधित नहीं हो सका।',
+  },
+  unableLoadBookingNetwork: {
+    en: 'Unable to load booking details. Please check your network connection.',
+    mr: 'बुकिंग तपशील लोड करता आले नाहीत. कृपया नेटवर्क तपासा.',
+    hi: 'बुकिंग विवरण लोड नहीं हो सका। कृपया अपना नेटवर्क जांचें।',
+  },
+  failedCancelBooking: {
+    en: 'Failed to cancel booking.',
+    mr: 'बुकिंग रद्द करता आली नाही.',
+    hi: 'बुकिंग रद्द नहीं हो सकी।',
+  },
+  failedConfirmTripStart: {
+    en: 'Failed to confirm trip start.',
+    mr: 'प्रवास सुरू पुष्टी करता आली नाही.',
+    hi: 'यात्रा प्रारंभ की पुष्टि नहीं हो सकी।',
+  },
+  failedReportSafetyConcern: {
+    en: 'Failed to report safety concern.',
+    mr: 'सुरक्षा तक्रार नोंदवता आली नाही.',
+    hi: 'सुरक्षा चिंता दर्ज नहीं हो सकी।',
+  },
+  failedConfirmTripCompletion: {
+    en: 'Failed to confirm trip completion.',
+    mr: 'प्रवास पूर्ण पुष्टी करता आली नाही.',
+    hi: 'यात्रा समाप्ति की पुष्टि नहीं हो सकी।',
+  },
+  safetyConcernDefaultDetails: {
+    en: 'Customer reported driver not present or safety issue at pickup location.',
+    mr: 'ग्राहकाने पिकअप ठिकाणी चालक उपस्थित नसल्याची किंवा सुरक्षेची समस्या नोंदवली.',
+    hi: 'ग्राहक ने पिकअप स्थान पर चालक न होने या सुरक्षा समस्या की सूचना दी।',
+  },
+  driverAssignedLabel: {
+    en: 'Driver Assigned',
+    mr: 'चालक नेमलेला',
+    hi: 'चालक नियुक्त',
+  },
+  agreedPriceSummaryDesc: {
+    en: 'Final mutually agreed trip price settled directly with driver.',
+    mr: 'चालकासोबत परस्पर संमतीने ठरलेली अंतिम प्रवास रक्कम.',
+    hi: 'चालक के साथ आपसी सहमति से तय अंतिम यात्रा शुल्क।',
+  },
+  indicativePriceSummaryDesc: {
+    en: 'Initial estimate based on daily rates. You and the driver can negotiate.',
+    mr: 'दैनिक दरांवर आधारित प्रारंभिक अंदाज. तुम्ही आणि चालक चर्चा करू शकता.',
+    hi: 'दैनिक दरों पर आधारित प्रारंभिक अनुमान। आप और चालक बातचीत कर सकते हैं।',
+  },
+  monthlyReportCardSub: {
+    en: 'Itemized driver earnings, ₹500/day food, tolls & PDF export',
+    mr: 'चालक कमाई, ₹500/दिवस जेवण भत्ता, टोल आणि PDF अहवाल',
+    hi: 'चालक आय, ₹500/दिन भोजन, टोल और PDF निर्यात',
+  },
+  viewTripActionsBtn: {
+    en: '🚗 View Trip Actions',
+    mr: '🚗 प्रवास नियंत्रण पहा',
+    hi: '🚗 यात्रा नियंत्रण देखें',
+  },
+  completeTripBtn: {
+    en: '🏁 Complete Trip',
+    mr: '🏁 प्रवास पूर्ण करा',
+    hi: '🏁 यात्रा पूरी करें',
+  },
+  failedUpdateBookingStatus: {
+    en: 'Failed to update booking status.',
+    mr: 'बुकिंग स्थिती अद्यतनित करता आली नाही.',
+    hi: 'बुकिंग स्थिति अपडेट नहीं हो सकी।',
+  },
+  failedRequestTripStart: {
+    en: 'Failed to request trip start.',
+    mr: 'प्रवास सुरू करण्याची विनंती पाठवता आली नाही.',
+    hi: 'यात्रा प्रारंभ अनुरोध नहीं भेजा जा सका।',
+  },
+  confirmCompletePrompt: {
+    en: 'Have you arrived at the destination and dropped off the customer?',
+    mr: 'तुम्ही गंतव्यस्थानी पोहोचून ग्राहकाला सुरक्षित सोडले आहे का?',
+    hi: 'क्या आप गंतव्य पर पहुंचकर ग्राहक को उतार चुके हैं?',
+  },
+  requestCompletionBtn: {
+    en: 'Request Completion',
+    mr: 'पूर्ण झाल्याची विनंती करा',
+    hi: 'समाप्ति अनुरोध भेजें',
+  },
+  failedRequestTripCompletion: {
+    en: 'Failed to request trip completion.',
+    mr: 'प्रवास पूर्ण विनंती पाठवता आली नाही.',
+    hi: 'यात्रा समाप्ति अनुरोध नहीं भेजा जा सका।',
+  },
+  safetyPauseDefaultDesc: {
+    en: 'Trip start has been paused for safety review.',
+    mr: 'सुरक्षा तपासणीसाठी प्रवास सुरू करणे तात्पुरते थांबवले आहे.',
+    hi: 'सुरक्षा समीक्षा के लिए यात्रा प्रारंभ रोक दिया गया है।',
+  },
+  tripCompleteInfo: {
+    en: 'This trip is complete.',
+    mr: 'हा प्रवास पूर्ण झाला आहे.',
+    hi: 'यह यात्रा पूरी हो गई है।',
+  },
+  tripCancelledInfo: {
+    en: 'This trip was cancelled.',
+    mr: 'हा प्रवास रद्द करण्यात आला आहे.',
+    hi: 'यह यात्रा रद्द कर दी गई थी।',
+  },
+  bookingNoLongerAwaiting: {
+    en: 'Booking is no longer awaiting action.',
+    mr: 'बुकिंगवर आता कारवाईची आवश्यकता नाही.',
+    hi: 'बुकिंग अब कार्रवाई की प्रतीक्षा में नहीं है।',
+  },
+  tripAcceptedStandardMsg: {
+    en: 'Trip accepted at standard rate! Exact pickup address and trip actions are now unlocked.',
+    mr: 'मानक दराने प्रवास स्वीकारला! अचूक पिकअप पत्ता आणि प्रवास नियंत्रणे आता उपलब्ध आहेत.',
+    hi: 'मानक दर पर यात्रा स्वीकार की गई! सटीक पिकअप पता और यात्रा नियंत्रण अब अनलॉक हैं।',
+  },
+  openTripActionsBtn: {
+    en: 'Open Trip Actions',
+    mr: 'प्रवास नियंत्रणे उघडा',
+    hi: 'यात्रा नियंत्रण खोलें',
+  },
+  bookingRequestUpdatedMsg: {
+    en: 'Booking request {status}.',
+    mr: 'बुकिंग विनंती स्थिती: {status}.',
+    hi: 'बुकिंग अनुरोध स्थिति: {status}।',
+  },
+  navigateToPickupBtn: {
+    en: '🧭 Navigate to Pickup (Google Maps Turn-by-Turn)',
+    mr: '🧭 पिकअपकडे नेव्हिगेट करा (Google Maps)',
+    hi: '🧭 पिकअप पर नेविगेट करें (Google Maps)',
+  },
+  pickupPrivacyNotice: {
+    en: '🔒 Exact pickup address & turn-by-turn navigation will unlock once you accept this trip request.',
+    mr: '🔒 तुम्ही ही प्रवास विनंती स्वीकारल्यावर अचूक पिकअप पत्ता आणि नेव्हिगेशन अनलॉक होईल.',
+    hi: '🔒 यह यात्रा अनुरोध स्वीकार करने के बाद सटीक पिकअप पता और नेविगेशन अनलॉक होगा।',
+  },
+  tripConfirmedAcceptedTitle: {
+    en: '🚗 Trip Confirmed & Accepted',
+    mr: '🚗 प्रवास निश्चित व स्वीकारला',
+    hi: '🚗 यात्रा पक्की व स्वीकृत',
+  },
+  tripInProgressTitle: {
+    en: '🏁 Trip In Progress',
+    mr: '🏁 प्रवास सुरू आहे',
+    hi: '🏁 यात्रा प्रगति पर है',
+  },
+  arrivalRequestPendingNote: {
+    en: '⏳ Arrival request sent. Waiting for customer confirmation.',
+    mr: '⏳ आगमनाची विनंती पाठवली आहे. ग्राहकाच्या पुष्टीची प्रतीक्षा आहे.',
+    hi: '⏳ आगमन अनुरोध भेजा गया। ग्राहक की पुष्टि की प्रतीक्षा है।',
+  },
+  exactPickupUnlockedNote: {
+    en: 'Exact pickup details unlocked. Open trip controls to notify arrival and start trip.',
+    mr: 'अचूक पिकअप तपशील उपलब्ध आहेत. आगमन कळवण्यासाठी प्रवास नियंत्रणे उघडा.',
+    hi: 'सटीक पिकअप विवरण अनलॉक हो गया है। आगमन सूचित करने के लिए यात्रा नियंत्रण खोलें।',
+  },
+  tripInProgressOpenControlsNote: {
+    en: 'Trip is currently in progress. Open trip controls to complete trip.',
+    mr: 'प्रवास सध्या सुरू आहे. पूर्ण करण्यासाठी प्रवास नियंत्रणे उघडा.',
+    hi: 'यात्रा अभी जारी है। यात्रा पूरी करने के लिए नियंत्रण खोलें।',
+  },
+  openFullTripControlsBtn: {
+    en: '🚗 Open Full Trip Controls & Actions',
+    mr: '🚗 संपूर्ण प्रवास नियंत्रणे उघडा',
+    hi: '🚗 पूर्ण यात्रा नियंत्रण खोलें',
+  },
+  serviceRegionLabel: {
+    en: 'Maharashtra Service Region',
+    mr: 'महाराष्ट्र सेवा क्षेत्र',
+    hi: 'महाराष्ट्र सेवा क्षेत्र',
+  },
+  couldNotOpenPrintPreview: {
+    en: 'Could not open print preview.',
+    mr: 'प्रिंट प्रीव्ह्यू उघडता आला नाही.',
+    hi: 'प्रिंट पूर्वावलोकन नहीं खोला जा सका।',
+  },
+  failedPrintReport: {
+    en: 'Failed to print report.',
+    mr: 'अहवाल प्रिंट करता आला नाही.',
+    hi: 'रिपोर्ट प्रिंट नहीं हो सकी।',
+  },
+  failedGeneratePdf: {
+    en: 'Failed to generate PDF.',
+    mr: 'PDF तयार करता आली नाही.',
+    hi: 'PDF जनरेट नहीं हो सकी।',
+  },
+  loadingMonthlyReport: {
+    en: 'Loading monthly report...',
+    mr: 'मासिक अहवाल लोड होत आहे...',
+    hi: 'मासिक रिपोर्ट लोड हो रही है...',
+  },
+  previousMonthLabel: {
+    en: 'Previous Month',
+    mr: 'मागील महिना',
+    hi: 'पिछला महीना',
+  },
+  nextMonthLabel: {
+    en: 'Next Month',
+    mr: 'पुढील महिना',
+    hi: 'अगला महीना',
+  },
+  month_1: { en: 'January', mr: 'जानेवारी', hi: 'जनवरी' },
+  month_2: { en: 'February', mr: 'फेब्रुवारी', hi: 'फ़रवरी' },
+  month_3: { en: 'March', mr: 'मार्च', hi: 'मार्च' },
+  month_4: { en: 'April', mr: 'एप्रिल', hi: 'अप्रैल' },
+  month_5: { en: 'May', mr: 'मे', hi: 'मई' },
+  month_6: { en: 'June', mr: 'जून', hi: 'जून' },
+  month_7: { en: 'July', mr: 'जुलै', hi: 'जुलाई' },
+  month_8: { en: 'August', mr: 'ऑगस्ट', hi: 'अगस्त' },
+  month_9: { en: 'September', mr: 'सप्टेंबर', hi: 'सितंबर' },
+  month_10: { en: 'October', mr: 'ऑक्टोबर', hi: 'अक्तूबर' },
+  month_11: { en: 'November', mr: 'नोव्हेंबर', hi: 'नवंबर' },
+  month_12: { en: 'December', mr: 'डिसेंबर', hi: 'दिसंबर' },
+  totalGrossRevenueLabel: {
+    en: 'TOTAL GROSS REVENUE',
+    mr: 'एकूण स्थूल महसूल',
+    hi: 'कुल सकल राजस्व',
+  },
+  earningsPlusReimbursements: {
+    en: 'Earnings + Reimbursements',
+    mr: 'कमाई + परतावा',
+    hi: 'आय + प्रतिपूर्ति',
+  },
+  completedTripsUpper: {
+    en: 'COMPLETED TRIPS',
+    mr: 'पूर्ण झालेले प्रवास',
+    hi: 'पूर्ण यात्राएं',
+  },
+  twoPartyConfirmed: {
+    en: 'Two-party confirmed',
+    mr: 'दोन्ही बाजूंनी पुष्टीकृत',
+    hi: 'दो-पक्षीय पुष्टि',
+  },
+  driverServiceEarningsUpper: {
+    en: 'DRIVER SERVICE EARNINGS',
+    mr: 'चालक सेवा कमाई',
+    hi: 'चालक सेवा आय',
+  },
+  baseDutyAndOvertime: {
+    en: 'Base duty & overtime',
+    mr: 'मूळ ड्यूटी आणि ओव्हरटाइम',
+    hi: 'मूल ड्यूटी और ओवरटाइम',
+  },
+  customerReimbursementsUpper: {
+    en: 'CUSTOMER REIMBURSEMENTS',
+    mr: 'ग्राहक परतावा',
+    hi: 'ग्राहक प्रतिपूर्ति',
+  },
+  food500AndTolls: {
+    en: 'Food (₹500/d) & Tolls',
+    mr: 'जेवण (₹500/दि.) व टोल',
+    hi: 'भोजन (₹500/दिन) व टोल',
+  },
+  foodAllowance500Label: {
+    en: '🍽️ Food Allowance (₹500/day):',
+    mr: '🍽️ जेवण भत्ता (₹500/दिवस):',
+    hi: '🍽️ भोजन भत्ता (₹500/दिन):',
+  },
+  tollsAndParkingLabel: {
+    en: '🛣️ Tolls & Parking:',
+    mr: '🛣️ टोल व पार्किंग:',
+    hi: '🛣️ टोल व पार्किंग:',
+  },
+  printSavePdfBtn: {
+    en: '🖨️ Print / Save PDF',
+    mr: '🖨️ प्रिंट / PDF जतन करा',
+    hi: '🖨️ प्रिंट / PDF सहेजें',
+  },
+  sharePdfBtn: {
+    en: '📤 Share PDF',
+    mr: '📤 PDF शेअर करा',
+    hi: '📤 PDF साझा करें',
+  },
+  completedBookingsCount: {
+    en: 'Completed Bookings ({count})',
+    mr: 'पूर्ण झालेली बुकिंग ({count})',
+    hi: 'पूर्ण बुकिंग ({count})',
+  },
+  noCompletedTripsInMonth: {
+    en: 'No Completed Trips in {month} {year}',
+    mr: '{month} {year} मध्ये कोणताही पूर्ण प्रवास नाही',
+    hi: '{month} {year} में कोई पूर्ण यात्रा नहीं',
+  },
+  noCompletedTripsMonthDesc1: {
+    en: 'Trips completed and confirmed by customers during this month will automatically appear here with full line-item separation.',
+    mr: 'या महिन्यात ग्राहकांनी पुष्टी केलेले पूर्ण प्रवास येथे संपूर्ण तपशिलासह आपोआप दिसतील.',
+    hi: 'इस महीने ग्राहकों द्वारा पुष्ट की गई पूर्ण यात्राएं यहां विस्तृत विवरण के साथ स्वतः दिखाई देंगी।',
+  },
+  noCompletedTripsMonthDesc2: {
+    en: 'You can still generate or share an official statement of zero activity.',
+    mr: 'तुम्ही तरीही शून्य व्यवहाराचे अधिकृत विवरण तयार किंवा शेअर करू शकता.',
+    hi: 'आप फिर भी शून्य गतिविधि का आधिकारिक विवरण जनरेट या साझा कर सकते हैं।',
+  },
+  settledCheck: {
+    en: '✓ Settled',
+    mr: '✓ जमा',
+    hi: '✓ निपटान',
+  },
+  baseFareLabel: {
+    en: 'Base Fare',
+    mr: 'मूळ भाडे',
+    hi: 'मूल किराया',
+  },
+  food500PerDayShort: {
+    en: 'Food (₹500/d)',
+    mr: 'जेवण (₹500/दि.)',
+    hi: 'भोजन (₹500/दिन)',
+  },
+  tollsExtrasShort: {
+    en: 'Tolls / Extras',
+    mr: 'टोल / इतर',
+    hi: 'टोल / अतिरिक्त',
+  },
+  daySingular: {
+    en: 'Day',
+    mr: 'दिवस',
+    hi: 'दिन',
+  },
+  daysPlural: {
+    en: 'Days',
+    mr: 'दिवस',
+    hi: 'दिन',
+  },
+  operatingBasePrefix: {
+    en: '📍 Operating Base:',
+    mr: '📍 कार्यक्षेत्र केंद्र:',
+    hi: '📍 कार्य क्षेत्र केंद्र:',
+  },
+  gpsActiveParen: {
+    en: '(GPS active)',
+    mr: '(GPS सक्रिय)',
+    hi: '(GPS सक्रिय)',
+  },
+  verifiedReviewSingular: {
+    en: 'verified review',
+    mr: 'सत्यापित पुनरावलोकन',
+    hi: 'सत्यापित समीक्षा',
+  },
+  verifiedReviewPlural: {
+    en: 'verified reviews',
+    mr: 'सत्यापित पुनरावलोकने',
+    hi: 'सत्यापित समीक्षाएं',
+  },
+  recentFeedback: {
+    en: 'Recent Feedback',
+    mr: 'अलीकडील अभिप्राय',
+    hi: 'हाल की प्रतिक्रिया',
+  },
+  noReviewsEmptyDesc: {
+    en: 'Completed trips reviewed by customers will appear here with authentic ratings and comments.',
+    mr: 'ग्राहकांनी पुनरावलोकन केलेले पूर्ण प्रवास येथे रेटिंग आणि अभिप्रायासह दिसतील.',
+    hi: 'ग्राहकों द्वारा समीक्षित पूर्ण यात्राएं यहां रेटिंग और टिप्पणियों के साथ दिखाई देंगी।',
+  },
+  verifiedCustomerLabel: {
+    en: 'Verified Customer',
+    mr: 'सत्यापित ग्राहक',
+    hi: 'सत्यापित ग्राहक',
+  },
+  starRatingWithoutComment: {
+    en: 'Customer provided a star rating without additional comments.',
+    mr: 'ग्राहकाने अतिरिक्त टिप्पणीशिवाय स्टार रेटिंग दिली.',
+    hi: 'ग्राहक ने बिना अतिरिक्त टिप्पणी के स्टार रेटिंग दी।',
+  },
+  recentLabel: {
+    en: 'Recent',
+    mr: 'अलीकडील',
+    hi: 'हाल ही में',
+  },
+  profilePhotoUpdatedMsg: {
+    en: 'Profile photo updated successfully!',
+    mr: 'प्रोफाइल फोटो यशस्वीरीत्या अद्यतनित झाला!',
+    hi: 'प्रोफ़ाइल फ़ोटो सफलतापूर्वक अपडेट हो गई!',
+  },
+  couldNotUploadPhoto: {
+    en: 'Could not upload photo.',
+    mr: 'फोटो अपलोड करता आला नाही.',
+    hi: 'फ़ोटो अपलोड नहीं हो सकी।',
+  },
+  profilePhotoTitle: {
+    en: 'Profile Photo',
+    mr: 'प्रोफाइल फोटो',
+    hi: 'प्रोफ़ाइल फ़ोटो',
+  },
+  profilePhotoSourcePrompt: {
+    en: 'Select a photo from your device or take a new one with camera.',
+    mr: 'तुमच्या डिव्हाइसमधून फोटो निवडा किंवा कॅमेऱ्याने नवीन फोटो काढा.',
+    hi: 'अपने डिवाइस से फ़ोटो चुनें या कैमरे से नई फ़ोटो लें।',
+  },
+  takePhotoBtn: {
+    en: '📷 Take Photo',
+    mr: '📷 फोटो काढा',
+    hi: '📷 फ़ोटो लें',
+  },
+  chooseFromDeviceBtn: {
+    en: '🖼️ Choose from Device',
+    mr: '🖼️ डिव्हाइसमधून निवडा',
+    hi: '🖼️ डिवाइस से चुनें',
+  },
+  nameCannotBeEmpty: {
+    en: 'Name cannot be empty.',
+    mr: 'नाव रिकामे असू शकत नाही.',
+    hi: 'नाम खाली नहीं हो सकता।',
+  },
+  nameAlphaCharacterError: {
+    en: 'Name must contain at least one alphabetic character.',
+    mr: 'नावामध्ये किमान एक अक्षर असणे आवश्यक आहे.',
+    hi: 'नाम में कम से कम एक अक्षर होना आवश्यक है।',
+  },
+  profileUpdatedMsg: {
+    en: 'Profile updated successfully.',
+    mr: 'प्रोफाइल यशस्वीरीत्या अद्यतनित झाले.',
+    hi: 'प्रोफ़ाइल सफलतापूर्वक अपडेट हो गई।',
+  },
+  operatingBaseLocationLabel: {
+    en: 'Operating Base Location (for 10 km customer discovery)',
+    mr: 'कार्यक्षेत्र केंद्र ठिकाण (१० किमी ग्राहक शोधासाठी)',
+    hi: 'कार्य क्षेत्र स्थान (10 किमी ग्राहक खोज के लिए)',
+  },
+  aboutBioLabel: {
+    en: 'About / Bio',
+    mr: 'परिचय / अनुभव',
+    hi: 'परिचय / बायो',
+  },
+  aboutBioPlaceholder: {
+    en: 'Tell customers about your driving experience and reliability...',
+    mr: 'ग्राहकांना तुमच्या ड्रायव्हिंग अनुभव आणि विश्वासार्हतेबद्दल सांगा...',
+    hi: 'ग्राहकों को अपने ड्राइविंग अनुभव और विश्वसनीयता के बारे में बताएं...',
+  },
+  standardPlatformPricing: {
+    en: 'Standard Platform Pricing',
+    mr: 'मानक प्लॅटफॉर्म दर',
+    hi: 'मानक प्लेटफ़ॉर्म मूल्य',
+  },
+  allDriversCentralRatesNote: {
+    en: 'All drivers operate under central platform-managed standard rates.',
+    mr: 'सर्व चालक केंद्रीय प्लॅटफॉर्म-नियंत्रित मानक दरांनुसार कार्य करतात.',
+    hi: 'सभी चालक केंद्रीय प्लेटफ़ॉर्म-प्रबंधित मानक दरों के तहत काम करते हैं।',
+  },
+  platformRateCardVersion: {
+    en: '🏛️ Platform Rate Card v{version}',
+    mr: '🏛️ प्लॅटफॉर्म दरपत्रक आवृत्ती {version}',
+    hi: '🏛️ प्लेटफ़ॉर्म दर कार्ड v{version}',
+  },
+  centralizedBadge: {
+    en: 'CENTRALIZED',
+    mr: 'केंद्रीयकृत',
+    hi: 'केंद्रीकृत',
+  },
+  multiDayRateLabel: {
+    en: 'Multi-Day Rate:',
+    mr: 'बहु-दिवसीय दर:',
+    hi: 'बहु-दिवसीय दर:',
+  },
+  standardDutyHoursLabel: {
+    en: 'Standard Duty Hours:',
+    mr: 'मानक ड्यूटी तास:',
+    hi: 'मानक ड्यूटी घंटे:',
+  },
+  overtimeExtensionLabel: {
+    en: 'Overtime Extension:',
+    mr: 'ओव्हरटाइम वाढीव दर:',
+    hi: 'ओवरटाइम विस्तार:',
+  },
+  hrsPerDay: {
+    en: 'hrs/day',
+    mr: 'तास/दिवस',
+    hi: 'घंटे/दिन',
+  },
+  perHr: {
+    en: '/ hr',
+    mr: '/ तास',
+    hi: '/ घंटा',
+  },
+  negotiateCustomPerBookingNote: {
+    en: '💡 You and your customers can still propose and negotiate custom prices per booking via the in-trip chat.',
+    mr: '💡 तुम्ही आणि ग्राहक अजूनही इन-ट्रिप चॅटद्वारे प्रति बुकिंग स्वतंत्र दर सुचवून चर्चा करू शकता.',
+    hi: '💡 आप और आपके ग्राहक अभी भी इन-ट्रिप चैट के माध्यम से प्रति बुकिंग कस्टम कीमत तय कर सकते हैं।',
+  },
+  personalWorkReason: {
+    en: 'Personal work',
+    mr: 'वैयक्तिक काम',
+    hi: 'व्यक्तिगत कार्य',
+  },
+  bookedTripBadge: {
+    en: 'Booked Trip',
+    mr: 'बुक केलेला प्रवास',
+    hi: 'बुक की गई यात्रा',
+  },
+  unavailableBlockBadge: {
+    en: 'Unavailable Block',
+    mr: 'अनुपलब्ध वेळ',
+    hi: 'अनुपलब्ध समय',
+  },
+  notePrefix: {
+    en: 'Note:',
+    mr: 'टीप:',
+    hi: 'नोट:',
+  },
+  reputationLevelHeader: {
+    en: 'Level {level}',
+    mr: 'स्तर {level}',
+    hi: 'स्तर {level}',
+  },
+  seniorDriverTitle: {
+    en: 'Senior Driver',
+    mr: 'वरिष्ठ चालक',
+    hi: 'वरिष्ठ चालक',
+  },
+  reputationScoreLabel: {
+    en: 'Reputation Score',
+    mr: 'प्रतिष्ठा गुण',
+    hi: 'प्रतिष्ठा स्कोर',
+  },
+  reputationStandingGood: {
+    en: 'Excellent standing. You are receiving priority requests.',
+    mr: 'उत्कृष्ट स्थिती. तुम्हाला प्राधान्याने विनंत्या मिळत आहेत.',
+    hi: 'उत्कृष्ट स्थिति। आपको प्राथमिकता वाले अनुरोध मिल रहे हैं।',
+  },
+  experiencePointsLabel: {
+    en: 'Experience Points (XP)',
+    mr: 'अनुभव गुण (XP)',
+    hi: 'अनुभव अंक (XP)',
+  },
+  xpLevelTargetDesc: {
+    en: '{xpNeeded} XP to Level {nextLevel}. Complete trips without cancellations to earn more XP.',
+    mr: 'स्तर {nextLevel} साठी {xpNeeded} XP आवश्यक. अधिक XP मिळवण्यासाठी रद्दीकरणाशिवाय प्रवास पूर्ण करा.',
+    hi: 'स्तर {nextLevel} के लिए {xpNeeded} XP शेष। अधिक XP अर्जित करने के लिए बिना रद्द किए यात्राएं पूरी करें।',
+  },
+  howReputationWorks: {
+    en: 'How Reputation Works',
+    mr: 'प्रतिष्ठा गुण कसे मोजले जातात',
+    hi: 'प्रतिष्ठा कैसे काम करती है',
+  },
+  repRuleFiveStar: {
+    en: '• +5 points for 5-star reviews',
+    mr: '• ५-स्टार पुनरावलोकनांसाठी +५ गुण',
+    hi: '• 5-स्टार समीक्षाओं के लिए +5 अंक',
+  },
+  repRuleDriverCancel: {
+    en: '• -10 points for driver cancellations',
+    mr: '• चालकाने रद्द केल्यास -१० गुण',
+    hi: '• चालक द्वारा रद्द करने पर -10 अंक',
+  },
+  repRuleNoShow: {
+    en: '• -20 points for no-shows',
+    mr: '• अनुपस्थित राहिल्यास -२० गुण',
+    hi: '• अनुपस्थित रहने पर -20 अंक',
+  },
+  repRuleCustCancel: {
+    en: '• No penalty for customer cancellations',
+    mr: '• ग्राहकाने रद्द केल्यास कोणतीही कपात नाही',
+    hi: '• ग्राहक द्वारा रद्द करने पर कोई दंड नहीं',
+  },
+  uploadTargetTitle: {
+    en: 'Upload {label}',
+    mr: '{label} अपलोड करा',
+    hi: '{label} अपलोड करें',
+  },
+  uploadSourcePrompt: {
+    en: 'Select an image from your device gallery or capture a new photo with camera.',
+    mr: 'डिव्हाइस गॅलरीतून फोटो निवडा किंवा कॅमेऱ्याने नवीन फोटो काढा.',
+    hi: 'डिवाइस गैलरी से छवि चुनें या कैमरे से नई फ़ोटो लें।',
+  },
+  chooseFromGalleryBtn: {
+    en: '🖼️ Choose from Gallery',
+    mr: '🖼️ गॅलरीतून निवडा',
+    hi: '🖼️ गैलरी से चुनें',
+  },
+  couldNotOpenPhotoPicker: {
+    en: 'Could not open device photo picker.',
+    mr: 'डिव्हाइस फोटो निवडक उघडता आला नाही.',
+    hi: 'डिवाइस फ़ोटो पिकर नहीं खुल सका।',
+  },
+  driverPortraitUploaded: {
+    en: 'Driver portrait uploaded successfully!',
+    mr: 'चालक पोर्ट्रेट यशस्वीरीत्या अपलोड झाला!',
+    hi: 'चालक पोर्ट्रेट सफलतापूर्वक अपलोड हो गया!',
+  },
+  dlDocUploaded: {
+    en: 'Driving Licence document uploaded successfully!',
+    mr: 'ड्रायव्हिंग लायसन्स दस्तऐवज यशस्वीरीत्या अपलोड झाला!',
+    hi: 'ड्राइविंग लाइसेंस दस्तावेज़ सफलतापूर्वक अपलोड हो गया!',
+  },
+  govIdDocUploaded: {
+    en: 'Government ID document uploaded successfully!',
+    mr: 'सरकारी ओळखपत्र दस्तऐवज यशस्वीरीत्या अपलोड झाला!',
+    hi: 'सरकारी पहचान पत्र दस्तावेज़ सफलतापूर्वक अपलोड हो गया!',
+  },
+  failedUploadDocument: {
+    en: 'Failed to upload document.',
+    mr: 'दस्तऐवज अपलोड करता आला नाही.',
+    hi: 'दस्तावेज़ अपलोड नहीं हो सका।',
+  },
+  portraitPhotoStrictReq: {
+    en: 'Driver portrait photo is strictly required.',
+    mr: 'चालकाचा स्पष्ट चेहऱ्याचा फोटो अपलोड करणे अनिवार्य आहे.',
+    hi: 'चालक की पोर्ट्रेट फ़ोटो अनिवार्य रूप से आवश्यक है।',
+  },
+  uploadDlPhotoReq: {
+    en: 'Please upload a photo of your commercial driving licence.',
+    mr: 'कृपया तुमच्या व्यावसायिक ड्रायव्हिंग लायसन्सचा फोटो अपलोड करा.',
+    hi: 'कृपया अपने वाणिज्यिक ड्राइविंग लाइसेंस की फ़ोटो अपलोड करें।',
+  },
+  uploadGovIdPhotoReq: {
+    en: 'Please upload a photo of your government photo ID.',
+    mr: 'कृपया तुमच्या सरकारी ओळखपत्राचा फोटो अपलोड करा.',
+    hi: 'कृपया अपने सरकारी पहचान पत्र की फ़ोटो अपलोड करें।',
+  },
+  missingVerificationReqsTitle: {
+    en: 'Missing Verification Requirements',
+    mr: 'पडताळणी आवश्यकता अपूर्ण',
+    hi: 'सत्यापन आवश्यकताएं अधूरी',
+  },
+  missingVerificationReqsMsg: {
+    en: 'Please complete all required fields and upload the mandatory documents before submitting.',
+    mr: 'कृपया सबमिट करण्यापूर्वी सर्व आवश्यक माहिती भरा आणि अनिवार्य कागदपत्रे अपलोड करा.',
+    hi: 'कृपया सबमिट करने से पहले सभी आवश्यक फ़ील्ड भरें और अनिवार्य दस्तावेज़ अपलोड करें।',
+  },
+  verifiedActiveDesc: {
+    en: 'Your profile is fully verified and active. You are eligible to receive customer booking requests.',
+    mr: 'तुमचे प्रोफाइल पूर्णपणे पडताळलेले व सक्रिय आहे. तुम्ही ग्राहकांच्या बुकिंग विनंत्या स्वीकारण्यास पात्र आहात.',
+    hi: 'आपकी प्रोफ़ाइल पूरी तरह सत्यापित और सक्रिय है। आप ग्राहक बुकिंग अनुरोध प्राप्त करने के पात्र हैं।',
+  },
+  rejectedResubmitDesc: {
+    en: 'Your previous verification was rejected. Please review the reason below, update your details or documents, and resubmit.',
+    mr: 'तुमची मागील पडताळणी नाकारली गेली होती. खालील कारण तपासून कागदपत्रे अद्यतनित करून पुन्हा पाठवा.',
+    hi: 'आपका पिछला सत्यापन अस्वीकार किया गया था। नीचे कारण देखकर विवरण या दस्तावेज़ अपडेट करें और पुनः सबमिट करें।',
+  },
+  verificationNotStartedDesc: {
+    en: 'Verification not started. You must upload a mandatory portrait photo, commercial driving licence, and government ID.',
+    mr: 'पडताळणी सुरू झालेली नाही. कृपया पोर्ट्रेट फोटो, व्यावसायिक ड्रायव्हिंग लायसन्स आणि सरकारी ओळखपत्र अपलोड करा.',
+    hi: 'सत्यापन शुरू नहीं हुआ है। कृपया पोर्ट्रेट फ़ोटो, वाणिज्यिक ड्राइविंग लाइसेंस और सरकारी पहचान पत्र अपलोड करें।',
+  },
+  adminRejectionNotice: {
+    en: '⚠️ Admin Rejection Notice',
+    mr: '⚠️ प्रशासक नकार सूचना',
+    hi: '⚠️ व्यवस्थापक अस्वीकृति सूचना',
+  },
+  reasonPrefix: {
+    en: 'Reason: {reason}',
+    mr: 'कारण: {reason}',
+    hi: 'कारण: {reason}',
+  },
+  rejectedReplaceHint: {
+    en: 'Please replace the required photo or document below and submit again for review.',
+    mr: 'कृपया खाली आवश्यक फोटो किंवा दस्तऐवज बदलून पुन्हा पुनरावलोकनासाठी पाठवा.',
+    hi: 'कृपया नीचे आवश्यक फ़ोटो या दस्तावेज़ बदलें और पुनः समीक्षा के लिए सबमिट करें।',
+  },
+  digiLockerConsentPrompt: {
+    en: 'Please check the consent checkbox to proceed with DigiLocker verification.',
+    mr: 'DigiLocker पडताळणीसाठी पुढे जाण्यापूर्वी संमती चौकट निवडा.',
+    hi: 'DigiLocker सत्यापन जारी रखने के लिए कृपया सहमति चेकबॉक्स चुनें।',
+  },
+  digiLockerGatewayReadyTitle: {
+    en: 'DigiLocker Gateway Ready',
+    mr: 'DigiLocker गेटवे तयार',
+    hi: 'DigiLocker गेटवे तैयार',
+  },
+  digiLockerGatewayReadyMsg: {
+    en: 'The DigiLocker integration scaffolding is initialized. Setu / DigiLocker credentials are awaiting provisioning in this deployment environment. You can proceed with standard document upload below for immediate verification.',
+    mr: 'DigiLocker एकत्रीकरण तयार आहे. या वातावरणात API की प्रतीक्षेत आहेत. तुम्ही त्वरित पडताळणीसाठी खाली मॅन्युअल दस्तऐवज अपलोड वापरू शकता.',
+    hi: 'DigiLocker एकीकरण प्रारंभ हो चुका है। इस परिवेश में API क्रेडेंशियल की प्रतीक्षा है। आप तत्काल सत्यापन के लिए नीचे मानक दस्तावेज़ अपलोड जारी रख सकते हैं।',
+  },
+  digiLockerSessionCreatedTitle: {
+    en: 'DigiLocker Session Created',
+    mr: 'DigiLocker सत्र तयार झाले',
+    hi: 'DigiLocker सत्र बनाया गया',
+  },
+  digiLockerSessionCreatedMsg: {
+    en: 'Please complete verification in your DigiLocker window. Valid for 15 minutes.',
+    mr: 'कृपया DigiLocker विंडोमध्ये पडताळणी पूर्ण करा. १५ मिनिटांसाठी वैध.',
+    hi: 'कृपया अपनी DigiLocker विंडो में सत्यापन पूरा करें। 15 मिनट के लिए मान्य।',
+  },
+  failedInitiateDigiLocker: {
+    en: 'Failed to initiate DigiLocker session.',
+    mr: 'DigiLocker सत्र सुरू करता आले नाही.',
+    hi: 'DigiLocker सत्र प्रारंभ नहीं हो सका।',
+  },
+  digiLockerCancelledMsg: {
+    en: 'DigiLocker verification session was cancelled.',
+    mr: 'DigiLocker पडताळणी सत्र रद्द केले गेले.',
+    hi: 'DigiLocker सत्यापन सत्र रद्द कर दिया गया।',
+  },
+  failedCancelSession: {
+    en: 'Failed to cancel session.',
+    mr: 'सत्र रद्द करता आले नाही.',
+    hi: 'सत्र रद्द नहीं हो सका।',
+  },
+  fastTrackDigiLocker: {
+    en: 'Fast-Track with DigiLocker',
+    mr: 'DigiLocker द्वारे जलद पडताळणी',
+    hi: 'DigiLocker के साथ त्वरित सत्यापन',
+  },
+  govtAuthorizedSetu: {
+    en: 'Govt. of India Authorized Gateway (Setu)',
+    mr: 'भारत सरकार मान्यताप्राप्त गेटवे (Setu)',
+    hi: 'भारत सरकार द्वारा अधिकृत गेटवे (Setu)',
+  },
+  digiLockerDesc: {
+    en: 'Instantly verify your commercial driving licence and government photo ID via DigiLocker.',
+    mr: 'DigiLocker द्वारे तुमचा व्यावसायिक ड्रायव्हिंग लायसन्स आणि सरकारी ओळखपत्र त्वरित पडताळा.',
+    hi: 'DigiLocker के माध्यम से अपना वाणिज्यिक ड्राइविंग लाइसेंस और सरकारी पहचान पत्र तुरंत सत्यापित करें।',
+  },
+  digiLockerPrivacyGuarantee: {
+    en: '🔒 Privacy Guarantee: No Aadhaar data is collected. Only Driving Licence and PAN are verified.',
+    mr: '🔒 गोपनीयता हमी: कोणताही आधार डेटा घेतला जात नाही. फक्त ड्रायव्हिंग लायसन्स व पॅन पडताळले जातात.',
+    hi: '🔒 गोपनीयता गारंटी: कोई आधार डेटा एकत्र नहीं किया जाता। केवल ड्राइविंग लाइसेंस और पैन सत्यापित किए जाते हैं।',
+  },
+  integrationScaffoldingActive: {
+    en: 'Integration Scaffolding Active',
+    mr: 'एकीकरण सज्ज आहे',
+    hi: 'एकीकरण ढांचा सक्रिय',
+  },
+  integrationScaffoldingDesc: {
+    en: 'DigiLocker gateway is ready for API credential injection. Manual upload below is active and can be used immediately.',
+    mr: 'DigiLocker गेटवे API कीसाठी तयार आहे. खालील मॅन्युअल अपलोड त्वरित वापरता येईल.',
+    hi: 'DigiLocker गेटवे API क्रेडेंशियल के लिए तैयार है। नीचे मैन्युअल अपलोड सक्रिय है और तुरंत उपयोग किया जा सकता है।',
+  },
+  resetSessionBtn: {
+    en: 'Reset Session',
+    mr: 'सत्र रीसेट करा',
+    hi: 'सत्र रीसेट करें',
+  },
+  digiLockerExpiredDesc: {
+    en: 'Session expired. You can retry DigiLocker or upload documents manually.',
+    mr: 'सत्र कालबाह्य झाले. तुम्ही पुन्हा प्रयत्न करू शकता किंवा स्वतः कागदपत्रे अपलोड करू शकता.',
+    hi: 'सत्र समाप्त हो गया। आप DigiLocker पुनः आज़मा सकते हैं या मैन्युअल रूप से दस्तावेज़ अपलोड कर सकते हैं।',
+  },
+  retryDigiLockerBtn: {
+    en: '🔄 Retry DigiLocker Verification',
+    mr: '🔄 DigiLocker पडताळणी पुन्हा करा',
+    hi: '🔄 DigiLocker सत्यापन पुनः करें',
+  },
+  verifyWithDigiLockerBtn: {
+    en: '⚡ Verify with DigiLocker',
+    mr: '⚡ DigiLocker सह पडताळणी करा',
+    hi: '⚡ DigiLocker से सत्यापित करें',
+  },
+  sectionPortraitTitle: {
+    en: '1. Driver Portrait Photo',
+    mr: '१. चालक पोर्ट्रेट फोटो',
+    hi: '1. चालक पोर्ट्रेट फ़ोटो',
+  },
+  mandatoryStar: {
+    en: '* (Mandatory)',
+    mr: '* (अनिवार्य)',
+    hi: '* (अनिवार्य)',
+  },
+  uploadingPortrait: {
+    en: 'Uploading portrait...',
+    mr: 'फोटो अपलोड होत आहे...',
+    hi: 'पोर्ट्रेट अपलोड हो रहा है...',
+  },
+  noPortraitUploaded: {
+    en: 'No Portrait Uploaded',
+    mr: 'पोर्ट्रेट अपलोड केलेला नाही',
+    hi: 'कोई पोर्ट्रेट अपलोड नहीं',
+  },
+  clearFrontPortraitMax5: {
+    en: 'Clear Front Portrait (Max 5MB)',
+    mr: 'स्पष्ट चेहऱ्याचा फोटो (कमाल 5MB)',
+    hi: 'स्पष्ट सामने की फ़ोटो (अधिकतम 5MB)',
+  },
+  replacePortraitBtn: {
+    en: '📷 Replace Portrait Photo',
+    mr: '📷 पोर्ट्रेट फोटो बदला',
+    hi: '📷 पोर्ट्रेट फ़ोटो बदलें',
+  },
+  uploadPortraitBtn: {
+    en: '📤 Upload Portrait Photo *',
+    mr: '📤 पोर्ट्रेट फोटो अपलोड करा *',
+    hi: '📤 पोर्ट्रेट फ़ोटो अपलोड करें *',
+  },
+  driverPortraitLabel: {
+    en: 'Driver Portrait',
+    mr: 'चालक पोर्ट्रेट',
+    hi: 'चालक पोर्ट्रेट',
+  },
+  portraitRequirementNote: {
+    en: '✓ Clear front-facing portrait of the driver without sunglasses or masks.\n✓ Shown to customers on booking profiles and driver cards.',
+    mr: '✓ चष्मा किंवा मास्कशिवाय चालकाचा स्पष्ट चेहऱ्याचा फोटो.\n✓ बुकिंग प्रोफाइल आणि चालक कार्डवर ग्राहकांना दाखवला जातो.',
+    hi: '✓ धूप के चश्मे या मास्क के बिना चालक की स्पष्ट सामने की फ़ोटो।\n✓ बुकिंग प्रोफ़ाइल और चालक कार्ड पर ग्राहकों को दिखाई जाती है।',
+  },
+  sectionCommercialDlTitle: {
+    en: '2. Commercial Driving Licence',
+    mr: '२. व्यावसायिक ड्रायव्हिंग लायसन्स',
+    hi: '2. वाणिज्यिक ड्राइविंग लाइसेंस',
+  },
+  dlFrontPhotoLabel: {
+    en: 'Licence Document Photo * (Front View)',
+    mr: 'लायसन्स दस्तऐवज फोटो * (पुढील बाजू)',
+    hi: 'लाइसेंस दस्तावेज़ फ़ोटो * (सामने का दृश्य)',
+  },
+  noDocumentPhoto: {
+    en: 'No Document Photo',
+    mr: 'दस्तऐवज फोटो नाही',
+    hi: 'दस्तावेज़ फ़ोटो नहीं',
+  },
+  replaceDlPhotoBtn: {
+    en: '🔄 Replace DL Photo',
+    mr: '🔄 DL फोटो बदला',
+    hi: '🔄 DL फ़ोटो बदलें',
+  },
+  uploadDlPhotoBtn: {
+    en: '📤 Upload DL Photo *',
+    mr: '📤 DL फोटो अपलोड करा *',
+    hi: '📤 DL फ़ोटो अपलोड करें *',
+  },
+  dlPhotoLabel: {
+    en: 'Driving Licence Photo',
+    mr: 'ड्रायव्हिंग लायसन्स फोटो',
+    hi: 'ड्राइविंग लाइसेंस फ़ोटो',
+  },
+  sectionGovIdTitle: {
+    en: '3. Alternative Government Photo ID',
+    mr: '३. पर्यायी सरकारी ओळखपत्र',
+    hi: '3. वैकल्पिक सरकारी फोटो पहचान पत्र',
+  },
+  panCardPhotoLabel: {
+    en: 'PAN Card Photo *',
+    mr: 'पॅन कार्ड फोटो *',
+    hi: 'पैन कार्ड फ़ोटो *',
+  },
+  voterIdPhotoLabel: {
+    en: 'Voter ID Photo *',
+    mr: 'मतदार ओळखपत्र फोटो *',
+    hi: 'वोटर आईडी फ़ोटो *',
+  },
+  passportPhotoLabel: {
+    en: 'Passport Photo *',
+    mr: 'पासपोर्ट फोटो *',
+    hi: 'पासपोर्ट फ़ोटो *',
+  },
+  govIdPhotoLabel: {
+    en: 'Government ID Photo',
+    mr: 'सरकारी ओळखपत्र फोटो',
+    hi: 'सरकारी पहचान पत्र फ़ोटो',
+  },
+  replaceIdPhotoBtn: {
+    en: '🔄 Replace ID Photo',
+    mr: '🔄 ओळखपत्र फोटो बदला',
+    hi: '🔄 पहचान पत्र फ़ोटो बदलें',
+  },
+  uploadIdPhotoBtn: {
+    en: '📤 Upload ID Photo *',
+    mr: '📤 ओळखपत्र फोटो अपलोड करा *',
+    hi: '📤 पहचान पत्र फ़ोटो अपलोड करें *',
+  },
+  aadhaarExcludedNote: {
+    en: 'Note: Aadhaar cards are strictly excluded from document collection.',
+    mr: 'टीप: दस्तऐवज संकलनातून आधार कार्ड पूर्णपणे वगळलेले आहे.',
+    hi: 'नोट: दस्तावेज़ संग्रहण से आधार कार्ड सख्त वर्जित है।',
+  },
+  resubmitVerificationBtn: {
+    en: '🔄 Resubmit Verification Request',
+    mr: '🔄 पडताळणी विनंती पुन्हा पाठवा',
+    hi: '🔄 सत्यापन अनुरोध पुनः सबमिट करें',
+  },
+  digiLockerConsentTitle: {
+    en: 'DigiLocker Consent',
+    mr: 'DigiLocker संमती',
+    hi: 'DigiLocker सहमति',
+  },
+  digiLockerConsentSub: {
+    en: 'Spare Driver partners with Government-authorized DigiLocker gateway (Setu) for instant, paperless driver identity verification.',
+    mr: 'जलद आणि कागदविरहित चालक पडताळणीसाठी Spare Driver भारत सरकार मान्यताप्राप्त DigiLocker (Setu) वापरते.',
+    hi: 'त्वरित और पेपरलेस चालक पहचान सत्यापन के लिए Spare Driver सरकारी DigiLocker (Setu) के साथ साझेदारी करता है।',
+  },
+  documentsRequestedLabel: {
+    en: 'Documents Requested:',
+    mr: 'मागवलेली कागदपत्रे:',
+    hi: 'अनुरोधित दस्तावेज़:',
+  },
+  docReqDl: {
+    en: '• Commercial Driving Licence (DL)',
+    mr: '• व्यावसायिक ड्रायव्हिंग लायसन्स (DL)',
+    hi: '• वाणिज्यिक ड्राइविंग लाइसेंस (DL)',
+  },
+  docReqPan: {
+    en: '• Government Photo ID (Permanent Account Number - PAN)',
+    mr: '• सरकारी ओळखपत्र (पॅन कार्ड - PAN)',
+    hi: '• सरकारी फोटो पहचान पत्र (पैन - PAN)',
+  },
+  noAadhaarStrictPrivacy: {
+    en: '✓ Strict Data Privacy: No Aadhaar data is collected or stored.',
+    mr: '✓ कठोर डेटा गोपनीयता: कोणताही आधार डेटा घेतला किंवा साठवला जात नाही.',
+    hi: '✓ सख्त डेटा गोपनीयता: कोई आधार डेटा एकत्र या संग्रहीत नहीं किया जाता।',
+  },
+  digiLockerConsentNotice: {
+    en: 'Data is transferred via 256-bit encrypted channels directly from DigiLocker. An authorized admin will review verified records before activation.',
+    mr: 'डेटा थेट DigiLocker मधून २५६-बिट एन्क्रिप्शनद्वारे पाठवला जातो. सक्रियतेपूर्वी अधिकृत प्रशासक त्याची तपासणी करतात.',
+    hi: 'डेटा सीधे DigiLocker से 256-बिट एन्क्रिप्टेड चैनल के माध्यम से स्थानांतरित होता है। सक्रियण से पहले अधिकृत व्यवस्थापक समीक्षा करते हैं।',
+  },
+  digiLockerConsentCheckboxLabel: {
+    en: 'I consent to fetch and verify my Driving Licence and Government ID via DigiLocker for Spare Driver onboarding.',
+    mr: 'Spare Driver ऑनबोर्डिंगसाठी माझा ड्रायव्हिंग लायसन्स व सरकारी ओळखपत्र DigiLocker द्वारे पडताळण्यास माझी संमती आहे.',
+    hi: 'मैं Spare Driver ऑनबोर्डिंग के लिए DigiLocker के माध्यम से अपना ड्राइविंग लाइसेंस और सरकारी पहचान पत्र सत्यापित करने की सहमति देता हूँ।',
+  },
+  proceedDigiLockerBtn: {
+    en: 'Proceed with DigiLocker',
+    mr: 'DigiLocker सह पुढे जा',
+    hi: 'DigiLocker के साथ आगे बढ़ें',
+  },
+  adminDashboard: {
+    en: 'Admin Dashboard',
+    mr: 'प्रशासक डॅशबोर्ड',
+    hi: 'एडमिन डैशबोर्ड',
+  },
+  overviewHeading: {
+    en: 'Overview',
+    mr: 'सारांश',
+    hi: 'अवलोकन',
+  },
+  totalUsersLabel: {
+    en: 'Total Users',
+    mr: 'एकूण वापरकर्ते',
+    hi: 'कुल उपयोगकर्ता',
+  },
+  activeTripsLabel: {
+    en: 'Active Trips',
+    mr: 'सक्रिय प्रवास',
+    hi: 'सक्रिय यात्राएं',
+  },
+  pendingVerificationsLabel: {
+    en: 'Pending Verifications',
+    mr: 'प्रलंबित पडताळणी',
+    hi: 'लंबित सत्यापन',
+  },
+  openReportsLabel: {
+    en: 'Open Reports',
+    mr: 'प्रलंबित तक्रारी',
+    hi: 'खुली रिपोर्ट्स',
+  },
+  centralPlatformRates: {
+    en: 'Central Platform Rates',
+    mr: 'केंद्रीय प्लॅटफॉर्म दर',
+    hi: 'केंद्रीय प्लेटफ़ॉर्म दरें',
+  },
+  standardRateCardVersion: {
+    en: 'Standard Rate Card v{version}',
+    mr: 'मानक दरपत्रक v{version}',
+    hi: 'मानक दर कार्ड v{version}',
+  },
+  editRatesLink: {
+    en: 'Edit Rates →',
+    mr: 'दर बदला →',
+    hi: 'दरें संपादित करें →',
+  },
+  localShort: {
+    en: 'Local:',
+    mr: 'स्थानिक:',
+    hi: 'स्थानीय:',
+  },
+  outstationShort: {
+    en: 'Outstation:',
+    mr: 'बाह्यगाव:',
+    hi: 'आउटस्टेशन:',
+  },
+  rateSubSummary: {
+    en: 'Duty: {hours} hrs • Overtime: {extra}/hr • Food: {food}/day',
+    mr: 'ड्यूटी: {hours} तास • ओव्हरटाइम: {extra}/तास • जेवण: {food}/दिवस',
+    hi: 'ड्यूटी: {hours} घंटे • ओवरटाइम: {extra}/घंटा • भोजन: {food}/दिन',
+  },
+  quickActions: {
+    en: 'Quick Actions',
+    mr: 'त्वरित कृती',
+    hi: 'त्वरित कार्य',
+  },
+  manageStandardRates: {
+    en: 'Manage Standard Rates',
+    mr: 'मानक दर व्यवस्थापित करा',
+    hi: 'मानक दरें प्रबंधित करें',
+  },
+  reviewVerifications: {
+    en: 'Review Verifications',
+    mr: 'पडताळणी तपासा',
+    hi: 'सत्यापन समीक्षा करें',
+  },
+  reviewReports: {
+    en: 'Review Reports',
+    mr: 'तक्रारी तपासा',
+    hi: 'रिपोर्ट्स की समीक्षा करें',
+  },
+  manageUsers: {
+    en: 'Manage Users',
+    mr: 'वापरकर्ते व्यवस्थापित करा',
+    hi: 'उपयोगकर्ता प्रबंधित करें',
+  },
+  errLocalRatePositive: {
+    en: 'Local daily rate must be a positive number.',
+    mr: 'स्थानिक दैनिक दर सकारात्मक संख्या असणे आवश्यक आहे.',
+    hi: 'स्थानीय दैनिक दर एक सकारात्मक संख्या होनी चाहिए।',
+  },
+  errOutstationRatePositive: {
+    en: 'Outstation daily rate must be a positive number.',
+    mr: 'बाह्यगाव दैनिक दर सकारात्मक संख्या असणे आवश्यक आहे.',
+    hi: 'आउटस्टेशन दैनिक दर एक सकारात्मक संख्या होनी चाहिए।',
+  },
+  errDutyHoursRange: {
+    en: 'Standard duty hours must be between 1 and 24.',
+    mr: 'मानक ड्यूटी तास १ ते २४ दरम्यान असावेत.',
+    hi: 'मानक ड्यूटी घंटे 1 से 24 के बीच होने चाहिए।',
+  },
+  errExtraHourNegative: {
+    en: 'Extra hour rate cannot be negative.',
+    mr: 'अतिरिक्त तास दर नकारात्मक असू शकत नाही.',
+    hi: 'अतिरिक्त घंटे की दर नकारात्मक नहीं हो सकती।',
+  },
+  errNightAllowanceNegative: {
+    en: 'Night allowance cannot be negative.',
+    mr: 'रात्र भत्ता नकारात्मक असू शकत नाही.',
+    hi: 'रात्रि भत्ता नकारात्मक नहीं हो सकता।',
+  },
+  errFoodAllowanceMin500: {
+    en: 'Mandatory daily food allowance must be at least ₹500/day.',
+    mr: 'अनिवार्य दैनिक जेवण भत्ता किमान ₹500/दिवस असणे आवश्यक आहे.',
+    hi: 'अनिवार्य दैनिक भोजन भत्ता कम से कम ₹500/दिन होना चाहिए।',
+  },
+  errAdvancePercentRange: {
+    en: 'Advance deposit percentage must be between 0% and 100%.',
+    mr: 'आगाऊ ठेव टक्केवारी ०% ते १००% दरम्यान असावी.',
+    hi: 'अग्रिम जमा प्रतिशत 0% से 100% के बीच होना चाहिए।',
+  },
+  errCancelWindowNegative: {
+    en: 'Cancellation window cannot be negative.',
+    mr: 'रद्दीकरण कालावधी नकारात्मक असू शकत नाही.',
+    hi: 'रद्दीकरण अवधि नकारात्मक नहीं हो सकती।',
+  },
+  rateScheduleUpdatedMsg: {
+    en: 'Standard Rate Schedule updated successfully to Version {version}! All future bookings will use this rate schedule.',
+    mr: 'मानक दरपत्रक आवृत्ती {version} वर यशस्वीरीत्या अद्यतनित केले गेले! पुढील सर्व बुकिंगसाठी हे दर लागू राहतील.',
+    hi: 'मानक दर अनुसूची संस्करण {version} में सफलतापूर्वक अपडेट की गई! भविष्य की सभी बुकिंग में यही दर लागू होगी।',
+  },
+  failedUpdateRateCard: {
+    en: 'Failed to update standard rate card.',
+    mr: 'मानक दरपत्रक अद्यतनित करता आले नाही.',
+    hi: 'मानक दर कार्ड अपडेट नहीं हो सका।',
+  },
+  platformStandardRateCardVersion: {
+    en: 'Platform Standard Rate Card v{version}',
+    mr: 'प्लॅटफॉर्म मानक दरपत्रक v{version}',
+    hi: 'प्लेटफ़ॉर्म मानक दर कार्ड v{version}',
+  },
+  activeBadge: {
+    en: 'ACTIVE',
+    mr: 'सक्रिय',
+    hi: 'सक्रिय',
+  },
+  lastUpdatedLabel: {
+    en: 'Last Updated: {date}',
+    mr: 'शेवटचे अद्यतन: {date}',
+    hi: 'अंतिम अपडेट: {date}',
+  },
+  adminRateBannerNotice: {
+    en: 'All drivers across the platform uniformly follow these central rates. Custom driver rate overrides are strictly disabled.',
+    mr: 'प्लॅटफॉर्मवरील सर्व चालक एकसमान या केंद्रीय दरांचे पालन करतात.',
+    hi: 'प्लेटफ़ॉर्म के सभी चालक समान रूप से इन केंद्रीय दरों का पालन करते हैं।',
+  },
+  adminRateSec1: {
+    en: '1. Core Daily Rates (₹)',
+    mr: '१. मुख्य दैनिक दर (₹)',
+    hi: '1. मुख्य दैनिक दरें (₹)',
+  },
+  localDailyRateField: {
+    en: 'Local Daily Rate (₹ / day)',
+    mr: 'स्थानिक दैनिक दर (₹ / दिवस)',
+    hi: 'स्थानीय दैनिक दर (₹ / दिन)',
+  },
+  outstationDailyRateField: {
+    en: 'Outstation Daily Rate (₹ / day)',
+    mr: 'बाह्यगाव दैनिक दर (₹ / दिवस)',
+    hi: 'आउटस्टेशन दैनिक दर (₹ / दिन)',
+  },
+  multiDayDailyRateField: {
+    en: 'Multi-day Daily Rate (₹ / day, Optional Discount)',
+    mr: 'बहु-दिवसीय दैनिक दर (₹ / दिवस, ऐच्छिक सवलत)',
+    hi: 'बहु-दिवसीय दैनिक दर (₹ / दिन, वैकल्पिक छूट)',
+  },
+  adminRateSec2: {
+    en: '2. Duty Hours & Overtime',
+    mr: '२. ड्यूटी तास व ओव्हरटाइम',
+    hi: '2. ड्यूटी घंटे और ओवरटाइम',
+  },
+  standardDutyHoursField: {
+    en: 'Standard Duty Hours (Hours per day)',
+    mr: 'मानक ड्यूटी तास (तास प्रति दिवस)',
+    hi: 'मानक ड्यूटी घंटे (प्रति दिन घंटे)',
+  },
+  extraHourRateField: {
+    en: 'Extra Hour Rate (₹ / extra hour)',
+    mr: 'अतिरिक्त तास दर (₹ / अतिरिक्त तास)',
+    hi: 'अतिरिक्त घंटा दर (₹ / अतिरिक्त घंटा)',
+  },
+  adminRateSec3: {
+    en: '3. Allowances & Policies',
+    mr: '३. भत्ते आणि धोरणे',
+    hi: '3. भत्ते और नीतियां',
+  },
+  mandatoryFoodField: {
+    en: 'Mandatory Daily Food Allowance (₹ / day)',
+    mr: 'अनिवार्य दैनिक जेवण भत्ता (₹ / दिवस)',
+    hi: 'अनिवार्य दैनिक भोजन भत्ता (₹ / दिन)',
+  },
+  nightDrivingAllowanceField: {
+    en: 'Night Driving Allowance (₹)',
+    mr: 'रात्री वाहनचालन भत्ता (₹)',
+    hi: 'रात्रि ड्राइविंग भत्ता (₹)',
+  },
+  advanceDepositPctField: {
+    en: 'Advance Deposit Percentage (%)',
+    mr: 'आगाऊ ठेव टक्केवारी (%)',
+    hi: 'अग्रिम जमा प्रतिशत (%)',
+  },
+  freeCancelWindowField: {
+    en: 'Free Cancellation Window (Hours before start)',
+    mr: 'मोफत रद्दीकरण कालावधी (सुरुवातीपूर्वी तास)',
+    hi: 'निःशुल्क रद्दीकरण अवधि (शुरू होने से पहले घंटे)',
+  },
+  platformTermsField: {
+    en: 'Platform Terms & Conditions Note',
+    mr: 'प्लॅटफॉर्म अटी व शर्ती नोंद',
+    hi: 'प्लेटफ़ॉर्म नियम एवं शर्तें नोट',
+  },
+  platformTermsPlaceholder: {
+    en: 'Platform terms, fuel responsibility, tolls, etc.',
+    mr: 'प्लॅटफॉर्म अटी, इंधन जबाबदारी, टोल इ.',
+    hi: 'प्लेटफ़ॉर्म शर्तें, ईंधन जिम्मेदारी, टोल आदि।',
+  },
+  publishEnforceRatesBtn: {
+    en: 'Publish & Enforce Rates',
+    mr: 'दर प्रकाशित व लागू करा',
+    hi: 'दरें प्रकाशित और लागू करें',
+  },
+  platformAnalytics: {
+    en: 'Platform Analytics',
+    mr: 'प्लॅटफॉर्म विश्लेषण',
+    hi: 'प्लेटफ़ॉर्म विश्लेषण',
+  },
+  userDistribution: {
+    en: 'User Distribution',
+    mr: 'वापरकर्ता वितरण',
+    hi: 'उपयोगकर्ता वितरण',
+  },
+  totalRegisteredUsers: {
+    en: 'Total Registered Users',
+    mr: 'एकूण नोंदणीकृत वापरकर्ते',
+    hi: 'कुल पंजीकृत उपयोगकर्ता',
+  },
+  customersCountLegend: {
+    en: 'Customers ({count})',
+    mr: 'ग्राहक ({count})',
+    hi: 'ग्राहक ({count})',
+  },
+  driversCountLegend: {
+    en: 'Drivers ({count})',
+    mr: 'चालक ({count})',
+    hi: 'चालक ({count})',
+  },
+  tripBookingMetrics: {
+    en: 'Trip & Booking Metrics',
+    mr: 'प्रवास व बुकिंग आकडेवारी',
+    hi: 'यात्रा एवं बुकिंग आंकड़े',
+  },
+  activeTripsMetricsLabel: {
+    en: 'Active Trips (In Progress / Accepted)',
+    mr: 'सक्रिय प्रवास (सुरू / स्वीकारलेले)',
+    hi: 'सक्रिय यात्राएं (जारी / स्वीकृत)',
+  },
+  completedTripsMetricsLabel: {
+    en: 'Successfully Completed Trips',
+    mr: 'यशस्वीरीत्या पूर्ण प्रवास',
+    hi: 'सफलतापूर्वक पूर्ण यात्राएं',
+  },
+  platformModerationLabel: {
+    en: 'Platform Moderation & Verification',
+    mr: 'प्लॅटफॉर्म नियंत्रण व पडताळणी',
+    hi: 'प्लेटफ़ॉर्म मॉडरेशन एवं सत्यापन',
+  },
+  pendingDriverVerifications: {
+    en: 'Pending Driver Verifications',
+    mr: 'प्रलंबित चालक पडताळणी',
+    hi: 'लंबित चालक सत्यापन',
+  },
+  openIncidentReports: {
+    en: 'Open Incident Reports',
+    mr: 'प्रलंबित तक्रारी',
+    hi: 'खुली घटना रिपोर्ट्स',
+  },
+  reportStatusChangedMsg: {
+    en: 'Report status changed to {status}.',
+    mr: 'तक्रार स्थिती {status} अशी अद्यतनित केली.',
+    hi: 'रिपोर्ट स्थिति {status} में बदली गई।',
+  },
+  failedUpdateReportStatus: {
+    en: 'Failed to update report status.',
+    mr: 'तक्रार स्थिती अद्यतनित करता आली नाही.',
+    hi: 'रिपोर्ट स्थिति अपडेट नहीं हो सकी।',
+  },
+  reportOverview: {
+    en: 'Report Overview',
+    mr: 'तक्रार सारांश',
+    hi: 'रिपोर्ट अवलोकन',
+  },
+  reportIdLabel: {
+    en: 'Report ID:',
+    mr: 'तक्रार आयडी:',
+    hi: 'रिपोर्ट आईडी:',
+  },
+  dateFiledLabel: {
+    en: 'Date Filed:',
+    mr: 'नोंदणी तारीख:',
+    hi: 'दर्ज तिथि:',
+  },
+  categoryLabel: {
+    en: 'Category:',
+    mr: 'प्रकार:',
+    hi: 'श्रेणी:',
+  },
+  involvedUsers: {
+    en: 'Involved Users',
+    mr: 'संबंधित वापरकर्ते',
+    hi: 'संबंधित उपयोगकर्ता',
+  },
+  reporterLabel: {
+    en: 'Reporter:',
+    mr: 'तक्रारदार:',
+    hi: 'रिपोर्टर:',
+  },
+  reportedUserLabel: {
+    en: 'Reported User:',
+    mr: 'संबंधित वापरकर्ता:',
+    hi: 'रिपोर्ट किए गए उपयोगकर्ता:',
+  },
+  incidentDetails: {
+    en: 'Incident Details',
+    mr: 'घटनेचा तपशील',
+    hi: 'घटना विवरण',
+  },
+  noWrittenDescription: {
+    en: 'No detailed written description provided by the reporter.',
+    mr: 'तक्रारदाराने सविस्तर लेखी वर्णन दिलेले नाही.',
+    hi: 'रिपोर्टर द्वारा कोई विस्तृत लिखित विवरण नहीं दिया गया।',
+  },
+  administrativeActions: {
+    en: 'Administrative Actions',
+    mr: 'प्रशासकीय कारवाई',
+    hi: 'प्रशासनिक कार्रवाई',
+  },
+  markUnderReviewBtn: {
+    en: 'Mark Under Review',
+    mr: 'पुनरावलोकनाधीन चिन्हांकित करा',
+    hi: 'समीक्षाधीन चिह्नित करें',
+  },
+  resolveIncidentBtn: {
+    en: 'Resolve Incident',
+    mr: 'तक्रार निकाली काढा',
+    hi: 'घटना का समाधान करें',
+  },
+  dismissReportBtn: {
+    en: 'Dismiss Report',
+    mr: 'तक्रार फेटाळा',
+    hi: 'रिपोर्ट खारिज करें',
+  },
+  noReportsFound: {
+    en: 'No Reports Found',
+    mr: 'कोणतीही तक्रार आढळली नाही',
+    hi: 'कोई रिपोर्ट नहीं मिली',
+  },
+  noReportsSubmittedDesc: {
+    en: 'There are no customer or driver incident reports submitted at this time.',
+    mr: 'सध्या ग्राहक किंवा चालकांकडून कोणतीही तक्रार नोंदवलेली नाही.',
+    hi: 'इस समय ग्राहकों या चालकों द्वारा कोई घटना रिपोर्ट सबमिट नहीं की गई है।',
+  },
+  suspendAccountTitle: {
+    en: 'Suspend Account',
+    mr: 'खाते निलंबित करा',
+    hi: 'खाता निलंबित करें',
+  },
+  reactivateAccountTitle: {
+    en: 'Reactivate Account',
+    mr: 'खाते पुन्हा सक्रिय करा',
+    hi: 'खाता पुनः सक्रिय करें',
+  },
+  confirmUserStatusMsg: {
+    en: 'Are you sure you want to change user account status to {status}?',
+    mr: 'तुम्हाला वापरकर्ता खात्याची स्थिती {status} करायची आहे का?',
+    hi: 'क्या आप वाकई उपयोगकर्ता खाते की स्थिति {status} में बदलना चाहते हैं?',
+  },
+  userStatusChangedMsg: {
+    en: 'User status changed to {status}.',
+    mr: 'वापरकर्ता स्थिती {status} झाली आहे.',
+    hi: 'उपयोगकर्ता स्थिति {status} हो गई है।',
+  },
+  failedUpdateUserStatus: {
+    en: 'Failed to update user status.',
+    mr: 'वापरकर्ता स्थिती अद्यतनित करता आली नाही.',
+    hi: 'उपयोगकर्ता स्थिति अपडेट नहीं हो सकी।',
+  },
+  accountStatusLabel: {
+    en: 'Account Status:',
+    mr: 'खाते स्थिती:',
+    hi: 'खाता स्थिति:',
+  },
+  verificationStatusPrefix: {
+    en: 'Verification Status:',
+    mr: 'पडताळणी स्थिती:',
+    hi: 'सत्यापन स्थिति:',
+  },
+  ratingPrefix: {
+    en: 'Rating:',
+    mr: 'रेटिंग:',
+    hi: 'रेटिंग:',
+  },
+  platformActivityTitle: {
+    en: 'Platform Activity',
+    mr: 'प्लॅटफॉर्म क्रियाकलाप',
+    hi: 'प्लेटफ़ॉर्म गतिविधि',
+  },
+  completedTripsPrefix: {
+    en: 'Completed Trips:',
+    mr: 'पूर्ण प्रवास:',
+    hi: 'पूर्ण यात्राएं:',
+  },
+  administrativeControlsTitle: {
+    en: 'Administrative Controls',
+    mr: 'प्रशासकीय नियंत्रणे',
+    hi: 'प्रशासनिक नियंत्रण',
+  },
+  suspendUserAccountBtn: {
+    en: 'Suspend User Account',
+    mr: 'वापरकर्ता खाते निलंबित करा',
+    hi: 'उपयोगकर्ता खाता निलंबित करें',
+  },
+  reactivateUserAccountBtn: {
+    en: 'Reactivate User Account',
+    mr: 'वापरकर्ता खाते पुन्हा सक्रिय करा',
+    hi: 'उपयोगकर्ता खाता पुनः सक्रिय करें',
+  },
+  statusPrefix: {
+    en: 'Status:',
+    mr: 'स्थिती:',
+    hi: 'स्थिति:',
+  },
+  verificationPrefix: {
+    en: 'Verification:',
+    mr: 'पडताळणी:',
+    hi: 'सत्यापन:',
+  },
+  verificationStatusUpdatedMsg: {
+    en: 'Driver verification status updated to {status}.',
+    mr: 'चालक पडताळणी स्थिती {status} वर अद्यतनित केली.',
+    hi: 'चालक सत्यापन स्थिति {status} में अपडेट की गई।',
+  },
+  failedUpdateVerification: {
+    en: 'Failed to update verification status.',
+    mr: 'पडताळणी स्थिती अद्यतनित करता आली नाही.',
+    hi: 'सत्यापन स्थिति अपडेट नहीं हो सकी।',
+  },
+  missingProfilePhotoTitle: {
+    en: 'Missing Profile Photo',
+    mr: 'प्रोफाइल फोटो उपलब्ध नाही',
+    hi: 'प्रोफ़ाइल फ़ोटो गायब है',
+  },
+  missingProfilePhotoMsg: {
+    en: 'A verified front-facing portrait photo is required before approving driver verification.',
+    mr: 'चालक पडताळणी मंजूर करण्यापूर्वी स्पष्ट चेहऱ्याचा पोर्ट्रेट फोटो आवश्यक आहे.',
+    hi: 'चालक सत्यापन स्वीकृत करने से पहले स्पष्ट सामने की पोर्ट्रेट फ़ोटो आवश्यक है।',
+  },
+  approveDriverVerificationTitle: {
+    en: 'Approve Driver Verification',
+    mr: 'चालक पडताळणी मंजूर करा',
+    hi: 'चालक सत्यापन स्वीकृत करें',
+  },
+  approveDriverVerificationMsg: {
+    en: 'Are you sure you want to approve {name}? This will grant them commercial booking privileges.',
+    mr: 'तुम्हाला {name} यांना मंजूर करायचे आहे का? यामुळे त्यांना व्यावसायिक बुकिंगची परवानगी मिळेल.',
+    hi: 'क्या आप वाकई {name} को स्वीकृत करना चाहते हैं? इससे उन्हें वाणिज्यिक बुकिंग की अनुमति मिलेगी।',
+  },
+  approveActionBtn: {
+    en: '✓ Approve',
+    mr: '✓ मंजूर करा',
+    hi: '✓ स्वीकृत करें',
+  },
+  reasonRequiredTitle: {
+    en: 'Reason Required',
+    mr: 'कारण आवश्यक',
+    hi: 'कारण आवश्यक',
+  },
+  reasonRequiredMsg: {
+    en: 'Please select or enter a rejection reason of at least 5 characters.',
+    mr: 'कृपया किमान ५ अक्षरांचे नकार कारण निवडा किंवा प्रविष्ट करा.',
+    hi: 'कृपया कम से कम 5 अक्षरों का अस्वीकृति कारण चुनें या दर्ज करें।',
+  },
+  presetRejectBlurryPhoto: {
+    en: 'Profile photo is blurry or not a clear front-facing portrait.',
+    mr: 'प्रोफाइल फोटो अस्पष्ट आहे किंवा स्पष्ट चेहऱ्याचा पोर्ट्रेट नाही.',
+    hi: 'प्रोफ़ाइल फ़ोटो धुंधली है या स्पष्ट सामने का पोर्ट्रेट नहीं है।',
+  },
+  presetRejectBadDl: {
+    en: 'Driving licence document photo is unreadable or expired.',
+    mr: 'ड्रायव्हिंग लायसन्स फोटो अस्पष्ट आहे किंवा कालबाह्य आहे.',
+    hi: 'ड्राइविंग लाइसेंस फ़ोटो अस्पष्ट है या समाप्त हो चुका है।',
+  },
+  presetRejectBadGovId: {
+    en: 'Government photo ID image is cropped, blurry, or missing.',
+    mr: 'सरकारी ओळखपत्र फोटो कापलेला, अस्पष्ट किंवा गहाळ आहे.',
+    hi: 'सरकारी पहचान पत्र छवि कटी हुई, धुंधली या गायब है।',
+  },
+  presetRejectMismatch: {
+    en: 'Document numbers do not match Parivahan or government records.',
+    mr: 'दस्तऐवज क्रमांक परिवहन किंवा सरकारी नोंदींशी जुळत नाहीत.',
+    hi: 'दस्तावेज़ नंबर परिवहन या सरकारी रिकॉर्ड से मेल नहीं खाते।',
+  },
+  adminDriverExpSummary: {
+    en: '{years} Years Commercial Experience • UID: {uid}',
+    mr: '{years} वर्षे व्यावसायिक अनुभव • UID: {uid}',
+    hi: '{years} वर्ष वाणिज्यिक अनुभव • UID: {uid}',
+  },
+  clearPortraitAvailable: {
+    en: '✓ Clear Portrait Photo Available',
+    mr: '✓ स्पष्ट पोर्ट्रेट फोटो उपलब्ध',
+    hi: '✓ स्पष्ट पोर्ट्रेट फ़ोटो उपलब्ध',
+  },
+  noProfilePhotoUploaded: {
+    en: '⚠️ No profile photo uploaded by driver.',
+    mr: '⚠️ चालकाने प्रोफाइल फोटो अपलोड केलेला नाही.',
+    hi: '⚠️ चालक द्वारा कोई प्रोफ़ाइल फ़ोटो अपलोड नहीं की गई।',
+  },
+  portraitMandatoryForVerif: {
+    en: 'A clear portrait is strictly mandatory for verification.',
+    mr: 'पडताळणीसाठी स्पष्ट पोर्ट्रेट फोटो अनिवार्य आहे.',
+    hi: 'सत्यापन के लिए स्पष्ट पोर्ट्रेट फ़ोटो अनिवार्य है।',
+  },
+  licenceNumberPrefix: {
+    en: 'Licence Number:',
+    mr: 'लायसन्स क्रमांक:',
+    hi: 'लाइसेंस नंबर:',
+  },
+  notEntered: {
+    en: 'Not Entered',
+    mr: 'प्रविष्ट नाही',
+    hi: 'दर्ज नहीं',
+  },
+  dlExpiryPrefix: {
+    en: 'DL Expiry Date:',
+    mr: 'लायसन्स कालबाह्यता तारीख:',
+    hi: 'लाइसेंस समाप्ति तिथि:',
+  },
+  notProvided: {
+    en: 'Not Provided',
+    mr: 'प्रदान केलेले नाही',
+    hi: 'प्रदान नहीं किया गया',
+  },
+  expiredBadge: {
+    en: 'EXPIRED',
+    mr: 'कालबाह्य',
+    hi: 'समाप्त',
+  },
+  expiringInDaysBadge: {
+    en: 'EXPIRING IN {days}D',
+    mr: '{days} दिवसांत कालबाह्य',
+    hi: '{days} दिन में समाप्त',
+  },
+  vehicleClassesPrefix: {
+    en: 'Vehicle Classes:',
+    mr: 'वाहन श्रेणी:',
+    hi: 'वाहन श्रेणियां:',
+  },
+  notSpecified: {
+    en: 'Not Specified',
+    mr: 'नमूद केलेले नाही',
+    hi: 'निर्दिष्ट नहीं',
+  },
+  docPhotoFrontLabel: {
+    en: 'Document Photo (Front View):',
+    mr: 'दस्तऐवज फोटो (पुढील बाजू):',
+    hi: 'दस्तावेज़ फ़ोटो (सामने का दृश्य):',
+  },
+  docImageUploaded: {
+    en: '✓ Document Image Uploaded ({type})',
+    mr: '✓ दस्तऐवज फोटो अपलोड झाला ({type})',
+    hi: '✓ दस्तावेज़ छवि अपलोड हुई ({type})',
+  },
+  dlPhotoMissingWarning: {
+    en: '⚠️ Driving Licence document photo not yet uploaded.',
+    mr: '⚠️ ड्रायव्हिंग लायसन्स दस्तऐवज फोटो अद्याप अपलोड झालेला नाही.',
+    hi: '⚠️ ड्राइविंग लाइसेंस दस्तावेज़ फ़ोटो अभी तक अपलोड नहीं हुई।',
+  },
+  govtPhotoIdHeader: {
+    en: '3. Govt Photo ID ({type})',
+    mr: '३. सरकारी ओळखपत्र ({type})',
+    hi: '3. सरकारी पहचान पत्र ({type})',
+  },
+  noneSelected: {
+    en: 'None Selected',
+    mr: 'कोणतेही निवडलेले नाही',
+    hi: 'कोई चयनित नहीं',
+  },
+  documentNumberPrefix: {
+    en: 'Document Number:',
+    mr: 'दस्तऐवज क्रमांक:',
+    hi: 'दस्तावेज़ संख्या:',
+  },
+  govIdPhotoMissingWarning: {
+    en: '⚠️ Government ID document photo not yet uploaded.',
+    mr: '⚠️ सरकारी ओळखपत्र फोटो अद्याप अपलोड झालेला नाही.',
+    hi: '⚠️ सरकारी पहचान पत्र फ़ोटो अभी तक अपलोड नहीं हुई।',
+  },
+  adminAuditDisclaimer: {
+    en: 'ℹ️ Platform onboarding check only. Aadhaar collection is strictly forbidden.',
+    mr: 'ℹ️ केवळ प्लॅटफॉर्म ऑनबोर्डिंग तपासणी. आधार संकलनास सक्त मनाई आहे.',
+    hi: 'ℹ️ केवल प्लेटफ़ॉर्म ऑनबोर्डिंग जांच। आधार संग्रह सख्त वर्जित है।',
+  },
+  digiLockerAuditHeader: {
+    en: '4. DigiLocker Gateway Audit',
+    mr: '४. DigiLocker गेटवे तपासणी',
+    hi: '4. DigiLocker गेटवे ऑडिट',
+  },
+  notInitiated: {
+    en: 'Not Initiated',
+    mr: 'सुरू केलेले नाही',
+    hi: 'प्रारंभ नहीं हुआ',
+  },
+  gatewayStatusPrefix: {
+    en: 'Gateway Status: {status}',
+    mr: 'गेटवे स्थिती: {status}',
+    hi: 'गेटवे स्थिति: {status}',
+  },
+  manualDocUploadUsed: {
+    en: 'Driver used standard manual document upload',
+    mr: 'चालकाने मानक मॅन्युअल दस्तऐवज अपलोड वापरला आहे',
+    hi: 'चालक ने मानक मैन्युअल दस्तावेज़ अपलोड का उपयोग किया',
+  },
+  humanReviewPolicyTitle: {
+    en: '🛡️ Human Review Policy',
+    mr: '🛡️ मानवी पुनरावलोकन धोरण',
+    hi: '🛡️ मानव समीक्षा नीति',
+  },
+  humanReviewPolicyDesc: {
+    en: 'Even with automated DigiLocker verification, final commercial driving privileges require human admin sign-off. Ensure portrait photo and DL match.',
+    mr: 'स्वयंचलित DigiLocker पडताळणीनंतरही अंतिम मंजुरीसाठी प्रशासकांची तपासणी आवश्यक आहे. पोर्ट्रेट व DL जुळत असल्याची खात्री करा.',
+    hi: 'स्वचालित DigiLocker सत्यापन के बाद भी अंतिम व्यावसायिक स्वीकृति के लिए व्यवस्थापक की समीक्षा आवश्यक है। सुनिश्चित करें कि पोर्ट्रेट और DL मेल खाते हों।',
+  },
+  rejectDriverBtn: {
+    en: 'Reject Driver',
+    mr: 'चालक नाकारा',
+    hi: 'चालक अस्वीकार करें',
+  },
+  approveDriverBtn: {
+    en: 'Approve Driver',
+    mr: 'चालक मंजूर करा',
+    hi: 'चालक स्वीकृत करें',
+  },
+  rejectDriverModalTitle: {
+    en: 'Reject Driver Verification',
+    mr: 'चालक पडताळणी नाकारा',
+    hi: 'चालक सत्यापन अस्वीकार करें',
+  },
+  rejectDriverModalSub: {
+    en: 'Select a reason or enter custom feedback (min 5 characters) to explain what the driver must fix:',
+    mr: 'चालकाने काय सुधारावे हे स्पष्ट करण्यासाठी कारण निवडा किंवा स्वतः लिहा (किमान ५ अक्षरे):',
+    hi: 'चालक को क्या ठीक करना है यह समझाने के लिए कारण चुनें या लिखें (न्यूनतम 5 अक्षर):',
+  },
+  rejectFeedbackPlaceholder: {
+    en: 'Or type specific rejection feedback...',
+    mr: 'किंवा विशिष्ट नकार अभिप्राय लिहा...',
+    hi: 'या विशिष्ट अस्वीकृति प्रतिक्रिया टाइप करें...',
+  },
+  confirmRejectionBtn: {
+    en: 'Confirm Rejection',
+    mr: 'नकार निश्चित करा',
+    hi: 'अस्वीकृति की पुष्टि करें',
+  },
+  commercialDriverApp: {
+    en: 'Commercial Driver Application',
+    mr: 'व्यावसायिक चालक अर्ज',
+    hi: 'वाणिज्यिक चालक आवेदन',
+  },
+  submittedPrefix: {
+    en: 'Submitted: {date}',
+    mr: 'सादर केले: {date}',
+    hi: 'सबमिट किया गया: {date}',
+  },
+  queueClearTitle: {
+    en: 'Queue Clear',
+    mr: 'रांग रिकामी आहे',
+    hi: 'कतार खाली है',
+  },
+  queueClearDesc: {
+    en: 'No driver verification requests currently pending admin review.',
+    mr: 'सध्या प्रशासकीय पुनरावलोकनासाठी कोणतीही चालक पडताळणी विनंती प्रलंबित नाही.',
+    hi: 'फिलहाल व्यवस्थापक समीक्षा के लिए कोई चालक सत्यापन अनुरोध लंबित नहीं है।',
+  },
+  // Phase 3: Multi-Destination Intermediate Stops & Stage-Aware Navigation
+  intermediateStopsSection: {
+    en: 'Intermediate Stops (Optional)',
+    mr: 'मध्यवर्ती थांबे (ऐच्छिक)',
+    hi: 'मध्यवर्ती पड़ाव (वैकल्पिक)',
+  },
+  intermediateStopsHint: {
+    en: 'Add up to 5 stops between pickup and final destination.',
+    mr: 'पिकअप आणि अंतिम गंतव्यस्थानादरम्यान कमाल ५ थांबे जोडा.',
+    hi: 'पिकअप और अंतिम गंतव्य के बीच अधिकतम 5 पड़ाव जोड़ें।',
+  },
+  addStopBtn: {
+    en: '+ Add Stop',
+    mr: '+ थांबा जोडा',
+    hi: '+ पड़ाव जोड़ें',
+  },
+  maxStopsReachedHint: {
+    en: 'Maximum 5 intermediate stops allowed ({count}/5).',
+    mr: 'कमाल ५ मध्यवर्ती थांबे अनुमत आहेत ({count}/5).',
+    hi: 'अधिकतम 5 मध्यवर्ती पड़ाव की अनुमति है ({count}/5)।',
+  },
+  intermediateStopLabel: {
+    en: 'Stop {index}',
+    mr: 'थांबा {index}',
+    hi: 'पड़ाव {index}',
+  },
+  moveStopUp: {
+    en: '↑ Up',
+    mr: '↑ वर',
+    hi: '↑ ऊपर',
+  },
+  moveStopDown: {
+    en: '↓ Down',
+    mr: '↓ खाली',
+    hi: '↓ नीचे',
+  },
+  removeStop: {
+    en: 'Remove',
+    mr: 'काढा',
+    hi: 'हटाएं',
+  },
+  enterStopOrRemove: {
+    en: 'Enter an area for this stop or remove it.',
+    mr: 'या थांब्यासाठी परिसर प्रविष्ट करा किंवा तो काढा.',
+    hi: 'इस पड़ाव के लिए क्षेत्र दर्ज करें या इसे हटाएं।',
+  },
+  approxMultiStopRouteNote: {
+    en: 'Informational straight-line total across stops (not road distance)',
+    mr: 'थांब्यांसह अंदाजे सरळ रेषेतील एकूण अंतर (रस्त्याचे अंतर नव्हे)',
+    hi: 'पड़ावों सहित अनुमानित सीधी-रेखा कुल दूरी (सड़क दूरी नहीं)',
+  },
+  routePreviewTitle: {
+    en: 'Trip Route Preview',
+    mr: 'सहल मार्ग पूर्वावलोकन',
+    hi: 'यात्रा मार्ग पूर्वावलोकन',
+  },
+  navigateToPickupCta: {
+    en: '🧭 Navigate to Pickup',
+    mr: '🧭 पिकअपकडे नेव्हिगेट करा',
+    hi: '🧭 पिकअप के लिए नेविगेट करें',
+  },
+  previewFullRouteBtn: {
+    en: '🗺️ Preview Full Route in Maps',
+    mr: '🗺️ मॅप्समध्ये पूर्ण मार्ग पहा',
+    hi: '🗺️ मैप्स में पूरा मार्ग देखें',
+  },
+  navigateFullRouteCta: {
+    en: '🧭 Navigate Full Route',
+    mr: '🧭 पूर्ण मार्गावर नेव्हिगेट करा',
+    hi: '🧭 पूरे मार्ग पर नेविगेट करें',
+  },
+  goToLegBtn: {
+    en: 'Go',
+    mr: 'जा',
+    hi: 'जाएं',
+  },
+  couldNotOpenMaps: {
+    en: 'Could not open Google Maps. Please ensure a Maps app or browser is available.',
+    mr: 'गुगल मॅप्स उघडता आले नाही. कृपया मॅप्स अ‍ॅप किंवा ब्राउझर उपलब्ध असल्याची खात्री करा.',
+    hi: 'गूगल मैप्स नहीं खुल सका। कृपया सुनिश्चित करें कि मैप्स ऐप या ब्राउज़र उपलब्ध है।',
+  },
+  stageNavAcceptedHint: {
+    en: 'Start turn-by-turn navigation to the customer pickup point or preview the full route.',
+    mr: 'ग्राहकाच्या पिकअप बिंदूकडे नेव्हिगेशन सुरू करा किंवा पूर्ण मार्ग पहा.',
+    hi: 'ग्राहक के पिकअप बिंदु के लिए नेविगेशन शुरू करें या पूरा मार्ग देखें।',
+  },
+  stageNavInProgressHint: {
+    en: 'Trip is live. Launch the multi-stop route in Google Maps or tap Go beside any stop below.',
+    mr: 'प्रवास सुरू आहे. गुगल मॅप्समध्ये बहु-थांबा मार्ग उघडा किंवा खालील कोणत्याही थांब्याजवळील "जा" दाबा.',
+    hi: 'यात्रा लाइव है। गूगल मैप्स में मल्टी-स्टॉप मार्ग खोलें या नीचे किसी भी पड़ाव के पास "जाएं" टैप करें।',
+  },
+  pickupPinShort: {
+    en: 'P',
+    mr: 'P',
+    hi: 'P',
+  },
+  destinationPinShort: {
+    en: 'D',
+    mr: 'D',
+    hi: 'D',
+  },
+  stopPinTitle: {
+    en: 'Stop {index}',
+    mr: 'थांबा {index}',
+    hi: 'पड़ाव {index}',
+  },
+  intermediateStopsCountLabel: {
+    en: '{count} intermediate stop(s)',
+    mr: '{count} मध्यवर्ती थांबा/थांबे',
+    hi: '{count} मध्यवर्ती पड़ाव',
+  },
 };
+
+export type TranslationKey = keyof typeof translations & string;

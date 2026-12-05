@@ -6,17 +6,32 @@ import { useAppTheme } from '../context/ThemeContext';
 
 interface StatusBadgeProps {
   status: string;
+  booking?: {
+    agreedPrice?: number;
+    currentOffer?: { status?: string };
+    startConfirmation?: { status?: string };
+    completionConfirmation?: { status?: string };
+  };
 }
 
-export const StatusBadge: React.FC<StatusBadgeProps> = ({ status }) => {
+export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, booking }) => {
   const { t } = useLanguage();
   const { isDark } = useAppTheme();
 
+  // Enforce canonical status if price has been agreed or offer accepted
+  let effectiveStatus = status;
+  if (
+    effectiveStatus === 'negotiating' &&
+    (booking?.agreedPrice !== undefined && booking?.agreedPrice !== null || booking?.currentOffer?.status === 'accepted')
+  ) {
+    effectiveStatus = 'accepted';
+  }
+
   let bgColor = isDark ? '#334155' : '#E2E8F0';
   let textColor = isDark ? '#E2E8F0' : '#475569';
-  let label = status.toUpperCase().replace(/_/g, ' ');
+  let label = effectiveStatus.toUpperCase().replace(/_/g, ' ');
 
-  switch (status) {
+  switch (effectiveStatus) {
     case 'requested':
       bgColor = isDark ? '#78350F' : '#FEF3C7';
       textColor = isDark ? '#FDE68A' : '#B45309';
@@ -28,14 +43,30 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({ status }) => {
       label = t('status_negotiating');
       break;
     case 'accepted':
-      bgColor = isDark ? '#065F46' : '#D1FAE5';
-      textColor = isDark ? '#A7F3D0' : '#047857';
-      label = t('status_accepted');
+      if (booking?.startConfirmation?.status === 'pending') {
+        bgColor = isDark ? '#1E3A8A' : '#DBEAFE';
+        textColor = isDark ? '#93C5FD' : '#1D4ED8';
+        label = t('status_driver_arrived');
+      } else if (booking?.startConfirmation?.status === 'safety_concern') {
+        bgColor = isDark ? '#7F1D1D' : '#FEE2E2';
+        textColor = isDark ? '#FCA5A5' : '#B91C1C';
+        label = t('status_safety_paused');
+      } else {
+        bgColor = isDark ? '#065F46' : '#D1FAE5';
+        textColor = isDark ? '#A7F3D0' : '#047857';
+        label = t('status_accepted');
+      }
       break;
     case 'in_progress':
-      bgColor = isDark ? '#1E40AF' : '#DBEAFE';
-      textColor = isDark ? '#BFDBFE' : '#1D4ED8';
-      label = t('status_in_progress');
+      if (booking?.completionConfirmation?.status === 'pending') {
+        bgColor = isDark ? '#064E3B' : '#D1FAE5';
+        textColor = isDark ? '#6EE7B7' : '#047857';
+        label = t('status_confirm_arrival');
+      } else {
+        bgColor = isDark ? '#1E40AF' : '#DBEAFE';
+        textColor = isDark ? '#BFDBFE' : '#1D4ED8';
+        label = t('status_in_progress');
+      }
       break;
     case 'completed':
       bgColor = isDark ? '#1E293B' : '#F1F5F9';

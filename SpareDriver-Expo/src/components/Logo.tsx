@@ -7,14 +7,15 @@ import { useAppTheme } from '../context/ThemeContext';
 interface LogoProps {
   size?: 'small' | 'medium' | 'large';
   color?: string;
+  vertical?: boolean;
   style?: ViewStyle;
 }
 
-export const Logo = ({ size = 'medium', color, style }: LogoProps) => {
-  const { isDark } = useAppTheme();
+export const Logo = ({ size = 'medium', color, vertical = false, style }: LogoProps) => {
+  const { isDark, colors } = useAppTheme();
 
   const getIconSize = () => {
-    switch(size) {
+    switch (size) {
       case 'small': return 24;
       case 'large': return 64;
       case 'medium':
@@ -23,23 +24,40 @@ export const Logo = ({ size = 'medium', color, style }: LogoProps) => {
   };
 
   const getTextSize = () => {
-    switch(size) {
+    switch (size) {
       case 'small': return 16;
-      case 'large': return 32;
+      case 'large': return 28;
       case 'medium':
-      default: return 24;
+      default: return 22;
     }
   };
 
-  const brandIconBg = color || (isDark ? '#3B82F6' : theme.colors.primary);
-  const brandTextColor = color || (isDark ? '#F8FAFC' : theme.colors.primary);
+  const iconPadding = size === 'large' ? 12 : size === 'small' ? 6 : 8;
+  const iconRadius = size === 'large' ? 14 : size === 'small' ? 8 : 10;
+  const iconMargin = size === 'large' ? 12 : 8;
+
+  const brandIconBg = color || colors.primary;
+  const brandTextColor = color || (isDark ? '#F8FAFC' : colors.primary);
 
   return (
-    <View style={[styles.container, style]}>
-      <View style={[styles.iconWrapper, { backgroundColor: brandIconBg }]}>
+    <View style={[styles.container, vertical && { flexDirection: 'column' }, style]}>
+      <View
+        style={[
+          styles.iconWrapper,
+          {
+            backgroundColor: brandIconBg,
+            padding: iconPadding,
+            borderRadius: iconRadius,
+            marginRight: vertical ? 0 : iconMargin,
+            marginBottom: vertical ? 8 : 0,
+          },
+        ]}
+      >
         <Car size={getIconSize() * 0.6} color="#FFFFFF" strokeWidth={2.5} />
       </View>
-      <Text style={[styles.text, { fontSize: getTextSize(), color: brandTextColor }]}>Spare Driver</Text>
+      <Text style={[styles.text, { fontSize: getTextSize(), color: brandTextColor }]}>
+        Spare Driver
+      </Text>
     </View>
   );
 };
@@ -51,14 +69,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   iconWrapper: {
-    padding: 8,
-    borderRadius: 8,
-    marginRight: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },
   text: {
     fontWeight: '900',
     letterSpacing: -0.5,
-  }
+  },
 });

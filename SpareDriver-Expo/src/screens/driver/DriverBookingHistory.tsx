@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { View, FlatList, StyleSheet, Text, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { View, FlatList, StyleSheet, Text, TouchableOpacity, ActivityIndicator, RefreshControl } from 'react-native';
 import { theme } from '../../theme';
 import { BookingService } from '../../services/bookingService';
 import { Booking } from '../../types';
 import { formatCurrency } from '../../utils/pricingUtils';
+import { sortBookingsAscending, sortBookingsDescending } from '../../utils/scheduleUtils';
 import { BaseCard } from '../../components/BaseCard';
 import { StatusBadge } from '../../components/StatusBadge';
 import { getAuth } from '@react-native-firebase/auth';
@@ -13,35 +14,45 @@ import { useLanguage } from '../../context/LanguageContext';
 export const DriverBookingHistory = ({ navigation }: any) => {
   const [history, setHistory] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [activeTab, setActiveTab] = useState<'active' | 'history'>('active');
 
   const { colors, isDark } = useAppTheme();
   const { t } = useLanguage();
 
   const loadData = async () => {
-    setLoading(true);
     const uid = getAuth().currentUser?.uid;
     if (uid) {
       const bookings = await BookingService.getDriverBookings(uid);
       setHistory(bookings.filter((b) => b.status !== 'requested'));
     }
     setLoading(false);
+    setRefreshing(false);
   };
 
   useEffect(() => {
+    setLoading(true);
     const unsubscribe = navigation.addListener('focus', loadData);
     loadData();
     return unsubscribe;
   }, [navigation]);
 
+  const onRefresh = () => {
+    setRefreshing(true);
+    loadData();
+  };
+
   const activeStatuses = ['accepted', 'in_progress', 'negotiating'];
-  const displayedBookings = history.filter((b) => {
+  const filtered = history.filter((b) => {
     if (activeTab === 'active') {
       return activeStatuses.includes(b.status);
     } else {
       return !activeStatuses.includes(b.status);
     }
   });
+  const displayedBookings = activeTab === 'active'
+    ? sortBookingsAscending(filtered)
+    : sortBookingsDescending(filtered);
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -84,6 +95,33 @@ export const DriverBookingHistory = ({ navigation }: any) => {
         </TouchableOpacity>
       </View>
 
+      {/* MONTHLY REVENUE STATEMENT LINK */}
+      <TouchableOpacity
+        activeOpacity={0.85}
+        onPress={() => navigation.navigate('MonthlyEarningsReport')}
+        style={{ marginHorizontal: theme.spacing.md, marginTop: theme.spacing.sm, marginBottom: 4 }}
+      >
+        <BaseCard
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            paddingVertical: 10,
+            paddingHorizontal: 14,
+            backgroundColor: isDark ? colors.surface : '#EFF6FF',
+            borderColor: colors.primary,
+          }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
+            <Text style={{ fontSize: 18, marginRight: 8 }}>📄</Text>
+            <Text style={{ fontSize: 13, fontWeight: '700', color: colors.primary }}>
+              {t('monthlyEarningsReport') || 'Monthly Revenue Statement & PDF'}
+            </Text>
+          </View>
+          <Text style={{ fontSize: 14, color: colors.primary, fontWeight: 'bold' }}>→</Text>
+        </BaseCard>
+      </TouchableOpacity>
+
       {loading && history.length === 0 ? (
         <View style={styles.center}>
           <ActivityIndicator color={colors.primary} size="large" />
@@ -94,12 +132,15 @@ export const DriverBookingHistory = ({ navigation }: any) => {
           data={displayedBookings}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.list}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.primary]} />
+          }
           renderItem={({ item }) => {
             const price = item.agreedPrice
               ? `${formatCurrency(item.agreedPrice)} (${t('agreedPrice')})`
               : item.currentOffer
               ? `${formatCurrency(item.currentOffer.amount)} (${t('pendingOffer')})`
-              : `Est. ${formatCurrency(item.estimatedRate || item.indicativePrice || 0)}`;
+              : `${t('estimatedPrefix')}${formatCurrency(item.estimatedRate || item.indicativePrice || 0)}`;
 
             return (
               <TouchableOpacity
@@ -109,15 +150,15 @@ export const DriverBookingHistory = ({ navigation }: any) => {
                 <BaseCard style={styles.card}>
                   <View style={styles.row}>
                     <Text style={[styles.custName, { color: colors.textPrimary }]}>
-                      {item.customerSummary?.name || item.customerName || 'Customer'}
+                      {item.customerSummary?.name || item.customerName || t('customerLabel')}
                     </Text>
                     <Text style={[styles.rate, { color: colors.primary }]}>{price}</Text>
                   </View>
                   <View style={{ marginVertical: 6 }}>
-                    <StatusBadge status={item.status} />
+                    <StatusBadge status={item.status} booking={item} />
                   </View>
                   <Text style={[styles.details, { color: colors.textSecondary }]}>
-                    📅 {item.date} at {item.startTime} ({item.durationHours}h)
+                    📅 {t('dateAtTime', { date: item.date, time: item.startTime })} ({t('durationHoursShort', { hours: item.durationHours })})
                   </Text>
                   <Text style={[styles.details, { color: colors.textSecondary }]}>
                     📍 {item.pickupLocation}

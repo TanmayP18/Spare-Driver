@@ -17,6 +17,14 @@ export const DriverHome = ({ navigation }: any) => {
   const [profile, setProfile] = useState<DriverSummary | null>(null);
   const [pendingItems, setPendingItems] = useState<Booking[]>([]);
   const [nextBooking, setNextBooking] = useState<Booking | null>(null);
+  const [metrics, setMetrics] = useState({
+    totalTrips: 0,
+    completedTrips: 0,
+    activeTrips: 0,
+    pendingRequests: 0,
+    completionRate: 100,
+    reliabilityScore: 100,
+  });
   const [refreshing, setRefreshing] = useState(false);
 
   const { colors, isDark } = useAppTheme();
@@ -30,11 +38,16 @@ export const DriverHome = ({ navigation }: any) => {
     setProfile(activeProfile || null);
 
     if (activeProfile) {
-      // Returns both 'requested' and 'negotiating'
-      const pendingReqs = await BookingService.getDriverRequests(activeProfile.id);
-      setPendingItems(pendingReqs);
+      // Fetch requests and active bookings
+      const [pendingReqs, allBookings, liveMetrics] = await Promise.all([
+        BookingService.getDriverRequests(activeProfile.id),
+        BookingService.getDriverBookings(activeProfile.id),
+        BookingService.getDriverLiveMetrics(activeProfile.id),
+      ]);
 
-      const allBookings = await BookingService.getDriverBookings(activeProfile.id);
+      setPendingItems(pendingReqs);
+      setMetrics(liveMetrics);
+
       const active = allBookings.filter((b) => b.status === 'accepted' || b.status === 'in_progress');
       setNextBooking(active.length > 0 ? active[0] : null);
     }
@@ -42,6 +55,7 @@ export const DriverHome = ({ navigation }: any) => {
 
   useEffect(() => {
     const unsubscribe = navigation.addListener('focus', loadData);
+    loadData();
     return unsubscribe;
   }, [navigation]);
 
@@ -64,7 +78,7 @@ export const DriverHome = ({ navigation }: any) => {
     >
       {/* HEADER */}
       <View style={styles.header}>
-        <Avatar initials={profile.initials} size={60} />
+        <Avatar initials={profile.initials} photoUrl={profile.photoUrl} size={60} />
         <View style={styles.headerInfo}>
           <Text style={[styles.greeting, { color: colors.textPrimary }]}>
             {t('driverGreeting', { name: profile.name })}
@@ -76,13 +90,13 @@ export const DriverHome = ({ navigation }: any) => {
             ]}
           >
             {profile.verificationStatus === 'verified'
-              ? t('verified')
+              ? `✓ ${t('verified')}`
               : t('pendingVerification')}
           </Text>
         </View>
       </View>
 
-      {/* STATS ROW */}
+      {/* LIVE DERIVED METRICS ROW */}
       <View style={styles.statsRow}>
         <BaseCard style={styles.statBox}>
           <Text style={[styles.statValue, { color: colors.primary }]}>
@@ -92,17 +106,61 @@ export const DriverHome = ({ navigation }: any) => {
         </BaseCard>
         <BaseCard style={styles.statBox}>
           <Text style={[styles.statValue, { color: colors.primary }]}>
-            {profile.reputationScore || 98}
+            {metrics.completedTrips}
           </Text>
-          <Text style={[styles.statLabel, { color: colors.textSecondary }]}>{t('reputation')}</Text>
+          <Text style={[styles.statLabel, { color: colors.textSecondary }]}>
+            {t('tripsCompleted') || 'Completed'}
+          </Text>
         </BaseCard>
         <BaseCard style={styles.statBox}>
           <Text style={[styles.statValue, { color: colors.primary }]}>
-            Lvl {profile.level || 4}
+            {metrics.activeTrips}
           </Text>
-          <Text style={[styles.statLabel, { color: colors.textSecondary }]}>{t('currentXP')}</Text>
+          <Text style={[styles.statLabel, { color: colors.textSecondary }]}>
+            {t('activeTrips') || 'Active'}
+          </Text>
+        </BaseCard>
+        <BaseCard style={styles.statBox}>
+          <Text style={[styles.statValue, { color: colors.primary }]}>
+            {metrics.completionRate}%
+          </Text>
+          <Text style={[styles.statLabel, { color: colors.textSecondary }]}>
+            {t('reliability') || 'Reliability'}
+          </Text>
         </BaseCard>
       </View>
+
+      {/* MONTHLY REVENUE STATEMENT ENTRY CARD */}
+      <TouchableOpacity
+        activeOpacity={0.85}
+        onPress={() => navigation.navigate('MonthlyEarningsReport')}
+        style={{ marginBottom: theme.spacing.md }}
+      >
+        <BaseCard
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            paddingVertical: 14,
+            paddingHorizontal: 16,
+            backgroundColor: isDark ? colors.surface : '#EFF6FF',
+            borderColor: colors.primary,
+          }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
+            <Text style={{ fontSize: 24, marginRight: 12 }}>📊</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 15, fontWeight: '700', color: colors.textPrimary }}>
+                {t('monthlyEarningsReport')}
+              </Text>
+              <Text style={{ fontSize: 12, color: colors.textSecondary, marginTop: 2 }}>
+                {t('monthlyReportCardSub')}
+              </Text>
+            </View>
+          </View>
+          <Text style={{ fontSize: 18, color: colors.primary, fontWeight: 'bold' }}>→</Text>
+        </BaseCard>
+      </TouchableOpacity>
 
       {/* PENDING REQUESTS & NEGOTIATIONS SECTION */}
       <View style={styles.section}>
@@ -112,15 +170,15 @@ export const DriverHome = ({ navigation }: any) => {
           </Text>
           <View style={styles.badgeRow}>
             {newRequests.length > 0 && (
-              <View style={[styles.countBadge, { backgroundColor: '#FEF3C7' }]}>
-                <Text style={{ color: '#B45309', fontWeight: 'bold', fontSize: 11 }}>
+              <View style={[styles.countBadge, { backgroundColor: isDark ? colors.surfaceVariant : '#FEF3C7' }]}>
+                <Text style={{ color: isDark ? '#FDE68A' : '#B45309', fontWeight: 'bold', fontSize: 11 }}>
                   {t('newRequestsBadge', { count: newRequests.length })}
                 </Text>
               </View>
             )}
             {activeNegotiations.length > 0 && (
-              <View style={[styles.countBadge, { backgroundColor: '#EDE9FE' }]}>
-                <Text style={{ color: '#6D28D9', fontWeight: 'bold', fontSize: 11 }}>
+              <View style={[styles.countBadge, { backgroundColor: isDark ? colors.surfaceVariant : '#EDE9FE' }]}>
+                <Text style={{ color: isDark ? '#DDD6FE' : '#6D28D9', fontWeight: 'bold', fontSize: 11 }}>
                   {t('negotiationsBadge', { count: activeNegotiations.length })}
                 </Text>
               </View>
@@ -143,12 +201,14 @@ export const DriverHome = ({ navigation }: any) => {
               ? formatCurrency(item.currentOffer.amount)
               : formatCurrency(item.estimatedRate || item.indicativePrice || 0);
 
+            const isAcceptedOrActive = item.status === 'accepted' || item.status === 'in_progress' || item.status === 'completed' || isNegotiating;
+
             return (
               <TouchableOpacity
                 key={item.id}
                 activeOpacity={0.8}
                 onPress={() => {
-                  if (isNegotiating) {
+                  if (isAcceptedOrActive) {
                     navigation.navigate('DriverBookingDetails', { bookingId: item.id });
                   } else {
                     navigation.navigate('RequestDetails', { requestId: item.id });
@@ -157,14 +217,14 @@ export const DriverHome = ({ navigation }: any) => {
               >
                 <BaseCard style={styles.pendingCard}>
                   <View style={styles.pendingHeader}>
-                    <StatusBadge status={item.status} />
+                    <StatusBadge status={item.status} booking={item} />
                     <Text style={[styles.pendingPrice, { color: colors.primary }]}>{price}</Text>
                   </View>
                   <Text style={[styles.customerName, { color: colors.textPrimary }]}>
-                    {item.customerSummary?.name || item.customerName || 'Customer'}
+                    {item.customerSummary?.name || item.customerName || t('customerLabel')}
                   </Text>
                   <Text style={[styles.pendingDetails, { color: colors.textSecondary }]}>
-                    📅 {item.date} at {item.startTime} ({item.durationHours}h)
+                    📅 {t('dateAtTime', { date: item.date, time: item.startTime })} ({t('durationHoursShort', { hours: item.durationHours })})
                   </Text>
                   <Text style={[styles.pendingDetails, { color: colors.textSecondary }]}>
                     📍 {item.pickupLocation}
@@ -172,7 +232,7 @@ export const DriverHome = ({ navigation }: any) => {
                   <TouchableOpacity
                     style={[styles.actionBtn, { backgroundColor: colors.primary }]}
                     onPress={() => {
-                      if (isNegotiating) {
+                      if (isAcceptedOrActive) {
                         navigation.navigate('DriverBookingDetails', { bookingId: item.id });
                       } else {
                         navigation.navigate('RequestDetails', { requestId: item.id });
@@ -180,7 +240,13 @@ export const DriverHome = ({ navigation }: any) => {
                     }}
                   >
                     <Text style={styles.actionBtnText}>
-                      {isNegotiating ? `💬 ${t('openChatAndNegotiate')}` : `👉 ${t('reviewAndRespond')}`}
+                      {item.status === 'accepted'
+                        ? t('viewTripActionsBtn')
+                        : item.status === 'in_progress'
+                        ? t('completeTripBtn')
+                        : isNegotiating
+                        ? t('viewDetailsAndChat')
+                        : t('reviewBooking')}
                     </Text>
                   </TouchableOpacity>
                 </BaseCard>
@@ -190,10 +256,10 @@ export const DriverHome = ({ navigation }: any) => {
         )}
       </View>
 
-      {/* NEXT UPCOMING TRIP */}
+      {/* CONFIRMED NEXT TRIP */}
       <View style={styles.section}>
-        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
-          {t('upcomingTripSection')}
+        <Text style={[styles.sectionTitle, { color: colors.textPrimary, marginBottom: theme.spacing.sm }]}>
+          {t('confirmedNextTrip')}
         </Text>
         {nextBooking ? (
           <TouchableOpacity
@@ -204,16 +270,18 @@ export const DriverHome = ({ navigation }: any) => {
           >
             <BaseCard style={styles.confirmedTripCard}>
               <View style={styles.pendingHeader}>
-                <StatusBadge status={nextBooking.status} />
-                <Text style={[styles.pendingPrice, { color: '#059669' }]}>
-                  {formatCurrency(nextBooking.agreedPrice || nextBooking.estimatedRate || 0)} (Confirmed)
+                <StatusBadge status={nextBooking.status} booking={nextBooking} />
+                <Text style={[styles.pendingPrice, { color: colors.primary }]}>
+                  {nextBooking.agreedPrice
+                    ? formatCurrency(nextBooking.agreedPrice)
+                    : formatCurrency(nextBooking.estimatedRate || 0)}
                 </Text>
               </View>
               <Text style={[styles.customerName, { color: colors.textPrimary }]}>
-                {nextBooking.customerSummary?.name || 'Customer'}
+                {nextBooking.customerSummary?.name || nextBooking.customerName || t('customerLabel')}
               </Text>
               <Text style={[styles.pendingDetails, { color: colors.textSecondary }]}>
-                📅 {nextBooking.date} at {nextBooking.startTime} ({nextBooking.durationHours}h)
+                📅 {t('dateAtTime', { date: nextBooking.date, time: nextBooking.startTime })} ({t('durationHoursShort', { hours: nextBooking.durationHours })})
               </Text>
               <Text style={[styles.pendingDetails, { color: colors.textSecondary }]}>
                 📍 {nextBooking.pickupLocation}
@@ -244,24 +312,26 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   content: { padding: theme.spacing.md },
   header: { flexDirection: 'row', alignItems: 'center', marginBottom: theme.spacing.md },
-  headerInfo: { marginLeft: theme.spacing.md },
+  headerInfo: { marginLeft: theme.spacing.md, flex: 1 },
   greeting: { fontSize: 20, fontWeight: 'bold' },
   verification: { fontSize: 12, fontWeight: 'bold', marginTop: 4 },
   verified: { color: '#059669' },
   pending: { color: '#D97706' },
   statsRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: theme.spacing.md },
-  statBox: { flex: 1, marginHorizontal: 4, alignItems: 'center', padding: theme.spacing.sm },
-  statValue: { fontSize: 18, fontWeight: 'bold' },
-  statLabel: { fontSize: 10, marginTop: 4 },
+  statBox: { flex: 1, marginHorizontal: 2, alignItems: 'center', paddingVertical: theme.spacing.sm, paddingHorizontal: 2 },
+  statValue: { fontSize: 16, fontWeight: 'bold' },
+  statLabel: { fontSize: 10, marginTop: 4, textAlign: 'center' },
   section: { marginBottom: theme.spacing.lg },
   sectionHeaderRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 8,
     marginBottom: theme.spacing.sm,
   },
-  sectionTitle: { fontSize: 16, fontWeight: '700' },
-  badgeRow: { flexDirection: 'row', gap: 6 },
+  sectionTitle: { fontSize: 16, fontWeight: '700', flexShrink: 1 },
+  badgeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   countBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 12 },
   emptyCard: { padding: theme.spacing.lg, alignItems: 'center' },
   emptyText: { fontSize: 13, fontStyle: 'italic' },

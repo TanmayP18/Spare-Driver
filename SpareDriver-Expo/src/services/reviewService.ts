@@ -3,7 +3,12 @@ import { Review, Booking } from '../types';
 import { getAuth } from '@react-native-firebase/auth';
 
 export const ReviewService = {
-  submitReview: async (bookingId: string, rating: number, reviewText: string): Promise<Review> => {
+  submitReview: async (
+    bookingId: string,
+    rating: number,
+    reviewText: string,
+    customerReferenceConsent: boolean = false
+  ): Promise<Review> => {
     if (rating < 1 || rating > 5) throw new Error("Rating must be between 1 and 5.");
     const db = getFirestore();
     const auth = getAuth();
@@ -24,40 +29,50 @@ export const ReviewService = {
         }
 
         const revieweeUid = booking.customerId === reviewerUid ? booking.driverId : booking.customerId;
-        
-        // 2. Check for duplicate review by this reviewer for this booking
+        const reviewId = `${bookingId}_${reviewerUid}`;
+        const reviewRef = doc(db, 'reviews', reviewId);
+
+        // 2. Check for duplicate review using deterministic ID (enforced by Firestore rules) and query
+        const existingDoc = await transaction.get(reviewRef);
+        if (existingDoc.exists()) throw new Error("You have already reviewed this booking.");
+
         const reviewQuery = query(collection(db, 'reviews'), where('bookingId', '==', bookingId), where('reviewerUid', '==', reviewerUid));
         const existingReviews = await getDocs(reviewQuery);
         if (!existingReviews.empty) throw new Error("You have already reviewed this booking.");
 
-        // 3. Update reviewee stats (assuming reviewee is driver for this phase)
+        // 3. Read reviewee before any writes, then update driver aggregates
         const revieweeRef = doc(db, 'users', revieweeUid);
         const revieweeSnap = await transaction.get(revieweeRef);
-        
+
         if (revieweeSnap.exists() && revieweeSnap.data()?.role === 'driver') {
           const rData = revieweeSnap.data()!;
           const currentRating = rData.rating || 5.0;
-          const currentCount = rData.completedTrips || 0; // Using completedTrips as proxy for reviewCount in UI mock, but let's use actual review count if we track it or just update rating.
-          // Wait, DriverSummary has avgRating and completedTrips. Let's assume completedTrips = reviewCount
-          const newCount = currentCount + 1;
-          const newAvg = ((currentRating * currentCount) + rating) / newCount;
-          
+          const currentReviewCount = rData.reviewCount ?? 0;
+          const newReviewCount = currentReviewCount + 1;
+          const newAvg = currentReviewCount === 0
+            ? rating
+            : ((currentRating * currentReviewCount) + rating) / newReviewCount;
+          const newCompletedTrips = Math.max(rData.completedTrips || 0, newReviewCount);
+
           transaction.update(revieweeRef, {
-            rating: newAvg,
-            completedTrips: newCount // incrementing count
+            rating: Math.round(newAvg * 10) / 10,
+            completedTrips: newCompletedTrips,
+            reviewCount: newReviewCount,
           });
         }
 
-        // 4. Create review
-        const reviewRef = doc(collection(db, 'reviews'));
+        // 4. Create review with deterministic ID and verified trip badge
         const newReview: Review = {
-          id: reviewRef.id,
+          id: reviewId,
           bookingId,
           reviewerUid,
+          reviewerName: auth.currentUser?.displayName || 'Customer',
           revieweeUid,
           rating,
           reviewText,
-          createdAt: new Date().toISOString()
+          createdAt: new Date().toISOString(),
+          isVerifiedTrip: true,
+          customerReferenceConsent,
         };
         transaction.set(reviewRef, newReview);
         

@@ -46,10 +46,11 @@ export const Notifications = ({ navigation }: any) => {
     }
 
     // Functional Notification Navigation
-    if (notif.relatedBookingId) {
+    const targetBookingId = notif.bookingId || notif.relatedBookingId;
+    if (targetBookingId) {
       const autoOpenChat = notif.type === 'chat_message' || notif.type === 'price_proposal';
       navigation.navigate('BookingDetails', {
-        bookingId: notif.relatedBookingId,
+        bookingId: targetBookingId,
         autoOpenChat,
       });
     } else if (notif.type === 'verification') {

@@ -38,7 +38,7 @@ export const DriverCard: React.FC<DriverCardProps> = ({ driver, onPress }) => {
           </View>
         )}
         <View style={styles.row}>
-          <Avatar initials={driver.initials} size={56} style={styles.avatar} />
+          <Avatar initials={driver.initials} photoUrl={driver.photoUrl} size={56} style={styles.avatar} />
           
           <View style={styles.info}>
             <View style={styles.nameRow}>
@@ -64,9 +64,18 @@ export const DriverCard: React.FC<DriverCardProps> = ({ driver, onPress }) => {
               </Text>
             </View>
 
+            {driver.distanceKm !== undefined && (
+              <View style={styles.distanceRow}>
+                <Text style={[styles.distanceText, { color: isDark ? '#60A5FA' : '#2563EB' }]}>
+                  {t('approxStraightLineDist', { km: driver.distanceKm })}
+                  {driver.baseLocation?.area ? ` • ${driver.baseLocation.area}` : driver.serviceArea ? ` • ${driver.serviceArea}` : ''}
+                </Text>
+              </View>
+            )}
+
             <View style={styles.bottomRow}>
               <Text style={[styles.rate, { color: colors.textPrimary }]}>
-                ₹{driver.dailyRateLocal || (driver.indicativeRate ? driver.indicativeRate * 8 : 800)}{t('perDay')}
+                ₹{driver.dailyRateLocal || 800}{t('perDay')}
               </Text>
               <Text style={[styles.availability, { color: isDark ? '#34D399' : '#059669' }]}>
                 {t('availableStatus')}
@@ -153,5 +162,12 @@ const styles = StyleSheet.create({
     color: '#059669', // Available Green
     fontSize: 12,
     fontWeight: '500',
-  }
+  },
+  distanceRow: {
+    marginBottom: theme.spacing.xs,
+  },
+  distanceText: {
+    fontSize: 11,
+    fontWeight: '600',
+  },
 });

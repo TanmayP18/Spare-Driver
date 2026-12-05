@@ -36,7 +36,7 @@ export const CustomerProfile = ({ navigation }: any) => {
   const handleLogout = () => {
     Alert.alert(
       t('logout'),
-      'Are you sure you want to logout?',
+      t('confirmLogout'),
       [
         { text: t('cancel'), style: 'cancel' },
         { 
@@ -50,10 +50,10 @@ export const CustomerProfile = ({ navigation }: any) => {
     );
   };
 
-  const name = profile?.name || 'Loading...';
+  const name = profile?.name || t('loading');
   const phone = profile?.phone || '';
   const email = profile?.email || '';
-  const initials = name !== 'Loading...' ? name.substring(0, 2).toUpperCase() : '??';
+  const initials = profile?.name ? profile.name.substring(0, 2).toUpperCase() : '??';
 
   return (
     <ScrollView style={[styles.container, { backgroundColor: colors.background }]} contentContainerStyle={styles.content}>
@@ -75,27 +75,27 @@ export const CustomerProfile = ({ navigation }: any) => {
       </BaseCard>
 
       <BaseCard style={styles.statsCard}>
-        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>Booking Statistics</Text>
+        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>{t('bookingStatistics')}</Text>
         <View style={styles.row}>
           <View style={styles.statBox}>
             <Text style={[styles.statValue, { color: colors.primary }]}>{profile?.completedTrips || 0}</Text>
-            <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Total</Text>
+            <Text style={[styles.statLabel, { color: colors.textSecondary }]}>{t('totalLabel')}</Text>
           </View>
           <View style={styles.statBox}>
             <Text style={[styles.statValue, { color: colors.primary }]}>{profile?.completedTrips || 0}</Text>
-            <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Completed</Text>
+            <Text style={[styles.statLabel, { color: colors.textSecondary }]}>{t('completedLabel')}</Text>
           </View>
           <View style={styles.statBox}>
             <Text style={[styles.statValue, { color: colors.primary }]}>0</Text>
-            <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Cancelled</Text>
+            <Text style={[styles.statLabel, { color: colors.textSecondary }]}>{t('cancelledLabel')}</Text>
           </View>
         </View>
       </BaseCard>
 
       <BaseCard>
-        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>Reliability Summary</Text>
+        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>{t('reliabilitySummary')}</Text>
         <Text style={[styles.bodyText, { color: colors.textSecondary }]}>
-          Excellent cancellation ratio. Account is in good standing.
+          {t('reliabilityGoodStanding')}
         </Text>
       </BaseCard>
 

@@ -1,10 +1,14 @@
 import React, { useState } from 'react';
-import { View, StyleSheet, ScrollView, SafeAreaView, Text, TouchableOpacity, Platform } from 'react-native';
+import { View, StyleSheet, ScrollView, Text, TouchableOpacity, Platform } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { theme } from '../../theme';
 import { FormInput } from '../../components/FormInput';
+import { LocationPicker } from '../../components/LocationPicker';
+import { TripLocation } from '../../types';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { calculateDaysCount } from '../../utils/pricingUtils';
+import { MAX_INTERMEDIATE_STOPS } from '../../utils/locationUtils';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 
@@ -26,8 +30,9 @@ const formatTimeDisplay = (d: Date) => {
 
 export const TripRequirements = ({ route, navigation }: any) => {
   const [tripType, setTripType] = useState<'local' | 'outstation'>('local');
-  const [pickupLocation, setPickupLocation] = useState('');
-  const [destination, setDestination] = useState('');
+  const [pickup, setPickup] = useState<TripLocation | undefined>(undefined);
+  const [stops, setStops] = useState<Array<{ id: string; location?: TripLocation }>>([]);
+  const [destinationPlace, setDestinationPlace] = useState<TripLocation | undefined>(undefined);
   const [isMultiDay, setIsMultiDay] = useState(false);
   const [date, setDate] = useState<Date | null>(null);
   const [endDate, setEndDate] = useState<Date | null>(null);
@@ -35,8 +40,8 @@ export const TripRequirements = ({ route, navigation }: any) => {
   const [time, setTime] = useState<Date | null>(null);
   const [returnTime, setReturnTime] = useState<Date | null>(null);
   const [distanceKm, setDistanceKm] = useState('');
-  const [foodArrangement, setFoodArrangement] = useState<'driver_self' | 'provided_by_customer' | 'allowance'>('driver_self');
-  const [foodAllowance, setFoodAllowance] = useState('');
+  const foodArrangement: 'allowance' = 'allowance';
+  const foodAllowancePerDay = 500;
   const [accommodation, setAccommodation] = useState<'not_required' | 'provided_by_customer' | 'allowance'>('not_required');
   const [additionalRequirements, setAdditionalRequirements] = useState('');
 
@@ -92,18 +97,50 @@ export const TripRequirements = ({ route, navigation }: any) => {
       )
     : 1;
 
+  const handleAddStop = () => {
+    if (stops.length >= MAX_INTERMEDIATE_STOPS) return;
+    setStops((prev) => [...prev, { id: `stop_${Date.now()}_${Math.random().toString(36).slice(2, 6)}` }]);
+  };
+
+  const handleMoveStop = (index: number, delta: -1 | 1) => {
+    const target = index + delta;
+    if (target < 0 || target >= stops.length) return;
+    setStops((prev) => {
+      const next = [...prev];
+      const temp = next[index];
+      next[index] = next[target];
+      next[target] = temp;
+      return next;
+    });
+  };
+
+  const handleRemoveStop = (index: number) => {
+    setStops((prev) => prev.filter((_, idx) => idx !== index));
+    setErrors((prev: any) => {
+      const next = { ...prev };
+      delete next[`stop_${index}`];
+      return next;
+    });
+  };
+
   const handleSearch = () => {
     const newErrors: any = {};
 
-    if (!pickupLocation.trim()) {
+    if (!pickup) {
       newErrors.pickupLocation = t('fillAllRequired') || 'Pickup location is required';
     }
 
-    if (!destination.trim()) {
+    stops.forEach((s, idx) => {
+      if (!s.location) {
+        newErrors[`stop_${idx}`] = t('enterStopOrRemove');
+      }
+    });
+
+    if (!destinationPlace) {
       newErrors.destination =
         tripType === 'local'
           ? (t('localDestinationArea') || 'Enter local destination / service area')
-          : (t('destinationCity') || 'Enter destination city (e.g. Pune, Mumbai, Goa)');
+          : (t('destinationCity') || 'Enter destination city (e.g. Pune, Goa, Mumbai, Belagavi)');
     }
 
     if (!date) {
@@ -114,7 +151,7 @@ export const TripRequirements = ({ route, navigation }: any) => {
       const selected = new Date(date);
       selected.setHours(0, 0, 0, 0);
       if (selected < today) {
-        newErrors.date = 'Booking date cannot be in the past';
+        newErrors.date = t('bookingDatePastError');
       }
     }
 
@@ -127,7 +164,7 @@ export const TripRequirements = ({ route, navigation }: any) => {
         const endDay = new Date(endDate);
         endDay.setHours(0, 0, 0, 0);
         if (endDay < startDay) {
-          newErrors.endDate = 'End date cannot be earlier than start date';
+          newErrors.endDate = t('endDateBeforeStartError');
         }
       }
     }
@@ -144,13 +181,18 @@ export const TripRequirements = ({ route, navigation }: any) => {
     const finalDaysCount = calculateDaysCount(formattedStartDate, formattedEndDate);
     const pickupTimeStr = time ? formatTimeDisplay(time) : '09:00 AM';
     const returnTimeStr = returnTime ? formatTimeDisplay(returnTime) : undefined;
-    const foodAllowanceNum = foodArrangement === 'allowance' ? parseFloat(foodAllowance) || 200 : 0;
+    const foodAllowanceNum = foodAllowancePerDay;
     const distanceKmNum = distanceKm ? parseFloat(distanceKm) || 0 : undefined;
+
+    const validStops = stops.map((s) => s.location).filter((loc): loc is TripLocation => !!loc);
 
     const searchParams = {
       tripType,
-      location: pickupLocation.trim(),
-      destination: destination.trim(),
+      location: pickup!.address,
+      destination: destinationPlace!.address,
+      pickup,
+      stops: validStops,
+      destinationPlace,
       date: formattedStartDate,
       startDate: formattedStartDate,
       endDate: formattedEndDate,
@@ -177,7 +219,7 @@ export const TripRequirements = ({ route, navigation }: any) => {
   };
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={['left', 'right']}>
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={[styles.title, { color: colors.textPrimary }]}>{t('whereTo')}</Text>
         <Text style={[styles.subtitle, { color: colors.textSecondary }]}>{t('tripBookingSubtitle')}</Text>
@@ -270,7 +312,7 @@ export const TripRequirements = ({ route, navigation }: any) => {
 
         {/* START DATE */}
         <View style={styles.inputContainer}>
-          <Text style={[styles.label, { color: colors.textPrimary }]}>{isMultiDay ? `${t('startDate')} *` : `${t('startDate')} *`}</Text>
+          <Text style={[styles.label, { color: colors.textPrimary }]}>{isMultiDay ? `${t('startDate')} *` : `${t('date')} *`}</Text>
           <TouchableOpacity
             style={[
               styles.touchableInput,
@@ -281,7 +323,7 @@ export const TripRequirements = ({ route, navigation }: any) => {
             activeOpacity={0.7}
           >
             <Text style={[styles.touchableText, { color: date ? colors.inputText : colors.inputPlaceholder }]}>
-              {date ? formatDateDisplay(date) : (isMultiDay ? t('startDate') : t('startDate'))}
+              {date ? formatDateDisplay(date) : (isMultiDay ? t('startDate') : t('date'))}
             </Text>
           </TouchableOpacity>
           {errors.date ? <Text style={[styles.errorText, { color: colors.danger }]}>{errors.date}</Text> : null}
@@ -332,29 +374,122 @@ export const TripRequirements = ({ route, navigation }: any) => {
         {date && (
           <View style={[styles.daysBadge, { backgroundColor: isDark ? colors.surfaceVariant : '#EFF6FF', borderColor: colors.border }]}>
             <Text style={[styles.daysBadgeText, { color: colors.primary }]}>
-              📅 {computedDays} {t('daysCount') || 'Days'} ({t('basicRatePerDay')})
+              📅 {computedDays} {computedDays === 1 ? (t('day') || 'Day') : (t('days') || 'Days')} ({t('basicRatePerDay')})
             </Text>
           </View>
         )}
 
-        {/* PICKUP LOCATION & DESTINATION */}
-        <FormInput
+        {/* PICKUP LOCATION */}
+        <LocationPicker
           label={`${t('pickupLocation')} *`}
-          placeholder={t('pickupLocation')}
-          value={pickupLocation}
-          onChangeText={(val) => {
-            setPickupLocation(val);
+          value={pickup}
+          onChange={(loc) => {
+            setPickup(loc);
             if (errors.pickupLocation) setErrors({ ...errors, pickupLocation: null });
           }}
           error={errors.pickupLocation}
         />
 
-        <FormInput
+        {/* INTERMEDIATE STOPS SECTION */}
+        <View style={[styles.stopsSection, { borderLeftColor: colors.primary + '55' }]}>
+          <View style={styles.stopsHeaderRow}>
+            <View style={{ flex: 1, paddingRight: 8 }}>
+              <Text style={[styles.label, { color: colors.textPrimary, marginBottom: 2 }]}>
+                {t('intermediateStopsSection')}
+              </Text>
+              <Text style={{ fontSize: 11, color: colors.textSecondary }}>
+                {stops.length >= MAX_INTERMEDIATE_STOPS
+                  ? t('maxStopsReachedHint', { count: stops.length })
+                  : t('intermediateStopsHint')}
+              </Text>
+            </View>
+            <TouchableOpacity
+              onPress={handleAddStop}
+              disabled={stops.length >= MAX_INTERMEDIATE_STOPS}
+              style={[
+                styles.addStopBtn,
+                {
+                  borderColor: stops.length >= MAX_INTERMEDIATE_STOPS ? colors.border : colors.primary,
+                  backgroundColor: stops.length >= MAX_INTERMEDIATE_STOPS
+                    ? (isDark ? colors.surface : '#F1F5F9')
+                    : colors.primary + '14',
+                },
+              ]}
+              activeOpacity={0.75}
+            >
+              <Text
+                style={[
+                  styles.addStopBtnText,
+                  { color: stops.length >= MAX_INTERMEDIATE_STOPS ? colors.textSecondary : colors.primary },
+                ]}
+              >
+                {t('addStopBtn')}
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          {stops.map((stop, idx) => (
+            <View
+              key={stop.id}
+              style={[
+                styles.stopCard,
+                { backgroundColor: isDark ? colors.surface : '#F8FAFC', borderColor: colors.border },
+              ]}
+            >
+              <View style={styles.stopCardHeader}>
+                <View style={styles.stopBadgeRow}>
+                  <View style={[styles.stopIndexBadge, { backgroundColor: '#F59E0B' }]}>
+                    <Text style={styles.stopIndexBadgeText}>{idx + 1}</Text>
+                  </View>
+                  <Text style={[styles.stopTitleText, { color: colors.textPrimary }]}>
+                    {t('intermediateStopLabel', { index: idx + 1 })}
+                  </Text>
+                </View>
+                <View style={styles.stopControls}>
+                  <TouchableOpacity
+                    onPress={() => handleMoveStop(idx, -1)}
+                    disabled={idx === 0}
+                    style={[styles.stopActionBtn, { borderColor: colors.border, opacity: idx === 0 ? 0.35 : 1 }]}
+                  >
+                    <Text style={[styles.stopActionText, { color: colors.textPrimary }]}>{t('moveStopUp')}</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    onPress={() => handleMoveStop(idx, 1)}
+                    disabled={idx === stops.length - 1}
+                    style={[styles.stopActionBtn, { borderColor: colors.border, opacity: idx === stops.length - 1 ? 0.35 : 1 }]}
+                  >
+                    <Text style={[styles.stopActionText, { color: colors.textPrimary }]}>{t('moveStopDown')}</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    onPress={() => handleRemoveStop(idx)}
+                    style={[styles.stopActionBtn, { borderColor: colors.danger + '66' }]}
+                  >
+                    <Text style={[styles.stopActionText, { color: colors.danger }]}>{t('removeStop')}</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+
+              <LocationPicker
+                label={t('intermediateStopLabel', { index: idx + 1 })}
+                value={stop.location}
+                onChange={(loc) => {
+                  setStops((prev) => prev.map((item, i) => (i === idx ? { ...item, location: loc } : item)));
+                  if (errors[`stop_${idx}`]) {
+                    setErrors((prev: any) => ({ ...prev, [`stop_${idx}`]: null }));
+                  }
+                }}
+                error={errors[`stop_${idx}`]}
+              />
+            </View>
+          ))}
+        </View>
+
+        {/* FINAL DESTINATION */}
+        <LocationPicker
           label={`${tripType === 'local' ? t('localDestinationArea') : t('destinationLocation')} *`}
-          placeholder={tripType === 'local' ? t('localDestinationArea') : t('destinationCity')}
-          value={destination}
-          onChangeText={(val) => {
-            setDestination(val);
+          value={destinationPlace}
+          onChange={(loc) => {
+            setDestinationPlace(loc);
             if (errors.destination) setErrors({ ...errors, destination: null });
           }}
           error={errors.destination}
@@ -419,44 +554,27 @@ export const TripRequirements = ({ route, navigation }: any) => {
 
             <FormInput
               label={t('distanceKmOptional')}
-              placeholder="e.g. 250"
+              placeholder={t('exampleDistancePlaceholder')}
               keyboardType="numeric"
               value={distanceKm}
               onChangeText={setDistanceKm}
             />
 
-            <Text style={[styles.label, { color: colors.textPrimary }]}>{t('foodArrangement')}</Text>
-            <View style={styles.chipRow}>
-              {[
-                { key: 'driver_self', label: t('foodSelf') },
-                { key: 'provided_by_customer', label: t('foodProvided') },
-                { key: 'allowance', label: t('foodAllowance') },
-              ].map((opt) => (
-                <TouchableOpacity
-                  key={opt.key}
-                  style={[
-                    styles.chip,
-                    { borderColor: colors.border, backgroundColor: isDark ? colors.surfaceVariant : '#FFFFFF' },
-                    foodArrangement === opt.key && [styles.chipActive, { backgroundColor: colors.primary, borderColor: colors.primary }],
-                  ]}
-                  onPress={() => setFoodArrangement(opt.key as any)}
-                >
-                  <Text style={[styles.chipText, { color: colors.textSecondary }, foodArrangement === opt.key && styles.chipTextActive]}>
-                    {opt.label}
-                  </Text>
-                </TouchableOpacity>
-              ))}
+            {/* MANDATORY FOOD ALLOWANCE INFO PANEL */}
+            <View style={[styles.foodAllowanceCard, { backgroundColor: isDark ? colors.surfaceVariant : '#F0FDF4', borderColor: isDark ? colors.border : '#BBF7D0' }]}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4 }}>
+                <Text style={{ fontSize: 16, marginRight: 6 }}>🍽️</Text>
+                <Text style={[styles.foodAllowanceTitle, { color: isDark ? colors.textPrimary : '#166534' }]}>
+                  {t('mandatoryFoodAllowanceTitle')}
+                </Text>
+              </View>
+              <Text style={[styles.foodAllowanceAmountText, { color: isDark ? colors.primary : '#15803D' }]}>
+                ₹{foodAllowancePerDay}{t('perDay')} ({t('total')}: ₹{foodAllowancePerDay * (isMultiDay && endDate && date ? calculateDaysCount(formatDateDisplay(date), formatDateDisplay(endDate)) : 1)})
+              </Text>
+              <Text style={[styles.foodAllowanceDescription, { color: isDark ? colors.textSecondary : '#166534' }]}>
+                {t('mandatoryFoodAllowanceDescription')}
+              </Text>
             </View>
-
-            {foodArrangement === 'allowance' && (
-              <FormInput
-                label={`${t('foodAllowance')} (₹)`}
-                placeholder="e.g. 200"
-                keyboardType="numeric"
-                value={foodAllowance}
-                onChangeText={setFoodAllowance}
-              />
-            )}
 
             {tripType === 'outstation' && (
               <>
@@ -486,7 +604,7 @@ export const TripRequirements = ({ route, navigation }: any) => {
 
             <FormInput
               label={t('notes')}
-              placeholder="e.g. Car model, luggage space"
+              placeholder={t('notesPlaceholder')}
               value={additionalRequirements}
               onChangeText={setAdditionalRequirements}
               multiline
@@ -563,5 +681,95 @@ const styles = StyleSheet.create({
   chipActive: {},
   chipText: { fontSize: 12, fontWeight: '500' },
   chipTextActive: { color: '#FFFFFF', fontWeight: 'bold' },
+  foodAllowanceCard: {
+    padding: 12,
+    borderRadius: 8,
+    borderWidth: 1,
+    marginBottom: theme.spacing.md,
+  },
+  foodAllowanceTitle: {
+    fontSize: 13,
+    fontWeight: 'bold',
+  },
+  foodAllowanceAmountText: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    marginBottom: 4,
+  },
+  foodAllowanceDescription: {
+    fontSize: 11,
+    lineHeight: 16,
+  },
+  stopsSection: {
+    borderLeftWidth: 2,
+    paddingLeft: 12,
+    marginBottom: theme.spacing.md,
+  },
+  stopsHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+  },
+  addStopBtn: {
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 16,
+    borderWidth: 1,
+  },
+  addStopBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  stopCard: {
+    borderWidth: 1,
+    borderRadius: theme.radii.standard,
+    padding: 10,
+    marginBottom: 10,
+  },
+  stopCardHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  stopBadgeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  stopIndexBadge: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stopIndexBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 11,
+    fontWeight: 'bold',
+  },
+  stopTitleText: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  stopControls: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  stopActionBtn: {
+    borderWidth: 1,
+    borderRadius: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  stopActionText: {
+    fontSize: 11,
+    fontWeight: '600',
+  },
   footer: { marginTop: theme.spacing.sm, marginBottom: theme.spacing.xxl },
 });

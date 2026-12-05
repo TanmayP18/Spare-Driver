@@ -5,12 +5,17 @@ import { FormInput } from '../../components/FormInput';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { CustomerService } from '../../services/customerService';
 import { getAuth } from '@react-native-firebase/auth';
+import { useAppTheme } from '../../context/ThemeContext';
+import { useLanguage } from '../../context/LanguageContext';
 
 export const EditCustomerProfile = ({ route, navigation }: any) => {
   const { profile } = route.params;
   const [name, setName] = useState(profile.name);
   const [phone, setPhone] = useState(profile.phone);
   const [saving, setSaving] = useState(false);
+
+  const { colors } = useAppTheme();
+  const { t } = useLanguage();
 
   const isFormValid = name.trim() !== '' && phone.trim() !== '';
 
@@ -20,53 +25,53 @@ export const EditCustomerProfile = ({ route, navigation }: any) => {
     setSaving(true);
     try {
       const uid = getAuth().currentUser?.uid;
-      if (!uid) throw new Error("Not authenticated");
+      if (!uid) throw new Error(t('notAuthenticatedError'));
 
       await CustomerService.updateCustomerProfile(uid, {
         name: name.trim(),
         phone: phone.trim()
       });
 
-      Alert.alert("Success", "Profile updated successfully.", [
-        { text: "OK", onPress: () => navigation.goBack() }
+      Alert.alert(t('success') || "Success", t('profileUpdatedSuccess'), [
+        { text: t('ok') || "OK", onPress: () => navigation.goBack() }
       ]);
     } catch (e: any) {
-      Alert.alert("Error", "Unable to update profile. Please try again.");
+      Alert.alert(t('error') || "Error", t('profileUpdateError'));
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <Text style={styles.title}>Edit Profile</Text>
+    <ScrollView style={[styles.container, { backgroundColor: colors.background }]} contentContainerStyle={styles.content}>
+      <Text style={[styles.title, { color: colors.textPrimary }]}>{t('editProfile')}</Text>
 
       <FormInput 
-        label="Full Name" 
+        label={t('fullName')} 
         value={name} 
         onChangeText={setName} 
-        placeholder="John Doe" 
+        placeholder={t('exampleNamePlaceholder')} 
       />
 
       <FormInput 
-        label="Mobile Number"
+        label={t('mobileNumber')}
         prefix="+91"
         placeholder="9876543210"
         value={phone.replace(/^\+91/, '')} 
-        onChangeText={(t) => setPhone(t.replace(/[^0-9]/g, ''))} 
+        onChangeText={(text) => setPhone(text.replace(/[^0-9]/g, ''))} 
         keyboardType="phone-pad"
         maxLength={10}
       />
 
       <FormInput 
-        label="Email (Read Only)" 
+        label={t('emailReadOnly')} 
         value={profile.email} 
         onChangeText={() => {}} 
         editable={false} 
       />
 
       <PrimaryButton 
-        title={saving ? "Saving..." : "Save Changes"} 
+        title={saving ? t('saving') : t('saveChanges')} 
         onPress={handleSave} 
         disabled={!isFormValid || saving} 
         style={styles.saveBtn} 
@@ -76,8 +81,8 @@ export const EditCustomerProfile = ({ route, navigation }: any) => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: theme.colors.background },
+  container: { flex: 1 },
   content: { padding: theme.spacing.lg },
-  title: { fontSize: 24, fontWeight: 'bold', color: theme.colors.textPrimary, marginBottom: theme.spacing.xl },
+  title: { fontSize: 24, fontWeight: 'bold', marginBottom: theme.spacing.xl },
   saveBtn: { marginTop: theme.spacing.xl }
 });

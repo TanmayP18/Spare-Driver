@@ -106,7 +106,7 @@ export const CustomerNavigator = () => {
       <Stack.Screen name="BookingReview" component={BookingReview} options={{ title: t('titleReviewBooking') }} />
       <Stack.Screen name="BookingRequestSent" component={BookingRequestSent} options={{ headerShown: false }} />
       <Stack.Screen name="BookingDetails" component={BookingDetails} options={{ title: t('titleBookingDetails') }} />
-      <Stack.Screen name="ReplacementDriverDiscovery" component={ReplacementDriverDiscovery} options={{ title: 'Find Replacement' }} />
+      <Stack.Screen name="ReplacementDriverDiscovery" component={ReplacementDriverDiscovery} options={{ title: t('titleFindReplacement') }} />
       <Stack.Screen name="WriteReview" component={WriteReview} options={{ title: t('titleWriteReview') }} />
       <Stack.Screen name="ReportUser" component={ReportUser} options={{ title: t('titleReportUser'), presentation: 'modal' }} />
       <Stack.Screen name="EditCustomerProfile" component={EditCustomerProfile} options={{ title: t('titleEditProfile') }} />

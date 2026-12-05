@@ -1,6 +1,6 @@
-import { getFirestore, collection, getDocs, doc, setDoc, deleteDoc, query, where } from '@react-native-firebase/firestore';
+import { getFirestore, collection, getDocs, doc, getDoc, setDoc, deleteDoc, query, where } from '@react-native-firebase/firestore';
 import { ScheduleBlock } from '../types';
-import { createTimeInterval, blockToInterval, normalizeDateToIso } from '../utils/scheduleUtils';
+import { createTimeInterval, blockToInterval, normalizeDateToIso, sortBlocksAscending } from '../utils/scheduleUtils';
 
 export const AvailabilityService = {
   getDriverBlocks: async (driverId: string): Promise<ScheduleBlock[]> => {
@@ -8,7 +8,38 @@ export const AvailabilityService = {
       const db = getFirestore();
       const q = query(collection(db, 'blocks'), where('driverId', '==', driverId));
       const snapshot = await getDocs(q);
-      return snapshot.docs.map(d => ({ id: d.id, ...d.data() } as ScheduleBlock));
+      const rawBlocks = snapshot.docs.map(d => ({ id: d.id, ...d.data() } as ScheduleBlock));
+
+      const validBlocks: ScheduleBlock[] = [];
+      for (const block of rawBlocks) {
+        if (block.type === 'BOOKED' && block.bookingId) {
+          try {
+            const bSnap = await getDoc(doc(db, 'bookings', block.bookingId));
+            if (!bSnap.exists()) {
+              // Delete orphan block
+              await deleteDoc(doc(db, 'blocks', block.id)).catch(() => {});
+              continue;
+            }
+            const bData = bSnap.data();
+            const status = bData?.status;
+            if (
+              status === 'completed' ||
+              status === 'cancelled_by_customer' ||
+              status === 'cancelled_by_driver' ||
+              status === 'rejected'
+            ) {
+              // Auto-clean stale block for completed/cancelled trip
+              await deleteDoc(doc(db, 'blocks', block.id)).catch(() => {});
+              continue;
+            }
+          } catch (bErr) {
+            console.warn('Block verification warning:', bErr);
+          }
+        }
+        validBlocks.push(block);
+      }
+
+      return sortBlocksAscending(validBlocks);
     } catch (e) {
       console.error("Failed to fetch blocks", e);
       return [];

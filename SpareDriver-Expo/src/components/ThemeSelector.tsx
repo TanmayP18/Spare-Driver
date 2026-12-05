@@ -26,6 +26,10 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({ compact }) => {
           <TouchableOpacity
             key={opt.mode}
             onPress={() => setThemeMode(opt.mode)}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel={`${opt.label} theme`}
+            accessibilityState={{ selected: isSelected }}
             style={[
               styles.pill,
               compact && styles.compactPill,
@@ -34,22 +38,30 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({ compact }) => {
                   ? colors.primary
                   : isDark
                   ? colors.surfaceVariant
-                  : '#E2E8F0',
+                  : '#F1F5F9',
+                borderColor: isSelected
+                  ? colors.primary
+                  : isDark
+                  ? colors.border
+                  : '#CBD5E1',
               },
             ]}
           >
-            <Text
-              style={[
-                styles.pillText,
-                compact && styles.compactPillText,
-                {
-                  color: isSelected ? '#FFFFFF' : colors.textPrimary,
-                  fontWeight: isSelected ? '700' : '500',
-                },
-              ]}
-            >
-              {opt.icon} {opt.label}
-            </Text>
+            <View style={styles.pillContent}>
+              <Text style={[styles.pillIcon, compact && styles.compactPillIcon]}>{opt.icon}</Text>
+              <Text
+                style={[
+                  styles.pillText,
+                  compact && styles.compactPillText,
+                  {
+                    color: isSelected ? '#FFFFFF' : colors.textPrimary,
+                    fontWeight: isSelected ? '700' : '500',
+                  },
+                ]}
+              >
+                {opt.label}
+              </Text>
+            </View>
           </TouchableOpacity>
         );
       })}
@@ -71,6 +83,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 12,
     borderRadius: 20,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -78,6 +91,17 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     paddingHorizontal: 8,
     borderRadius: 14,
+  },
+  pillContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  pillIcon: {
+    fontSize: 14,
+  },
+  compactPillIcon: {
+    fontSize: 11,
   },
   pillText: {
     fontSize: 13,

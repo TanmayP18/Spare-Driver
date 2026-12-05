@@ -198,7 +198,8 @@ export const getNotificationActionHint = (
   t: TranslateFn,
   role: 'customer' | 'driver'
 ): string | null => {
-  if (!notif.relatedBookingId) return null;
+  const targetBookingId = notif.bookingId || notif.relatedBookingId;
+  if (!targetBookingId) return null;
 
   if (role === 'driver') {
     return notif.type === 'new_booking'

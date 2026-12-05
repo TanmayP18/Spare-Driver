@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { View, FlatList, StyleSheet, Text, ActivityIndicator, TouchableOpacity } from 'react-native';
+import { View, FlatList, StyleSheet, Text, ActivityIndicator, TouchableOpacity, RefreshControl } from 'react-native';
 import { theme } from '../../theme';
 import { BookingService } from '../../services/bookingService';
 import { Booking } from '../../types';
 import { BookingCard } from '../../components/BookingCard';
+import { sortBookingsAscending, sortBookingsDescending } from '../../utils/scheduleUtils';
 import { getAuth } from '@react-native-firebase/auth';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -11,35 +12,45 @@ import { useLanguage } from '../../context/LanguageContext';
 export const BookingHistory = ({ navigation }: any) => {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [activeTab, setActiveTab] = useState<'active' | 'history'>('active');
 
   const { colors, isDark } = useAppTheme();
   const { t } = useLanguage();
 
   const loadBookings = async () => {
-    setLoading(true);
     const uid = getAuth().currentUser?.uid;
     if (uid) {
       const results = await BookingService.getCustomerBookings(uid);
       setBookings(results);
     }
     setLoading(false);
+    setRefreshing(false);
   };
 
   useEffect(() => {
+    setLoading(true);
     const unsubscribe = navigation.addListener('focus', loadBookings);
     loadBookings();
     return unsubscribe;
   }, [navigation]);
 
+  const onRefresh = () => {
+    setRefreshing(true);
+    loadBookings();
+  };
+
   const activeStatuses = ['requested', 'negotiating', 'accepted', 'in_progress'];
-  const displayedBookings = bookings.filter((b) => {
+  const filtered = bookings.filter((b) => {
     if (activeTab === 'active') {
       return activeStatuses.includes(b.status);
     } else {
       return !activeStatuses.includes(b.status);
     }
   });
+  const displayedBookings = activeTab === 'active'
+    ? sortBookingsAscending(filtered)
+    : sortBookingsDescending(filtered);
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -92,6 +103,9 @@ export const BookingHistory = ({ navigation }: any) => {
           data={displayedBookings}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.list}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.primary]} />
+          }
           renderItem={({ item }) => (
             <BookingCard
               booking={item}

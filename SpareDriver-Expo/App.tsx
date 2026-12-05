@@ -1,18 +1,25 @@
 import React, { useState, useEffect } from 'react';
-import { View, ActivityIndicator } from 'react-native';
+import { View, Text, ActivityIndicator, StyleSheet } from 'react-native';
 import { NavigationContainer, DefaultTheme, DarkTheme } from '@react-navigation/native';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
 import { getAuth, onAuthStateChanged } from '@react-native-firebase/auth';
-import { getFirestore, doc, getDoc } from '@react-native-firebase/firestore';
+import { getFirestore, doc, onSnapshot } from '@react-native-firebase/firestore';
 
 import { AuthNavigator } from './src/navigation/AuthNavigator';
+import {
+  AuthService,
+  GoogleUserPrefill,
+  isEmailPasswordSignupInFlight,
+  resolveAuthProfileSnapshot,
+} from './src/services/authService';
 import { CustomerNavigator } from './src/navigation/CustomerNavigator';
 import { DriverNavigator } from './src/navigation/DriverNavigator';
 import { AdminNavigator } from './src/navigation/AdminNavigator';
-import { LanguageProvider } from './src/context/LanguageContext';
+import { LanguageProvider, useLanguage } from './src/context/LanguageContext';
 import { ThemeProvider, useAppTheme } from './src/context/ThemeContext';
+import { PrimaryButton } from './src/components/PrimaryButton';
 
 const RootStack = createNativeStackNavigator();
 
@@ -20,32 +27,80 @@ function MainNavigation(): React.JSX.Element {
   const [initializing, setInitializing] = useState(true);
   const [user, setUser] = useState<any>(null);
   const [role, setRole] = useState<string | null>(null);
+  const [pendingProfile, setPendingProfile] = useState<GoogleUserPrefill | null>(null);
+  const [profileLoadError, setProfileLoadError] = useState<{ code?: string; message: string } | null>(null);
+  const [retryTick, setRetryTick] = useState(0);
   const { isDark, colors } = useAppTheme();
+  const { t } = useLanguage();
 
   useEffect(() => {
     const auth = getAuth();
-    const subscriber = onAuthStateChanged(auth, async (currentUser) => {
+    let userDocUnsubscribe: (() => void) | undefined;
+
+    const subscriber = onAuthStateChanged(auth, (currentUser) => {
+      if (userDocUnsubscribe) {
+        userDocUnsubscribe();
+        userDocUnsubscribe = undefined;
+      }
+
       setUser(currentUser);
       if (currentUser) {
-        try {
-          const db = getFirestore();
-          const userDoc = await getDoc(doc(db, 'users', currentUser.uid));
-          if (userDoc.exists()) {
-            setRole(userDoc.data()?.role || null);
-          } else {
+        setProfileLoadError(null);
+        const db = getFirestore();
+        userDocUnsubscribe = onSnapshot(
+          doc(db, 'users', currentUser.uid),
+          (userDoc) => {
+            const resolution = resolveAuthProfileSnapshot({
+              currentUser,
+              snapshotExists: userDoc.exists(),
+              snapshotData: userDoc.data(),
+              signupInFlight: isEmailPasswordSignupInFlight(),
+            });
+
+            if (resolution.status === 'ready') {
+              setRole(resolution.role);
+              setPendingProfile(null);
+              setProfileLoadError(null);
+            } else if (resolution.status === 'signup_in_flight') {
+              setRole(null);
+              setPendingProfile(null);
+            } else if (resolution.status === 'needs_profile_completion') {
+              setRole(null);
+              setPendingProfile(resolution.profile);
+              setProfileLoadError(null);
+            }
+            setInitializing(false);
+          },
+          (err: any) => {
+            console.error('Failed to observe user profile', err);
+            const resolution = resolveAuthProfileSnapshot({
+              currentUser,
+              snapshotExists: false,
+              snapshotError: err,
+            });
             setRole(null);
+            setPendingProfile(null);
+            if (resolution.status === 'error') {
+              setProfileLoadError(resolution.error);
+            }
+            setInitializing(false);
           }
-        } catch (e) {
-          console.error("Failed to fetch user role", e);
-          setRole(null);
-        }
+        );
       } else {
         setRole(null);
+        setPendingProfile(null);
+        setProfileLoadError(null);
+        setInitializing(false);
       }
-      if (initializing) setInitializing(false);
     });
-    return subscriber;
-  }, [initializing]);
+
+    return () => {
+      subscriber();
+      if (userDocUnsubscribe) {
+        userDocUnsubscribe();
+      }
+    };
+  }, [retryTick]);
 
   const navTheme = isDark
     ? {
@@ -79,12 +134,51 @@ function MainNavigation(): React.JSX.Element {
     );
   }
 
+  if (user && !role && profileLoadError) {
+    return (
+      <SafeAreaView style={[styles.errorContainer, { backgroundColor: colors.background }]} edges={['top', 'bottom']}>
+        <StatusBar style={isDark ? 'light' : 'dark'} />
+        <View style={[styles.errorCard, { backgroundColor: colors.surface, borderColor: colors.danger }]}>
+          <Text style={[styles.errorTitle, { color: colors.danger }]}>{t('profileLoadErrorTitle')}</Text>
+          <Text style={[styles.errorDesc, { color: colors.textSecondary }]}>{t('profileLoadErrorDesc')}</Text>
+          <Text style={[styles.errorCodeText, { color: colors.textSecondary }]}>
+            {profileLoadError.code ? `${profileLoadError.code}: ` : ''}
+            {profileLoadError.message}
+          </Text>
+          <PrimaryButton
+            title={t('retry')}
+            onPress={() => {
+              setInitializing(true);
+              setRetryTick((n) => n + 1);
+            }}
+            style={styles.retryBtn}
+          />
+          <PrimaryButton
+            title={t('signOut')}
+            onPress={() => {
+              AuthService.logout().catch(() => {});
+            }}
+            style={[styles.signOutBtn, { backgroundColor: colors.surface, borderColor: colors.border }]}
+            textStyle={{ color: colors.textPrimary }}
+          />
+        </View>
+      </SafeAreaView>
+    );
+  }
+
   return (
     <NavigationContainer theme={navTheme}>
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <RootStack.Navigator id="root" screenOptions={{ headerShown: false }}>
         {!user || !role ? (
-          <RootStack.Screen name="Auth" component={AuthNavigator} />
+          <RootStack.Screen name="Auth">
+            {() => (
+              <AuthNavigator
+                key={pendingProfile ? `pending-${pendingProfile.uid}` : 'guest'}
+                pendingGoogleUser={pendingProfile}
+              />
+            )}
+          </RootStack.Screen>
         ) : role === 'customer' ? (
           <RootStack.Screen name="CustomerApp" component={CustomerNavigator} />
         ) : role === 'driver' ? (
@@ -96,6 +190,40 @@ function MainNavigation(): React.JSX.Element {
     </NavigationContainer>
   );
 }
+
+const styles = StyleSheet.create({
+  errorContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    padding: 24,
+  },
+  errorCard: {
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: 20,
+  },
+  errorTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    marginBottom: 8,
+  },
+  errorDesc: {
+    fontSize: 14,
+    lineHeight: 20,
+    marginBottom: 10,
+  },
+  errorCodeText: {
+    fontSize: 12,
+    fontFamily: 'monospace',
+    marginBottom: 16,
+  },
+  retryBtn: {
+    marginBottom: 10,
+  },
+  signOutBtn: {
+    borderWidth: 1,
+  },
+});
 
 function App(): React.JSX.Element {
   return (

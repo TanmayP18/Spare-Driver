@@ -7,11 +7,16 @@ import { ReportService } from '../../services/reportService';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 
-const CATEGORIES = ['Misconduct', 'Incorrect information', 'Unprofessional behaviour', 'Other'];
+const CATEGORIES: { id: 'misconduct' | 'incorrect_info' | 'unprofessional' | 'other'; labelKey: string }[] = [
+  { id: 'misconduct', labelKey: 'catMisconduct' },
+  { id: 'incorrect_info', labelKey: 'catIncorrectInfo' },
+  { id: 'unprofessional', labelKey: 'catUnprofessional' },
+  { id: 'other', labelKey: 'catOther' },
+];
 
 export const ReportUser = ({ route, navigation }: any) => {
   const { reportedUserId } = route.params;
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [selectedCategory, setSelectedCategory] = useState<'misconduct' | 'incorrect_info' | 'unprofessional' | 'other' | null>(null);
   const [description, setDescription] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -21,23 +26,23 @@ export const ReportUser = ({ route, navigation }: any) => {
 
   const handleSubmit = async () => {
     if (!selectedCategory) {
-      setError('Please select a reason.');
+      setError(t('selectReasonError'));
       return;
     }
     setSubmitting(true);
     try {
       await ReportService.submitReport({
         reportedUserId,
-        category: selectedCategory as any,
+        category: selectedCategory,
         description
       });
       Alert.alert(
         t('success') || 'Report Submitted',
-        'Your report has been submitted successfully.',
+        t('reportSubmittedSuccess'),
         [{ text: t('ok') || 'OK', onPress: () => navigation.goBack() }]
       );
     } catch (e: any) {
-      Alert.alert(t('error') || 'Error', 'Unable to submit report. Please try again.');
+      Alert.alert(t('error') || 'Error', t('reportSubmitError'));
       setSubmitting(false);
     }
   };
@@ -46,22 +51,22 @@ export const ReportUser = ({ route, navigation }: any) => {
     <ScrollView style={[styles.container, { backgroundColor: colors.background }]} contentContainerStyle={styles.content}>
       <Text style={[styles.title, { color: colors.textPrimary }]}>{t('reportUser')}</Text>
       <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-        This report is confidential and will not be shared with the driver.
+        {t('reportConfidential')}
       </Text>
 
       <View style={styles.categories}>
         {CATEGORIES.map(cat => (
           <TouchableOpacity 
-            key={cat} 
+            key={cat.id} 
             style={[
               styles.chip,
               { borderColor: colors.border },
-              selectedCategory === cat && [styles.chipActive, { backgroundColor: colors.primary, borderColor: colors.primary }]
+              selectedCategory === cat.id && [styles.chipActive, { backgroundColor: colors.primary, borderColor: colors.primary }]
             ]}
-            onPress={() => { setSelectedCategory(cat); setError(''); }}
+            onPress={() => { setSelectedCategory(cat.id); setError(''); }}
           >
-            <Text style={[styles.chipText, { color: colors.textSecondary }, selectedCategory === cat && styles.chipTextActive]}>
-              {cat}
+            <Text style={[styles.chipText, { color: colors.textSecondary }, selectedCategory === cat.id && styles.chipTextActive]}>
+              {t(cat.labelKey)}
             </Text>
           </TouchableOpacity>
         ))}
@@ -69,8 +74,8 @@ export const ReportUser = ({ route, navigation }: any) => {
       {error ? <Text style={[styles.errorText, { color: colors.danger }]}>{error}</Text> : null}
 
       <FormInput
-        label="Description (Optional)"
-        placeholder="Provide additional details..."
+        label={t('descriptionOptional')}
+        placeholder={t('provideDetails')}
         value={description}
         onChangeText={setDescription}
         multiline
@@ -80,7 +85,7 @@ export const ReportUser = ({ route, navigation }: any) => {
       />
 
       <PrimaryButton 
-        title={submitting ? t('loading') : t('submitOffer')} 
+        title={submitting ? t('loading') : t('submitReport')} 
         onPress={handleSubmit} 
         disabled={submitting} 
         style={[styles.btn, { backgroundColor: colors.danger }]}

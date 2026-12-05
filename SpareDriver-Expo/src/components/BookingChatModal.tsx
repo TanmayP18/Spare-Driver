@@ -104,7 +104,7 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
       });
       setInputText('');
     } catch (e: any) {
-      Alert.alert(t('error'), e.message || 'Failed to send message.');
+      Alert.alert(t('error'), e.message || t('failedSendMessage'));
     } finally {
       setSending(false);
       setTimeout(() => {
@@ -116,7 +116,7 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
   const handleProposePrice = async () => {
     const num = parseFloat(offerAmount);
     if (!offerAmount.trim() || isNaN(num) || num <= 0) {
-      Alert.alert(t('error'), 'Please enter a valid positive amount.');
+      Alert.alert(t('error'), t('invalidPositiveAmount'));
       return;
     }
 
@@ -126,14 +126,14 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
         bookingId: booking.id,
         amount: num,
         proposedBy: currentUserRole,
-        proposedByName: currentUserName || (currentUserRole === 'customer' ? 'Customer' : 'Driver'),
+        proposedByName: currentUserName || (currentUserRole === 'customer' ? t('customerLabel') : t('driverLabel')),
         note: offerNote.trim() || undefined,
       });
       setShowOfferInput(false);
       setOfferAmount('');
       setOfferNote('');
     } catch (e: any) {
-      Alert.alert(t('error'), e.message || 'Failed to submit proposal.');
+      Alert.alert(t('error'), e.message || t('failedSubmitProposal'));
     } finally {
       setActionLoading(false);
     }
@@ -165,7 +165,7 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
                 responderName: currentUserName || (currentUserRole === 'customer' ? 'Customer' : 'Driver'),
               });
             } catch (e: any) {
-              Alert.alert(t('error'), e.message || 'Failed to update offer.');
+              Alert.alert(t('error'), e.message || t('failedUpdateOffer'));
             } finally {
               setActionLoading(false);
             }

@@ -1,0 +1,62 @@
+rules_version = '2';
+
+// PROPOSED Firebase Storage rules for Spare Driver. NOT DEPLOYED.
+// - Validated against the local emulator (rules-tests/storage.rules.ts).
+// - Uses cross-service rules (firestore.get) to read the user's role and verification status.
+// - Driver verification documents are stored under /driverVerification/{uid}/{docType}/{fileName}
+//   and are private to the driver and admins only.
+// - Driver profile photos are stored under /drivers/{uid}/{fileName} and readable by signed-in users.
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function signedIn() { return request.auth != null; }
+    function userDoc(uid) { return firestore.get(/databases/(default)/documents/users/$(uid)).data; }
+    function isAdmin() { return signedIn() && userDoc(request.auth.uid).role == 'admin'; }
+    function verificationEditable(uid) {
+      return userDoc(uid).get('verificationStatus', 'unverified') in ['unverified', 'none', 'rejected'];
+    }
+
+    // Driver verification documents: private to the driver and admins (SRS FR-M10-06).
+    match /driverVerification/{uid}/{docType}/{fileName} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      // New objects only (each upload has a new name). Overwriting an existing object is evaluated
+      // as `create`, so `resource == null` is what forbids overwrites.
+      allow create: if signedIn() && request.auth.uid == uid
+        && resource == null
+        && userDoc(uid).role == 'driver'
+        && verificationEditable(uid)
+        && docType in ['driving_licence_front', 'driving_licence_back', 'government_id_front', 'government_id_back']
+        && request.resource.size > 0
+        && request.resource.size <= 5 * 1024 * 1024
+        && request.resource.contentType in ['image/jpeg', 'image/png'];
+      allow update: if false;
+      allow delete: if signedIn() && (isAdmin() || (request.auth.uid == uid && verificationEditable(uid)));
+    }
+
+    // Driver profile photos: shown to signed-in users on driver profiles.
+    match /drivers/{uid}/{fileName} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.size > 0
+        && request.resource.size <= 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png)');
+      allow delete: if signedIn() && request.auth.uid == uid;
+    }
+
+    // Customer profile photos
+    match /customers/{uid}/{fileName} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.size > 0
+        && request.resource.size <= 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png)');
+      allow delete: if signedIn() && request.auth.uid == uid;
+    }
+
+    // Everything else is closed.
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

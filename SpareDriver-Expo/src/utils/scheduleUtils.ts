@@ -292,3 +292,57 @@ export function checkBookingConflict(
   }
   return false;
 }
+
+/**
+ * Sorts schedule blocks by start date/time ascending (earliest upcoming first).
+ */
+export function sortBlocksAscending(blocks: ScheduleBlock[]): ScheduleBlock[] {
+  return [...blocks].sort((a, b) => {
+    const intA = blockToInterval(a);
+    const intB = blockToInterval(b);
+    return intA.startMs - intB.startMs;
+  });
+}
+
+/**
+ * Sorts bookings by scheduled start date/time ascending (earliest upcoming first).
+ */
+export function sortBookingsAscending(bookings: Booking[]): Booking[] {
+  return [...bookings].sort((a, b) => {
+    const intA = bookingToInterval(a);
+    const intB = bookingToInterval(b);
+    return intA.startMs - intB.startMs;
+  });
+}
+
+/**
+ * Sorts bookings by scheduled start date/time descending (most recent first, for history).
+ */
+export function sortBookingsDescending(bookings: Booking[]): Booking[] {
+  return [...bookings].sort((a, b) => {
+    const intA = bookingToInterval(a);
+    const intB = bookingToInterval(b);
+    return intB.startMs - intA.startMs;
+  });
+}
+
+/**
+ * Determines whether a booking is active.
+ * Active: accepted, in_progress, negotiating.
+ */
+export function isBookingActive(status: string): boolean {
+  return status === 'accepted' || status === 'in_progress' || status === 'negotiating';
+}
+
+/**
+ * Determines whether a booking belongs in Completed / History.
+ */
+export function isBookingHistory(status: string): boolean {
+  return (
+    status === 'completed' ||
+    status === 'cancelled_by_customer' ||
+    status === 'cancelled_by_driver' ||
+    status === 'rejected'
+  );
+}
+

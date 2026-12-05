@@ -1,123 +1,174 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, Alert } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { View, Text, StyleSheet, ScrollView, Alert, TouchableOpacity } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
 import { theme } from '../../theme';
 import { FormInput } from '../../components/FormInput';
 import { PrimaryButton } from '../../components/PrimaryButton';
+import { BaseCard } from '../../components/BaseCard';
+import { Avatar } from '../../components/Avatar';
 import { DriverService } from '../../services/driverService';
+import { StorageService } from '../../services/storageService';
+import { RateCardService } from '../../services/rateCardService';
+import { StandardRateCard, TripLocation } from '../../types';
+import { LocationPicker } from '../../components/LocationPicker';
+import { manualLocation } from '../../utils/locationUtils';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { formatCurrency } from '../../utils/pricingUtils';
 
 export const EditDriverProfile = ({ route, navigation }: any) => {
   const { profile } = route.params;
   const [name, setName] = useState(profile.name || '');
   const [about, setAbout] = useState(profile.about || '');
   const [experience, setExperience] = useState((profile.experienceYears || 0).toString());
-  
-  // Daily pricing fields
-  const [dailyRateLocal, setDailyRateLocal] = useState(
-    (profile.dailyRateLocal || (profile.indicativeRate ? profile.indicativeRate * 8 : 800)).toString()
+  const [serviceArea, setServiceArea] = useState(profile.serviceArea || '');
+  const [baseLocation, setBaseLocation] = useState<TripLocation | undefined>(
+    profile.baseLocation || (profile.serviceArea ? manualLocation(profile.serviceArea) : undefined)
   );
-  const [dailyRateOutstation, setDailyRateOutstation] = useState(
-    (profile.dailyRateOutstation || 1000).toString()
-  );
-  const [multiDayDailyRate, setMultiDayDailyRate] = useState(
-    (profile.multiDayDailyRate || '').toString()
-  );
-  const [extraHourRate, setExtraHourRate] = useState(
-    (profile.extraHourRate || 100).toString()
-  );
-  const [advanceDepositRequired, setAdvanceDepositRequired] = useState(
-    (profile.advanceDepositRequired || '').toString()
-  );
-  const [customTerms, setCustomTerms] = useState(profile.customTerms || '');
-  const [distanceRatePerKm, setDistanceRatePerKm] = useState(
-    (profile.distanceRatePerKm || 0).toString()
-  );
-
-  const [localRateError, setLocalRateError] = useState('');
-  const [outstationRateError, setOutstationRateError] = useState('');
+  const [photoUrl, setPhotoUrl] = useState(profile.photoUrl || '');
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [rateCard, setRateCard] = useState<StandardRateCard>(RateCardService.getCachedRateCard());
   const [saving, setSaving] = useState(false);
 
-  const { colors } = useAppTheme();
+  const { colors, isDark } = useAppTheme();
   const { t } = useLanguage();
 
-  const handleLocalRateChange = (text: string) => {
-    setDailyRateLocal(text);
-    const num = parseFloat(text);
-    if (!text.trim()) {
-      setLocalRateError('Local daily rate is required.');
-    } else if (isNaN(num) || num <= 0) {
-      setLocalRateError('Enter a valid daily rate greater than 0.');
-    } else {
-      setLocalRateError('');
+  useEffect(() => {
+    RateCardService.getRateCard().then((card) => {
+      if (card) setRateCard(card);
+    });
+  }, []);
+
+  const handlePickPhoto = async (useCamera: boolean) => {
+    try {
+      if (useCamera) {
+        const { status: cameraStatus } = await ImagePicker.requestCameraPermissionsAsync();
+        if (cameraStatus !== 'granted') {
+          Alert.alert(t('permissionRequiredTitle'), t('cameraPermissionRequired'));
+          return;
+        }
+        const result = await ImagePicker.launchCameraAsync({
+          allowsEditing: true,
+          aspect: [1, 1],
+          quality: 0.8,
+          base64: true,
+        });
+        if (!result.canceled && result.assets && result.assets.length > 0) {
+          await processPickedPhoto(result.assets[0]);
+        }
+      } else {
+        const { status: mediaStatus } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (mediaStatus !== 'granted') {
+          Alert.alert(t('permissionRequiredTitle'), t('galleryAccessRequired'));
+          return;
+        }
+        const result = await ImagePicker.launchImageLibraryAsync({
+          mediaTypes: ImagePicker.MediaTypeOptions.Images,
+          allowsEditing: true,
+          aspect: [1, 1],
+          quality: 0.8,
+          base64: true,
+        });
+        if (!result.canceled && result.assets && result.assets.length > 0) {
+          await processPickedPhoto(result.assets[0]);
+        }
+      }
+    } catch (err: any) {
+      Alert.alert(t('error'), err.message || t('couldNotPickImage'));
     }
   };
 
-  const handleOutstationRateChange = (text: string) => {
-    setDailyRateOutstation(text);
-    const num = parseFloat(text);
-    if (!text.trim()) {
-      setOutstationRateError('Outstation daily rate is required.');
-    } else if (isNaN(num) || num <= 0) {
-      setOutstationRateError('Enter a valid outstation daily rate.');
-    } else {
-      setOutstationRateError('');
+  const processPickedPhoto = async (asset: ImagePicker.ImagePickerAsset) => {
+    const fileName = asset.fileName || asset.uri.split('/').pop() || 'photo.jpg';
+    const validation = StorageService.validatePhoto(fileName, asset.fileSize);
+    if (!validation.valid) {
+      Alert.alert(t('validationErrorTitle'), validation.error || t('invalidPhotoFormat'));
+      return;
+    }
+
+    setUploadingPhoto(true);
+    try {
+      const imageData = asset.base64 ? `data:image/jpeg;base64,${asset.base64}` : asset.uri;
+      const storedUrl = await StorageService.uploadDriverPhoto(profile.id, imageData);
+      await DriverService.updateProfile(profile.id, { photoUrl: storedUrl });
+      setPhotoUrl(storedUrl);
+      Alert.alert(t('success'), t('profilePhotoUpdatedMsg'));
+    } catch (e: any) {
+      Alert.alert(t('uploadFailedTitle'), e.message || t('couldNotUploadPhoto'));
+    } finally {
+      setUploadingPhoto(false);
     }
   };
 
-  const isFormValid =
-    !localRateError &&
-    !outstationRateError &&
-    dailyRateLocal.trim() !== '' &&
-    dailyRateOutstation.trim() !== '';
+  const promptPhotoChoice = () => {
+    Alert.alert(
+      t('profilePhotoTitle'),
+      t('profilePhotoSourcePrompt'),
+      [
+        { text: t('takePhotoBtn'), onPress: () => handlePickPhoto(true) },
+        { text: t('chooseFromDeviceBtn'), onPress: () => handlePickPhoto(false) },
+        { text: t('cancel'), style: 'cancel' },
+      ]
+    );
+  };
 
   const handleSave = async () => {
-    if (!isFormValid) return;
     const trimmedName = name.trim();
     if (!trimmedName) {
-      Alert.alert(t('error'), 'Name cannot be empty.');
+      Alert.alert(t('error'), t('nameCannotBeEmpty'));
       return;
     }
     if (!/[a-zA-Z\u00C0-\u017F]/.test(trimmedName)) {
-      Alert.alert(t('error'), 'Name must contain at least one alphabetic character.');
+      Alert.alert(t('error'), t('nameAlphaCharacterError'));
       return;
     }
 
-    const localNum = Math.round(parseFloat(dailyRateLocal));
-    const outstationNum = Math.round(parseFloat(dailyRateOutstation));
-    const multiDayNum = parseFloat(multiDayDailyRate) ? Math.round(parseFloat(multiDayDailyRate)) : undefined;
-    const extraHourNum = Math.round(parseFloat(extraHourRate) || 0);
-    const advanceDepositNum = parseFloat(advanceDepositRequired) ? Math.round(parseFloat(advanceDepositRequired)) : undefined;
-    const distanceKmNum = parseFloat(distanceRatePerKm) || 0;
-
     setSaving(true);
     try {
+      const resolvedArea = baseLocation?.area || serviceArea.trim() || undefined;
       await DriverService.updateProfile(profile.id, {
         name: trimmedName,
-        about,
+        about: about.trim(),
         experienceYears: parseInt(experience, 10) || 0,
-        dailyRateLocal: localNum,
-        dailyRateOutstation: outstationNum,
-        multiDayDailyRate: multiDayNum,
-        extraHourRate: extraHourNum,
-        advanceDepositRequired: advanceDepositNum,
-        customTerms: customTerms.trim() || undefined,
-        distanceRatePerKm: distanceKmNum,
-        // Backward compatibility: keep indicativeRate as localNum / 8
-        indicativeRate: Math.round(localNum / 8),
+        serviceArea: resolvedArea,
+        baseLocation: baseLocation ? baseLocation : (resolvedArea ? manualLocation(resolvedArea) : undefined),
       });
       setSaving(false);
-      Alert.alert(t('success') || 'Success', 'Daily rates and profile updated successfully.', [
-        { text: t('ok') || 'OK', onPress: () => navigation.goBack() },
+      Alert.alert(t('success'), t('profileUpdatedMsg'), [
+        { text: t('ok'), onPress: () => navigation.goBack() },
       ]);
     } catch (e: any) {
       setSaving(false);
-      Alert.alert(t('error'), e.message || 'Failed to update profile.');
+      Alert.alert(t('error'), e.message || t('profileUpdateError'));
     }
   };
 
   return (
     <ScrollView style={[styles.container, { backgroundColor: colors.background }]} contentContainerStyle={styles.content}>
+      {/* PROFILE PHOTO EDIT SECTION */}
+      <View style={{ alignItems: 'center', marginBottom: 20 }}>
+        <TouchableOpacity onPress={promptPhotoChoice} activeOpacity={0.8}>
+          <Avatar name={name || t('driverLabel')} photoUrl={photoUrl} size={90} />
+          <View style={{
+            position: 'absolute',
+            bottom: 0,
+            right: 0,
+            backgroundColor: colors.primary,
+            borderRadius: 16,
+            padding: 6,
+            borderWidth: 2,
+            borderColor: colors.surface,
+          }}>
+            <Text style={{ fontSize: 12 }}>📷</Text>
+          </View>
+        </TouchableOpacity>
+        <TouchableOpacity onPress={promptPhotoChoice} style={{ marginTop: 8 }}>
+          <Text style={{ color: colors.primary, fontWeight: '600', fontSize: 13 }}>
+            {uploadingPhoto ? t('uploadingLabel') : t('changeProfilePhoto')}
+          </Text>
+        </TouchableOpacity>
+      </View>
+
       <FormInput label={t('fullName')} value={name} onChangeText={setName} />
       <FormInput
         label={t('yearsOfExp')}
@@ -125,85 +176,87 @@ export const EditDriverProfile = ({ route, navigation }: any) => {
         onChangeText={setExperience}
         keyboardType="numeric"
       />
-
-      <View style={styles.sectionHeader}>
-        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>{t('basicRatePerDay')} ({t('localWithinCity')})</Text>
-        <Text style={[styles.sectionSubtitle, { color: colors.textSecondary }]}>
-          Spare Driver operates primarily on daily pricing.
-        </Text>
-      </View>
-
-      <FormInput
-        label={t('localDayRate')}
-        placeholder="e.g. 800"
-        value={dailyRateLocal}
-        onChangeText={handleLocalRateChange}
-        keyboardType="numeric"
-        error={localRateError}
+      <LocationPicker
+        label={t('operatingBaseLocationLabel')}
+        value={baseLocation}
+        onChange={(loc) => {
+          setBaseLocation(loc);
+          if (loc?.area) setServiceArea(loc.area);
+        }}
       />
-
       <FormInput
-        label={t('outstationDayRate')}
-        placeholder="e.g. 1000"
-        value={dailyRateOutstation}
-        onChangeText={handleOutstationRateChange}
-        keyboardType="numeric"
-        error={outstationRateError}
-      />
-
-      <FormInput
-        label={t('multiDayDailyRateLabel')}
-        placeholder="e.g. 900"
-        value={multiDayDailyRate}
-        onChangeText={setMultiDayDailyRate}
-        keyboardType="numeric"
-      />
-
-      <View style={styles.sectionHeader}>
-        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>Rate Card Options & Extensions</Text>
-        <Text style={[styles.sectionSubtitle, { color: colors.textSecondary }]}>
-          Configure custom terms, deposit preferences, and extension hourly rates.
-        </Text>
-      </View>
-
-      <FormInput
-        label={t('extraHourRate')}
-        placeholder="e.g. 100"
-        value={extraHourRate}
-        onChangeText={setExtraHourRate}
-        keyboardType="numeric"
-      />
-
-      <FormInput
-        label={t('advanceRequiredLabel')}
-        placeholder="e.g. 200 (Optional)"
-        value={advanceDepositRequired}
-        onChangeText={setAdvanceDepositRequired}
-        keyboardType="numeric"
-      />
-
-      <FormInput
-        label={t('customTermsLabel')}
-        placeholder="e.g. Midnight return applies, toll to be paid by customer"
-        value={customTerms}
-        onChangeText={setCustomTerms}
-        multiline
-        style={{ height: 60, textAlignVertical: 'top' }}
-      />
-
-      <FormInput
-        label="About Me"
+        label={t('aboutBioLabel')}
+        placeholder={t('aboutBioPlaceholder')}
         value={about}
         onChangeText={setAbout}
         multiline
-        style={{ height: 80, textAlignVertical: 'top' }}
       />
 
+      {/* PLATFORM STANDARD RATE SCHEDULE (READ-ONLY) */}
+      <View style={styles.sectionHeader}>
+        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>{t('standardPlatformPricing')}</Text>
+        <Text style={[styles.sectionSubtitle, { color: colors.textSecondary }]}>
+          {t('allDriversCentralRatesNote')}
+        </Text>
+      </View>
+
+      <BaseCard style={[styles.rateCardBox, { backgroundColor: isDark ? colors.surface : '#F8FAFC', borderColor: colors.border }]}>
+        <View style={styles.rateHeaderRow}>
+          <Text style={[styles.rateCardTitle, { color: colors.primary }]}>
+            {t('platformRateCardVersion', { version: rateCard.version })}
+          </Text>
+          <View style={styles.enforcedPill}>
+            <Text style={styles.enforcedPillText}>{t('centralizedBadge')}</Text>
+          </View>
+        </View>
+
+        <View style={styles.rateDetailRow}>
+          <Text style={[styles.rateDetailLabel, { color: colors.textSecondary }]}>{t('localWithinCity')}:</Text>
+          <Text style={[styles.rateDetailValue, { color: colors.textPrimary }]}>
+            {formatCurrency(rateCard.dailyRateLocal)}{t('perDay')}
+          </Text>
+        </View>
+
+        <View style={styles.rateDetailRow}>
+          <Text style={[styles.rateDetailLabel, { color: colors.textSecondary }]}>{t('outstation')}:</Text>
+          <Text style={[styles.rateDetailValue, { color: colors.textPrimary }]}>
+            {formatCurrency(rateCard.dailyRateOutstation)}{t('perDay')}
+          </Text>
+        </View>
+
+        {rateCard.multiDayDiscountDailyRate ? (
+          <View style={styles.rateDetailRow}>
+            <Text style={[styles.rateDetailLabel, { color: colors.textSecondary }]}>{t('multiDayRateLabel')}:</Text>
+            <Text style={[styles.rateDetailValue, { color: colors.textPrimary }]}>
+              {formatCurrency(rateCard.multiDayDiscountDailyRate)}{t('perDay')}
+            </Text>
+          </View>
+        ) : null}
+
+        <View style={styles.rateDetailRow}>
+          <Text style={[styles.rateDetailLabel, { color: colors.textSecondary }]}>{t('standardDutyHoursLabel')}:</Text>
+          <Text style={[styles.rateDetailValue, { color: colors.textPrimary }]}>
+            {rateCard.standardDutyHours || 8} {t('hrsPerDay')}
+          </Text>
+        </View>
+
+        <View style={styles.rateDetailRow}>
+          <Text style={[styles.rateDetailLabel, { color: colors.textSecondary }]}>{t('overtimeExtensionLabel')}:</Text>
+          <Text style={[styles.rateDetailValue, { color: colors.textPrimary }]}>
+            {formatCurrency(rateCard.extraHourRate || 100)} {t('perHr')}
+          </Text>
+        </View>
+
+        <Text style={[styles.rateNote, { color: colors.textSecondary }]}>
+          {t('negotiateCustomPerBookingNote')}
+        </Text>
+      </BaseCard>
+
       <PrimaryButton
-        title={saving ? t('loading') : t('saveChanges')}
+        title={saving ? t('saving') : t('saveChanges')}
         onPress={handleSave}
-        disabled={saving || !isFormValid}
-        style={styles.btn}
+        disabled={saving}
+        style={styles.saveBtn}
       />
     </ScrollView>
   );
@@ -211,9 +264,18 @@ export const EditDriverProfile = ({ route, navigation }: any) => {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { padding: theme.spacing.lg },
+  content: { padding: theme.spacing.md },
   sectionHeader: { marginTop: theme.spacing.md, marginBottom: theme.spacing.sm },
-  sectionTitle: { fontSize: 16, fontWeight: '700' },
-  sectionSubtitle: { fontSize: 12, marginTop: 2, marginBottom: 8 },
-  btn: { marginTop: theme.spacing.xl, marginBottom: theme.spacing.xxl },
+  sectionTitle: { fontSize: 16, fontWeight: 'bold' },
+  sectionSubtitle: { fontSize: 12, marginTop: 2 },
+  rateCardBox: { borderWidth: 1, padding: theme.spacing.md, marginBottom: theme.spacing.lg },
+  rateHeaderRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
+  rateCardTitle: { fontSize: 14, fontWeight: 'bold' },
+  enforcedPill: { backgroundColor: '#10B981', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 10 },
+  enforcedPillText: { color: '#FFFFFF', fontSize: 9, fontWeight: 'bold' },
+  rateDetailRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 },
+  rateDetailLabel: { fontSize: 13 },
+  rateDetailValue: { fontSize: 13, fontWeight: 'bold' },
+  rateNote: { fontSize: 11, fontStyle: 'italic', marginTop: 10, lineHeight: 16 },
+  saveBtn: { marginTop: theme.spacing.md, marginBottom: theme.spacing.xl },
 });

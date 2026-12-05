@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Alert, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Alert, TouchableOpacity, Linking } from 'react-native';
 import { theme } from '../../theme';
 import { BookingService } from '../../services/bookingService';
 import { CustomerService } from '../../services/customerService';
-import { Booking } from '../../types';
+import { Booking, PrivateTripDetails, TripLocation } from '../../types';
 import { formatRating } from '../../utils/formatters';
 import { formatCurrency } from '../../utils/pricingUtils';
+import { buildPickupNavigationUrl, canViewExactTripLocation, manualLocation } from '../../utils/locationUtils';
 import { BaseCard } from '../../components/BaseCard';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { BookingChatModal } from '../../components/BookingChatModal';
@@ -25,6 +26,7 @@ export const RequestDetails = ({ route, navigation }: any) => {
   const [error, setError] = useState<string | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
   const [showChat, setShowChat] = useState(false);
+  const [privateTrip, setPrivateTrip] = useState<PrivateTripDetails | null>(null);
 
   const { colors, isDark } = useAppTheme();
   const { t } = useLanguage();
@@ -74,18 +76,29 @@ export const RequestDetails = ({ route, navigation }: any) => {
             }
           }
 
+          if (canViewExactTripLocation(b, 'driver')) {
+            try {
+              const priv = await BookingService.getPrivateTripDetails(b.id);
+              if (priv) setPrivateTrip(priv);
+            } catch (privErr) {
+              console.warn('Private trip load notice:', privErr);
+            }
+          } else {
+            setPrivateTrip(null);
+          }
+
           setBooking(b);
           setError(null);
         } catch (err) {
           console.error('Error hydrating request:', err);
-          setError('Unable to load booking request.');
+          setError(t('bookingNotFound'));
         } finally {
           setLoading(false);
         }
       },
       (err) => {
         console.warn('Firestore listen error:', err);
-        setError('Unable to load booking request. Please check connection.');
+        setError(t('bookingNotFound'));
         setLoading(false);
       }
     );
@@ -98,14 +111,21 @@ export const RequestDetails = ({ route, navigation }: any) => {
     setActionLoading(true);
     try {
       if (!booking || (booking.status !== 'requested' && booking.status !== 'negotiating')) {
-        throw new Error('Booking is no longer awaiting action.');
+        throw new Error(t('bookingNoLongerAwaiting'));
       }
-      await BookingService.updateStatus(bookingId, status);
-      Alert.alert(t('success') || 'Success', `Booking request ${status}.`, [
-        { text: t('ok') || 'OK', onPress: () => navigation.goBack() },
-      ]);
+      if (status === 'accepted') {
+        await BookingService.acceptBookingViaServer(bookingId);
+        Alert.alert(t('success'), t('tripAcceptedStandardMsg'), [
+          { text: t('openTripActionsBtn'), onPress: () => navigation.replace('DriverBookingDetails', { bookingId }) },
+        ]);
+      } else {
+        await BookingService.updateStatus(bookingId, status);
+        Alert.alert(t('success'), t('bookingRequestUpdatedMsg', { status }), [
+          { text: t('ok'), onPress: () => navigation.goBack() },
+        ]);
+      }
     } catch (e: any) {
-      Alert.alert(t('error'), e.message || 'Failed to update booking status.');
+      Alert.alert(t('error'), e.message || t('failedUpdateBookingStatus'));
     } finally {
       setActionLoading(false);
     }
@@ -176,14 +196,97 @@ export const RequestDetails = ({ route, navigation }: any) => {
             <Text style={[styles.value, { color: colors.textPrimary }]}>{booking.estimatedReturnTime}</Text>
           </View>
         ) : null}
-        <View style={styles.row}>
-          <Text style={[styles.label, { color: colors.textSecondary }]}>{t('pickupLocation')}:</Text>
-          <Text style={[styles.value, { color: colors.textPrimary }]}>{booking.pickupLocation}</Text>
-        </View>
-        <View style={styles.row}>
-          <Text style={[styles.label, { color: colors.textSecondary }]}>{t('destinationLocation')}:</Text>
-          <Text style={[styles.value, { color: colors.textPrimary }]}>{booking.destination || 'As directed'}</Text>
-        </View>
+        {/* DEDICATED ROUTE / LOCATIONS SECTION */}
+        {(() => {
+          const canViewExact = canViewExactTripLocation(booking, 'driver');
+          const resolvedPickup: TripLocation = canViewExact
+            ? privateTrip?.pickup || manualLocation(booking.pickupArea || booking.pickupLocation, booking.pickupLocation)
+            : manualLocation(booking.pickupArea || booking.pickupLocation);
+          const resolvedStops: TripLocation[] = canViewExact
+            ? privateTrip?.stops ||
+              booking.stops ||
+              (booking.stopAreas ? booking.stopAreas.map((a) => manualLocation(a)) : [])
+            : booking.stopAreas
+            ? booking.stopAreas.map((a) => manualLocation(a))
+            : [];
+          const resolvedDestAddress = canViewExact
+            ? privateTrip?.destination?.address || booking.destination || t('asDirected')
+            : booking.destinationArea || booking.destination || t('asDirected');
+
+          return (
+            <>
+              <View style={[styles.routeBlock, { backgroundColor: isDark ? colors.surfaceVariant : '#F8FAFC', borderColor: colors.border }]}>
+                <View style={styles.routeItem}>
+                  <View style={styles.routeIconCol}>
+                    <View style={[styles.routeDot, { backgroundColor: '#10B981' }]} />
+                    <View style={[styles.routeLine, { backgroundColor: colors.border }]} />
+                  </View>
+                  <View style={styles.routeTextCol}>
+                    <Text style={[styles.routeLabel, { color: colors.textSecondary }]}>{t('pickupLocation')}</Text>
+                    <Text style={[styles.routeAddress, { color: colors.textPrimary }]}>
+                      {resolvedPickup.address}
+                    </Text>
+                  </View>
+                </View>
+
+                {resolvedStops.map((stop, idx) => (
+                  <View key={`req-stop-${idx}`} style={styles.routeItem}>
+                    <View style={styles.routeIconCol}>
+                      <View style={[styles.stopMarkerDot, { backgroundColor: '#F59E0B' }]}>
+                        <Text style={styles.stopMarkerDotText}>{idx + 1}</Text>
+                      </View>
+                      <View style={[styles.routeLine, { backgroundColor: colors.border }]} />
+                    </View>
+                    <View style={styles.routeTextCol}>
+                      <Text style={[styles.routeLabel, { color: colors.textSecondary }]}>
+                        {t('intermediateStopLabel', { index: idx + 1 })}
+                      </Text>
+                      <Text style={[styles.routeAddress, { color: colors.textPrimary }]}>
+                        {canViewExact ? stop.address : stop.area}
+                      </Text>
+                    </View>
+                  </View>
+                ))}
+
+                <View style={styles.routeItem}>
+                  <View style={styles.routeIconCol}>
+                    <View style={[styles.routeSquare, { backgroundColor: colors.primary }]} />
+                  </View>
+                  <View style={styles.routeTextCol}>
+                    <Text style={[styles.routeLabel, { color: colors.textSecondary }]}>{t('destinationLocation')}</Text>
+                    <Text style={[styles.routeAddress, { color: colors.textPrimary }]}>
+                      {resolvedDestAddress}
+                    </Text>
+                  </View>
+                </View>
+              </View>
+
+              {canViewExact ? (
+                (privateTrip?.pickup || booking.pickupLocation) && (
+                  <TouchableOpacity
+                    style={[styles.mapLink, { borderColor: colors.primary, backgroundColor: isDark ? colors.surfaceVariant : '#EFF6FF' }]}
+                    onPress={() => {
+                      const loc = privateTrip?.pickup || { address: booking.pickupLocation, area: booking.pickupArea || booking.pickupLocation, source: 'manual' as const };
+                      const url = buildPickupNavigationUrl(loc);
+                      Linking.openURL(url).catch(() => Alert.alert(t('error'), t('couldNotOpenMaps')));
+                    }}
+                    accessibilityRole="button"
+                  >
+                    <Text style={[styles.mapLinkText, { color: colors.primary, fontWeight: 'bold' }]}>
+                      {t('navigateToPickupBtn')}
+                    </Text>
+                  </TouchableOpacity>
+                )
+              ) : (
+                <View style={[styles.privacyNotice, { borderColor: colors.border, backgroundColor: isDark ? colors.surface : '#F8FAFC' }]}>
+                  <Text style={[styles.privacyNoticeText, { color: colors.textSecondary }]}>
+                    {t('pickupPrivacyNotice')}
+                  </Text>
+                </View>
+              )}
+            </>
+          );
+        })()}
         {booking.distanceKm ? (
           <View style={styles.row}>
             <Text style={[styles.label, { color: colors.textSecondary }]}>{t('distanceKmOptional')}:</Text>
@@ -195,7 +298,7 @@ export const RequestDetails = ({ route, navigation }: any) => {
             <Text style={[styles.label, { color: colors.textSecondary }]}>{t('foodArrangement')}:</Text>
             <Text style={[styles.value, { color: colors.textPrimary }]}>
               {booking.foodArrangement === 'allowance'
-                ? `${t('foodAllowance')}: ₹${booking.foodAllowanceAmount}/day`
+                ? `${t('foodAllowance')}: ₹${booking.foodAllowanceAmount} ${booking.daysCount && booking.daysCount > 1 ? t('daysBracket', { count: booking.daysCount }) : t('mandatoryTag')}`
                 : booking.foodArrangement === 'provided_by_customer'
                 ? t('foodProvided')
                 : t('foodSelf')}
@@ -229,7 +332,7 @@ export const RequestDetails = ({ route, navigation }: any) => {
               {t('pendingOffer')}: {formatCurrency(currentOffer.amount)}
             </Text>
             <Text style={[styles.pendingOfferSub, isDark && { color: colors.textSecondary }]}>
-              {t('pendingOfferBy', { name: currentOffer.proposedBy === 'driver' ? t('you') : 'Customer' })}
+              {t('pendingOfferBy', { name: currentOffer.proposedBy === 'driver' ? t('you') : t('customerLabel') })}
               {currentOffer.note ? ` • "${currentOffer.note}"` : ''}
             </Text>
           </View>
@@ -238,30 +341,52 @@ export const RequestDetails = ({ route, navigation }: any) => {
         <TouchableOpacity
           style={[styles.negotiateBtn, { backgroundColor: colors.primary }]}
           onPress={() => setShowChat(true)}
-          activeOpacity={0.8}
+          activeOpacity={0.85}
         >
           <Text style={styles.negotiateBtnText}>
-            💬 {isOfferPending ? `${t('respondToOffer')} / ${t('chatTitle')}` : `${t('chatTitle')} & ${t('proposePrice')}`}
+            💬 {isOfferPending ? (t('respondToOffer') || 'Respond to Price Offer') : (t('chatAndNegotiate') || 'Chat & Negotiate Price')}
           </Text>
         </TouchableOpacity>
       </BaseCard>
 
       {/* ACTIONS ROW */}
-      <View style={styles.actionRow}>
-        <PrimaryButton
-          title={t('declineOffer') || 'Reject Request'}
-          onPress={() => handleAction('rejected')}
-          style={[styles.rejectBtn, { borderColor: colors.danger }, !isActionable && { opacity: 0.5 }]}
-          textStyle={{ color: colors.danger }}
-          disabled={!isActionable || actionLoading}
-        />
-        <PrimaryButton
-          title={actionLoading ? t('loading') : (t('acceptOffer') || 'Accept Trip')}
-          onPress={() => handleAction('accepted')}
-          style={[styles.acceptBtn, !isActionable && { opacity: 0.5 }]}
-          disabled={!isActionable || actionLoading}
-        />
-      </View>
+      {booking.status === 'accepted' || booking.status === 'in_progress' ? (
+        <View style={{ marginBottom: theme.spacing.md }}>
+          <BaseCard style={{ borderColor: colors.primary, borderWidth: 1, backgroundColor: isDark ? colors.surfaceVariant : '#EFF6FF', marginBottom: 12 }}>
+            <Text style={{ fontSize: 16, fontWeight: 'bold', color: colors.primary, marginBottom: 4 }}>
+              {booking.status === 'accepted' ? t('tripConfirmedAcceptedTitle') : t('tripInProgressTitle')}
+            </Text>
+            <Text style={{ fontSize: 13, color: colors.textSecondary, marginBottom: 12 }}>
+              {booking.status === 'accepted'
+                ? (booking.startConfirmation?.status === 'pending'
+                    ? t('arrivalRequestPendingNote')
+                    : t('exactPickupUnlockedNote'))
+                : t('tripInProgressOpenControlsNote')}
+            </Text>
+            <PrimaryButton
+              title={t('openFullTripControlsBtn')}
+              onPress={() => navigation.replace('DriverBookingDetails', { bookingId: booking.id })}
+              style={{ backgroundColor: colors.primary }}
+            />
+          </BaseCard>
+        </View>
+      ) : (
+        <View style={styles.actionRow}>
+          <PrimaryButton
+            title={t('declineOffer') || 'Reject Request'}
+            onPress={() => handleAction('rejected')}
+            style={[styles.rejectBtn, { borderColor: colors.danger }, !isActionable && { opacity: 0.5 }]}
+            textStyle={{ color: colors.danger }}
+            disabled={!isActionable || actionLoading}
+          />
+          <PrimaryButton
+            title={actionLoading ? t('loading') : (t('acceptOffer') || 'Accept Trip')}
+            onPress={() => handleAction('accepted')}
+            style={[styles.acceptBtn, !isActionable && { opacity: 0.5 }]}
+            disabled={!isActionable || actionLoading}
+          />
+        </View>
+      )}
 
       <BookingChatModal
         visible={showChat}
@@ -285,10 +410,101 @@ const styles = StyleSheet.create({
   sectionTitle: { fontSize: 16, fontWeight: 'bold', marginBottom: theme.spacing.sm },
   name: { fontSize: 18, fontWeight: 'bold' },
   reliab: { color: '#059669', fontSize: 12, marginTop: 4, fontWeight: '500' },
-  row: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4, alignItems: 'center' },
-  label: { fontSize: 13 },
+  row: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingVertical: 7,
+    alignItems: 'center',
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: '#E2E8F0',
+  },
+  label: { fontSize: 13, marginRight: 16, flexShrink: 0 },
   value: { fontWeight: '600', fontSize: 13, flexShrink: 1, textAlign: 'right' },
+  routeBlock: {
+    borderRadius: 8,
+    borderWidth: 1,
+    padding: 12,
+    marginVertical: 10,
+  },
+  routeItem: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+  },
+  routeIconCol: {
+    width: 20,
+    alignItems: 'center',
+    marginRight: 10,
+    paddingTop: 3,
+  },
+  routeDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+  },
+  stopMarkerDot: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stopMarkerDotText: {
+    color: '#FFFFFF',
+    fontSize: 10,
+    fontWeight: 'bold',
+  },
+  routeLine: {
+    width: 2,
+    height: 28,
+    marginVertical: 3,
+  },
+  routeSquare: {
+    width: 10,
+    height: 10,
+    borderRadius: 2,
+  },
+  routeTextCol: {
+    flex: 1,
+    paddingBottom: 6,
+  },
+  routeLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    letterSpacing: 0.3,
+    marginBottom: 2,
+  },
+  routeAddress: {
+    fontSize: 14,
+    fontWeight: '600',
+    lineHeight: 19,
+  },
   rateValue: { fontSize: 24, fontWeight: 'bold', marginVertical: 4 },
+  mapLink: {
+    marginTop: 8,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderWidth: 1,
+    borderRadius: theme.radii.standard,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  mapLinkText: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  privacyNotice: {
+    marginTop: 8,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderWidth: 1,
+    borderRadius: theme.radii.standard,
+  },
+  privacyNoticeText: {
+    fontSize: 11,
+    textAlign: 'center',
+    lineHeight: 16,
+  },
   priceCard: { marginBottom: theme.spacing.md, borderWidth: 1 },
   agreedBadge: { backgroundColor: '#D1FAE5', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
   agreedBadgeText: { color: '#065F46', fontSize: 11, fontWeight: 'bold' },

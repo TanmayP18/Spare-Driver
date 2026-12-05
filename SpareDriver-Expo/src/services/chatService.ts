@@ -15,6 +15,7 @@ import { getAuth } from '@react-native-firebase/auth';
 import { Booking, BookingMessage, PriceOffer } from '../types';
 import { NotificationService } from './notificationService';
 import { BookingService } from './bookingService';
+import { isNegotiationOpen } from '../utils/bookingStateMachine';
 
 export const ChatService = {
   /**
@@ -125,7 +126,15 @@ export const ChatService = {
       }
       const b = snap.data() as Booking;
 
-      if (b.status === 'completed' || b.status === 'cancelled_by_customer' || b.status === 'cancelled_by_driver' || b.status === 'rejected') {
+      if (
+        b.status === 'accepted' ||
+        b.status === 'in_progress' ||
+        b.status === 'completed' ||
+        b.status === 'cancelled_by_customer' ||
+        b.status === 'cancelled_by_driver' ||
+        b.status === 'rejected' ||
+        !isNegotiationOpen(b)
+      ) {
         throw new Error(`Cannot negotiate price on a ${b.status} booking`);
       }
 
@@ -142,7 +151,7 @@ export const ChatService = {
       transaction.update(bookingRef, {
         currentOffer: newOffer,
         negotiationHistory: updatedHistory,
-        status: b.status === 'accepted' ? 'accepted' : 'negotiating',
+        status: 'negotiating',
       });
     });
 
@@ -198,15 +207,18 @@ export const ChatService = {
     let counterOffer: PriceOffer | undefined;
     let recipientUid = '';
     let bookingDate = '';
-    let shouldConfirmBooking = false;
+    let acceptedBookingForEffects: Booking | undefined;
 
     await runTransaction(db, async (transaction) => {
       const snap = await transaction.get(bookingRef);
       if (!snap.exists()) {
         throw new Error('Booking not found');
       }
-      const b = snap.data() as Booking;
+      const b = { ...snap.data(), id: snap.id } as Booking;
 
+      if (!isNegotiationOpen(b)) {
+        throw new Error(`Cannot negotiate price on a ${b.status} booking`);
+      }
       if (!b.currentOffer || b.currentOffer.status !== 'pending') {
         throw new Error('There is no active pending offer to respond to');
       }
@@ -232,14 +244,17 @@ export const ChatService = {
           history[activeOfferIndex] = acceptedOffer;
         }
 
+        const nowIso = new Date().toISOString();
         const updates: Partial<Booking> = {
+          status: 'accepted',
           agreedPrice,
-          estimatedRate: agreedPrice,
+          agreedVia: 'negotiated',
+          agreedAt: nowIso,
           currentOffer: acceptedOffer,
           negotiationHistory: history,
         };
 
-        shouldConfirmBooking = true;
+        acceptedBookingForEffects = { ...b, ...updates };
         transaction.update(bookingRef, updates);
       } else if (response === 'reject') {
         const rejectedOffer: PriceOffer = {
@@ -291,9 +306,13 @@ export const ChatService = {
       }
     });
 
-    // If driver accepted, trigger atomic acceptance logic in BookingService to schedule blocks and reject conflicts
-    if (shouldConfirmBooking && agreedPrice) {
-      await BookingService.updateStatus(bookingId, 'accepted');
+    // Trigger acceptance side effects (schedule blocks & overlapping request cleanup)
+    if (acceptedBookingForEffects && agreedPrice) {
+      try {
+        await BookingService.applyAcceptanceEffects(acceptedBookingForEffects);
+      } catch (confirmErr) {
+        console.warn('Booking schedule blocks confirmation notice:', confirmErr);
+      }
     }
 
     // Post system message in chat

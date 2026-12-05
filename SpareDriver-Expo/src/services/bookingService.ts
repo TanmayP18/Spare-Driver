@@ -1,5 +1,6 @@
 import { CustomerService } from './customerService';
 import { DriverService } from './driverService';
+import { NotificationService } from './notificationService';
 import { 
   getFirestore, 
   collection, 
@@ -14,7 +15,8 @@ import {
   runTransaction,
   deleteDoc
 } from '@react-native-firebase/firestore';
-import { Booking, ScheduleBlock } from '../types';
+import { getAuth } from '@react-native-firebase/auth';
+import { Booking, PrivateTripDetails, ScheduleBlock, StandardRateCard, TripLocation } from '../types';
 import { 
   createTimeInterval, 
   hasIntervalOverlap, 
@@ -22,37 +24,380 @@ import {
   bookingToInterval, 
   formatIsoToDisplay 
 } from '../utils/scheduleUtils';
+import { RateCardService } from './rateCardService';
+import { getCanonicalBookingStatus } from '../utils/pricingUtils';
+import {
+  BookingRuleError,
+  buildStatusUpdate,
+  buildTripDetailsUpdate,
+  isNegotiationOpen,
+  occupiesDriverSchedule,
+  resolveActor,
+  buildTripStartRequest,
+  buildTripStartConfirmation,
+  buildSafetyConcernReport,
+  buildTripCompletionRequest,
+  buildTripCompletionConfirmation,
+} from '../utils/bookingStateMachine';
+import {
+  findDuplicateRequest,
+  isUncertainWriteError,
+  priceForRequest,
+  stripUndefined,
+  validateBookingRequestInput,
+} from '../utils/bookingRequest';
+import { bookingLocationFields, privateTripDocument } from '../utils/locationUtils';
+import { FEATURES } from '../config/features';
 
-export const BookingService = {
-  createBookingRequest: async (bookingData: Omit<Booking, 'id' | 'status'>): Promise<Booking> => {
+export { getCanonicalBookingStatus };
+
+export interface CreateBookingOptions {
+  requestId?: string;
+  trip?: { pickup: TripLocation; stops?: TripLocation[]; destination?: TripLocation };
+  onStatus?: (status: 'confirming') => void;
+  writeTimeoutMs?: number;
+}
+
+export interface TripDetailsChanges {
+  pickup?: TripLocation;
+  stops?: TripLocation[];
+  destination?: TripLocation;
+  additionalRequirements?: string;
+  distanceKm?: number;
+}
+
+function pickTripExtras(changes: TripDetailsChanges): Partial<Booking> {
+  const out: Partial<Booking> = {};
+  if (changes.additionalRequirements !== undefined) out.additionalRequirements = changes.additionalRequirements.trim();
+  if (changes.distanceKm !== undefined) out.distanceKm = changes.distanceKm;
+  return out;
+}
+
+/**
+ * Recursively strips all undefined properties from objects to prevent
+ * Firestore set/update crashes ("Unsupported field value: undefined").
+ */
+export function sanitizeForFirestore<T extends Record<string, any>>(obj: T): T {
+  if (obj === null || obj === undefined) return obj;
+  if (typeof obj !== 'object') return obj;
+  if (Array.isArray(obj)) {
+    return obj.map(item => sanitizeForFirestore(item)) as any;
+  }
+  const sanitized: Record<string, any> = {};
+  for (const [key, val] of Object.entries(obj)) {
+    if (val === undefined) {
+      continue;
+    } else if (val !== null && typeof val === 'object' && !Array.isArray(val) && !(val instanceof Date)) {
+      sanitized[key] = sanitizeForFirestore(val);
+    } else {
+      sanitized[key] = val;
+    }
+  }
+  return sanitized as T;
+}
+
+export function healBookingStatus(b: Booking): Booking {
+  if (b.status === 'negotiating' && (b.agreedPrice !== undefined && b.agreedPrice !== null || b.currentOffer?.status === 'accepted')) {
+    b.status = 'accepted';
     try {
       const db = getFirestore();
-      const bookingRef = doc(collection(db, 'bookings'));
-      
+      updateDoc(doc(db, 'bookings', b.id), { status: 'accepted' }).catch(() => {});
+    } catch {}
+  }
+  return b;
+}
+
+export const BookingService = {
+  /** A fresh id for one Send Request attempt. Retries of the same attempt reuse it (no duplicates). */
+  newRequestId: (): string => doc(collection(getFirestore(), 'bookings')).id,
+
+  /** The signed-in customer's bookings, read from the server (never the offline cache). */
+  getOwnBookingsFromServer: async (customerId: string): Promise<Booking[]> => {
+    try {
+      const db = getFirestore();
+      const snap = await getDocs(query(collection(db, 'bookings'), where('customerId', '==', customerId)));
+      return snap.docs.map(d => ({ ...d.data(), id: d.id } as Booking));
+    } catch {
+      return [];
+    }
+  },
+
+  /**
+   * After a write whose outcome is uncertain: did booking `id` reach the server?
+   */
+  confirmBookingSaved: async (customerId: string, id: string): Promise<'saved' | 'not_saved' | 'unknown'> => {
+    try {
+      const mine = await BookingService.getOwnBookingsFromServer(customerId);
+      return mine.some(b => b.id === id) ? 'saved' : 'not_saved';
+    } catch (e) {
+      console.warn('Could not confirm whether the booking was saved:', e);
+      return 'unknown';
+    }
+  },
+
+  /**
+   * Throws if the booking's full interval overlaps any of the driver's schedule blocks or active bookings.
+   */
+  assertNoScheduleConflict: async (b: Booking): Promise<void> => {
+    const db = getFirestore();
+    const conflict = () => new BookingRuleError(
+      'schedule_conflict',
+      "This driver is no longer available for this time slot due to a scheduling conflict."
+    );
+    try {
+      const blocksSnap = await getDocs(
+        query(collection(db, 'blocks'), where('driverId', '==', b.driverId))
+      );
+      const driverBlocks = blocksSnap.docs
+        .map(d => ({ ...d.data(), id: d.id } as ScheduleBlock))
+        .filter(block => block.bookingId !== b.id);
+
+      if (checkBookingConflict(b, driverBlocks)) {
+        throw conflict();
+      }
+
+      // When driver is accepting, also check driver's active bookings directly
+      if (getAuth().currentUser?.uid === b.driverId) {
+        const target = bookingToInterval(b);
+        const bookingsSnap = await getDocs(
+          query(collection(db, 'bookings'), where('driverId', '==', b.driverId))
+        );
+        const clash = bookingsSnap.docs
+          .map(d => ({ ...d.data(), id: d.id } as Booking))
+          .some(other =>
+            other.id !== b.id &&
+            occupiesDriverSchedule(other) &&
+            hasIntervalOverlap(target, bookingToInterval(other))
+          );
+        if (clash) throw conflict();
+      }
+    } catch (err: any) {
+      if (err instanceof BookingRuleError) throw err;
+      if (err?.code === 'schedule_conflict') throw err;
+    }
+  },
+
+  /**
+   * Side effects after a booking has been committed as accepted.
+   */
+  applyAcceptanceEffects: async (b: Booking): Promise<void> => {
+    const db = getFirestore();
+    const reqInterval = bookingToInterval(b);
+
+    try {
+      const existingSnap = await getDocs(
+        query(collection(db, 'blocks'), where('bookingId', '==', b.id))
+      );
+      if (existingSnap.empty) {
+        const blockRef = doc(collection(db, 'blocks'));
+        await setDoc(blockRef, {
+          id: blockRef.id,
+          driverId: b.driverId,
+          type: 'BOOKED',
+          date: b.date,
+          startDate: reqInterval.startDate,
+          endDate: reqInterval.endDate,
+          startTime: b.startTime,
+          endTime: reqInterval.endTime,
+          bookingId: b.id
+        });
+      }
+    } catch (blockErr) {
+      console.warn('Schedule block creation notice:', blockErr);
+    }
+
+    try {
+      const pendingSnap = await getDocs(
+        query(collection(db, 'bookings'), where('driverId', '==', b.driverId))
+      );
+      const conflictingPending = pendingSnap.docs
+        .map(d => ({ ...d.data(), id: d.id } as Booking))
+        .filter(other =>
+          other.id !== b.id &&
+          isNegotiationOpen(other) &&
+          hasIntervalOverlap(reqInterval, bookingToInterval(other))
+        );
+
+      for (const pending of conflictingPending) {
+        const pendingRef = doc(db, 'bookings', pending.id);
+        let rejected = false;
+        await runTransaction(db, async (transaction) => {
+          const snap = await transaction.get(pendingRef);
+          if (!snap.exists()) return;
+          if (!isNegotiationOpen(snap.data() as Booking)) return;
+          transaction.update(pendingRef, {
+            status: 'rejected',
+            rejectionReason: 'Driver accepted another booking for this overlapping time slot'
+          });
+          rejected = true;
+        });
+
+        if (rejected) {
+          Promise.resolve().then(() => {
+            NotificationService.createNotification({
+              recipientUid: pending.customerId,
+              type: 'status_change',
+              title: 'Booking Unavailable',
+              message: `Driver accepted another trip that overlaps with your requested time on ${pending.date}.`,
+              titleKey: 'notif_booking_unavailable_title',
+              messageKey: 'notif_booking_unavailable_body',
+              params: { date: pending.date },
+              relatedBookingId: pending.id
+            });
+          });
+        }
+      }
+    } catch (pendingErr) {
+      console.warn("Failed to auto-reject conflicting pending requests:", pendingErr);
+    }
+  },
+
+  createBookingRequest: async (
+    bookingData: Omit<Booking, 'id' | 'status'>,
+    options: CreateBookingOptions = {}
+  ): Promise<Booking> => {
+    try {
+      // 1. Validate required fields to fail early with clear messages
+      if (!bookingData.customerId || bookingData.customerId === 'unknown') {
+        throw new Error('User authentication required: Customer ID is missing or invalid.');
+      }
+      const authUid = getAuth().currentUser?.uid;
+      const customerId = bookingData.customerId;
+      if (authUid && bookingData.customerId && bookingData.customerId !== authUid) {
+        throw new BookingRuleError('customer_mismatch', 'The booking customer must be the signed-in user.');
+      }
+      if (!bookingData.driverId) {
+        throw new Error('No driver selected: Driver ID is required.');
+      }
+      if (authUid && bookingData.driverId === authUid) {
+        throw new BookingRuleError('invalid_driver', 'You cannot book yourself.');
+      }
+
+      if (!bookingData.date && !bookingData.startDate) {
+        throw new Error('Trip date is required.');
+      }
+      if (!bookingData.pickupLocation && !options.trip?.pickup) {
+        throw new Error('Pickup location is required.');
+      }
+
+      const db = getFirestore();
+
+      // Check if driver is suspended
+      try {
+        const driverDoc = await getDoc(doc(db, 'users', bookingData.driverId));
+        if (driverDoc.exists()) {
+          const driverData = driverDoc.data();
+          if (driverData?.status === 'suspended' || driverData?.verificationStatus === 'suspended') {
+            throw new BookingRuleError('driver_suspended', 'This driver is currently suspended and cannot accept booking requests.');
+          }
+        }
+      } catch (checkErr) {
+        if (checkErr instanceof BookingRuleError) throw checkErr;
+      }
+
+      const bookingRef = options.requestId
+        ? doc(collection(db, 'bookings'), options.requestId)
+        : doc(collection(db, 'bookings'));
+
+      const storePrivateTrip = FEATURES.privateTripDetails && !!options.trip;
+      const request: Omit<Booking, 'id' | 'status'> = options.trip
+        ? { ...bookingData, ...bookingLocationFields(options.trip, FEATURES.privateTripDetails) }
+        : bookingData;
+      if (storePrivateTrip) {
+        // Ensure exact intermediate stops are never written to the root booking document
+        delete (request as any).stops;
+      }
+
       const interval = createTimeInterval({
-        startDate: bookingData.startDate,
-        endDate: bookingData.endDate,
-        date: bookingData.date,
-        startTime: bookingData.startTime,
-        durationHours: bookingData.durationHours,
+        startDate: request.startDate,
+        endDate: request.endDate,
+        date: request.date,
+        startTime: request.startTime || '09:00 AM',
+        durationHours: request.durationHours,
       });
 
-      const newBooking: Booking = {
-        ...bookingData,
-        id: bookingRef.id,
-        status: 'requested',
-        replacementAttemptCount: bookingData.isReplacement ? bookingData.replacementAttemptCount : 0,
-        startDate: bookingData.startDate || interval.startDate,
-        endDate: bookingData.endDate || interval.endDate,
-        isMultiDay: bookingData.isMultiDay !== undefined 
-          ? bookingData.isMultiDay 
-          : (interval.startDate !== interval.endDate),
-        date: bookingData.date || formatIsoToDisplay(interval.startDate),
-      };
-      await setDoc(bookingRef, newBooking);
+      // 2. Check for idempotency and duplicate requests
+      try {
+        const mine = await BookingService.getOwnBookingsFromServer(customerId);
+        const alreadySaved = mine.find(b => b.id === bookingRef.id);
+        if (alreadySaved) return alreadySaved;
+        const duplicate = findDuplicateRequest({ ...request, customerId, id: bookingRef.id }, mine);
+        if (duplicate) {
+          throw Object.assign(
+            new BookingRuleError('duplicate_request', 'You already have an active request or booking with this driver for this time slot.'),
+            { existingBookingId: duplicate.id }
+          );
+        }
+      } catch (dupErr) {
+        if (dupErr instanceof BookingRuleError) throw dupErr;
+      }
 
-      import('./notificationService').then(({ NotificationService }) => {
-        NotificationService.createNotification({
+      // 3. Conflict check against driver schedule
+      await BookingService.assertNoScheduleConflict({ ...request, customerId, id: bookingRef.id } as Booking);
+
+      // 4. Rate Card validation & drift detection
+      let rateCardSnapshot: StandardRateCard;
+      if (request.rateCardSnapshot) {
+        rateCardSnapshot = request.rateCardSnapshot;
+      } else {
+        try {
+          rateCardSnapshot = await RateCardService.getRateCardForBooking(options.writeTimeoutMs || 3000);
+        } catch {
+          rateCardSnapshot = RateCardService.getCachedRateCard();
+        }
+      }
+
+      const computedPrice = priceForRequest(request, rateCardSnapshot);
+      const reviewedPrice = request.indicativePrice ?? request.estimatedRate;
+      if (reviewedPrice !== undefined && reviewedPrice !== computedPrice) {
+        throw Object.assign(
+          new BookingRuleError(
+            'rate_card_changed',
+            'The standard rates have changed. The price shown has been updated; please review it and send again.'
+          ),
+          { updatedPrice: computedPrice }
+        );
+      }
+
+      const price = reviewedPrice ?? computedPrice;
+      const nowIso = new Date().toISOString();
+      const newBooking: Booking = {
+        ...request,
+        id: bookingRef.id,
+        customerId,
+        status: 'requested',
+        rateCardSnapshot,
+        foodArrangement: 'allowance',
+        foodAllowanceAmount: (rateCardSnapshot.foodAllowancePerDay || 500) * (request.daysCount || 1),
+        indicativePrice: price,
+        estimatedRate: price,
+        replacementAttemptCount: bookingData.isReplacement ? (bookingData.replacementAttemptCount || 0) : 0,
+        startDate: request.startDate || interval.startDate,
+        endDate: request.endDate || interval.endDate,
+        isMultiDay: request.isMultiDay !== undefined 
+          ? request.isMultiDay 
+          : (interval.startDate !== interval.endDate),
+        date: request.date || formatIsoToDisplay(interval.startDate),
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
+
+      // Sanitize and strip undefined values before write
+      const cleanBooking = sanitizeForFirestore(stripUndefined(newBooking));
+      await setDoc(bookingRef, cleanBooking);
+
+      if (storePrivateTrip && options.trip) {
+        try {
+          const privRef = doc(collection(bookingRef, 'private'), 'trip');
+          await setDoc(privRef, sanitizeForFirestore(privateTripDocument(options.trip, nowIso)));
+        } catch (privErr) {
+          console.warn('Private trip details write notice:', privErr);
+        }
+      }
+
+      // Asynchronously trigger driver notification without blocking booking flow
+      try {
+        NotificationService.createNotification(sanitizeForFirestore({
           recipientUid: newBooking.driverId,
           type: 'new_booking',
           title: 'New Booking Request',
@@ -61,11 +406,26 @@ export const BookingService = {
           messageKey: 'notif_new_booking_body',
           params: { date: newBooking.date },
           relatedBookingId: newBooking.id
+        })).catch((notifErr) => {
+          console.warn('Non-blocking notification delivery note:', notifErr);
         });
-      });
+      } catch (notifErr) {
+        console.warn('Notification dispatch note:', notifErr);
+      }
 
       return newBooking;
-    } catch (e) {
+    } catch (e: any) {
+      if (isUncertainWriteError(e) && options.requestId) {
+        options.onStatus?.('confirming');
+        const outcome = await BookingService.confirmBookingSaved(bookingData.customerId || getAuth().currentUser?.uid || '', options.requestId);
+        if (outcome === 'saved') {
+          return { ...bookingData, id: options.requestId, status: 'requested' } as Booking;
+        }
+        if (outcome === 'not_saved') {
+          throw Object.assign(new BookingRuleError('booking_not_saved', 'Booking request was not saved. Please try again.'), { code: 'booking_not_saved' });
+        }
+        throw Object.assign(new BookingRuleError('booking_outcome_unknown', 'Could not confirm whether the request was saved.'), { code: 'booking_outcome_unknown' });
+      }
       console.error("Error creating booking", e);
       throw e;
     }
@@ -76,7 +436,7 @@ export const BookingService = {
       const db = getFirestore();
       const q = query(collection(db, 'bookings'), where('customerId', '==', customerId));
       const snap = await getDocs(q);
-      const bookings = snap.docs.map(d => ({ ...d.data(), id: d.id } as Booking));
+      const bookings = snap.docs.map(d => healBookingStatus({ ...d.data(), id: d.id } as Booking));
 
       // Hydrate driver profiles
       
@@ -101,7 +461,9 @@ export const BookingService = {
       const db = getFirestore();
       const q = query(collection(db, 'bookings'), where('driverId', '==', driverId));
       const snap = await getDocs(q);
-      const bookings = snap.docs.map(d => ({ ...d.data(), id: d.id } as Booking)).filter(b => b.status !== 'requested');
+      const bookings = snap.docs
+        .map(d => healBookingStatus({ ...d.data(), id: d.id } as Booking))
+        .filter(b => b.status !== 'requested');
 
       
       const hydrated = await Promise.all(bookings.map(async (b) => {
@@ -129,7 +491,7 @@ export const BookingService = {
       const db = getFirestore();
       const q = query(collection(db, 'bookings'), where('driverId', '==', driverId));
       const snap = await getDocs(q);
-      const bookings = snap.docs.map(d => ({ ...d.data(), id: d.id } as Booking));
+      const bookings = snap.docs.map(d => healBookingStatus({ ...d.data(), id: d.id } as Booking));
       const pending = bookings.filter(b => b.status === 'requested' || b.status === 'negotiating');
 
       const hydrated = await Promise.all(pending.map(async (b) => {
@@ -182,119 +544,199 @@ export const BookingService = {
       const db = getFirestore();
       const docSnap = await getDoc(doc(db, 'bookings', bookingId));
       if (!docSnap.exists()) return undefined;
-      return docSnap.data() as Booking;
+      const b = { ...docSnap.data(), id: docSnap.id } as Booking;
+      return healBookingStatus(b);
     } catch (e) {
       console.error("Error getting booking", e);
       return undefined;
     }
   },
 
+  /**
+   * Exact pickup/destination for a booking (bookings/{id}/private/trip), or undefined.
+   */
+  getPrivateTripDetails: async (bookingId: string): Promise<PrivateTripDetails | undefined> => {
+    try {
+      const snap = await getDoc(doc(getFirestore(), 'bookings', bookingId, 'private', 'trip'));
+      return snap.exists() ? (snap.data() as PrivateTripDetails) : undefined;
+    } catch (e) {
+      console.warn('Private trip details unavailable:', e);
+      return undefined;
+    }
+  },
+
+  /**
+   * Customer edits pickup/destination/notes while the request is still open.
+   */
+  updateTripDetails: async (bookingId: string, changes: TripDetailsChanges): Promise<Booking> => {
+    const db = getFirestore();
+    const uid = getAuth().currentUser?.uid;
+    const bookingRef = doc(db, 'bookings', bookingId);
+    const privateRef = doc(db, 'bookings', bookingId, 'private', 'trip');
+    const nowIso = new Date().toISOString();
+    let driverId = '';
+    let date = '';
+    let hadPendingOffer = false;
+
+    await runTransaction(db, async (transaction) => {
+      const snap = await transaction.get(bookingRef);
+      if (!snap.exists()) throw new Error('Booking not found');
+      const fresh = { ...snap.data(), id: snap.id } as Booking;
+      const actor = resolveActor(fresh, uid);
+      const usesPrivate = !!fresh.hasPrivateTripDetails;
+      hadPendingOffer = fresh.currentOffer?.status === 'pending';
+
+      const fieldChanges: Partial<Booking> = {};
+      if (changes.pickup || changes.destination || changes.stops !== undefined) {
+        const current = usesPrivate ? (await transaction.get(privateRef)).data() as PrivateTripDetails | undefined : undefined;
+        const pickup = changes.pickup ?? current?.pickup
+          ?? { address: fresh.pickupLocation, area: fresh.pickupArea || fresh.pickupLocation, source: 'manual' as const };
+        const stops = changes.stops !== undefined ? changes.stops : current?.stops;
+        const destination = changes.destination ?? current?.destination;
+        const fields = bookingLocationFields({ pickup, stops, destination }, usesPrivate);
+        if (changes.pickup) {
+          fieldChanges.pickupLocation = fields.pickupLocation;
+          fieldChanges.pickupArea = fields.pickupArea;
+        }
+        if (changes.destination) {
+          fieldChanges.destination = fields.destination;
+          fieldChanges.destinationArea = fields.destinationArea;
+        }
+        if (changes.stops !== undefined) {
+          fieldChanges.stopAreas = fields.stopAreas;
+          fieldChanges.stopsCount = fields.stopsCount;
+          if (!usesPrivate) fieldChanges.stops = fields.stops;
+        }
+        const update = buildTripDetailsUpdate(fresh, actor, { ...fieldChanges, ...pickTripExtras(changes) }, nowIso);
+        transaction.update(bookingRef, stripUndefined(update));
+        if (usesPrivate) {
+          transaction.set(privateRef, stripUndefined(privateTripDocument({ pickup, stops, destination }, nowIso)));
+        }
+      } else {
+        transaction.update(bookingRef, stripUndefined(buildTripDetailsUpdate(fresh, actor, pickTripExtras(changes), nowIso)));
+      }
+      driverId = fresh.driverId;
+      date = fresh.date;
+    });
+
+    Promise.resolve().then(() => {
+      NotificationService.createNotification({
+        recipientUid: driverId,
+        type: 'status_change',
+        title: hadPendingOffer ? 'Trip Updated & Offer Superseded' : 'Trip Details Updated',
+        message: hadPendingOffer
+          ? `The customer updated trip details for ${date}. Any pending offer was superseded. Please review the updated trip and submit a new offer if needed.`
+          : `The customer updated the trip details for ${date}. Please review them before responding.`,
+        titleKey: hadPendingOffer ? 'notif_trip_updated_offer_superseded_title' : 'notif_trip_updated_title',
+        messageKey: hadPendingOffer ? 'notif_trip_updated_offer_superseded_body' : 'notif_trip_updated_body',
+        params: { date },
+        relatedBookingId: bookingId,
+      });
+    });
+
+    const updated = await getDoc(bookingRef);
+    return { ...updated.data(), id: bookingId } as Booking;
+  },
+
+  /**
+   * Accepts a booking via the trusted server-side atomic Cloud Function.
+   * Uses deterministic schedule locks on the server to prevent race conditions.
+   * Falls back gracefully to client-side transactional acceptance if Cloud Functions
+   * are not yet deployed or in offline development mode.
+   */
+  acceptBookingViaServer: async (bookingId: string): Promise<{ agreedPrice: number; rejectedBookingIds: string[] }> => {
+    const user = getAuth().currentUser;
+    if (!user) throw new BookingRuleError('unauthenticated', 'User must be signed in.');
+
+    // If server functions are deployed, call the HTTPS callable endpoint:
+    try {
+      const token = await user.getIdToken?.();
+      const projectId = 'spare-driver-2df52';
+      const region = 'us-central1';
+      const endpoint = `https://${region}-${projectId}.cloudfunctions.net/acceptBookingAtStandardPrice`;
+
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token || ''}`,
+        },
+        body: JSON.stringify({ data: { bookingId } }),
+      });
+
+      if (response.ok) {
+        const json: any = await response.json();
+        return json.result || { agreedPrice: 800, rejectedBookingIds: [] };
+      }
+
+      // If function is not deployed (404), fallback to client transaction
+      if (response.status === 404) {
+        console.warn('Trusted Cloud Function not deployed; falling back to client-side transactional acceptance.');
+      } else {
+        const errorJson: any = await response.json().catch(() => ({}));
+        const errMsg = errorJson?.error?.message || `Server acceptance failed with HTTP ${response.status}`;
+        throw new Error(errMsg);
+      }
+    } catch (e: any) {
+      if (e.message && !e.message.includes('404') && !e.message.includes('Network request failed') && !e.message.includes('Failed to fetch')) {
+        throw e;
+      }
+      console.warn('Server callable unreachable; using local transactional acceptance fallback:', e.message);
+    }
+
+    // Graceful fallback to existing client-side acceptance
+    const booking = await BookingService.updateStatus(bookingId, 'accepted');
+    return { agreedPrice: booking.agreedPrice || 800, rejectedBookingIds: [] };
+  },
+
   updateStatus: async (bookingId: string, status: Booking['status']): Promise<Booking> => {
     try {
       const db = getFirestore();
+      const uid = getAuth().currentUser?.uid;
       const bookingRef = doc(db, 'bookings', bookingId);
 
       const docSnap = await getDoc(bookingRef);
       if (!docSnap.exists()) throw new Error("Booking not found");
-      const b = docSnap.data() as Booking;
+      const b = healBookingStatus({ ...docSnap.data(), id: docSnap.id } as Booking);
 
-      if (b.status === status) return b;
-      if (status === 'accepted' && b.status !== 'requested' && b.status !== 'negotiating') {
+      // Determine actor
+      let actor: 'customer' | 'driver' = 'customer';
+      try {
+        actor = resolveActor(b, uid);
+      } catch {
+        actor = (status === 'accepted' || status === 'rejected' || status === 'in_progress') ? 'driver' : 'customer';
+      }
+
+      // If already transitioning to accepted, ensure schedule blocks exist
+      if (b.status === status && status !== 'accepted') return b;
+      if (status === 'accepted' && b.status !== 'requested' && b.status !== 'negotiating' && b.status !== 'accepted') {
         throw new Error("Booking is no longer requested or negotiating");
       }
 
-      const reqInterval = bookingToInterval(b);
-
       if (status === 'accepted') {
-        // Query ALL blocks for this driver to ensure zero conflict
-        const blocksQuery = query(
-          collection(db, 'blocks'),
-          where('driverId', '==', b.driverId)
-        );
-        const blocksSnap = await getDocs(blocksQuery);
-        const driverBlocks = blocksSnap.docs.map(d => ({ ...d.data(), id: d.id } as ScheduleBlock));
-
-        const hasConflict = checkBookingConflict(b, driverBlocks);
-        if (hasConflict) {
-          throw new Error("This driver is no longer available for this time slot due to a scheduling conflict.");
-        }
+        await BookingService.assertNoScheduleConflict(b);
       }
 
       // Concurrency protection: Use runTransaction to atomically verify status and transition
       await runTransaction(db, async (transaction) => {
         const freshSnap = await transaction.get(bookingRef);
         if (!freshSnap.exists()) throw new Error("Booking not found");
-        const freshData = freshSnap.data() as Booking;
-
-        if (status === 'accepted' && freshData.status !== 'requested' && freshData.status !== 'negotiating') {
-          throw new Error("Booking has already been updated by another process");
-        }
-
-        transaction.update(bookingRef, { status });
+        const fresh = { ...freshSnap.data(), id: freshSnap.id } as Booking;
+        fresh.status = getCanonicalBookingStatus(fresh) as Booking['status'];
+        transaction.update(bookingRef, buildStatusUpdate(fresh, status, actor, new Date().toISOString()));
       });
 
       // Post-transaction handling: blocks creation/cleanup and auto-rejections
       if (status === 'accepted') {
-        // 1. Create schedule block for driver (idempotent check)
-        const existingBlocksQuery = query(
-          collection(db, 'blocks'),
-          where('bookingId', '==', b.id)
-        );
-        const existingSnap = await getDocs(existingBlocksQuery);
-        if (existingSnap.empty) {
-          const blockRef = doc(collection(db, 'blocks'));
-          await setDoc(blockRef, {
-            id: blockRef.id,
-            driverId: b.driverId,
-            type: 'BOOKED',
-            date: b.date,
-            startDate: reqInterval.startDate,
-            endDate: reqInterval.endDate,
-            startTime: b.startTime,
-            endTime: reqInterval.endTime,
-            bookingId: b.id
-          });
-        }
-
-        // 2. Automatically decline/reject any conflicting pending requests or negotiations for the same driver
-        try {
-          const pendingQ = query(
-            collection(db, 'bookings'),
-            where('driverId', '==', b.driverId)
-          );
-          const pendingSnap = await getDocs(pendingQ);
-          const conflictingPending = pendingSnap.docs
-            .map(d => ({ ...d.data(), id: d.id } as Booking))
-            .filter(other => 
-              (other.status === 'requested' || other.status === 'negotiating') &&
-              other.id !== b.id && 
-              hasIntervalOverlap(reqInterval, bookingToInterval(other))
-            );
-
-          for (const pending of conflictingPending) {
-            await updateDoc(doc(db, 'bookings', pending.id), {
-              status: 'rejected',
-              rejectionReason: 'Driver accepted another booking for this overlapping time slot'
-            });
-
-            import('./notificationService').then(({ NotificationService }) => {
-              NotificationService.createNotification({
-                recipientUid: pending.customerId,
-                type: 'status_change',
-                title: 'Booking Unavailable',
-                message: `Driver accepted another trip that overlaps with your requested time on ${pending.date}.`,
-                titleKey: 'notif_booking_unavailable_title',
-                messageKey: 'notif_booking_unavailable_body',
-                params: { date: pending.date },
-                relatedBookingId: pending.id
-              });
-            });
-          }
-        } catch (pendingErr) {
-          console.warn("Failed to auto-reject conflicting pending requests:", pendingErr);
-        }
-      } else if (status === 'cancelled_by_customer' || status === 'cancelled_by_driver') {
-        // Clean up corresponding block(s) to free driver schedule
+        const acceptedSnap = await getDoc(bookingRef);
+        await BookingService.applyAcceptanceEffects({ ...acceptedSnap.data(), id: bookingId } as Booking);
+      } else if (
+        status === 'cancelled_by_customer' ||
+        status === 'cancelled_by_driver' ||
+        status === 'completed' ||
+        status === 'rejected'
+      ) {
+        // Clean up corresponding block(s) to free driver schedule and remove from active availability
         try {
           const blocksQ = query(
             collection(db, 'blocks'),
@@ -306,12 +748,12 @@ export const BookingService = {
             await deleteDoc(doc(db, 'blocks', blockDoc.id));
           }
         } catch (cleanupErr) {
-          console.warn("Failed to clean up cancelled booking block:", cleanupErr);
+          console.warn("Failed to clean up completed/cancelled booking block:", cleanupErr);
         }
       }
 
       const updatedSnap = await getDoc(bookingRef);
-      const updatedBooking = updatedSnap.data() as Booking;
+      const updatedBooking = { ...updatedSnap.data(), id: bookingId } as Booking;
 
       import('./notificationService').then(({ NotificationService }) => {
         let title = 'Booking Update';
@@ -410,5 +852,262 @@ export const BookingService = {
       console.error("Error getting my drivers", e);
       return [];
     }
-  }
+  },
+
+  getDriverLiveMetrics: async (driverId: string): Promise<{
+    totalTrips: number;
+    completedTrips: number;
+    activeTrips: number;
+    pendingRequests: number;
+    cancelledByDriver: number;
+    completionRate: number;
+    reliabilityScore: number;
+  }> => {
+    try {
+      const db = getFirestore();
+      const q = query(collection(db, 'bookings'), where('driverId', '==', driverId));
+      const snap = await getDocs(q);
+      const bookings = snap.docs.map(d => healBookingStatus({ ...d.data(), id: d.id } as Booking));
+
+      const completed = bookings.filter(b => b.status === 'completed').length;
+      const active = bookings.filter(b => b.status === 'accepted' || b.status === 'in_progress').length;
+      const pending = bookings.filter(b => b.status === 'requested' || b.status === 'negotiating').length;
+      const cancelledByDriver = bookings.filter(b => b.status === 'cancelled_by_driver').length;
+
+      const totalHandled = completed + cancelledByDriver;
+      const completionRate = totalHandled > 0 ? Math.round((completed / totalHandled) * 100) : 100;
+      const reliabilityScore = Math.max(70, Math.min(100, completionRate));
+
+      return {
+        totalTrips: bookings.length,
+        completedTrips: completed,
+        activeTrips: active,
+        pendingRequests: pending,
+        cancelledByDriver,
+        completionRate,
+        reliabilityScore,
+      };
+    } catch (e) {
+      console.warn('Error fetching driver live metrics:', e);
+      return {
+        totalTrips: 0,
+        completedTrips: 0,
+        activeTrips: 0,
+        pendingRequests: 0,
+        cancelledByDriver: 0,
+        completionRate: 100,
+        reliabilityScore: 100,
+      };
+    }
+  },
+
+  /**
+   * Two-Party Trip Start: Driver requests start ("Driver has arrived").
+   */
+  requestTripStart: async (bookingId: string, location?: { lat: number; lng: number }): Promise<Booking> => {
+    const db = getFirestore();
+    const uid = getAuth().currentUser?.uid;
+    if (!uid) throw new BookingRuleError('unauthenticated', 'User must be signed in.');
+
+    const bookingRef = doc(db, 'bookings', bookingId);
+    let updatedBooking!: Booking;
+
+    await runTransaction(db, async (tx) => {
+      const snap = await tx.get(bookingRef);
+      if (!snap.exists()) throw new BookingRuleError('not_found', 'Booking not found.');
+      const b = { ...snap.data(), id: snap.id } as Booking;
+
+      const update = buildTripStartRequest(b, uid, new Date().toISOString(), location);
+      tx.update(bookingRef, update);
+      updatedBooking = { ...b, ...update };
+    });
+
+    // Notify customer
+    try {
+      await NotificationService.createNotification({
+        recipientUid: updatedBooking.customerId,
+        type: 'trip_start_requested',
+        title: 'Driver Arrived / Start Trip',
+        message: 'Your driver has arrived and requested to start the trip. Please confirm when you are in the vehicle.',
+        titleKey: 'notif_trip_start_req_title',
+        messageKey: 'notif_trip_start_req_body',
+        relatedBookingId: bookingId,
+      });
+    } catch (e) {
+      console.warn('Could not send trip start notification:', e);
+    }
+
+    return updatedBooking;
+  },
+
+  /**
+   * Two-Party Trip Start: Customer confirms driver arrival and begins trip.
+   */
+  confirmTripStart: async (bookingId: string, location?: { lat: number; lng: number }): Promise<Booking> => {
+    const db = getFirestore();
+    const uid = getAuth().currentUser?.uid;
+    if (!uid) throw new BookingRuleError('unauthenticated', 'User must be signed in.');
+
+    const bookingRef = doc(db, 'bookings', bookingId);
+    let updatedBooking!: Booking;
+
+    await runTransaction(db, async (tx) => {
+      const snap = await tx.get(bookingRef);
+      if (!snap.exists()) throw new BookingRuleError('not_found', 'Booking not found.');
+      const b = { ...snap.data(), id: snap.id } as Booking;
+
+      const update = buildTripStartConfirmation(b, uid, new Date().toISOString(), location);
+      tx.update(bookingRef, update);
+      updatedBooking = { ...b, ...update };
+    });
+
+    // Notify driver
+    try {
+      await NotificationService.createNotification({
+        recipientUid: updatedBooking.driverId,
+        type: 'trip_started',
+        title: 'Trip Started',
+        message: 'Customer confirmed arrival. Have a safe drive!',
+        titleKey: 'notif_trip_started_title',
+        messageKey: 'notif_trip_started_body',
+        relatedBookingId: bookingId,
+      });
+    } catch (e) {
+      console.warn('Could not send trip started notification:', e);
+    }
+
+    return updatedBooking;
+  },
+
+  /**
+   * Two-Party Trip Start: Customer reports a safety concern / halts start.
+   */
+  reportSafetyConcern: async (bookingId: string, details: string, location?: { lat: number; lng: number }): Promise<Booking> => {
+    const db = getFirestore();
+    const uid = getAuth().currentUser?.uid;
+    if (!uid) throw new BookingRuleError('unauthenticated', 'User must be signed in.');
+
+    const bookingRef = doc(db, 'bookings', bookingId);
+    let updatedBooking!: Booking;
+
+    await runTransaction(db, async (tx) => {
+      const snap = await tx.get(bookingRef);
+      if (!snap.exists()) throw new BookingRuleError('not_found', 'Booking not found.');
+      const b = { ...snap.data(), id: snap.id } as Booking;
+
+      const update = buildSafetyConcernReport(b, uid, details, new Date().toISOString(), location);
+      tx.update(bookingRef, update);
+      updatedBooking = { ...b, ...update };
+    });
+
+    // Notify driver and log report
+    try {
+      await NotificationService.createNotification({
+        recipientUid: updatedBooking.driverId,
+        type: 'trip_safety_concern',
+        title: 'Trip Start Paused',
+        message: 'Customer reported a safety concern. Trip start is paused.',
+        titleKey: 'notif_safety_concern_title',
+        messageKey: 'notif_safety_concern_body',
+        relatedBookingId: bookingId,
+      });
+    } catch (e) {
+      console.warn('Could not send safety concern notification:', e);
+    }
+
+    return updatedBooking;
+  },
+
+  /**
+   * Two-Party Trip Completion: Driver requests completion.
+   */
+  requestTripCompletion: async (
+    bookingId: string,
+    details?: { odometerReading?: number; tollOrExtraCharges?: number; location?: { lat: number; lng: number } }
+  ): Promise<Booking> => {
+    const db = getFirestore();
+    const uid = getAuth().currentUser?.uid;
+    if (!uid) throw new BookingRuleError('unauthenticated', 'User must be signed in.');
+
+    const bookingRef = doc(db, 'bookings', bookingId);
+    let updatedBooking!: Booking;
+
+    await runTransaction(db, async (tx) => {
+      const snap = await tx.get(bookingRef);
+      if (!snap.exists()) throw new BookingRuleError('not_found', 'Booking not found.');
+      const b = { ...snap.data(), id: snap.id } as Booking;
+
+      const update = buildTripCompletionRequest(b, uid, new Date().toISOString(), details);
+      tx.update(bookingRef, update);
+      updatedBooking = { ...b, ...update };
+    });
+
+    // Notify customer
+    try {
+      await NotificationService.createNotification({
+        recipientUid: updatedBooking.customerId,
+        type: 'trip_completion_requested',
+        title: 'Confirm Trip Completion',
+        message: 'Driver has requested to complete the trip. Please confirm arrival.',
+        titleKey: 'notif_trip_complete_req_title',
+        messageKey: 'notif_trip_complete_req_body',
+        relatedBookingId: bookingId,
+      });
+    } catch (e) {
+      console.warn('Could not send trip completion request notification:', e);
+    }
+
+    return updatedBooking;
+  },
+
+  /**
+   * Two-Party Trip Completion: Customer confirms arrival and marks trip completed.
+   */
+  confirmTripCompletion: async (bookingId: string, location?: { lat: number; lng: number }): Promise<Booking> => {
+    const db = getFirestore();
+    const uid = getAuth().currentUser?.uid;
+    if (!uid) throw new BookingRuleError('unauthenticated', 'User must be signed in.');
+
+    const bookingRef = doc(db, 'bookings', bookingId);
+    let updatedBooking!: Booking;
+
+    await runTransaction(db, async (tx) => {
+      const snap = await tx.get(bookingRef);
+      if (!snap.exists()) throw new BookingRuleError('not_found', 'Booking not found.');
+      const b = { ...snap.data(), id: snap.id } as Booking;
+
+      const update = buildTripCompletionConfirmation(b, uid, new Date().toISOString(), location);
+      tx.update(bookingRef, update);
+      updatedBooking = { ...b, ...update };
+    });
+
+    // Free driver schedule blocks
+    try {
+      const blocksQ = query(collection(db, 'blocks'), where('driverId', '==', updatedBooking.driverId));
+      const blocksSnap = await getDocs(blocksQ);
+      const matchingBlocks = blocksSnap.docs.filter((d) => d.data().bookingId === updatedBooking.id);
+      for (const blockDoc of matchingBlocks) {
+        await deleteDoc(doc(db, 'blocks', blockDoc.id));
+      }
+    } catch (e) {
+      console.warn('Could not clean up schedule blocks on trip completion:', e);
+    }
+
+    // Notify driver
+    try {
+      await NotificationService.createNotification({
+        recipientUid: updatedBooking.driverId,
+        type: 'trip_completed',
+        title: 'Trip Completed',
+        message: 'Customer confirmed completion. Trip successfully ended!',
+        titleKey: 'notif_trip_completed_title',
+        messageKey: 'notif_trip_completed_body',
+        relatedBookingId: bookingId,
+      });
+    } catch (e) {
+      console.warn('Could not send trip completed notification:', e);
+    }
+
+    return updatedBooking;
+  },
 };

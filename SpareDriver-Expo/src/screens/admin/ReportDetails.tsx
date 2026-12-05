@@ -6,61 +6,120 @@ import { Report, ReportStatus } from '../../types';
 import { BaseCard } from '../../components/BaseCard';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { StatusBadge } from '../../components/StatusBadge';
+import { useAppTheme } from '../../context/ThemeContext';
+import { useLanguage } from '../../context/LanguageContext';
 
 export const ReportDetails = ({ route, navigation }: any) => {
   const { reportId } = route.params;
   const [report, setReport] = useState<Report | null>(null);
+  const [actionLoading, setActionLoading] = useState(false);
+
+  const { colors, isDark } = useAppTheme();
+  const { t } = useLanguage();
 
   const fetchReport = async () => {
-    const data = await AdminService.getReportById(reportId);
-    if (data) setReport(data);
+    try {
+      const data = await AdminService.getReportById(reportId);
+      if (data) setReport(data);
+    } catch (e) {
+      console.warn('Error fetching report:', e);
+    }
   };
 
   useEffect(() => {
     const unsub = navigation.addListener('focus', fetchReport);
+    fetchReport();
     return unsub;
   }, [navigation, reportId]);
 
   const handleAction = async (status: ReportStatus) => {
-    await AdminService.updateReportStatus(reportId, status);
-    fetchReport();
-    Alert.alert("Updated", `Report marked as ${status}.`);
+    if (actionLoading) return;
+    setActionLoading(true);
+    try {
+      await AdminService.updateReportStatus(reportId, status);
+      await fetchReport();
+      Alert.alert(t('success'), t('reportStatusChangedMsg', { status }));
+    } catch (e: any) {
+      Alert.alert(t('error'), e.message || t('failedUpdateReportStatus'));
+    } finally {
+      setActionLoading(false);
+    }
   };
 
-  if (!report) return <View style={styles.center}><ActivityIndicator color={theme.colors.primary} /></View>;
+  if (!report) {
+    return (
+      <View style={[styles.center, { backgroundColor: colors.background }]}>
+        <ActivityIndicator size="large" color={colors.primary} />
+        <Text style={[styles.loadingText, { color: colors.textSecondary }]}>{t('loading')}</Text>
+      </View>
+    );
+  }
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <BaseCard style={styles.card}>
+    <ScrollView style={[styles.container, { backgroundColor: colors.background }]} contentContainerStyle={styles.content}>
+      <BaseCard style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         <View style={styles.row}>
-          <Text style={styles.sectionTitle}>Report Info</Text>
+          <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>{t('reportOverview')}</Text>
           <StatusBadge status={report.status as any} />
         </View>
-        <View style={styles.infoRow}><Text style={styles.label}>ID:</Text><Text style={styles.value}>{report.id}</Text></View>
-        <View style={styles.infoRow}><Text style={styles.label}>Date:</Text><Text style={styles.value}>{report.date}</Text></View>
-        <View style={styles.infoRow}><Text style={styles.label}>Category:</Text><Text style={styles.value}>{report.category}</Text></View>
+        <View style={styles.infoRow}>
+          <Text style={[styles.label, { color: colors.textSecondary }]}>{t('reportIdLabel')}</Text>
+          <Text style={[styles.value, { color: colors.textPrimary }]}>{report.id}</Text>
+        </View>
+        <View style={styles.infoRow}>
+          <Text style={[styles.label, { color: colors.textSecondary }]}>{t('dateFiledLabel')}</Text>
+          <Text style={[styles.value, { color: colors.textPrimary }]}>{report.date}</Text>
+        </View>
+        <View style={styles.infoRow}>
+          <Text style={[styles.label, { color: colors.textSecondary }]}>{t('categoryLabel')}</Text>
+          <Text style={[styles.value, { color: colors.textPrimary }]}>{report.category.replace('_', ' ').toUpperCase()}</Text>
+        </View>
       </BaseCard>
 
-      <BaseCard style={styles.card}>
-        <Text style={styles.sectionTitle}>Involved Parties</Text>
-        <Text style={styles.partyText}>Reporter: <Text style={styles.bold}>{report.reporterName}</Text></Text>
-        <Text style={styles.partyText}>Reported User: <Text style={styles.bold}>{report.reportedUserName}</Text></Text>
-        <Text style={styles.note}>Note: Reports are strictly confidential and not exposed to the reported user.</Text>
+      <BaseCard style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>{t('involvedUsers')}</Text>
+        <Text style={[styles.partyText, { color: colors.textSecondary }]}>
+          {t('reporterLabel')} <Text style={{ color: colors.textPrimary, fontWeight: 'bold' }}>{report.reporterName}</Text>
+        </Text>
+        <Text style={[styles.partyText, { color: colors.textSecondary }]}>
+          {t('reportedUserLabel')} <Text style={{ color: colors.textPrimary, fontWeight: 'bold' }}>{report.reportedUserName}</Text>
+        </Text>
+        <Text style={styles.note}>
+          {t('reportConfidential')}
+        </Text>
       </BaseCard>
 
-      <BaseCard style={styles.card}>
-        <Text style={styles.sectionTitle}>Description</Text>
-        <Text style={styles.description}>{report.description}</Text>
+      <BaseCard style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>{t('incidentDetails')}</Text>
+        <Text style={[styles.description, { color: colors.textPrimary }]}>
+          {report.description || t('noWrittenDescription')}
+        </Text>
       </BaseCard>
 
-      <Text style={styles.actionHeader}>Admin Actions</Text>
+      <Text style={[styles.actionHeader, { color: colors.textPrimary }]}>{t('administrativeActions')}</Text>
       {report.status === 'open' && (
-        <PrimaryButton title="Mark Under Review" onPress={() => handleAction('under_review')} style={styles.actionBtn} />
+        <PrimaryButton
+          title={t('markUnderReviewBtn')}
+          onPress={() => handleAction('under_review')}
+          disabled={actionLoading}
+          style={styles.actionBtn}
+        />
       )}
       {(report.status === 'open' || report.status === 'under_review') && (
         <>
-          <PrimaryButton title="Resolve Issue" onPress={() => handleAction('resolved')} style={[styles.actionBtn, { backgroundColor: '#059669' }]} />
-          <PrimaryButton title="Dismiss Report" onPress={() => handleAction('dismissed')} style={styles.dismissBtn} textStyle={styles.dismissText} />
+          <PrimaryButton
+            title={t('resolveIncidentBtn')}
+            onPress={() => handleAction('resolved')}
+            disabled={actionLoading}
+            style={[styles.actionBtn, { backgroundColor: '#059669' }]}
+          />
+          <PrimaryButton
+            title={t('dismissReportBtn')}
+            onPress={() => handleAction('dismissed')}
+            disabled={actionLoading}
+            style={[styles.dismissBtn, { borderColor: colors.textSecondary }]}
+            textStyle={{ color: colors.textSecondary }}
+          />
         </>
       )}
     </ScrollView>
@@ -68,21 +127,20 @@ export const ReportDetails = ({ route, navigation }: any) => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: theme.colors.background },
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  container: { flex: 1 },
+  center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: theme.spacing.lg },
+  loadingText: { marginTop: 12, fontSize: 14 },
   content: { padding: theme.spacing.md },
-  card: { marginBottom: theme.spacing.md },
+  card: { borderWidth: 1, marginBottom: theme.spacing.md, padding: theme.spacing.md },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: theme.spacing.sm },
-  sectionTitle: { fontSize: 16, fontWeight: 'bold', color: theme.colors.textPrimary },
+  sectionTitle: { fontSize: 16, fontWeight: 'bold' },
   infoRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4 },
-  label: { color: theme.colors.textSecondary },
-  value: { color: theme.colors.textPrimary, fontWeight: '500' },
-  partyText: { fontSize: 14, color: theme.colors.textSecondary, marginBottom: 4 },
-  bold: { fontWeight: 'bold', color: theme.colors.textPrimary },
+  label: { fontSize: 13 },
+  value: { fontSize: 13, fontWeight: '500' },
+  partyText: { fontSize: 14, marginBottom: 4 },
   note: { fontSize: 12, color: '#D97706', fontStyle: 'italic', marginTop: 8 },
-  description: { color: theme.colors.textPrimary, lineHeight: 20 },
-  actionHeader: { fontSize: 16, fontWeight: 'bold', color: theme.colors.textPrimary, marginVertical: theme.spacing.md },
+  description: { lineHeight: 20, fontSize: 14 },
+  actionHeader: { fontSize: 16, fontWeight: 'bold', marginVertical: theme.spacing.md },
   actionBtn: { marginBottom: theme.spacing.md },
-  dismissBtn: { backgroundColor: 'transparent', borderWidth: 1, borderColor: theme.colors.textSecondary },
-  dismissText: { color: theme.colors.textSecondary }
+  dismissBtn: { backgroundColor: 'transparent', borderWidth: 1 },
 });

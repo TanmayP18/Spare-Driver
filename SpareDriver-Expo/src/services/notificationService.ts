@@ -7,8 +7,10 @@ export const NotificationService = {
       const db = getFirestore();
       const notifRef = doc(collection(db, 'notifications'));
       
+      const bookingRefId = data.bookingId || data.relatedBookingId;
       const newNotif: Notification = {
         ...data,
+        ...(bookingRefId ? { bookingId: bookingRefId, relatedBookingId: bookingRefId } : {}),
         id: notifRef.id,
         read: false,
         createdAt: new Date().toISOString()

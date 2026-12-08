@@ -166,7 +166,11 @@ export function privateTripDocument(
   return out;
 }
 
-/** The customer always sees their exact locations; the driver only once the booking is accepted. */
+/**
+ * The customer always sees their exact locations; the driver only once the booking is
+ * confirmed/accepted (`accepted`, `in_progress`, `completed`). Exact pickup stays hidden
+ * during `requested`, `negotiating`, and `awaiting_confirmation_payment`.
+ */
 export function canViewExactTripLocation(
   booking: Pick<Booking, 'status'>,
   viewer: 'customer' | 'driver' | 'admin'

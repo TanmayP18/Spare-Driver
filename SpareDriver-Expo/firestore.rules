@@ -104,6 +104,17 @@ service cloud.firestore {
             && request.resource.data.reviewCount == resource.data.get('reviewCount', 0) + 1
             && request.resource.data.completedTrips is number
             && request.resource.data.completedTrips >= resource.data.get('completedTrips', 0))
+        // Spark-mode client cache allowance; move to Cloud Function on Blaze:
+        // Allow caching AI review summaries on driver profiles without altering identity/status/rating fields.
+        || (resource.data.role == 'driver'
+            && changed().hasOnly(['aiReviewSummary', 'aiReviewSummaryUpdatedAt', 'aiReviewSummaryReviewCount', 'aiReviewSummarySource'])
+            && request.resource.data.aiReviewSummary is string
+            && request.resource.data.aiReviewSummary.size() > 0
+            && request.resource.data.aiReviewSummary.size() <= 1200
+            && request.resource.data.aiReviewSummaryUpdatedAt is string
+            && request.resource.data.aiReviewSummaryReviewCount is number
+            && request.resource.data.aiReviewSummaryReviewCount >= 3
+            && request.resource.data.aiReviewSummarySource in ['gemini', 'extractive'])
         || (isAdmin() && adminVerificationChangeValid(userId))
       );
       allow delete: if isAdmin() && me() != userId;
@@ -173,14 +184,33 @@ service cloud.firestore {
         && get(userPath(b.driverId)).data.get('status', 'active') == 'active'
         && b.status == 'requested'
         && !('agreedPrice' in b)
+        && !('agreedDriverWage' in b)
         && !('agreedVia' in b)
         && !('currentOffer' in b)
         && !('negotiationHistory' in b)
+        && !('escrowStatus' in b)
+        && !('paymentId' in b)
+        && !('paidAt' in b)
+        && (!('carriedOverFromBookingId' in b) || b.carriedOverFromBookingId is string)
         && b.estimatedRate is number && b.estimatedRate > 0
         && (!('indicativePrice' in b) || (b.indicativePrice is number && b.indicativePrice > 0))
+        && (!('vehicleType' in b) || b.vehicleType in ['hatchback', 'sedan', 'suv_muv', 'luxury'])
+        && (!('transmission' in b) || b.transmission in ['manual', 'automatic'])
+        && (!('tripDirection' in b) || b.tripDirection in ['round_trip', 'one_way'])
+        && (!('foodArrangement' in b) || b.foodArrangement in ['allowance', 'provided_by_customer'])
+        && (!('baseDriverWage' in b) || (b.baseDriverWage is number && b.baseDriverWage >= 0))
+        && (!('overtimeHours' in b) || (b.overtimeHours is number && b.overtimeHours >= 0))
+        && (!('overtimeAmount' in b) || (b.overtimeAmount is number && b.overtimeAmount >= 0))
+        && (!('nightCount' in b) || (b.nightCount is number && b.nightCount >= 0))
+        && (!('nightAllowanceAmount' in b) || (b.nightAllowanceAmount is number && b.nightAllowanceAmount >= 0))
+        && (!('returnTransitAmount' in b) || (b.returnTransitAmount is number && b.returnTransitAmount >= 0))
+        && (!('distanceSurchargeAmount' in b) || (b.distanceSurchargeAmount is number && b.distanceSurchargeAmount >= 0))
+        && (!('foodAllowanceAmount' in b) || (b.foodAllowanceAmount is number && b.foodAllowanceAmount >= 0))
         && b.pickupLocation is string && b.pickupLocation.size() > 0
         && b.date is string && b.date.size() > 0
         && (!('hasPrivateTripDetails' in b) || b.hasPrivateTripDetails is bool)
+        && (!('isReplacement' in b) || b.isReplacement is bool)
+        && (!('replacementAttemptCount' in b) || (b.replacementAttemptCount is number && b.replacementAttemptCount >= 0 && b.replacementAttemptCount <= 2))
         && (!('stopAreas' in b) || (b.stopAreas is list && b.stopAreas.size() <= 5))
         && (!('stopsCount' in b) || (b.stopsCount is number && b.stopsCount >= 0 && b.stopsCount <= 5));
     }
@@ -201,10 +231,22 @@ service cloud.firestore {
       let expectedPrice = before.get('indicativePrice', before.estimatedRate);
       return bookingRole(before) == 'driver'
         && before.status in ['requested', 'negotiating']
-        && after.status == 'accepted'
+        && after.status == 'awaiting_confirmation_payment'
+        && after.escrowStatus == 'pending_payment'
+        && after.confirmationDepositAmount is number && after.confirmationDepositAmount >= 0
+        && after.platformFeeAmount is number && after.platformFeeAmount >= 0
+        && after.driverSettlementAmount is number && after.driverSettlementAmount >= 0
+        && after.collectFromCustomerAmount is number && after.collectFromCustomerAmount >= 0
         && after.agreedPrice == expectedPrice
         && after.agreedVia == 'standard'
-        && !changed().hasAny(['estimatedRate', 'indicativePrice', 'rateCardSnapshot', 'customerId', 'driverId'])
+        && !changed().hasAny(['agreedDriverWage', 'estimatedRate', 'indicativePrice', 'rateCardSnapshot',
+                              'foodAllowanceAmount', 'foodArrangement', 'baseDriverWage',
+                              'overtimeHours', 'overtimeAmount', 'nightCount', 'nightAllowanceAmount',
+                              'returnTransitAmount', 'distanceSurchargeAmount',
+                              'vehicleType', 'transmission', 'tripDirection',
+                              'paymentMode', 'paymentId', 'paidAt',
+                              'refundAmount', 'driverCompensationAmount', 'carriedOverFromBookingId',
+                              'customerId', 'driverId'])
         && (!('currentOffer' in before) || before.currentOffer == null
             || before.currentOffer.status in ['rejected', 'superseded', 'pending'])
         && (!('currentOffer' in after) || after.currentOffer == null
@@ -218,16 +260,57 @@ service cloud.firestore {
       let before = resource.data;
       let after = request.resource.data;
       let off = before.currentOffer;
+      let expectedTotal = off.amount
+        + before.get('foodAllowanceAmount', 0)
+        + before.get('nightAllowanceAmount', 0)
+        + before.get('overtimeAmount', 0)
+        + before.get('returnTransitAmount', 0)
+        + before.get('distanceSurchargeAmount', 0);
       return isParticipant(before)
         && before.status == 'negotiating'
-        && after.status == 'accepted'
+        && after.status == 'awaiting_confirmation_payment'
+        && after.escrowStatus == 'pending_payment'
+        && after.confirmationDepositAmount is number && after.confirmationDepositAmount >= 0
+        && after.platformFeeAmount is number && after.platformFeeAmount >= 0
+        && after.driverSettlementAmount is number && after.driverSettlementAmount >= 0
+        && after.collectFromCustomerAmount is number && after.collectFromCustomerAmount >= 0
         && off != null && off.status == 'pending'
         && off.proposedBy != bookingRole(before) // cannot accept your own offer
-        && after.agreedPrice == off.amount
+        && (!('agreedDriverWage' in after) || after.agreedDriverWage == off.amount)
+        && after.agreedPrice == expectedTotal
         && after.agreedVia == 'negotiated'
         && after.currentOffer.status == 'accepted'
         && after.currentOffer.amount == off.amount
-        && !changed().hasAny(['estimatedRate', 'indicativePrice', 'rateCardSnapshot', 'customerId', 'driverId']);
+        && !changed().hasAny(['estimatedRate', 'indicativePrice', 'rateCardSnapshot',
+                              'foodAllowanceAmount', 'foodArrangement', 'baseDriverWage',
+                              'overtimeHours', 'overtimeAmount', 'nightCount', 'nightAllowanceAmount',
+                              'returnTransitAmount', 'distanceSurchargeAmount',
+                              'vehicleType', 'transmission', 'tripDirection',
+                              'paymentMode', 'paymentId', 'paidAt',
+                              'refundAmount', 'driverCompensationAmount', 'carriedOverFromBookingId',
+                              'customerId', 'driverId']);
+    }
+
+    // Customer confirms ₹200 confirmation deposit (Test Mode Demo or replacement credit carryover)
+    // Spark-mode client transaction allowance; tighten once Cloud Functions are deployed
+    function customerConfirmsDepositPayment() {
+      let before = resource.data;
+      let after = request.resource.data;
+      return bookingRole(before) == 'customer'
+        && before.status == 'awaiting_confirmation_payment'
+        && after.status == 'accepted'
+        && after.escrowStatus == 'held'
+        && after.paymentMode in ['razorpay_test_demo', 'replacement_credit_carryover']
+        && after.paymentId is string && after.paymentId.size() > 0
+        && after.paidAt is string && after.paidAt.size() > 0
+        && !changed().hasAny(['agreedPrice', 'agreedDriverWage', 'agreedVia', 'estimatedRate', 'indicativePrice',
+                              'rateCardSnapshot', 'currentOffer', 'confirmationDepositAmount',
+                              'platformFeeAmount', 'driverSettlementAmount', 'collectFromCustomerAmount',
+                              'foodAllowanceAmount', 'foodArrangement', 'baseDriverWage',
+                              'overtimeHours', 'overtimeAmount', 'nightCount', 'nightAllowanceAmount',
+                              'returnTransitAmount', 'distanceSurchargeAmount',
+                              'vehicleType', 'transmission', 'tripDirection',
+                              'customerId', 'driverId']);
     }
 
     // Counter-party declines the other party's pending offer; negotiation stays open
@@ -243,7 +326,11 @@ service cloud.firestore {
         && after.currentOffer.status == 'rejected'
         && after.currentOffer.amount == off.amount
         && changed().hasOnly(['currentOffer', 'negotiationHistory'])
-        && !changed().hasAny(['agreedPrice', 'agreedVia', 'estimatedRate', 'indicativePrice', 'rateCardSnapshot']);
+        && !changed().hasAny(['agreedPrice', 'agreedDriverWage', 'agreedVia', 'estimatedRate', 'indicativePrice', 'rateCardSnapshot',
+                              'foodAllowanceAmount', 'foodArrangement', 'baseDriverWage',
+                              'overtimeHours', 'overtimeAmount', 'nightCount', 'nightAllowanceAmount',
+                              'returnTransitAmount', 'distanceSurchargeAmount',
+                              'vehicleType', 'transmission', 'tripDirection']);
     }
 
     // Proposing an offer
@@ -257,7 +344,11 @@ service cloud.firestore {
         && after.status == 'negotiating'
         && validOffer(after.currentOffer, resource.id, role)
         && after.currentOffer.status == 'pending'
-        && !changed().hasAny(['agreedPrice', 'agreedVia', 'estimatedRate', 'indicativePrice', 'rateCardSnapshot']);
+        && !changed().hasAny(['agreedPrice', 'agreedDriverWage', 'agreedVia', 'estimatedRate', 'indicativePrice', 'rateCardSnapshot',
+                              'foodAllowanceAmount', 'foodArrangement', 'baseDriverWage',
+                              'overtimeHours', 'overtimeAmount', 'nightCount', 'nightAllowanceAmount',
+                              'returnTransitAmount', 'distanceSurchargeAmount',
+                              'vehicleType', 'transmission', 'tripDirection']);
     }
 
     // Trip details editable before acceptance only (mirrors Phase 1 close-out).
@@ -271,8 +362,13 @@ service cloud.firestore {
                               'currentOffer', 'negotiationHistory'])
         && (!changed().hasAny(['currentOffer'])
             || request.resource.data.currentOffer.status in ['pending', 'superseded'])
-        && !changed().hasAny(['hasPrivateTripDetails', 'status', 'agreedPrice', 'agreedVia',
-                              'estimatedRate', 'indicativePrice', 'rateCardSnapshot', 'driverId', 'customerId']);
+        && !changed().hasAny(['hasPrivateTripDetails', 'status', 'agreedPrice', 'agreedDriverWage', 'agreedVia',
+                              'estimatedRate', 'indicativePrice', 'rateCardSnapshot',
+                              'foodAllowanceAmount', 'foodArrangement', 'baseDriverWage',
+                              'overtimeHours', 'overtimeAmount', 'nightCount', 'nightAllowanceAmount',
+                              'returnTransitAmount', 'distanceSurchargeAmount',
+                              'vehicleType', 'transmission', 'tripDirection',
+                              'driverId', 'customerId']);
     }
 
     // Lifecycle transitions (mirrors src/utils/bookingStateMachine.ts).
@@ -285,7 +381,14 @@ service cloud.firestore {
       let s1 = after.status;
 
       // Price fields never mutate once established
-      let priceUntouched = !changed().hasAny(['agreedPrice', 'agreedVia', 'estimatedRate', 'indicativePrice', 'rateCardSnapshot', 'currentOffer']);
+      let priceUntouched = !changed().hasAny([
+        'agreedPrice', 'agreedDriverWage', 'agreedVia', 'estimatedRate', 'indicativePrice',
+        'rateCardSnapshot', 'currentOffer',
+        'foodAllowanceAmount', 'foodArrangement', 'baseDriverWage',
+        'overtimeHours', 'overtimeAmount', 'nightCount', 'nightAllowanceAmount',
+        'returnTransitAmount', 'distanceSurchargeAmount',
+        'vehicleType', 'transmission', 'tripDirection'
+      ]);
 
       return (
         // customer confirms driver arrival (two-party trip start; driver cannot bypass)
@@ -304,19 +407,59 @@ service cloud.firestore {
         || (role == 'customer' && s0 == 'in_progress' && s1 == 'completed' && priceUntouched
             && 'completionConfirmation' in before && before.completionConfirmation.status == 'pending'
             && after.completionConfirmation.status == 'confirmed'
-            && changed().hasOnly(['status', 'completionConfirmation', 'updatedAt']))
-        // driver requests completion (status remains in_progress)
+            && (!('escrowStatus' in after) || after.escrowStatus in ['released_to_driver', 'not_required'])
+            && changed().hasOnly(['status', 'completionConfirmation', 'escrowStatus', 'driverCompensationAmount', 'driverSettlementAmount', 'updatedAt']))
+        // driver requests completion with optional odometer, tolls/extras, and note (status remains in_progress)
         || (role == 'driver' && s0 == 'in_progress' && s1 == 'in_progress' && priceUntouched
             && after.completionConfirmation.status == 'pending'
+            && (!('odometerReading' in after.completionConfirmation)
+                || (after.completionConfirmation.odometerReading is number && after.completionConfirmation.odometerReading >= 0))
+            && (!('tollOrExtraCharges' in after.completionConfirmation)
+                || (after.completionConfirmation.tollOrExtraCharges is number && after.completionConfirmation.tollOrExtraCharges >= 0))
+            && (!('notes' in after.completionConfirmation)
+                || (after.completionConfirmation.notes is string && after.completionConfirmation.notes.size() <= 200))
             && changed().hasOnly(['completionConfirmation', 'updatedAt']))
+        // split mid-trip cancellation — Path A: customer requests early end (stays in_progress)
+        || (role == 'customer' && s0 == 'in_progress' && s1 == 'in_progress' && priceUntouched
+            && 'midTripCancelRequest' in after
+            && after.midTripCancelRequest.status == 'pending'
+            && after.midTripCancelRequest.requestedBy == 'customer'
+            && after.midTripCancelRequest.reason is string
+            && after.midTripCancelRequest.reason.size() >= 5
+            && changed().hasOnly(['midTripCancelRequest', 'updatedAt']))
+        // split mid-trip cancellation — Path A: driver confirms customer's early end request
+        || (role == 'driver' && s0 == 'in_progress' && s1 == 'cancelled_by_customer' && priceUntouched
+            && 'midTripCancelRequest' in before && before.midTripCancelRequest.status == 'pending'
+            && after.midTripCancelRequest.status == 'confirmed'
+            && after.cancellationReason == before.midTripCancelRequest.reason
+            && (!('escrowStatus' in after) || after.escrowStatus in ['forfeited_to_driver', 'not_required'])
+            && changed().hasOnly(['status', 'cancellationReason', 'midTripCancelRequest',
+                                  'escrowStatus', 'refundAmount', 'driverCompensationAmount',
+                                  'cancellationPolicyOutcome', 'updatedAt']))
+        // split mid-trip cancellation — Path B: customer safety / rude-driver immediate escalation
+        || (role == 'customer' && s0 == 'in_progress' && s1 == 'cancelled_by_customer' && priceUntouched
+            && after.safetyEscalation == true
+            && after.cancellationPenaltyFrozen == true
+            && after.cancellationReason is string
+            && after.cancellationReason.size() >= 10
+            && (!('escrowStatus' in after) || after.escrowStatus in ['held_under_dispute', 'not_required'])
+            && changed().hasOnly(['status', 'cancellationReason', 'safetyEscalation', 'cancellationPenaltyFrozen',
+                                  'escrowStatus', 'refundAmount', 'driverCompensationAmount',
+                                  'cancellationPolicyOutcome', 'updatedAt']))
         // cancellation by customer (before in_progress)
-        || (role == 'customer' && s0 in ['requested', 'negotiating', 'accepted']
+        || (role == 'customer' && s0 in ['requested', 'negotiating', 'awaiting_confirmation_payment', 'accepted']
             && s1 == 'cancelled_by_customer' && priceUntouched
-            && changed().hasOnly(['status', 'cancellationReason', 'updatedAt']))
+            && (!('escrowStatus' in after) || after.escrowStatus in ['not_required', 'refunded_to_customer', 'forfeited_to_driver'])
+            && changed().hasOnly(['status', 'cancellationReason', 'escrowStatus', 'refundAmount',
+                                  'driverCompensationAmount', 'cancellationPolicyOutcome',
+                                  'creditCarryoverEligible', 'updatedAt']))
         // cancellation by driver (accepted or active trip emergency cancellation)
-        || (role == 'driver' && s0 in ['requested', 'negotiating', 'accepted', 'in_progress']
+        || (role == 'driver' && s0 in ['requested', 'negotiating', 'awaiting_confirmation_payment', 'accepted', 'in_progress']
             && s1 == 'cancelled_by_driver' && priceUntouched
-            && changed().hasOnly(['status', 'cancellationReason', 'updatedAt']))
+            && (!('escrowStatus' in after) || after.escrowStatus in ['not_required', 'refunded_to_customer'])
+            && changed().hasOnly(['status', 'cancellationReason', 'escrowStatus', 'refundAmount',
+                                  'driverCompensationAmount', 'cancellationPolicyOutcome',
+                                  'creditCarryoverEligible', 'updatedAt']))
         // driver rejects an incoming request (manual decline or Spark-mode overlap auto-reject)
         || (role == 'driver' && s0 in ['requested', 'negotiating']
             && s1 == 'rejected' && priceUntouched
@@ -326,7 +469,11 @@ service cloud.firestore {
     }
 
     match /bookings/{bookingId} {
-      allow read: if signedIn() && (isParticipant(resource.data) || isAdmin());
+      allow read: if signedIn() && (
+        resource.data.customerId == me()
+        || resource.data.driverId == me()
+        || isAdmin()
+      );
       allow create: if signedIn() && validNewBooking();
       allow update: if signedIn() && (
         driverAcceptsStandard()
@@ -334,6 +481,7 @@ service cloud.firestore {
         || partyRejectsOffer()
         || partyProposesOffer()
         || customerEditsTripDetails()
+        || customerConfirmsDepositPayment()
         || validLifecycleTransition()
         || isAdmin()
       );
@@ -369,7 +517,7 @@ service cloud.firestore {
           && isParticipant(get(bookingPath(bookingId)).data)
           && request.resource.data.senderId == me()
           && request.resource.data.bookingId == bookingId
-          && get(bookingPath(bookingId)).data.status in ['requested', 'negotiating', 'accepted', 'in_progress'];
+          && get(bookingPath(bookingId)).data.status in ['requested', 'negotiating', 'awaiting_confirmation_payment', 'accepted', 'in_progress'];
         allow update, delete: if false;
       }
     }
@@ -380,20 +528,29 @@ service cloud.firestore {
       allow create: if signedIn() && (
         request.resource.data.driverId == me()
         || isAdmin()
+        // Spark-mode client transaction allowance:
+        // Allow booking's customer to write the BOOKED lock once booking reaches `accepted` (via get or getAfter).
         || (
           request.resource.data.bookingId != null
           && exists(bookingPath(request.resource.data.bookingId))
           && get(bookingPath(request.resource.data.bookingId)).data.customerId == me()
+          && (
+            get(bookingPath(request.resource.data.bookingId)).data.status == 'accepted'
+            || getAfter(bookingPath(request.resource.data.bookingId)).data.status == 'accepted'
+          )
         )
       );
       allow update: if signedIn() && (resource.data.driverId == me() || isAdmin());
       allow delete: if signedIn() && (
         resource.data.driverId == me()
         || isAdmin()
+        // Spark-mode client transaction allowance:
+        // Allow booking's customer to remove linked schedule lock only when the booking is cancelled or completed.
         || (
           resource.data.bookingId != null
           && exists(bookingPath(resource.data.bookingId))
           && get(bookingPath(resource.data.bookingId)).data.customerId == me()
+          && get(bookingPath(resource.data.bookingId)).data.status in ['completed', 'cancelled_by_customer', 'cancelled_by_driver', 'rejected']
         )
       );
     }
@@ -442,7 +599,12 @@ service cloud.firestore {
     match /reports/{reportId} {
       allow create: if signedIn()
         && request.resource.data.reporterUid == me()
-        && request.resource.data.status == 'open';
+        && request.resource.data.status == 'open'
+        && request.resource.data.category is string && request.resource.data.category.size() > 0
+        && request.resource.data.description is string && request.resource.data.description.size() >= 5
+        && (!('bookingId' in request.resource.data) || request.resource.data.bookingId is string)
+        && (!('safetyEscalation' in request.resource.data) || request.resource.data.safetyEscalation is bool)
+        && (!('penaltyFrozenPendingAdminReview' in request.resource.data) || request.resource.data.penaltyFrozenPendingAdminReview is bool);
       allow read, update: if isAdmin();
       allow delete: if false;
     }

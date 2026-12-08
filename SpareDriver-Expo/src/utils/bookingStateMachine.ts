@@ -1,4 +1,17 @@
-import { Booking, BookingStatus, PriceOffer } from '../types';
+import {
+  Booking,
+  BookingStatus,
+  CancellationPolicyOutcome,
+  EscrowStatus,
+  PaymentMode,
+  PriceOffer,
+} from '../types';
+import {
+  DEFAULT_STANDARD_RATE_CARD,
+  computeNegotiatedBookingTotal,
+  resolveEscrowTerms,
+} from './pricingUtils';
+import { parseDateToParts, parseTimeToMinutes } from './scheduleUtils';
 
 /**
  * Pure booking lifecycle and price-integrity rules.
@@ -32,6 +45,8 @@ export const FINAL_STATUSES: BookingStatus[] = [
   'cancelled_by_driver',
 ];
 
+export const MAX_REPLACEMENT_ATTEMPTS = 2;
+
 const NEGOTIABLE_STATUSES: BookingStatus[] = ['requested', 'negotiating'];
 
 /**
@@ -42,15 +57,22 @@ const NEGOTIABLE_STATUSES: BookingStatus[] = ['requested', 'negotiating'];
 const TRANSITIONS: Partial<Record<BookingStatus, Partial<Record<BookingStatus, BookingActor[]>>>> = {
   requested: {
     negotiating: ['customer', 'driver'],
+    awaiting_confirmation_payment: ['driver'],
     accepted: ['customer', 'driver'],
     rejected: ['driver'],
     cancelled_by_customer: ['customer'],
   },
   negotiating: {
     negotiating: ['customer', 'driver'],
+    awaiting_confirmation_payment: ['customer', 'driver'],
     accepted: ['customer', 'driver'],
     rejected: ['driver'],
     cancelled_by_customer: ['customer'],
+  },
+  awaiting_confirmation_payment: {
+    accepted: ['customer'],
+    cancelled_by_customer: ['customer'],
+    cancelled_by_driver: ['driver'],
   },
   accepted: {
     in_progress: ['driver', 'customer'],
@@ -113,11 +135,16 @@ export function isNegotiationOpen(b: Partial<Booking>): boolean {
  * True when the booking holds the driver's time: accepted or in progress, plus legacy
  * `negotiating` records that already have an agreedPrice (they count as accepted).
  */
-export function occupiesDriverSchedule(b: Pick<Booking, 'status' | 'agreedPrice'>): boolean {
+export function occupiesDriverSchedule(
+  b: Pick<Booking, 'status' | 'agreedPrice' | 'escrowStatus'>
+): boolean {
   return (
     b.status === 'accepted' ||
     b.status === 'in_progress' ||
-    (b.status === 'negotiating' && b.agreedPrice !== undefined && b.agreedPrice !== null)
+    (b.status === 'negotiating' &&
+      b.agreedPrice !== undefined &&
+      b.agreedPrice !== null &&
+      b.escrowStatus !== 'pending_payment')
   );
 }
 
@@ -276,7 +303,35 @@ function replaceInHistory(history: PriceOffer[], updated: PriceOffer): PriceOffe
   return found ? history.map((o) => (o.id === updated.id ? updated : o)) : [...history, updated];
 }
 
-/** Counter-party accepts the pending offer: sets agreedPrice and moves to `accepted`. */
+function buildEscrowPendingFields(
+  b: Pick<Booking, 'rateCardSnapshot'>,
+  agreedPrice: number,
+  nowIso: string
+) {
+  const terms = resolveEscrowTerms(b.rateCardSnapshot ?? DEFAULT_STANDARD_RATE_CARD);
+  const nowMs = Date.parse(nowIso);
+  const baseMs = isNaN(nowMs) ? Date.now() : nowMs;
+  const paymentDeadlineAt = new Date(
+    baseMs + terms.paymentWindowMinutes * 60 * 1000
+  ).toISOString();
+
+  return {
+    escrowStatus: 'pending_payment' as EscrowStatus,
+    confirmationDepositAmount: terms.confirmationDepositAmount,
+    platformFeeAmount: terms.platformFeeAmount,
+    driverSettlementAmount: terms.driverSettlementAmount,
+    collectFromCustomerAmount: Math.max(
+      0,
+      Math.round(agreedPrice) - terms.confirmationDepositAmount
+    ),
+    paymentDeadlineAt,
+  };
+}
+
+/**
+ * Counter-party accepts the pending offer: sets agreedDriverWage & agreedPrice
+ * and moves booking to `awaiting_confirmation_payment` (escrowStatus: `pending_payment`).
+ */
 export function buildOfferAcceptanceUpdate(
   b: Booking,
   actor: BookingActor,
@@ -284,13 +339,18 @@ export function buildOfferAcceptanceUpdate(
   expectedOfferId?: string
 ): Partial<Booking> & { agreedAt: string; agreedVia: 'negotiated' } {
   const offer = assertRespondableOffer(b, actor, expectedOfferId);
-  assertTransition(b.status, 'accepted', actor);
+  assertTransition(b.status, 'awaiting_confirmation_payment', actor);
   const accepted: PriceOffer = { ...offer, status: 'accepted' };
+  const agreedDriverWage = offer.amount;
+  const agreedPrice = computeNegotiatedBookingTotal(b, agreedDriverWage);
+  const escrowFields = buildEscrowPendingFields(b, agreedPrice, nowIso);
   return {
-    status: 'accepted',
-    agreedPrice: offer.amount,
+    status: 'awaiting_confirmation_payment',
+    agreedDriverWage,
+    agreedPrice,
     agreedAt: nowIso,
     agreedVia: 'negotiated',
+    ...escrowFields,
     currentOffer: accepted,
     negotiationHistory: replaceInHistory(b.negotiationHistory || [], accepted),
   };
@@ -312,7 +372,7 @@ export function buildOfferRejectionUpdate(
 
 /**
  * Driver accepts at the standard (indicative) price. Any pending offer is marked `superseded`
- * and kept in history.
+ * and kept in history. Moves booking to `awaiting_confirmation_payment`.
  */
 export function buildStandardAcceptanceUpdate(
   b: Booking,
@@ -323,17 +383,19 @@ export function buildStandardAcceptanceUpdate(
     throw new BookingRuleError('invalid_transition', 'Only the driver can accept at the standard price.');
   }
   assertNegotiationOpen(b);
-  assertTransition(b.status, 'accepted', actor);
+  assertTransition(b.status, 'awaiting_confirmation_payment', actor);
   const price = getStandardAcceptancePrice(b);
   if (price === undefined) {
     throw new BookingRuleError('no_standard_price', 'This booking has no saved standard price to accept.');
   }
 
+  const escrowFields = buildEscrowPendingFields(b, price, nowIso);
   const update: Partial<Booking> & { agreedAt: string; agreedVia: 'standard' } = {
-    status: 'accepted',
+    status: 'awaiting_confirmation_payment',
     agreedPrice: price,
     agreedAt: nowIso,
     agreedVia: 'standard',
+    ...escrowFields,
   };
   if (b.currentOffer?.status === 'pending') {
     const superseded: PriceOffer = { ...b.currentOffer, status: 'superseded' };
@@ -341,6 +403,198 @@ export function buildStandardAcceptanceUpdate(
     update.negotiationHistory = replaceInHistory(b.negotiationHistory || [], superseded);
   }
   return update;
+}
+
+/**
+ * Customer confirms the ₹200 confirmation deposit (Test Mode Demo or replacement credit carryover):
+ * moves `awaiting_confirmation_payment` -> `accepted`, sets `escrowStatus: 'held'`.
+ */
+export function buildDepositPaymentConfirmationUpdate(
+  b: Booking,
+  actorUid: string,
+  input: {
+    paymentMode: PaymentMode;
+    paymentId: string;
+    nowIso: string;
+    enforceDeadline?: boolean;
+  }
+): Partial<Booking> {
+  if (b.status !== 'awaiting_confirmation_payment') {
+    throw new BookingRuleError(
+      'invalid_status',
+      `Deposit confirmation requires awaiting_confirmation_payment status (current: ${b.status}).`
+    );
+  }
+  if (actorUid !== b.customerId) {
+    throw new BookingRuleError('not_customer', 'Only the booking customer can pay the confirmation deposit.');
+  }
+  const cleanPaymentId = (input.paymentId || '').trim();
+  if (!cleanPaymentId) {
+    throw new BookingRuleError('missing_payment_id', 'Payment reference ID is required.');
+  }
+  if (input.enforceDeadline !== false && b.paymentDeadlineAt) {
+    const nowMs = Date.parse(input.nowIso);
+    const deadlineMs = Date.parse(b.paymentDeadlineAt);
+    if (!isNaN(nowMs) && !isNaN(deadlineMs) && nowMs > deadlineMs) {
+      throw new BookingRuleError(
+        'payment_window_expired',
+        'The 30-minute confirmation payment window has expired.'
+      );
+    }
+  }
+  const terms = resolveEscrowTerms(b.rateCardSnapshot ?? DEFAULT_STANDARD_RATE_CARD);
+  const deposit = b.confirmationDepositAmount ?? terms.confirmationDepositAmount;
+  const fee = b.platformFeeAmount ?? terms.platformFeeAmount;
+  const settlement = b.driverSettlementAmount ?? Math.max(0, deposit - fee);
+  const agreed = b.agreedPrice ?? getStandardAcceptancePrice(b) ?? deposit;
+
+  return {
+    status: 'accepted',
+    escrowStatus: 'held',
+    confirmationDepositAmount: deposit,
+    platformFeeAmount: fee,
+    driverSettlementAmount: settlement,
+    collectFromCustomerAmount: b.collectFromCustomerAmount ?? Math.max(0, agreed - deposit),
+    paymentMode: input.paymentMode,
+    paymentId: cleanPaymentId,
+    paidAt: input.nowIso,
+    updatedAt: input.nowIso,
+  };
+}
+
+export interface CancellationPolicyEvaluation {
+  escrowStatus: EscrowStatus;
+  refundAmount: number;
+  driverCompensationAmount: number;
+  platformFeeRetained: number;
+  cancellationPolicyOutcome: CancellationPolicyOutcome;
+  creditCarryoverEligible: boolean;
+}
+
+function parseScheduledStartMs(b: Pick<Booking, 'startDate' | 'date' | 'startTime'>): number | null {
+  const parts = parseDateToParts(b.startDate || b.date || '');
+  if (!parts) return null;
+  const mins = parseTimeToMinutes(b.startTime || '09:00 AM');
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  return new Date(parts.year, parts.month - 1, parts.day, h, m, 0, 0).getTime();
+}
+
+/**
+ * Pure cancellation & escrow refund/forfeiture policy evaluator.
+ */
+export function evaluateCancellationRefundPolicy(
+  b: Partial<Booking>,
+  actor: BookingActor,
+  nowIso: string,
+  options?: { isMidTripSafetyEscalation?: boolean }
+): CancellationPolicyEvaluation {
+  const deposit = b.confirmationDepositAmount ?? 0;
+  const hasHeldDeposit =
+    deposit > 0 &&
+    (b.escrowStatus === 'held' || (!!b.paidAt && b.escrowStatus !== 'pending_payment'));
+
+  if (
+    !hasHeldDeposit ||
+    b.status === 'requested' ||
+    b.status === 'negotiating' ||
+    b.status === 'awaiting_confirmation_payment'
+  ) {
+    return {
+      escrowStatus: 'not_required',
+      refundAmount: 0,
+      driverCompensationAmount: 0,
+      platformFeeRetained: 0,
+      cancellationPolicyOutcome: 'no_payment_made',
+      creditCarryoverEligible: false,
+    };
+  }
+
+  const terms = resolveEscrowTerms(b.rateCardSnapshot ?? DEFAULT_STANDARD_RATE_CARD);
+  const fee = b.platformFeeAmount ?? terms.platformFeeAmount;
+  const driverComp = b.driverSettlementAmount ?? Math.max(0, deposit - fee);
+
+  // Driver cancellation always refunds 100% of deposit and marks replacement credit eligible
+  if (actor === 'driver') {
+    return {
+      escrowStatus: 'refunded_to_customer',
+      refundAmount: deposit,
+      driverCompensationAmount: 0,
+      platformFeeRetained: 0,
+      cancellationPolicyOutcome: 'driver_cancelled_refund',
+      creditCarryoverEligible: true,
+    };
+  }
+
+  // Mid-trip cancellation (`in_progress`)
+  if (b.status === 'in_progress') {
+    if (options?.isMidTripSafetyEscalation) {
+      return {
+        escrowStatus: 'held_under_dispute',
+        refundAmount: 0,
+        driverCompensationAmount: 0,
+        platformFeeRetained: 0,
+        cancellationPolicyOutcome: 'mid_trip_safety_dispute',
+        creditCarryoverEligible: false,
+      };
+    }
+    return {
+      escrowStatus: 'forfeited_to_driver',
+      refundAmount: 0,
+      driverCompensationAmount: driverComp,
+      platformFeeRetained: fee,
+      cancellationPolicyOutcome: 'mid_trip_mutual_settled',
+      creditCarryoverEligible: false,
+    };
+  }
+
+  // Pre-trip customer cancellation on `accepted` booking:
+  const nowMs = Date.parse(nowIso);
+  const startMs = parseScheduledStartMs({
+    startDate: b.startDate,
+    date: b.date || '',
+    startTime: b.startTime || '09:00 AM',
+  });
+  const hoursUntilStart =
+    startMs !== null && !isNaN(nowMs) ? (startMs - nowMs) / (1000 * 60 * 60) : -1;
+  const paidMs = b.paidAt ? Date.parse(b.paidAt) : NaN;
+  const minutesSincePaid =
+    !isNaN(paidMs) && !isNaN(nowMs) ? (nowMs - paidMs) / (1000 * 60) : Infinity;
+
+  if (hoursUntilStart > terms.freeCancellationHours) {
+    return {
+      escrowStatus: 'refunded_to_customer',
+      refundAmount: deposit,
+      driverCompensationAmount: 0,
+      platformFeeRetained: 0,
+      cancellationPolicyOutcome: 'free_cancel_over_8h',
+      creditCarryoverEligible: false,
+    };
+  }
+
+  if (
+    minutesSincePaid >= 0 &&
+    minutesSincePaid <= terms.sameDayGraceMinutes &&
+    b.startConfirmation?.status !== 'pending'
+  ) {
+    return {
+      escrowStatus: 'refunded_to_customer',
+      refundAmount: deposit,
+      driverCompensationAmount: 0,
+      platformFeeRetained: 0,
+      cancellationPolicyOutcome: 'same_day_grace_15m',
+      creditCarryoverEligible: false,
+    };
+  }
+
+  return {
+    escrowStatus: 'forfeited_to_driver',
+    refundAmount: 0,
+    driverCompensationAmount: driverComp,
+    platformFeeRetained: fee,
+    cancellationPolicyOutcome: 'late_cancel_forfeited',
+    creditCarryoverEligible: false,
+  };
 }
 
 /**
@@ -353,7 +607,7 @@ export function buildStatusUpdate(
   actor: BookingActor,
   nowIso: string
 ): Partial<Booking> {
-  if (to === 'accepted') {
+  if (to === 'accepted' || to === 'awaiting_confirmation_payment') {
     return buildStandardAcceptanceUpdate(b, actor, nowIso);
   }
   if (to === 'negotiating') {
@@ -363,6 +617,20 @@ export function buildStatusUpdate(
     );
   }
   assertTransition(b.status, to, actor);
+  if (to === 'cancelled_by_customer' || to === 'cancelled_by_driver') {
+    const evalRes = evaluateCancellationRefundPolicy(b, actor, nowIso);
+    if (b.confirmationDepositAmount || b.escrowStatus) {
+      return {
+        status: to,
+        escrowStatus: evalRes.escrowStatus,
+        refundAmount: evalRes.refundAmount,
+        driverCompensationAmount: evalRes.driverCompensationAmount,
+        cancellationPolicyOutcome: evalRes.cancellationPolicyOutcome,
+        ...(evalRes.creditCarryoverEligible ? { creditCarryoverEligible: true } : {}),
+        updatedAt: nowIso,
+      };
+    }
+  }
   return { status: to };
 }
 
@@ -457,7 +725,12 @@ export function buildTripCompletionRequest(
   b: Booking,
   actorUid: string,
   nowIso: string,
-  details?: { odometerReading?: number; tollOrExtraCharges?: number; location?: { lat: number; lng: number } }
+  details?: {
+    odometerReading?: number;
+    tollOrExtraCharges?: number;
+    notes?: string;
+    location?: { lat: number; lng: number };
+  }
 ): Partial<Booking> {
   if (b.status !== 'in_progress') {
     throw new BookingRuleError('invalid_status', `Trip can only be completed from in_progress status (current: ${b.status}).`);
@@ -465,18 +738,188 @@ export function buildTripCompletionRequest(
   if (actorUid !== b.driverId) {
     throw new BookingRuleError('not_driver', 'Only the assigned driver can request trip completion.');
   }
+  if (details?.odometerReading !== undefined) {
+    if (!isFinite(details.odometerReading) || details.odometerReading < 0 || !Number.isInteger(details.odometerReading)) {
+      throw new BookingRuleError('invalid_odometer', 'Odometer reading must be a non-negative integer.');
+    }
+  }
+  if (details?.tollOrExtraCharges !== undefined) {
+    if (!isFinite(details.tollOrExtraCharges) || details.tollOrExtraCharges < 0) {
+      throw new BookingRuleError('invalid_extra_charges', 'Tolls and extra charges must be non-negative.');
+    }
+  }
   const completionConfirmation: any = {
     status: 'pending',
     requestedBy: 'driver',
     requestedAt: nowIso,
   };
   if (details?.odometerReading !== undefined) completionConfirmation.odometerReading = details.odometerReading;
-  if (details?.tollOrExtraCharges !== undefined) completionConfirmation.tollOrExtraCharges = details.tollOrExtraCharges;
+  if (details?.tollOrExtraCharges !== undefined) {
+    completionConfirmation.tollOrExtraCharges = Math.round(details.tollOrExtraCharges);
+  }
+  if (details?.notes && details.notes.trim()) {
+    completionConfirmation.notes = details.notes.trim().slice(0, 200);
+  }
   if (details?.location) completionConfirmation.driverLocation = details.location;
 
   return {
     completionConfirmation,
     updatedAt: nowIso,
+  };
+}
+
+/**
+ * Split Mid-Trip Cancellation — Path A (Routine Early End):
+ * Customer requests early end; trip remains `in_progress` until driver confirms.
+ */
+export function buildMidTripCancelRequest(
+  b: Booking,
+  actorUid: string,
+  reason: string,
+  nowIso: string
+): Partial<Booking> {
+  if (b.status !== 'in_progress') {
+    throw new BookingRuleError('invalid_status', `Mid-trip cancel request only allowed in_progress (current: ${b.status}).`);
+  }
+  if (actorUid !== b.customerId) {
+    throw new BookingRuleError('not_customer', 'Only the customer can request early trip end.');
+  }
+  const trimmedReason = (reason || '').trim();
+  if (trimmedReason.length < 5) {
+    throw new BookingRuleError('invalid_reason', 'Please provide a reason (at least 5 characters) for ending the trip early.');
+  }
+  return {
+    midTripCancelRequest: {
+      status: 'pending',
+      reason: trimmedReason.slice(0, 300),
+      requestedBy: 'customer',
+      requestedAt: nowIso,
+    },
+    updatedAt: nowIso,
+  };
+}
+
+/**
+ * Split Mid-Trip Cancellation — Path A Driver Confirmation:
+ * Driver confirms customer's pending early end request -> `cancelled_by_customer`.
+ */
+export function buildMidTripCancelConfirmation(
+  b: Booking,
+  actorUid: string,
+  nowIso: string
+): Partial<Booking> {
+  if (b.status !== 'in_progress') {
+    throw new BookingRuleError('invalid_status', `Mid-trip cancel confirmation only allowed in_progress (current: ${b.status}).`);
+  }
+  if (actorUid !== b.driverId) {
+    throw new BookingRuleError('not_driver', 'Only the assigned driver can confirm early trip termination.');
+  }
+  if (!b.midTripCancelRequest || b.midTripCancelRequest.status !== 'pending') {
+    throw new BookingRuleError('no_cancel_request', 'There is no pending mid-trip cancellation request from the customer.');
+  }
+  const midTripEscrow =
+    b.confirmationDepositAmount || b.escrowStatus
+      ? evaluateCancellationRefundPolicy(b, 'customer', nowIso, {
+          isMidTripSafetyEscalation: false,
+        })
+      : undefined;
+  return {
+    status: 'cancelled_by_customer',
+    cancellationReason: b.midTripCancelRequest.reason,
+    midTripCancelRequest: {
+      ...b.midTripCancelRequest,
+      status: 'confirmed',
+      confirmedAt: nowIso,
+    },
+    ...(midTripEscrow
+      ? {
+          escrowStatus: midTripEscrow.escrowStatus,
+          refundAmount: midTripEscrow.refundAmount,
+          driverCompensationAmount: midTripEscrow.driverCompensationAmount,
+          cancellationPolicyOutcome: midTripEscrow.cancellationPolicyOutcome,
+        }
+      : {}),
+    updatedAt: nowIso,
+  };
+}
+
+/**
+ * Split Mid-Trip Cancellation — Path B (Safety / Rude Driver Escalation):
+ * Unilaterally cancels immediately without waiting for driver confirmation,
+ * freezes customer cancellation penalty pending admin review.
+ */
+export function buildMidTripSafetyEscalationCancel(
+  b: Booking,
+  actorUid: string,
+  reason: string,
+  nowIso: string
+): Partial<Booking> {
+  if (b.status !== 'in_progress') {
+    throw new BookingRuleError('invalid_status', `Mid-trip safety escalation only allowed in_progress (current: ${b.status}).`);
+  }
+  if (actorUid !== b.customerId) {
+    throw new BookingRuleError('not_customer', 'Only the customer can escalate and cancel an active trip.');
+  }
+  const trimmedReason = (reason || '').trim();
+  if (trimmedReason.length < 10) {
+    throw new BookingRuleError(
+      'invalid_escalation_reason',
+      'Please enter incident details (at least 10 characters) for safety escalation.'
+    );
+  }
+  const midTripEscrow =
+    b.confirmationDepositAmount || b.escrowStatus
+      ? evaluateCancellationRefundPolicy(b, 'customer', nowIso, {
+          isMidTripSafetyEscalation: true,
+        })
+      : undefined;
+  return {
+    status: 'cancelled_by_customer',
+    cancellationReason: trimmedReason.slice(0, 500),
+    safetyEscalation: true,
+    cancellationPenaltyFrozen: true,
+    ...(midTripEscrow
+      ? {
+          escrowStatus: midTripEscrow.escrowStatus,
+          refundAmount: midTripEscrow.refundAmount,
+          driverCompensationAmount: midTripEscrow.driverCompensationAmount,
+          cancellationPolicyOutcome: midTripEscrow.cancellationPolicyOutcome,
+        }
+      : {}),
+    updatedAt: nowIso,
+  };
+}
+
+/**
+ * Computes customer cancellation metrics while excluding trips whose cancellation
+ * penalty was frozen due to a verified/escalated safety incident pending admin review.
+ */
+export function calculateCustomerCancellationMetrics(bookings: Booking[]): {
+  totalTrips: number;
+  penalizedCancellations: number;
+  frozenCancellations: number;
+  cancellationRatePercent: number;
+} {
+  const relevant = (bookings || []).filter(
+    (b) => b.status === 'completed' || b.status === 'cancelled_by_customer'
+  );
+  const frozenCancellations = relevant.filter(
+    (b) => b.status === 'cancelled_by_customer' && b.cancellationPenaltyFrozen === true
+  ).length;
+  const penalizedCancellations = relevant.filter(
+    (b) => b.status === 'cancelled_by_customer' && b.cancellationPenaltyFrozen !== true
+  ).length;
+  const denominator = relevant.filter(
+    (b) => !(b.status === 'cancelled_by_customer' && b.cancellationPenaltyFrozen === true)
+  ).length;
+  const cancellationRatePercent =
+    denominator > 0 ? Math.round((penalizedCancellations / denominator) * 100) : 0;
+
+  return {
+    totalTrips: (bookings || []).length,
+    penalizedCancellations,
+    frozenCancellations,
+    cancellationRatePercent,
   };
 }
 
@@ -506,6 +949,17 @@ export function buildTripCompletionConfirmation(
   return {
     status: 'completed',
     completionConfirmation,
+    ...(b.escrowStatus === 'held'
+      ? {
+          escrowStatus: 'released_to_driver' as EscrowStatus,
+          driverCompensationAmount:
+            b.driverSettlementAmount ??
+            Math.max(
+              0,
+              (b.confirmationDepositAmount ?? 200) - (b.platformFeeAmount ?? 10)
+            ),
+        }
+      : {}),
     updatedAt: nowIso,
   };
 }

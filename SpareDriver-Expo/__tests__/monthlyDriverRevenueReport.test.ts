@@ -180,9 +180,14 @@ describe('Monthly Driver Revenue PDF Report Generator', () => {
         summary.totalGrossRevenue
       );
 
+      // Phase 6A settlement split: legacy trips without deposit fall entirely under Direct Cash/UPI
+      expect(summary.totalDirectCashUpiCollected).toBe(6250);
+      expect(summary.totalPlatformSettlements).toBe(0);
+      expect(summary.totalPlatformFeesDeducted).toBe(0);
+
       // Check itemized breakdown
       expect(summary.items.length).toBe(2);
-      expect(summary.items[0]).toEqual({
+      expect(summary.items[0]).toMatchObject({
         id: 'bk_oct_01',
         date: '2026-10-05',
         customerName: 'Amit Desai',
@@ -192,9 +197,12 @@ describe('Monthly Driver Revenue PDF Report Generator', () => {
         foodAllowance: 500,
         tollsAndExtras: 100,
         tripTotal: 1400,
+        directCashUpiAmount: 1400,
+        platformSettlementAmount: 0,
+        platformFeeAmount: 0,
       });
 
-      expect(summary.items[1]).toEqual({
+      expect(summary.items[1]).toMatchObject({
         id: 'bk_oct_02',
         date: '2026-10-15',
         customerName: 'Sunil Jadhav',
@@ -204,6 +212,9 @@ describe('Monthly Driver Revenue PDF Report Generator', () => {
         foodAllowance: 1500,
         tollsAndExtras: 350,
         tripTotal: 4850,
+        directCashUpiAmount: 4850,
+        platformSettlementAmount: 0,
+        platformFeeAmount: 0,
       });
     });
 

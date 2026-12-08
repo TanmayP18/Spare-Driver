@@ -15,6 +15,7 @@
   "include": [
     "src/**/*.ts",
     "../src/utils/bookingStateMachine.ts",
+    "../src/utils/pricingUtils.ts",
     "../src/utils/scheduleUtils.ts",
     "../src/types/index.ts"
   ]

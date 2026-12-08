@@ -15,21 +15,30 @@ export interface MonthlyBookingItem {
   foodAllowance: number;
   tollsAndExtras: number;
   tripTotal: number;
+  foodArrangement?: 'driver_self' | 'provided_by_customer' | 'allowance';
+  isLateCancelCompensation?: boolean;
+  directCashUpiAmount?: number;
+  platformSettlementAmount?: number;
+  platformFeeAmount?: number;
 }
 
 export interface MonthlyEarningsSummary {
   driverId: string;
   driverName: string;
   driverPhone?: string;
+  serviceRegion?: string;
   month: number; // 1 - 12
   year: number;
   monthName: string;
   completedTripCount: number;
-  totalDriverEarnings: number;         // Base driver driving fee
-  totalFoodAllowance: number;          // Mandatory ₹500/day customer reimbursement
+  totalDriverEarnings: number;         // Base driver wage + duty allowances (overtime/night/return/distance)
+  totalFoodAllowance: number;          // Customer food allowance reimbursement (₹0 when customer provided food)
   totalTollsAndExtras: number;         // Tolls / parking customer reimbursement
   totalCustomerReimbursements: number; // Food allowance + tolls
   totalGrossRevenue: number;           // Driver earnings + reimbursements
+  totalDirectCashUpiCollected: number; // Direct Cash / Driver's own UPI collected from customers
+  totalPlatformSettlements: number;    // Net ₹190 escrow settlements from Spare Driver
+  totalPlatformFeesDeducted: number;   // ₹10 platform fees retained
   items: MonthlyBookingItem[];
 }
 
@@ -54,7 +63,10 @@ export function filterCompletedBookingsForMonth(
 
   for (const b of bookings) {
     if (!b || seenIds.has(b.id)) continue;
-    if (b.status !== 'completed') continue;
+    const isCompleted = b.status === 'completed';
+    const isLateCancelForfeited =
+      b.status === 'cancelled_by_customer' && b.escrowStatus === 'forfeited_to_driver';
+    if (!isCompleted && !isLateCancelForfeited) continue;
 
     const dateCandidate =
       b.date ||
@@ -97,6 +109,9 @@ export function calculateMonthlyEarningsSummary(
   let totalDriverEarnings = 0;
   let totalFoodAllowance = 0;
   let totalTollsAndExtras = 0;
+  let totalDirectCashUpiCollected = 0;
+  let totalPlatformSettlements = 0;
+  let totalPlatformFeesDeducted = 0;
 
   const items: MonthlyBookingItem[] = completed.map((b) => {
     const daysCount = Math.max(
@@ -104,31 +119,94 @@ export function calculateMonthlyEarningsSummary(
       b.daysCount ||
         (b.startDate && b.endDate ? calculateDaysCount(b.startDate, b.endDate) : 1)
     );
+    const customerName =
+      b.customerSummary?.name || b.customerName || 'Customer';
 
-    // Food allowance: mandatory ₹500/day
-    const foodAllowance =
-      b.foodAllowanceAmount !== undefined && b.foodAllowanceAmount > 0
-        ? b.foodAllowanceAmount
-        : 500 * daysCount;
+    // Late-cancel customer forfeiture: driver earns ₹190 net settlement (₹200 deposit - ₹10 fee)
+    if (b.status === 'cancelled_by_customer' && b.escrowStatus === 'forfeited_to_driver') {
+      const deposit = b.confirmationDepositAmount ?? 200;
+      const driverComp = b.driverCompensationAmount ?? b.driverSettlementAmount ?? Math.max(0, deposit - 10);
+      const fee = b.platformFeeAmount ?? Math.max(0, deposit - driverComp);
+
+      totalDriverEarnings += driverComp;
+      totalPlatformSettlements += driverComp;
+      totalPlatformFeesDeducted += fee;
+
+      return {
+        id: b.id,
+        date: b.date || b.startDate || '',
+        customerName,
+        tripType: b.tripType || 'local',
+        daysCount,
+        baseFare: driverComp,
+        foodAllowance: 0,
+        tollsAndExtras: 0,
+        tripTotal: driverComp,
+        foodArrangement: b.foodArrangement,
+        isLateCancelCompensation: true,
+        directCashUpiAmount: 0,
+        platformSettlementAmount: driverComp,
+        platformFeeAmount: fee,
+      };
+    }
+
+    // Food allowance: strictly honor customer opt-out ('provided_by_customer'),
+    // legacy 'driver_self', or explicit 0 stored on the booking.
+    let foodAllowance = 0;
+    if (
+      b.foodArrangement === 'provided_by_customer' ||
+      b.foodArrangement === 'driver_self' ||
+      b.foodAllowanceAmount === 0
+    ) {
+      foodAllowance = 0;
+    } else if (b.foodAllowanceAmount !== undefined && b.foodAllowanceAmount > 0) {
+      foodAllowance = b.foodAllowanceAmount;
+    } else {
+      foodAllowance = 500 * daysCount;
+    }
 
     // Tolls and extra charges confirmed during completion
     const tollsAndExtras = b.completionConfirmation?.tollOrExtraCharges || 0;
 
     // Agreed price or estimated rate
-    const agreedTotal = b.agreedPrice !== undefined && b.agreedPrice > 0
-      ? b.agreedPrice
-      : (b.estimatedRate || b.indicativePrice || 0);
+    const agreedTotal =
+      b.agreedPrice !== undefined && b.agreedPrice > 0
+        ? b.agreedPrice
+        : b.estimatedRate || b.indicativePrice || 0;
 
-    // Base fare (driver driving service fee) = agreedTotal - foodAllowance
-    const baseFare = Math.max(0, agreedTotal - foodAllowance);
+    // Driver earnings: prefer explicit Phase 4A wage + duty allowances when present
+    const hasPhase4ABreakdown =
+      b.agreedDriverWage !== undefined || b.baseDriverWage !== undefined;
+    let baseFare: number;
+    if (hasPhase4ABreakdown) {
+      const wage = b.agreedDriverWage ?? b.baseDriverWage ?? 0;
+      const dutyAllowances =
+        (b.overtimeAmount || 0) +
+        (b.nightAllowanceAmount || 0) +
+        (b.returnTransitAmount || 0) +
+        (b.distanceSurchargeAmount || 0);
+      baseFare = Math.round(wage + dutyAllowances);
+    } else {
+      baseFare = Math.max(0, agreedTotal - foodAllowance);
+    }
     const tripTotal = baseFare + foodAllowance + tollsAndExtras;
+
+    const deposit = b.confirmationDepositAmount ?? 0;
+    let directCashUpiAmount = tripTotal;
+    let platformSettlementAmount = 0;
+    let platformFeeAmount = 0;
+    if (deposit > 0) {
+      platformFeeAmount = b.platformFeeAmount ?? 10;
+      platformSettlementAmount = b.driverSettlementAmount ?? Math.max(0, deposit - platformFeeAmount);
+      directCashUpiAmount = Math.max(0, tripTotal - deposit);
+    }
 
     totalDriverEarnings += baseFare;
     totalFoodAllowance += foodAllowance;
     totalTollsAndExtras += tollsAndExtras;
-
-    const customerName =
-      b.customerSummary?.name || b.customerName || 'Customer';
+    totalDirectCashUpiCollected += directCashUpiAmount;
+    totalPlatformSettlements += platformSettlementAmount;
+    totalPlatformFeesDeducted += platformFeeAmount;
 
     return {
       id: b.id,
@@ -140,6 +218,11 @@ export function calculateMonthlyEarningsSummary(
       foodAllowance,
       tollsAndExtras,
       tripTotal,
+      foodArrangement: b.foodArrangement,
+      isLateCancelCompensation: false,
+      directCashUpiAmount,
+      platformSettlementAmount,
+      platformFeeAmount,
     };
   });
 
@@ -150,6 +233,7 @@ export function calculateMonthlyEarningsSummary(
     driverId: driverProfile.id || '',
     driverName: driverProfile.name || 'Driver',
     driverPhone: driverProfile.phone || '',
+    serviceRegion: 'Registered Service Region, Maharashtra',
     month,
     year,
     monthName,
@@ -159,6 +243,9 @@ export function calculateMonthlyEarningsSummary(
     totalTollsAndExtras,
     totalCustomerReimbursements,
     totalGrossRevenue,
+    totalDirectCashUpiCollected,
+    totalPlatformSettlements,
+    totalPlatformFeesDeducted,
     items,
   };
 }
@@ -178,6 +265,9 @@ export function generateHtmlReport(summary: MonthlyEarningsSummary): string {
     totalFoodAllowance,
     totalTollsAndExtras,
     totalCustomerReimbursements,
+    totalDirectCashUpiCollected,
+    totalPlatformSettlements,
+    totalPlatformFeesDeducted,
     items,
   } = summary;
 
@@ -187,7 +277,7 @@ export function generateHtmlReport(summary: MonthlyEarningsSummary): string {
         <tr class="${idx % 2 === 1 ? 'alt-row' : ''}">
           <td>${item.date}</td>
           <td><strong>${item.customerName}</strong></td>
-          <td style="text-transform: capitalize;">${item.tripType} (${item.daysCount}d)</td>
+          <td style="text-transform: capitalize;">${item.tripType} (${item.daysCount}d)${item.isLateCancelCompensation ? ' <span style="background:#FEF3C7;color:#92400E;padding:1px 5px;border-radius:4px;font-size:10px;font-weight:700;">Late Cancel Comp.</span>' : ''}</td>
           <td class="text-right">₹${item.baseFare.toLocaleString('en-IN')}</td>
           <td class="text-right">₹${item.foodAllowance.toLocaleString('en-IN')}</td>
           <td class="text-right">₹${item.tollsAndExtras.toLocaleString('en-IN')}</td>
@@ -370,7 +460,7 @@ export function generateHtmlReport(summary: MonthlyEarningsSummary): string {
     <div class="meta-col">
       <div class="meta-title">Billing Statement Period</div>
       <div class="meta-value">${monthName} ${year}</div>
-      <div class="meta-sub">Registered Service Region, Maharashtra</div>
+      <div class="meta-sub">${summary.serviceRegion || 'Registered Service Region, Maharashtra'}</div>
     </div>
     <div class="meta-col" style="text-align: right;">
       <div class="meta-title">Driver Information</div>
@@ -398,7 +488,17 @@ export function generateHtmlReport(summary: MonthlyEarningsSummary): string {
     <div class="summary-box box-reimb">
       <div class="box-label">Customer Reimbursements</div>
       <div class="box-val">₹${totalCustomerReimbursements.toLocaleString('en-IN')}</div>
-      <div class="box-desc">₹${totalFoodAllowance.toLocaleString('en-IN')} food (₹500/d) + ₹${totalTollsAndExtras.toLocaleString('en-IN')} tolls/parking</div>
+      <div class="box-desc">₹${totalFoodAllowance.toLocaleString('en-IN')} food allowance + ₹${totalTollsAndExtras.toLocaleString('en-IN')} tolls/parking</div>
+    </div>
+    <div class="summary-box" style="background:#F0FDF4;border-color:#BBF7D0;">
+      <div class="box-label" style="color:#166534;">Direct Cash / UPI Collected</div>
+      <div class="box-val" style="color:#15803D;">₹${totalDirectCashUpiCollected.toLocaleString('en-IN')}</div>
+      <div class="box-desc">Settled directly between customer &amp; driver</div>
+    </div>
+    <div class="summary-box" style="background:#EEF2FF;border-color:#C7D2FE;">
+      <div class="box-label" style="color:#3730A3;">Platform Settlements &amp; Fees</div>
+      <div class="box-val" style="color:#3730A3;">₹${totalPlatformSettlements.toLocaleString('en-IN')}</div>
+      <div class="box-desc">Net payouts after ₹${totalPlatformFeesDeducted.toLocaleString('en-IN')} platform booking fees</div>
     </div>
   </div>
 

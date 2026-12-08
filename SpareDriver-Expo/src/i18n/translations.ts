@@ -3044,9 +3044,9 @@ export const translations: Translations = {
     hi: 'बुकिंग अब कार्रवाई की प्रतीक्षा में नहीं है।',
   },
   tripAcceptedStandardMsg: {
-    en: 'Trip accepted at standard rate! Exact pickup address and trip actions are now unlocked.',
-    mr: 'मानक दराने प्रवास स्वीकारला! अचूक पिकअप पत्ता आणि प्रवास नियंत्रणे आता उपलब्ध आहेत.',
-    hi: 'मानक दर पर यात्रा स्वीकार की गई! सटीक पिकअप पता और यात्रा नियंत्रण अब अनलॉक हैं।',
+    en: 'Request accepted! Booking is reserved while the customer completes the confirmation deposit.',
+    mr: 'विनंती स्वीकारली! ग्राहक निश्चिती ठेव भरेपर्यंत बुकिंग आरक्षित आहे.',
+    hi: 'अनुरोध स्वीकृत! ग्राहक द्वारा पुष्टिकरण जमा पूरा करने तक बुकिंग आरक्षित है।',
   },
   openTripActionsBtn: {
     en: 'Open Trip Actions',
@@ -4635,6 +4635,899 @@ export const translations: Translations = {
     en: '{count} intermediate stop(s)',
     mr: '{count} मध्यवर्ती थांबा/थांबे',
     hi: '{count} मध्यवर्ती पड़ाव',
+  },
+  // Phase 4A Hybrid Pricing, Food Opt-Out & Wage-Only Negotiation
+  tripDirectionLabel: {
+    en: 'Trip Direction',
+    mr: 'प्रवास दिशा',
+    hi: 'यात्रा दिशा',
+  },
+  roundTripOption: {
+    en: 'Round Trip (Return)',
+    mr: 'राउंड ट्रिप (येणे-जाणे)',
+    hi: 'राउंड ट्रिप (आना-जाना)',
+  },
+  oneWayOption: {
+    en: 'One Way (Drop)',
+    mr: 'एकेरी प्रवास (वन-वे)',
+    hi: 'एकतरफा (वन-वे)',
+  },
+  vehicleTypeLabel: {
+    en: 'Vehicle Class',
+    mr: 'वाहन प्रकार',
+    hi: 'वाहन श्रेणी',
+  },
+  vehicleHatchback: {
+    en: 'Hatchback',
+    mr: 'हॅचबॅक',
+    hi: 'हैचबैक',
+  },
+  vehicleSedan: {
+    en: 'Sedan',
+    mr: 'सेडान',
+    hi: 'सेडान',
+  },
+  vehicleSuvMuv: {
+    en: 'SUV / MUV (+15%)',
+    mr: 'एसयूव्ही / एमयूव्ही (+१५%)',
+    hi: 'एसयूवी / एमयूवी (+15%)',
+  },
+  vehicleLuxury: {
+    en: 'Luxury (+30%)',
+    mr: 'लक्झरी (+३०%)',
+    hi: 'लक्ज़री (+30%)',
+  },
+  transmissionLabel: {
+    en: 'Transmission',
+    mr: 'गिअरबॉक्स (ट्रान्समिशन)',
+    hi: 'ट्रांसमिशन',
+  },
+  foodArrangementPolicy: {
+    en: 'Driver Food Arrangement',
+    mr: 'ड्रायव्हरची भोजन व्यवस्था',
+    hi: 'ड्राइवर के भोजन की व्यवस्था',
+  },
+  foodAllowanceChoice: {
+    en: 'Pay Food Allowance (₹{rate}/day)',
+    mr: 'भोजन भत्ता द्या (₹{rate}/दिवस)',
+    hi: 'भोजन भत्ता दें (₹{rate}/दिन)',
+  },
+  foodProvidedChoice: {
+    en: 'Meals Provided by Customer (₹0)',
+    mr: 'ग्राहकाकडून जेवण दिले जाईल (₹0)',
+    hi: 'ग्राहक द्वारा भोजन प्रदान (₹0)',
+  },
+  foodProvidedNote: {
+    en: 'You will arrange meals for the driver during duty; ₹0 food allowance is added.',
+    mr: 'कर्तव्यादरम्यान ड्रायव्हरच्या जेवणाची सोय तुम्ही कराल; ₹0 भोजन भत्ता जोडला जाईल.',
+    hi: 'ड्यूटी के दौरान आप ड्राइवर के भोजन की व्यवस्था करेंगे; ₹0 भोजन भत्ता जोड़ा जाएगा।',
+  },
+  foodAllowanceNote: {
+    en: '₹{rate}/day added for driver meals during the trip.',
+    mr: 'प्रवासादरम्यान ड्रायव्हरच्या जेवणासाठी ₹{rate}/दिवस भत्ता जोडला जाईल.',
+    hi: 'यात्रा के दौरान ड्राइवर के भोजन के लिए ₹{rate}/दिन भत्ता जोड़ा जाएगा।',
+  },
+  foodIncludedZero: {
+    en: 'Provided by Customer (₹0)',
+    mr: 'ग्राहकाकडून जेवण (₹0)',
+    hi: 'ग्राहक द्वारा भोजन (₹0)',
+  },
+  fareBreakdownTitle: {
+    en: 'Fare Breakdown',
+    mr: 'भाडे तपशील',
+    hi: 'किराया विवरण',
+  },
+  baseDriverWageLabel: {
+    en: 'Base Driver Wage',
+    mr: 'मूळ ड्रायव्हर वेतन',
+    hi: 'मूल ड्राइवर वेतन',
+  },
+  overtimeChargeLabel: {
+    en: 'Overtime ({hours} hrs × ₹{rate}/hr)',
+    mr: 'ओव्हरटाईम ({hours} तास × ₹{rate}/तास)',
+    hi: 'ओवरटाइम ({hours} घंटे × ₹{rate}/घंटा)',
+  },
+  overtimeSimpleLabel: {
+    en: 'Overtime Allowance',
+    mr: 'ओव्हरटाईम भत्ता',
+    hi: 'ओवरटाइम भत्ता',
+  },
+  nightAllowanceLabel: {
+    en: 'Night Allowance ({count} night(s))',
+    mr: 'रात्र भत्ता ({count} रात्र/रात्री)',
+    hi: 'रात्रि भत्ता ({count} रात)',
+  },
+  nightAllowanceSimpleLabel: {
+    en: 'Night Allowance',
+    mr: 'रात्र भत्ता',
+    hi: 'रात्रि भत्ता',
+  },
+  returnTransitFeeLabel: {
+    en: 'One-Way Return Transit',
+    mr: 'वन-वे परतीचा प्रवास भत्ता',
+    hi: 'एकतरफा वापसी ट्रांजिट शुल्क',
+  },
+  distanceFatigueLabel: {
+    en: 'Long-Drive Surcharge (>250 km/day)',
+    mr: 'लांब पल्ला अधिभार (>२५० किमी/दिवस)',
+    hi: 'लंबी दूरी अधिभार (>250 किमी/दिन)',
+  },
+  vehicleMultiplierApplied: {
+    en: 'Includes {mult}× vehicle class wage adjustment',
+    mr: '{mult}× वाहन प्रकार वेतन समायोजन समाविष्ट',
+    hi: '{mult}× वाहन श्रेणी वेतन समायोजन शामिल',
+  },
+  totalPayableEstimate: {
+    en: 'Total Estimated Payable',
+    mr: 'एकूण अंदाजित रक्कम',
+    hi: 'कुल अनुमानित देय राशि',
+  },
+  totalAgreedPayable: {
+    en: 'Final Agreed Total',
+    mr: 'अंतिम निश्चित रक्कम',
+    hi: 'अंतिम तय कुल राशि',
+  },
+  agreedDriverWageLabel: {
+    en: 'Agreed Driver Wage',
+    mr: 'निश्चित ड्रायव्हर वेतन',
+    hi: 'तय ड्राइवर वेतन',
+  },
+  fixedAllowancesTotalLabel: {
+    en: 'Locked Allowances & Extras',
+    mr: 'निश्चित भत्ते व अतिरिक्त शुल्क',
+    hi: 'तय भत्ते और अतिरिक्त शुल्क',
+  },
+  proposeDriverWageHeading: {
+    en: 'Propose Driver Wage Only (₹)',
+    mr: 'फक्त ड्रायव्हर वेतन प्रस्तावित करा (₹)',
+    hi: 'केवल ड्राइवर वेतन प्रस्तावित करें (₹)',
+  },
+  wageOnlyNegotiationNote: {
+    en: 'Offers apply to the driver wage only. Food, night, overtime, return transit & fatigue allowances stay fixed.',
+    mr: 'प्रस्ताव फक्त ड्रायव्हर वेतनासाठी लागू आहेत. भोजन, रात्र, ओव्हरटाईम, वन-वे व लांब पल्ला भत्ते स्थिर राहतात.',
+    hi: 'प्रस्ताव केवल ड्राइवर वेतन पर लागू होते हैं। भोजन, रात्रि, ओवरटाइम, वन-वे और लंबी दूरी भत्ते स्थिर रहते हैं।',
+  },
+  proposedWageLabel: {
+    en: 'Proposed Wage',
+    mr: 'प्रस्तावित वेतन',
+    hi: 'प्रस्तावित वेतन',
+  },
+  estimatedTotalWithAllowances: {
+    en: 'Total w/ Allowances: {total}',
+    mr: 'भत्त्यांसह एकूण: {total}',
+    hi: 'भत्तों सहित कुल: {total}',
+  },
+  pendingWageOffer: {
+    en: 'Pending Wage Offer',
+    mr: 'प्रलंबित वेतन प्रस्ताव',
+    hi: 'लंबित वेतन प्रस्ताव',
+  },
+  enterWagePlaceholder: {
+    en: 'Enter driver wage (₹)',
+    mr: 'ड्रायव्हर वेतन टाका (₹)',
+    hi: 'ड्राइवर वेतन दर्ज करें (₹)',
+  },
+  adminRateSec4: {
+    en: '4. Hybrid Pricing Multipliers & Surcharges',
+    mr: '४. हायब्रीड दर गुणक व अधिभार',
+    hi: '4. हाइब्रिड दर गुणक और अधिभार',
+  },
+  outstationOneWayReturnField: {
+    en: 'Outstation One-Way Return Allowance (₹)',
+    mr: 'बाहेरगावी वन-वे परतीचा भत्ता (₹)',
+    hi: 'आउटस्टेशन वन-वे वापसी भत्ता (₹)',
+  },
+  outstationIncludedKmField: {
+    en: 'Outstation Included km / Day',
+    mr: 'बाहेरगावी समाविष्ट किमी / दिवस',
+    hi: 'आउटस्टेशन शामिल किमी / दिन',
+  },
+  outstationExtraKmRateField: {
+    en: 'Outstation Fatigue Extra Rate (₹/km)',
+    mr: 'बाहेरगावी लांब पल्ला अतिरिक्त दर (₹/किमी)',
+    hi: 'आउटस्टेशन अतिरिक्त किमी दर (₹/किमी)',
+  },
+  suvMultiplierField: {
+    en: 'SUV / MUV Wage Multiplier (e.g. 1.15)',
+    mr: 'एसयूव्ही / एमयूव्ही वेतन गुणक (उदा. 1.15)',
+    hi: 'एसयूवी / एमयूवी वेतन गुणक (उदा. 1.15)',
+  },
+  luxuryMultiplierField: {
+    en: 'Luxury Wage Multiplier (e.g. 1.30)',
+    mr: 'लक्झरी वेतन गुणक (उदा. 1.30)',
+    hi: 'लक्ज़री वेतन गुणक (उदा. 1.30)',
+  },
+  errNonNegativeNumber: {
+    en: 'All numeric allowances and thresholds must be valid non-negative numbers.',
+    mr: 'सर्व भत्ते व मर्यादा वैध शून्य किंवा धन संख्या असाव्यात.',
+    hi: 'सभी भत्ते और सीमाएं वैध गैर-ऋणात्मक संख्याएं होनी चाहिए।',
+  },
+  errMultiplierMinOne: {
+    en: 'Vehicle class multipliers must be 1.0 or higher.',
+    mr: 'वाहन प्रकाराचे गुणक किमान 1.0 किंवा अधिक असावेत.',
+    hi: 'वाहन श्रेणी गुणक 1.0 या उससे अधिक होने चाहिए।',
+  },
+  dutyHoursLabel: {
+    en: 'Duty Duration (Hours)',
+    mr: 'कामाचे तास',
+    hi: 'ड्यूटी अवधि (घंटे)',
+  },
+  hoursShort: {
+    en: '{hours} hrs',
+    mr: '{hours} तास',
+    hi: '{hours} घंटे',
+  },
+  // Phase 4B: Completion Extra-Charges Modal, Earnings Math, Split Mid-Trip Cancel & Replacement Cap
+  foodAndTollsSummary: {
+    en: 'Customer food allowances & tolls',
+    mr: 'ग्राहक भोजन भत्ता व टोल खर्च',
+    hi: 'ग्राहक भोजन भत्ता व टोल खर्च',
+  },
+  completionModalTitle: {
+    en: 'Trip Completion & Extra Charges',
+    mr: 'प्रवास समाप्ती व अतिरिक्त शुल्क',
+    hi: 'यात्रा समाप्ति और अतिरिक्त शुल्क',
+  },
+  odometerReadingLabel: {
+    en: 'Odometer Reading (km) — Optional',
+    mr: 'ओडोमीटर वाचन (किमी) — ऐच्छिक',
+    hi: 'ओडोमीटर रीडिंग (किमी) — वैकल्पिक',
+  },
+  odometerPlaceholder: {
+    en: 'e.g. 45230',
+    mr: 'उदा. ४५२३०',
+    hi: 'उदा. 45230',
+  },
+  tollsExtrasLabel: {
+    en: 'Tolls / Parking / Extra Charges (₹) — Optional',
+    mr: 'टोल / पार्किंग / अतिरिक्त शुल्क (₹) — ऐच्छिक',
+    hi: 'टोल / पार्किंग / अतिरिक्त शुल्क (₹) — वैकल्पिक',
+  },
+  tollsExtrasPlaceholder: {
+    en: '0',
+    mr: '0',
+    hi: '0',
+  },
+  completionNoteLabel: {
+    en: 'Completion Note — Optional (max 200 chars)',
+    mr: 'समाप्ती टीप — ऐच्छिक (कमाल २०० अक्षरे)',
+    hi: 'समाप्ति नोट — वैकल्पिक (अधिकतम 200 अक्षर)',
+  },
+  completionNotePlaceholder: {
+    en: 'e.g. Pune-Mumbai expressway toll & parking',
+    mr: 'उदा. एक्सप्रेसवे टोल व पार्किंग तपशील',
+    hi: 'उदा. एक्सप्रेसवे टोल व पार्किंग विवरण',
+  },
+  submitCompletionRequestBtn: {
+    en: 'Submit & Request Confirmation',
+    mr: 'सबमिट करा व पुष्टी विनंती पाठवा',
+    hi: 'सबमिट करें और पुष्टि अनुरोध भेजें',
+  },
+  invalidOdometerError: {
+    en: 'Please enter a valid non-negative whole number for odometer reading.',
+    mr: 'ओडोमीटर वाचनासाठी कृपया वैध पूर्णांक संख्या टाका.',
+    hi: 'कृपया ओडोमीटर रीडिंग के लिए एक मान्य पूर्णांक संख्या दर्ज करें।',
+  },
+  invalidTollsError: {
+    en: 'Tolls and extra charges must be a valid non-negative amount.',
+    mr: 'टोल आणि अतिरिक्त शुल्क वैध शून्य किंवा धन रक्कम असावी.',
+    hi: 'टोल और अतिरिक्त शुल्क एक मान्य गैर-ऋणात्मक राशि होनी चाहिए।',
+  },
+  reportedOdometerLabel: {
+    en: 'Reported Odometer',
+    mr: 'नोंदवलेले ओडोमीटर',
+    hi: 'दर्ज ओडोमीटर',
+  },
+  reportedTollsExtrasLabel: {
+    en: 'Tolls / Parking / Extras',
+    mr: 'टोल / पार्किंग / अतिरिक्त',
+    hi: 'टोल / पार्किंग / अतिरिक्त',
+  },
+  completionNoteDisplayLabel: {
+    en: 'Driver Note',
+    mr: 'ड्रायव्हर टीप',
+    hi: 'ड्राइवर नोट',
+  },
+  finalPayableSummaryTitle: {
+    en: 'Final Payable Summary',
+    mr: 'अंतिम देय रक्कम तपशील',
+    hi: 'अंतिम देय राशि विवरण',
+  },
+  agreedBookingTotalLabel: {
+    en: 'Agreed Booking Total',
+    mr: 'निश्चित बुकिंग रक्कम',
+    hi: 'तय बुकिंग राशि',
+  },
+  finalPayableTotalLabel: {
+    en: 'Final Payable Total',
+    mr: 'एकूण अंतिम देय रक्कम',
+    hi: 'कुल अंतिम देय राशि',
+  },
+  cancelEndTripEarlyBtn: {
+    en: 'Cancel / End Trip Early',
+    mr: 'प्रवास लवकर रद्द / समाप्त करा',
+    hi: 'यात्रा समय से पहले रद्द / समाप्त करें',
+  },
+  midTripCancelTitle: {
+    en: 'End Active Trip Early',
+    mr: 'सुरू असलेला प्रवास लवकर समाप्त करा',
+    hi: 'सक्रिय यात्रा समय से पहले समाप्त करें',
+  },
+  midTripCancelSubtitle: {
+    en: 'Choose whether this is a mutual plan change or an urgent safety concern.',
+    mr: 'हा परस्पर संमतीने केलेला बदल आहे की तातडीची सुरक्षा तक्रार आहे ते निवडा.',
+    hi: 'चुनें कि यह आपसी योजना परिवर्तन है या तत्काल सुरक्षा चिंता।',
+  },
+  routineEarlyEndOption: {
+    en: 'Routine Early End (Mutual)',
+    mr: 'सामान्य लवकर समाप्ती (परस्पर)',
+    hi: 'सामान्य समयपूर्व समाप्ति (आपसी)',
+  },
+  routineEarlyEndDesc: {
+    en: 'Sends request to driver for confirmation before ending the trip.',
+    mr: 'प्रवास समाप्त करण्यापूर्वी ड्रायव्हरच्या पुष्टीसाठी विनंती पाठवते.',
+    hi: 'यात्रा समाप्त करने से पहले पुष्टि के लिए ड्राइवर को अनुरोध भेजता है।',
+  },
+  safetyEscalationOption: {
+    en: 'Rude Behavior / Safety Concern',
+    mr: 'गैरवर्तन / सुरक्षा तक्रार',
+    hi: 'असभ्य व्यवहार / सुरक्षा चिंता',
+  },
+  safetyEscalationDesc: {
+    en: 'Halts trip immediately without driver confirmation and freezes penalty pending Admin review.',
+    mr: 'ड्रायव्हरच्या पुष्टीशिवाय प्रवास त्वरित थांबवते आणि प्रशासकीय तपासणीपर्यंत दंड गोठवते.',
+    hi: 'ड्राइवर की पुष्टि के बिना तुरंत यात्रा रोकता है और एडमिन समीक्षा तक जुर्माना फ्रीज़ करता है।',
+  },
+  earlyEndReasonLabel: {
+    en: 'Reason for Ending Early (min 5 chars) *',
+    mr: 'लवकर प्रवास थांबवण्याचे कारण (किमान ५ अक्षरे) *',
+    hi: 'जल्दी समाप्त करने का कारण (न्यूनतम 5 अक्षर) *',
+  },
+  earlyEndReasonPlaceholder: {
+    en: 'e.g. Plans changed at destination, safe handover completed',
+    mr: 'उदा. नियोजनात बदल झाला, सुरक्षितपणे प्रवास थांबवला',
+    hi: 'उदा. योजना बदल गई, सुरक्षित हैंडओवर पूरा हुआ',
+  },
+  escalationDetailsLabel: {
+    en: 'Incident Details for Trust & Safety (min 10 chars) *',
+    mr: 'सुरक्षा पथकासाठी घटनेचा तपशील (किमान १० अक्षरे) *',
+    hi: 'ट्रस्ट एवं सुरक्षा के लिए घटना विवरण (न्यूनतम 10 अक्षर) *',
+  },
+  escalationDetailsPlaceholder: {
+    en: 'Describe rude behavior or safety issue for private Admin review',
+    mr: 'गैरवर्तन किंवा सुरक्षा समस्येचे वर्णन करा (फक्त अ‍ॅडमिन तपासणीसाठी)',
+    hi: 'निजी एडमिन समीक्षा के लिए असभ्य व्यवहार या सुरक्षा समस्या का वर्णन करें',
+  },
+  submitEarlyEndRequestBtn: {
+    en: 'Send Early End Request to Driver',
+    mr: 'ड्रायव्हरला लवकर समाप्ती विनंती पाठवा',
+    hi: 'ड्राइवर को समयपूर्व समाप्ति अनुरोध भेजें',
+  },
+  escalateCancelNowBtn: {
+    en: 'Halt Trip Now & Escalate',
+    mr: 'प्रवास त्वरित थांबवा व तक्रार नोंदवा',
+    hi: 'यात्रा अभी रोकें और शिकायत दर्ज करें',
+  },
+  midTripReasonMin5Error: {
+    en: 'Please enter at least 5 characters explaining the early trip end.',
+    mr: 'लवकर प्रवास थांबवण्याचे कारण किमान ५ अक्षरांत लिहा.',
+    hi: 'कृपया समयपूर्व समाप्ति के लिए कम से कम 5 अक्षर दर्ज करें।',
+  },
+  midTripEscalationMin10Error: {
+    en: 'Please provide at least 10 characters of incident details for safety escalation.',
+    mr: 'सुरक्षा तक्रारीसाठी कृपया किमान १० अक्षरांत घटनेचा तपशील द्या.',
+    hi: 'कृपया सुरक्षा शिकायत के लिए कम से कम 10 अक्षरों का घटना विवरण दें।',
+  },
+  earlyEndRequestedBannerTitle: {
+    en: 'Early Trip End Requested',
+    mr: 'लवकर प्रवास समाप्तीची विनंती',
+    hi: 'समयपूर्व यात्रा समाप्ति अनुरोध',
+  },
+  earlyEndRequestedCustomerDesc: {
+    en: 'Waiting for driver confirmation to close this trip cleanly.',
+    mr: 'हा प्रवास बंद करण्यासाठी ड्रायव्हरच्या पुष्टीची प्रतीक्षा आहे.',
+    hi: 'इस यात्रा को बंद करने के लिए ड्राइवर की पुष्टि की प्रतीक्षा है।',
+  },
+  earlyEndRequestedDriverDesc: {
+    en: 'The customer requested to end this active trip early. Confirm below once vehicle handover is complete.',
+    mr: 'ग्राहकाने सुरू असलेला प्रवास लवकर समाप्त करण्याची विनंती केली आहे. वाहन सोपवल्यावर खाली पुष्टी करा.',
+    hi: 'ग्राहक ने इस सक्रिय यात्रा को समय से पहले समाप्त करने का अनुरोध किया है। वाहन सौंपने के बाद नीचे पुष्टि करें।',
+  },
+  confirmEarlyTripEndBtn: {
+    en: '✓ Confirm Early Trip End',
+    mr: '✓ लवकर प्रवास समाप्तीस पुष्टी द्या',
+    hi: '✓ समयपूर्व यात्रा समाप्ति की पुष्टि करें',
+  },
+  earlyEndConfirmedSuccess: {
+    en: 'Early trip termination confirmed.',
+    mr: 'लवकर प्रवास समाप्तीची पुष्टी झाली आहे.',
+    hi: 'समयपूर्व यात्रा समाप्ति की पुष्टि हो गई है।',
+  },
+  safetyEscalationCancelledDesc: {
+    en: 'Trip halted immediately for safety escalation. Private incident report submitted to Admin.',
+    mr: 'सुरक्षा तक्रारीमुळे प्रवास त्वरित थांबवला गेला. अ‍ॅडमिनकडे खाजगी अहवाल पाठवला आहे.',
+    hi: 'सुरक्षा शिकायत के कारण यात्रा तुरंत रोक दी गई। एडमिन को निजी रिपोर्ट भेज दी गई है।',
+  },
+  penaltyFrozenNotice: {
+    en: 'Your cancellation penalty has been frozen while Trust & Safety Admin reviews your escalated report.',
+    mr: 'तुमच्या सुरक्षा तक्रारीची अ‍ॅडमिन तपासणी होईपर्यंत तुमचा रद्दीकरण दंड गोठवला आहे.',
+    hi: 'आपकी सुरक्षा शिकायत की एडमिन समीक्षा होने तक आपका रद्दीकरण जुर्माना फ्रीज़ कर दिया गया है।',
+  },
+  notif_mid_trip_cancel_req_title: {
+    en: 'Early Trip End Requested',
+    mr: 'प्रवास लवकर समाप्त करण्याची विनंती',
+    hi: 'यात्रा जल्दी समाप्त करने का अनुरोध',
+  },
+  notif_mid_trip_cancel_req_body: {
+    en: 'Customer requested to end the active trip early. Please review and confirm.',
+    mr: 'ग्राहकाने सुरू असलेला प्रवास लवकर थांबवण्याची विनंती केली आहे. कृपया तपासा व पुष्टी करा.',
+    hi: 'ग्राहक ने सक्रिय यात्रा समय से पहले समाप्त करने का अनुरोध किया है। कृपया समीक्षा करें और पुष्टि करें।',
+  },
+  notif_mid_trip_cancel_conf_title: {
+    en: 'Early Trip End Confirmed',
+    mr: 'प्रवास लवकर समाप्ती पुष्टी',
+    hi: 'समयपूर्व यात्रा समाप्ति की पुष्टि',
+  },
+  notif_mid_trip_cancel_conf_body: {
+    en: 'Your driver has confirmed the early trip termination.',
+    mr: 'तुमच्या ड्रायव्हरने लवकर प्रवास समाप्तीस पुष्टी दिली आहे.',
+    hi: 'आपके ड्राइवर ने समयपूर्व यात्रा समाप्ति की पुष्टि कर दी है।',
+  },
+  replacementLimitReachedTitle: {
+    en: 'Replacement Limit Reached (Max 2)',
+    mr: 'पर्यायी ड्रायव्हर मर्यादा पूर्ण (कमाल २)',
+    hi: 'रिप्लेसमेंट ड्राइवर सीमा समाप्त (अधिकतम 2)',
+  },
+  replacementLimitReachedMessage: {
+    en: 'Automated replacement is capped at 2 attempts per booking. Please start a fresh booking search.',
+    mr: 'प्रत्येक बुकिंगसाठी स्वयंचलित पर्यायी ड्रायव्हर मर्यादा कमाल २ प्रयत्नांपुरती आहे. कृपया नवीन बुकिंग शोध सुरू करा.',
+    hi: 'प्रति बुकिंग स्वचालित रिप्लेसमेंट अधिकतम 2 प्रयासों तक सीमित है। कृपया एक नई बुकिंग खोज शुरू करें।',
+  },
+  startFreshSearchBtn: {
+    en: 'Start Fresh Booking Search',
+    mr: 'नवीन बुकिंग शोध सुरू करा',
+    hi: 'नई बुकिंग खोज शुरू करें',
+  },
+  // Phase 5: Explainable AI Driver Recommendation & Gemini AI Review Summarization
+  maxBudgetFilterLabel: {
+    en: 'Preferred Daily Wage Budget (₹)',
+    mr: 'पसंतीचे दैनिक वेतन बजेट (₹)',
+    hi: 'पसंदीदा दैनिक वेतन बजट (₹)',
+  },
+  maxBudgetHelperText: {
+    en: 'Prioritizes drivers within your budget in Recommended sort',
+    mr: 'शिफारस केलेल्या यादीत तुमच्या बजेटमधील चालकांना प्राधान्य देते',
+    hi: 'अनुशंसित क्रम में आपके बजट वाले ड्राइवरों को प्राथमिकता देता है',
+  },
+  maxBudgetPlaceholder: {
+    en: 'e.g. 900 (Optional)',
+    mr: 'उदा. ९०० (ऐच्छिक)',
+    hi: 'उदा. 900 (वैकल्पिक)',
+  },
+  reasonVerifiedDriver: {
+    en: 'Verified',
+    mr: 'सत्यापित',
+    hi: 'सत्यापित',
+  },
+  reasonDistanceAway: {
+    en: '{km} km away',
+    mr: '{km} किमी दूर',
+    hi: '{km} किमी दूर',
+  },
+  reasonRatingSummary: {
+    en: '{rating}★ ({count} reviews)',
+    mr: '{rating}★ ({count} पुनरावलोकने)',
+    hi: '{rating}★ ({count} समीक्षाएं)',
+  },
+  reasonNewDriver: {
+    en: 'New Driver',
+    mr: 'नवीन ड्रायव्हर',
+    hi: 'नए ड्राइवर',
+  },
+  reasonExpYears: {
+    en: '{years} yrs exp',
+    mr: '{years} वर्षे अनुभव',
+    hi: '{years} वर्ष अनुभव',
+  },
+  reasonCompletionRate: {
+    en: '{pct}% completion',
+    mr: '{pct}% पूर्णता',
+    hi: '{pct}% पूर्णता',
+  },
+  reasonWithinBudget: {
+    en: 'Within Budget',
+    mr: 'बजेटमध्ये',
+    hi: 'बजट के भीतर',
+  },
+  aiReviewSummaryTitle: {
+    en: '✨ AI Review Summary',
+    mr: '✨ AI पुनरावलोकन सारांश',
+    hi: '✨ AI समीक्षा सारांश',
+  },
+  verifiedReviewHighlightsTitle: {
+    en: '📊 Verified Review Highlights',
+    mr: '📊 सत्यापित पुनरावलोकन ठळक मुद्दे',
+    hi: '📊 सत्यापित समीक्षा मुख्य बातें',
+  },
+  basedOnVerifiedTrips: {
+    en: 'Based on {count} verified trips',
+    mr: '{count} सत्यापित प्रवासांवर आधारित',
+    hi: '{count} सत्यापित यात्राओं पर आधारित',
+  },
+  loadingReviewSummary: {
+    en: 'Generating review summary...',
+    mr: 'पुनरावलोकन सारांश तयार करत आहे...',
+    hi: 'समीक्षा सारांश तैयार हो रहा है...',
+  },
+  summaryUnlocksAfterReviews: {
+    en: 'Summary unlocks after {min} verified reviews',
+    mr: '{min} सत्यापित पुनरावलोकनांनंतर सारांश उपलब्ध होईल',
+    hi: '{min} सत्यापित समीक्षाओं के बाद सारांश अनलॉक होगा',
+  },
+  status_awaiting_payment: {
+    en: 'Awaiting Deposit Payment',
+    mr: 'अॅडव्हान्स ठेवीची प्रतीक्षा',
+    hi: 'पुष्टिकरण जमा की प्रतीक्षा',
+  },
+  errDepositMin50: {
+    en: 'Confirmation deposit must be at least ₹50.',
+    mr: 'निश्चिती ठेव किमान ₹50 असणे आवश्यक आहे.',
+    hi: 'पुष्टिकरण जमा राशि कम से कम ₹50 होनी चाहिए।',
+  },
+  errPlatformFeeRange: {
+    en: 'Platform booking fee must be ₹0 or greater and less than the deposit amount.',
+    mr: 'प्लॅटफॉर्म बुकिंग शुल्क ₹0 किंवा अधिक आणि ठेवीपेक्षा कमी असावे.',
+    hi: 'प्लैटफ़ॉर्म बुकिंग शुल्क ₹0 या अधिक और जमा राशि से कम होना चाहिए।',
+  },
+  errFreeCancelHoursMin1: {
+    en: 'Free cancellation window must be at least 1 hour.',
+    mr: 'मोफत रद्दीकरण कालावधी किमान 1 तास असणे आवश्यक आहे.',
+    hi: 'मुफ़्त रद्दीकरण अवधि कम से कम 1 घंटा होनी चाहिए।',
+  },
+  adminRateSec5: {
+    en: '5. Confirmation Deposit & Escrow Policy',
+    mr: '५. निश्चिती ठेव व एस्क्रो धोरण',
+    hi: '5. पुष्टिकरण जमा और एस्क्रो नीति',
+  },
+  confirmationDepositField: {
+    en: 'Confirmation Deposit (₹)',
+    mr: 'निश्चिती ठेव (₹)',
+    hi: 'पुष्टिकरण जमा (₹)',
+  },
+  platformBookingFeeField: {
+    en: 'Platform Booking Fee (₹ from Deposit)',
+    mr: 'प्लॅटफॉर्म बुकिंग शुल्क (₹ ठेवीतून)',
+    hi: 'प्लैटफ़ॉर्म बुकिंग शुल्क (₹ जमा में से)',
+  },
+  freeCancellationHoursField: {
+    en: 'Free Cancellation Window (Hours Before Start)',
+    mr: 'मोफत रद्दीकरण कालावधी (सुरुवातीपूर्वी तास)',
+    hi: 'मुफ़्त रद्दीकरण विंडो (यात्रा से पहले घंटे)',
+  },
+  sameDayGraceMinutesField: {
+    en: 'Same-Day Booking Grace Window (Minutes)',
+    mr: 'त्याच दिवशी बुकिंग सवलत वेळ (मिनिटे)',
+    hi: 'उसी दिन बुकिंग छूट अवधि (मिनट)',
+  },
+  paymentWindowMinutesField: {
+    en: 'Deposit Payment Timeout (Minutes)',
+    mr: 'ठेव भरण्याची वेळमर्यादा (मिनिटे)',
+    hi: 'जमा भुगतान समयसीमा (मिनट)',
+  },
+  razorpayTestModeBadge: {
+    en: 'RAZORPAY TEST MODE (DEMO ONLY)',
+    mr: 'रेझरपे टेस्ट मोड (फक्त डेमो)',
+    hi: 'रेज़रपे टेस्ट मोड (केवल डेमो)',
+  },
+  razorpayLiveKeyRejectedTitle: {
+    en: 'Live Key Blocked',
+    mr: 'लाइव्ह की ब्लॉक केली आहे',
+    hi: 'लाइव कुंजी अवरुद्ध',
+  },
+  razorpayLiveKeyRejectedMsg: {
+    en: 'Production Razorpay keys (rzp_live_) are disabled in this test-mode build. Configure an rzp_test_ key.',
+    mr: 'या टेस्ट-मोड बिल्डमध्ये प्रोडक्शन रेझरपे की (rzp_live_) वापरण्यास परवानगी नाही.',
+    hi: 'इस टेस्ट-मोड बिल्ड में लाइव रेज़रपे कुंजी (rzp_live_) अक्षम है। कृपया rzp_test_ कुंजी उपयोग करें।',
+  },
+  razorpayTestKeyMissingTitle: {
+    en: 'Test Key Not Configured',
+    mr: 'टेस्ट की सेट केलेली नाही',
+    hi: 'टेस्ट कुंजी कॉन्फ़िगर नहीं है',
+  },
+  razorpayTestKeyMissingMsg: {
+    en: 'EXPO_PUBLIC_RAZORPAY_TEST_KEY_ID is not configured cleanly with an rzp_test_ key.',
+    mr: 'EXPO_PUBLIC_RAZORPAY_TEST_KEY_ID मध्ये वैध rzp_test_ की सेट केलेली नाही.',
+    hi: 'EXPO_PUBLIC_RAZORPAY_TEST_KEY_ID में मान्य rzp_test_ कुंजी सेट नहीं है।',
+  },
+  razorpayOfflineTitle: {
+    en: 'Unable to Load Checkout',
+    mr: 'चेकआउट लोड होऊ शकले नाही',
+    hi: 'चेकआउट लोड नहीं हो सका',
+  },
+  razorpayLoadFailedMsg: {
+    en: 'Could not load Razorpay Test Checkout. Please verify your internet connection and retry.',
+    mr: 'रेझरपे टेस्ट चेकआउट लोड करता आले नाही. कृपया इंटरनेट तपासा आणि पुन्हा प्रयत्न करा.',
+    hi: 'रेज़रपे टेस्ट चेकआउट लोड नहीं हो सका। कृपया इंटरनेट जांचें और पुनः प्रयास करें।',
+  },
+  openingRazorpayCheckout: {
+    en: 'Opening Razorpay Test Mode Checkout...',
+    mr: 'रेझरपे टेस्ट मोड चेकआउट उघडत आहे...',
+    hi: 'रेज़रपे टेस्ट मोड चेकआउट खुल रहा है...',
+  },
+  razorpayTestModeTip: {
+    en: 'Test Mode Tip: Use UPI success@razorpay or a Razorpay Test Card to simulate payment.',
+    mr: 'टेस्ट मोड टीप: पेमेंट तपासण्यासाठी UPI success@razorpay किंवा रेझरपे टेस्ट कार्ड वापरा.',
+    hi: 'टेस्ट मोड टिप: भुगतान जांचने के लिए UPI success@razorpay या रेज़रपे टेस्ट कार्ड का उपयोग करें।',
+  },
+  closeBtn: {
+    en: 'Close',
+    mr: 'बंद करा',
+    hi: 'बंद करें',
+  },
+  awaitingDepositTitle: {
+    en: 'Pay Confirmation Deposit to Confirm',
+    mr: 'बुकिंग निश्चित करण्यासाठी ठेव भरा',
+    hi: 'बुकिंग पक्की करने के लिए जमा राशि दें',
+  },
+  paymentWindowMinsLeft: {
+    en: '{mins}m left',
+    mr: '{mins} मि. शिल्लक',
+    hi: '{mins} मिनट शेष',
+  },
+  awaitingDepositSubtitle: {
+    en: 'Your driver has accepted! Complete the ₹{deposit} confirmation deposit to lock your booking and unlock exact pickup sharing.',
+    mr: 'तुमच्या चालकाने विनंती स्वीकारली आहे! बुकिंग पक्के करण्यासाठी कृपया ₹{deposit} निश्चिती ठेव भरा.',
+    hi: 'ड्राइवर ने बुकिंग स्वीकार कर ली है! बुकिंग लॉक करने के लिए ₹{deposit} पुष्टिकरण जमा पूरा करें।',
+  },
+  confirmationDepositNowLabel: {
+    en: 'Confirmation Deposit Now (₹{driverShare} driver + ₹{fee} fee)',
+    mr: 'आता भरायची ठेव (₹{driverShare} चालक + ₹{fee} शुल्क)',
+    hi: 'अभी देय जमा राशि (₹{driverShare} ड्राइवर + ₹{fee} शुल्क)',
+  },
+  remainingDirectPayLabel: {
+    en: 'Balance Direct to Driver (Cash / Driver UPI)',
+    mr: 'उर्वरित थेट चालकाला द्या (रोख / चालकाचे UPI)',
+    hi: 'शेष राशि सीधे ड्राइवर को (नकद / ड्राइवर UPI)',
+  },
+  depositPolicyDisclosure: {
+    en: 'I understand: Free refund if cancelled >{hours}h before trip start or within {graceMins} mins of same-day payment before driver arrival. Cancelling within {hours}h forfeits ₹{deposit} (₹{driverShare} driver compensation + ₹{fee} platform fee). Driver cancellations refund 100% or carry over to a 1-tap replacement.',
+    mr: 'मला मान्य आहे: प्रवासाच्या {hours} तासांपूर्वी किंवा त्याच दिवशी पेमेंटनंतर {graceMins} मिनिटांत (चालक येण्यापूर्वी) मोफत परतावा मिळेल. उशिरा रद्द केल्यास ₹{deposit} जप्त होतील (₹{driverShare} चालक + ₹{fee} शुल्क).',
+    hi: 'मैं समझता/समझती हूँ: यात्रा से {hours} घंटे पहले या उसी दिन भुगतान के {graceMins} मिनट के भीतर (ड्राइवर के पहुंचने से पहले) रद्द करने पर पूर्ण रिफंड मिलेगा। देर से रद्द करने पर ₹{deposit} ज़ब्त होंगे (₹{driverShare} ड्राइवर + ₹{fee} शुल्क)।',
+  },
+  payDepositTestModeBtn: {
+    en: 'Pay ₹{amount} Confirmation Deposit (Test Mode)',
+    mr: '₹{amount} निश्चिती ठेव भरा (टेस्ट मोड)',
+    hi: '₹{amount} पुष्टिकरण जमा दें (टेस्ट मोड)',
+  },
+  confirmWithCreditBtn: {
+    en: 'Confirm Booking Using ₹{amount} Deposit Credit',
+    mr: '₹{amount} ठेव क्रेडिट वापरून बुकिंग निश्चित करा',
+    hi: '₹{amount} जमा क्रेडिट से बुकिंग पक्की करें',
+  },
+  depositConfirmedTitle: {
+    en: 'Confirmation deposit verified! Booking is now confirmed.',
+    mr: 'निश्चिती ठेव यशस्वीरित्या पूर्ण झाली! बुकिंग आता निश्चित झाले आहे.',
+    hi: 'पुष्टिकरण जमा सत्यापित! आपकी बुकिंग अब पक्की हो गई है।',
+  },
+  cancelRefundPreviewFull: {
+    en: 'Cancelling now qualifies for a full ₹{amount} confirmation deposit refund (Test Mode). Proceed with cancellation?',
+    mr: 'आता रद्द केल्यास तुमची संपूर्ण ₹{amount} निश्चिती ठेव परत मिळेल (टेस्ट मोड). पुढे जायचे का?',
+    hi: 'अभी रद्द करने पर आपकी पूरी ₹{amount} जमा राशि रिफंड हो जाएगी (टेस्ट मोड)। क्या रद्द करना चाहते हैं?',
+  },
+  cancelRefundPreviewForfeit: {
+    en: 'Cancelling within {hours} hours of trip start forfeits your ₹{deposit} deposit (₹{driverShare} compensated to driver + ₹{fee} platform fee). Cancel anyway?',
+    mr: 'प्रवासाच्या {hours} तासांच्या आत रद्द केल्यास ₹{deposit} ठेव जप्त होईल (₹{driverShare} चालकाला + ₹{fee} प्लॅटफॉर्म शुल्क). तरीही रद्द करायचे का?',
+    hi: 'यात्रा से {hours} घंटे के भीतर रद्द करने पर ₹{deposit} जमा ज़ब्त हो जाएगी (₹{driverShare} ड्राइवर को + ₹{fee} प्लैटफ़ॉर्म शुल्क)। फिर भी रद्द करें?',
+  },
+  escrowSummaryTitle: {
+    en: 'Confirmation Deposit Escrow',
+    mr: 'निश्चिती ठेव एस्क्रो स्थिती',
+    hi: 'पुष्टिकरण जमा एस्क्रो स्थिति',
+  },
+  escrowStatusLabel: {
+    en: 'Escrow Status',
+    mr: 'एस्क्रो स्थिती',
+    hi: 'एस्क्रो स्थिति',
+  },
+  escrowRefundAmountLine: {
+    en: 'Refund Approved: ₹{amount}',
+    mr: 'मंजूर परतावा: ₹{amount}',
+    hi: 'स्वीकृत रिफंड: ₹{amount}',
+  },
+  escrowCarryoverEligibleNote: {
+    en: 'Your ₹{amount} deposit credit is ready for 1-tap replacement booking.',
+    mr: 'तुमचे ₹{amount} ठेव क्रेडिट नवीन चालक बुक करण्यासाठी उपलब्ध आहे.',
+    hi: 'आपका ₹{amount} जमा क्रेडिट 1-टैप रिप्लेसमेंट बुकिंग के लिए तैयार है।',
+  },
+  replacementCreditBannerTitle: {
+    en: '₹{amount} Deposit Credit Applied Automatically',
+    mr: '₹{amount} ठेव क्रेडिट आपोआप लागू झाले आहे',
+    hi: '₹{amount} जमा क्रेडिट स्वतः लागू हो गया है',
+  },
+  replacementCreditBannerBody: {
+    en: 'Because your previous driver cancelled, confirm a replacement driver in 1 tap without paying the deposit again.',
+    mr: 'मागील चालकाने रद्द केल्यामुळे पुन्हा ठेव न भरता १-टॅप मध्ये नवीन चालक निश्चित करा.',
+    hi: 'पिछले ड्राइवर के रद्द करने के कारण बिना दोबारा भुगतान किए 1-टैप में नया ड्राइवर पक्का करें।',
+  },
+  driverAwaitingDepositTitle: {
+    en: 'Accepted — Awaiting Customer Deposit',
+    mr: 'स्वीकारले — ग्राहकाच्या ठेवीची प्रतीक्षा',
+    hi: 'स्वीकृत — ग्राहक की जमा राशि की प्रतीक्षा',
+  },
+  driverAwaitingDepositDesc: {
+    en: 'Booking is reserved in negotiation lock while customer pays the ₹{amount} confirmation deposit. Exact pickup address and contact unlock once confirmed.',
+    mr: 'ग्राहक ₹{amount} निश्चिती ठेव भरेपर्यंत प्रतीक्षा करा. पैसे भरल्यानंतर पिकअप पत्ता आणि संपर्क दिसेल.',
+    hi: 'ग्राहक द्वारा ₹{amount} जमा भुगतान करने तक प्रतीक्षा करें। पुष्टि होते ही पिकअप पता और संपर्क दिखेंगे।',
+  },
+  driverPaymentSplitTitle: {
+    en: 'Payment Collection & Platform Settlement',
+    mr: 'पेमेंट संकलन व प्लॅटफॉर्म सेटलमेंट',
+    hi: 'भुगतान संग्रह और प्लैटफ़ॉर्म निपटान',
+  },
+  driverCollectDirectLabel: {
+    en: 'Collect Directly from Customer (Cash / Your UPI)',
+    mr: 'ग्राहकाकडून थेट घ्या (रोख / तुमचे UPI)',
+    hi: 'ग्राहक से सीधे लें (नकद / आपका UPI)',
+  },
+  driverPlatformSettlementLabel: {
+    en: 'Spare Driver Net Settlement (₹{deposit} deposit − ₹{fee} fee)',
+    mr: 'स्पेअर ड्रायव्हर सेटलमेंट (₹{deposit} ठेव − ₹{fee} शुल्क)',
+    hi: 'स्पेयर ड्राइवर निपटान (₹{deposit} जमा − ₹{fee} शुल्क)',
+  },
+  disputeRefundCustomerConfirm: {
+    en: 'Refund full ₹{amount} confirmation deposit to the customer? This resolves the escrow dispute.',
+    mr: 'ग्राहकाला संपूर्ण ₹{amount} निश्चिती ठेव परत करायची का?',
+    hi: 'क्या ग्राहक को पूरी ₹{amount} जमा राशि रिफंड करनी है?',
+  },
+  disputeReleaseDriverConfirm: {
+    en: 'Release ₹{amount} settlement to the driver (retaining platform fee)? This resolves the escrow dispute.',
+    mr: 'चालकाला ₹{amount} सेटलमेंट द्यायचे का?',
+    hi: 'क्या ड्राइवर को ₹{amount} निपटान राशि जारी करनी है?',
+  },
+  escrowDisputeTitle: {
+    en: 'Escrow Safety Dispute Resolution',
+    mr: 'एस्क्रो सुरक्षा वाद निवारण',
+    hi: 'एस्क्रो सुरक्षा विवाद समाधान',
+  },
+  escrowDisputeResolvedToast: {
+    en: 'Disputed escrow resolved successfully.',
+    mr: 'वादातील एस्क्रो यशस्वीरित्या निकाली काढले.',
+    hi: 'विवादित एस्क्रो सफलतापूर्वक हल हो गया।',
+  },
+  escrowDisputeDesc: {
+    en: 'This mid-trip safety escalation froze ₹{deposit} confirmation deposit under dispute (Driver share: ₹{driverShare}). Select a final resolution:',
+    mr: 'या सुरक्षा तक्रारीमुळे ₹{deposit} ठेव गोठवली आहे (चालक हिस्सा: ₹{driverShare}). अंतिम निर्णय निवडा:',
+    hi: 'सुरक्षा शिकायत के कारण ₹{deposit} जमा राशि विवाद में रोकी गई है (ड्राइवर हिस्सा: ₹{driverShare})। अंतिम निर्णय चुनें:',
+  },
+  refundDepositCustomerBtn: {
+    en: 'Refund ₹{amount} to Customer',
+    mr: 'ग्राहकाला ₹{amount} परत करा',
+    hi: 'ग्राहक को ₹{amount} रिफंड करें',
+  },
+  releaseDepositDriverBtn: {
+    en: 'Release ₹{amount} to Driver',
+    mr: 'चालकाला ₹{amount} द्या',
+    hi: 'ड्राइवर को ₹{amount} जारी करें',
+  },
+  escrowDisputeResolvedTitle: {
+    en: 'Escrow Dispute Settled',
+    mr: 'एस्क्रो वाद निकाली निघाला',
+    hi: 'एस्क्रो विवाद सुलझाया गया',
+  },
+  escrowDisputeOutcomeCustomer: {
+    en: 'Outcome: Full deposit refunded to customer.',
+    mr: 'निर्णय: ग्राहकाला पूर्ण ठेव परत केली.',
+    hi: 'निर्णय: ग्राहक को पूरी जमा राशि रिफंड की गई।',
+  },
+  escrowDisputeOutcomeDriver: {
+    en: 'Outcome: Net settlement released to driver.',
+    mr: 'निर्णय: चालकाला सेटलमेंट रक्कम दिली.',
+    hi: 'निर्णय: ड्राइवर को शुद्ध निपटान राशि जारी की गई।',
+  },
+  directCashUpiShort: {
+    en: 'Direct Cash/UPI',
+    mr: 'थेट रोख/UPI',
+    hi: 'सीधे नकद/UPI',
+  },
+  platformSettlementsShort: {
+    en: 'Platform Settlements',
+    mr: 'प्लॅटफॉर्म सेटलमेंट',
+    hi: 'प्लैटफ़ॉर्म निपटान',
+  },
+  platformFeesShort: {
+    en: 'Platform Fees',
+    mr: 'प्लॅटफॉर्म शुल्क',
+    hi: 'प्लैटफ़ॉर्म शुल्क',
+  },
+  lateCancelCompBadge: {
+    en: 'Late Cancel Comp.',
+    mr: 'उशीर रद्द भरपाई',
+    hi: 'देर से रद्द मुआवजा',
+  },
+  tryDigiSandboxDemoBtn: {
+    en: 'Try DigiLocker OAuth2 Sandbox Demo',
+    mr: 'DigiLocker OAuth2 सँडबॉक्स डेमो वापरा',
+    hi: 'DigiLocker OAuth2 सैंडबॉक्स डेमो आज़माएं',
+  },
+  digiSandboxPermanentBadge: {
+    en: 'SANDBOX DEMO — Manual Admin Review Still Required',
+    mr: 'सँडबॉक्स डेमो — मॅन्युअल अॅडमिन तपासणी आवश्यक आहे',
+    hi: 'सैंडबॉक्स डेमो — मैन्युअल एडमिन समीक्षा अभी भी आवश्यक है',
+  },
+  digiSandboxModalTitle: {
+    en: 'DigiLocker OAuth2 Sandbox Demo',
+    mr: 'DigiLocker OAuth2 सँडबॉक्स डेमो',
+    hi: 'DigiLocker OAuth2 सैंडबॉक्स डेमो',
+  },
+  digiSandboxStepCounter: {
+    en: 'Step {step} of 3',
+    mr: 'पायरी {step} पैकी 3',
+    hi: 'चरण {step} / 3',
+  },
+  digiSandboxStep1Desc: {
+    en: 'Preview the DigiLocker OAuth2 PKCE authorization request scoped strictly to your Driving Licence (no Aadhaar collected).',
+    mr: 'फक्त ड्रायव्हिंग लायसन्ससाठी DigiLocker OAuth2 PKCE विनंती पहा (आधार घेतले जात नाही).',
+    hi: 'केवल ड्राइविंग लाइसेंस के लिए DigiLocker OAuth2 PKCE अनुरोध देखें (आधार शामिल नहीं है)।',
+  },
+  digiSandboxContinueStep2Btn: {
+    en: 'Continue to Consent →',
+    mr: 'संमतीकडे जा →',
+    hi: 'सहमति पर जाएं →',
+  },
+  digiSandboxStep2Desc: {
+    en: 'Grant explicit consent to fetch a synthetic Driving Licence sample from the DigiLocker Sandbox API for verification testing.',
+    mr: 'चाचणीसाठी DigiLocker सँडबॉक्समधून नमुना लायसन्स डेटा मिळवण्यासाठी संमती द्या.',
+    hi: 'परीक्षण के लिए DigiLocker सैंडबॉक्स से सैंपल ड्राइविंग लाइसेंस डेटा लाने हेतु सहमति दें।',
+  },
+  digiSandboxConsentCheckbox: {
+    en: 'I consent to fetch my Driving Licence metadata via DigiLocker Sandbox (No Aadhaar accessed; manual Admin review still required).',
+    mr: 'मी DigiLocker सँडबॉक्सद्वारे माझे ड्रायव्हिंग लायसन्स तपशील मिळवण्यास संमती देतो (आधार नाही; अॅडमिन तपासणी आवश्यक राहील).',
+    hi: 'मैं DigiLocker सैंडबॉक्स के माध्यम से अपने ड्राइविंग लाइसेंस का विवरण प्राप्त करने की सहमति देता/देती हूँ (आधार नहीं; एडमिन समीक्षा अनिवार्य रहेगी)।',
+  },
+  digiSandboxFetchDlBtn: {
+    en: 'Authorize & Fetch Sandbox DL',
+    mr: 'संमती द्या आणि सँडबॉक्स DL आणा',
+    hi: 'अनुमति दें और सैंडबॉक्स DL लाएं',
+  },
+  digiSandboxStep3Success: {
+    en: 'Sandbox DL fetched! You can auto-fill this sample expiry and vehicle class into your verification form.',
+    mr: 'सँडबॉक्स DL प्राप्त झाले! तुम्ही हे तपशील फॉर्ममध्ये आपोआप भरू शकता.',
+    hi: 'सैंडबॉक्स DL प्राप्त हो गया! आप यह सैंपल विवरण फ़ॉर्म में स्वतः भर सकते हैं।',
+  },
+  digiSandboxSampleDlLabel: {
+    en: 'Masked Sample DL',
+    mr: 'नमुना DL क्रमांक',
+    hi: 'मास्क सैंपल DL',
+  },
+  dlExpiryDateLabel: {
+    en: 'DL Expiry Date',
+    mr: 'लायसन्स मुदत समाप्ती',
+    hi: 'DL समाप्ति तिथि',
+  },
+  digiSandboxAutoFillBtn: {
+    en: 'Auto-Fill Sandbox Sample into Form',
+    mr: 'सँडबॉक्स नमुना फॉर्ममध्ये भरा',
+    hi: 'सैंडबॉक्स सैंपल फ़ॉर्म में भरें',
+  },
+  digiSandboxAutoFillAppliedMsg: {
+    en: 'Sandbox sample DL expiry & vehicle classes filled. Upload required photos and submit for Manual Admin Review.',
+    mr: 'सँडबॉक्स नमुना लायसन्स मुदत व वर्ग भरले आहेत. कृपया फोटो अपलोड करून अॅडमिन तपासणीसाठी पाठवा.',
+    hi: 'सैंडबॉक्स सैंपल DL समाप्ति और वाहन श्रेणियां भर दी गई हैं। कृपया फ़ोटो अपलोड करके एडमिन समीक्षा के लिए भेजें।',
+  },
+  digiSandboxFailedMsg: {
+    en: 'Could not run DigiLocker Sandbox demo. Please try again.',
+    mr: 'DigiLocker सँडबॉक्स डेमो चालवता आला नाही. कृपया पुन्हा प्रयत्न करा.',
+    hi: 'DigiLocker सैंडबॉक्स डेमो चलाया नहीं जा सका। कृपया पुनः प्रयास करें।',
+  },
+  notif_booking_confirmed_paid_title: {
+    en: 'Booking Confirmed (Deposit Paid) ✅',
+    mr: 'बुकिंग निश्चित झाली (ठेव भरली) ✅',
+    hi: 'बुकिंग पक्की हुई (जमा भुगतान पूर्ण) ✅',
+  },
+  notif_booking_confirmed_paid_body: {
+    en: 'Customer completed the confirmation deposit for {date}. Pickup details are now unlocked.',
+    mr: 'ग्राहकाने {date} साठी निश्चिती ठेव भरली आहे. पिकअप तपशील आता उघडले आहेत.',
+    hi: 'ग्राहक ने {date} के लिए पुष्टिकरण जमा पूरा कर दिया है। पिकअप विवरण अब उपलब्ध हैं।',
   },
 };
 

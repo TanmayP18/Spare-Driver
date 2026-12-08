@@ -55,6 +55,13 @@ export const RateCardService = {
   },
 
   /**
+   * Alias for reading the active platform rate card with offline/timeout fallback.
+   */
+  getActiveRateCard: async (timeoutMs = 2500): Promise<StandardRateCard> => {
+    return RateCardService.getRateCard(timeoutMs);
+  },
+
+  /**
    * Authoritative read of the platform rate card for creating a booking request.
    * Times out after timeoutMs and throws rate_card_unavailable on error or timeout.
    * NEVER silently falls back to cached or default rates on a failed read.

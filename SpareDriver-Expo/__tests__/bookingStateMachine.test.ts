@@ -145,7 +145,8 @@ describe('Defect 1: accepting an offer preserves the original estimate and snaps
     const b = base({ status: 'negotiating', currentOffer: offer(), negotiationHistory: [offer()] });
     const update = buildOfferAcceptanceUpdate(b, 'customer', NOW, 'o1');
 
-    expect(update.status).toBe('accepted');
+    expect(update.status).toBe('awaiting_confirmation_payment');
+    expect(update.escrowStatus).toBe('pending_payment');
     expect(update.agreedPrice).toBe(950);
     expect(update.agreedVia).toBe('negotiated');
     expect(update.agreedAt).toBe(NOW);
@@ -233,7 +234,7 @@ describe('Standard-rate acceptance', () => {
     const pending = offer({ proposedBy: 'customer', amount: 700 });
     const b = base({ status: 'negotiating', indicativePrice: 850, estimatedRate: 850, currentOffer: pending, negotiationHistory: [pending] });
     const update = buildStandardAcceptanceUpdate(b, 'driver', NOW);
-    expect(update).toMatchObject({ status: 'accepted', agreedPrice: 850, agreedVia: 'standard', agreedAt: NOW });
+    expect(update).toMatchObject({ status: 'awaiting_confirmation_payment', escrowStatus: 'pending_payment', agreedPrice: 850, agreedVia: 'standard', agreedAt: NOW });
     expect(update.currentOffer?.status).toBe('superseded');
     expect(update.negotiationHistory).toEqual([{ ...pending, status: 'superseded' }]);
     expect(update).not.toHaveProperty('estimatedRate');
@@ -261,7 +262,7 @@ describe('Standard-rate acceptance', () => {
   });
 
   test('buildStatusUpdate routes acceptance through standard-rate rules', () => {
-    expect(buildStatusUpdate(base(), 'accepted', 'driver', NOW)).toMatchObject({ status: 'accepted', agreedPrice: 800 });
+    expect(buildStatusUpdate(base(), 'accepted', 'driver', NOW)).toMatchObject({ status: 'awaiting_confirmation_payment', agreedPrice: 800 });
     expect(buildStatusUpdate(base({ status: 'accepted', agreedPrice: 800 }), 'in_progress', 'driver', NOW)).toEqual({ status: 'in_progress' });
     expect(() => buildStatusUpdate(base({ status: 'completed' }), 'in_progress', 'driver', NOW)).toThrow(/cannot move/);
   });

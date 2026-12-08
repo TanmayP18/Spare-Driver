@@ -1,6 +1,10 @@
 import { Booking, StandardRateCard } from '../types';
 import { BookingRuleError, isFinalStatus } from './bookingStateMachine';
-import { calculateIndicativePrice } from './pricingUtils';
+import {
+  calculateDaysCount,
+  calculateHybridBookingBreakdown,
+  HybridBookingBreakdown,
+} from './pricingUtils';
 import { bookingToInterval, hasIntervalOverlap } from './scheduleUtils';
 
 /**
@@ -59,15 +63,36 @@ export function validateBookingRequestInput(data: NewBookingInput, authUid: stri
   }
 }
 
+/** Full Phase 4A pricing breakdown for a new booking request under the given rate card. */
+export function breakdownForRequest(
+  data: NewBookingInput,
+  rateCard: StandardRateCard
+): HybridBookingBreakdown {
+  const daysCount =
+    data.daysCount && data.daysCount > 0
+      ? data.daysCount
+      : data.startDate || data.date
+        ? calculateDaysCount(data.startDate || data.date, data.endDate)
+        : 1;
+
+  return calculateHybridBookingBreakdown({
+    tripType: data.tripType || 'local',
+    daysCount,
+    durationHours: data.durationHours,
+    startTime: data.startTime,
+    vehicleType: data.vehicleType,
+    transmission: data.transmission,
+    tripDirection: data.tripDirection,
+    distanceKm: data.distanceKm,
+    foodArrangement:
+      data.foodArrangement === 'provided_by_customer' ? 'provided_by_customer' : 'allowance',
+    rateCard,
+  });
+}
+
 /** Indicative price of a request under the given rate card (the snapshot stored with it). */
 export function priceForRequest(data: NewBookingInput, rateCard: StandardRateCard): number {
-  return calculateIndicativePrice({
-    tripType: data.tripType || 'local',
-    daysCount: data.daysCount || 1,
-    rateCard,
-    foodAllowanceAmount: rateCard.foodAllowancePerDay || 500,
-    foodArrangement: 'allowance',
-  });
+  return breakdownForRequest(data, rateCard).totalEstimatedPrice;
 }
 
 /**
@@ -108,6 +133,8 @@ export function bookingSubmitErrorKey(error: unknown): string {
   switch (code) {
     case 'duplicate_request':
       return 'duplicateRequestMessage';
+    case 'replacement_limit_reached':
+      return 'replacementLimitReachedMessage';
     case 'booking_not_saved':
       return 'bookingNotSavedMessage';
     case 'booking_outcome_unknown':

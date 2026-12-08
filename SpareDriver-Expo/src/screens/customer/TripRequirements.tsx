@@ -1,14 +1,15 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, StyleSheet, ScrollView, Text, TouchableOpacity, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { theme } from '../../theme';
 import { FormInput } from '../../components/FormInput';
 import { LocationPicker } from '../../components/LocationPicker';
-import { TripLocation } from '../../types';
+import { StandardRateCard, TransmissionType, TripDirection, TripLocation, VehicleType } from '../../types';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { calculateDaysCount } from '../../utils/pricingUtils';
 import { MAX_INTERMEDIATE_STOPS } from '../../utils/locationUtils';
+import { RateCardService } from '../../services/rateCardService';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 
@@ -40,10 +41,25 @@ export const TripRequirements = ({ route, navigation }: any) => {
   const [time, setTime] = useState<Date | null>(null);
   const [returnTime, setReturnTime] = useState<Date | null>(null);
   const [distanceKm, setDistanceKm] = useState('');
-  const foodArrangement: 'allowance' = 'allowance';
-  const foodAllowancePerDay = 500;
+  const [tripDirection, setTripDirection] = useState<TripDirection>('round_trip');
+  const [vehicleType, setVehicleType] = useState<VehicleType>('sedan');
+  const [transmission, setTransmission] = useState<TransmissionType>('manual');
+  const [dutyHours, setDutyHours] = useState<number>(8);
+  const [foodArrangement, setFoodArrangement] = useState<'allowance' | 'provided_by_customer'>('allowance');
+  const [rateCard, setRateCard] = useState<StandardRateCard>(RateCardService.getCachedRateCard());
+  const foodAllowancePerDay = rateCard.foodAllowancePerDay ?? 500;
   const [accommodation, setAccommodation] = useState<'not_required' | 'provided_by_customer' | 'allowance'>('not_required');
   const [additionalRequirements, setAdditionalRequirements] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    RateCardService.getActiveRateCard().then((card) => {
+      if (active && card) setRateCard(card);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [showEndDatePicker, setShowEndDatePicker] = useState(false);
@@ -181,13 +197,16 @@ export const TripRequirements = ({ route, navigation }: any) => {
     const finalDaysCount = calculateDaysCount(formattedStartDate, formattedEndDate);
     const pickupTimeStr = time ? formatTimeDisplay(time) : '09:00 AM';
     const returnTimeStr = returnTime ? formatTimeDisplay(returnTime) : undefined;
-    const foodAllowanceNum = foodAllowancePerDay;
+    const foodAllowanceNum = foodArrangement === 'provided_by_customer' ? 0 : foodAllowancePerDay;
     const distanceKmNum = distanceKm ? parseFloat(distanceKm) || 0 : undefined;
 
     const validStops = stops.map((s) => s.location).filter((loc): loc is TripLocation => !!loc);
 
     const searchParams = {
       tripType,
+      tripDirection,
+      vehicleType,
+      transmission,
       location: pickup!.address,
       destination: destinationPlace!.address,
       pickup,
@@ -205,7 +224,7 @@ export const TripRequirements = ({ route, navigation }: any) => {
       foodAllowanceAmount: foodAllowanceNum,
       accommodation,
       additionalRequirements: additionalRequirements.trim(),
-      duration: (finalDaysCount * 8).toString(),
+      duration: (isMultiDay ? finalDaysCount * 8 : dutyHours).toString(),
     };
 
     if (route.params?.preselectedDriver) {
@@ -265,6 +284,97 @@ export const TripRequirements = ({ route, navigation }: any) => {
               {t('outstation')}
             </Text>
           </TouchableOpacity>
+        </View>
+
+        {/* TRIP DIRECTION SELECTION */}
+        <Text style={[styles.sectionHeading, { color: colors.textPrimary }]}>{t('tripDirectionLabel')}</Text>
+        <View style={styles.toggleRow}>
+          {[
+            { key: 'round_trip' as TripDirection, label: t('roundTripOption') },
+            { key: 'one_way' as TripDirection, label: t('oneWayOption') },
+          ].map((dirOpt) => (
+            <TouchableOpacity
+              key={dirOpt.key}
+              style={[
+                styles.toggleBtn,
+                { borderColor: colors.border, backgroundColor: isDark ? colors.surface : '#F8FAFC' },
+                tripDirection === dirOpt.key && [styles.toggleBtnActive, { backgroundColor: colors.primary, borderColor: colors.primary }],
+              ]}
+              onPress={() => setTripDirection(dirOpt.key)}
+              activeOpacity={0.8}
+            >
+              <Text
+                style={[
+                  styles.toggleBtnText,
+                  { color: colors.textSecondary },
+                  tripDirection === dirOpt.key && styles.toggleBtnTextActive,
+                ]}
+              >
+                {dirOpt.label}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        {/* VEHICLE CLASS & TRANSMISSION */}
+        <Text style={[styles.sectionHeading, { color: colors.textPrimary }]}>{t('vehicleTypeLabel')}</Text>
+        <View style={styles.chipRow}>
+          {[
+            { key: 'hatchback' as VehicleType, label: t('vehicleHatchback') },
+            { key: 'sedan' as VehicleType, label: t('vehicleSedan') },
+            { key: 'suv_muv' as VehicleType, label: t('vehicleSuvMuv') },
+            { key: 'luxury' as VehicleType, label: t('vehicleLuxury') },
+          ].map((veh) => (
+            <TouchableOpacity
+              key={veh.key}
+              style={[
+                styles.chip,
+                { borderColor: colors.border, backgroundColor: isDark ? colors.surface : '#F8FAFC' },
+                vehicleType === veh.key && [styles.chipActive, { backgroundColor: colors.primary, borderColor: colors.primary }],
+              ]}
+              onPress={() => setVehicleType(veh.key)}
+              activeOpacity={0.8}
+            >
+              <Text
+                style={[
+                  styles.chipText,
+                  { color: colors.textSecondary },
+                  vehicleType === veh.key && styles.chipTextActive,
+                ]}
+              >
+                {veh.label}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        <Text style={[styles.sectionHeading, { color: colors.textPrimary }]}>{t('transmissionLabel')}</Text>
+        <View style={styles.toggleRow}>
+          {[
+            { key: 'manual' as TransmissionType, label: t('manualTransmission') },
+            { key: 'automatic' as TransmissionType, label: t('autoTransmission') },
+          ].map((trOpt) => (
+            <TouchableOpacity
+              key={trOpt.key}
+              style={[
+                styles.toggleBtn,
+                { borderColor: colors.border, backgroundColor: isDark ? colors.surface : '#F8FAFC' },
+                transmission === trOpt.key && [styles.toggleBtnActive, { backgroundColor: colors.primary, borderColor: colors.primary }],
+              ]}
+              onPress={() => setTransmission(trOpt.key)}
+              activeOpacity={0.8}
+            >
+              <Text
+                style={[
+                  styles.toggleBtnText,
+                  { color: colors.textSecondary },
+                  transmission === trOpt.key && styles.toggleBtnTextActive,
+                ]}
+              >
+                {trOpt.label}
+              </Text>
+            </TouchableOpacity>
+          ))}
         </View>
 
         {/* SCHEDULE SELECTION */}
@@ -560,19 +670,96 @@ export const TripRequirements = ({ route, navigation }: any) => {
               onChangeText={setDistanceKm}
             />
 
-            {/* MANDATORY FOOD ALLOWANCE INFO PANEL */}
-            <View style={[styles.foodAllowanceCard, { backgroundColor: isDark ? colors.surfaceVariant : '#F0FDF4', borderColor: isDark ? colors.border : '#BBF7D0' }]}>
+            {!isMultiDay && (
+              <>
+                <Text style={[styles.label, { color: colors.textPrimary }]}>{t('dutyHoursLabel')}</Text>
+                <View style={styles.chipRow}>
+                  {[4, 8, 10, 12, 14].map((hrs) => (
+                    <TouchableOpacity
+                      key={hrs}
+                      style={[
+                        styles.chip,
+                        { borderColor: colors.border, backgroundColor: isDark ? colors.surfaceVariant : '#FFFFFF' },
+                        dutyHours === hrs && [styles.chipActive, { backgroundColor: colors.primary, borderColor: colors.primary }],
+                      ]}
+                      onPress={() => setDutyHours(hrs)}
+                    >
+                      <Text style={[styles.chipText, { color: colors.textSecondary }, dutyHours === hrs && styles.chipTextActive]}>
+                        {t('hoursShort', { hours: hrs })}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </>
+            )}
+
+            {/* DRIVER FOOD ARRANGEMENT (2 ACTIVE CHOICES ONLY: ALLOWANCE vs PROVIDED BY CUSTOMER) */}
+            <Text style={[styles.label, { color: colors.textPrimary, marginTop: 4 }]}>{t('foodArrangementPolicy')}</Text>
+            <View style={styles.chipRow}>
+              {[
+                { key: 'allowance' as const, label: t('foodAllowanceChoice', { rate: foodAllowancePerDay }) },
+                { key: 'provided_by_customer' as const, label: t('foodProvidedChoice') },
+              ].map((opt) => (
+                <TouchableOpacity
+                  key={opt.key}
+                  style={[
+                    styles.chip,
+                    { borderColor: colors.border, backgroundColor: isDark ? colors.surfaceVariant : '#FFFFFF' },
+                    foodArrangement === opt.key && [styles.chipActive, { backgroundColor: colors.primary, borderColor: colors.primary }],
+                  ]}
+                  onPress={() => setFoodArrangement(opt.key)}
+                >
+                  <Text style={[styles.chipText, { color: colors.textSecondary }, foodArrangement === opt.key && styles.chipTextActive]}>
+                    {opt.label}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+            <View
+              style={[
+                styles.foodAllowanceCard,
+                {
+                  backgroundColor:
+                    foodArrangement === 'provided_by_customer'
+                      ? isDark ? colors.surfaceVariant : '#EFF6FF'
+                      : isDark ? colors.surfaceVariant : '#F0FDF4',
+                  borderColor:
+                    foodArrangement === 'provided_by_customer'
+                      ? isDark ? colors.border : '#BFDBFE'
+                      : isDark ? colors.border : '#BBF7D0',
+                },
+              ]}
+            >
               <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4 }}>
                 <Text style={{ fontSize: 16, marginRight: 6 }}>🍽️</Text>
-                <Text style={[styles.foodAllowanceTitle, { color: isDark ? colors.textPrimary : '#166534' }]}>
-                  {t('mandatoryFoodAllowanceTitle')}
+                <Text
+                  style={[
+                    styles.foodAllowanceTitle,
+                    { color: isDark ? colors.textPrimary : foodArrangement === 'provided_by_customer' ? '#1E40AF' : '#166534' },
+                  ]}
+                >
+                  {foodArrangement === 'provided_by_customer' ? t('foodProvided') : t('foodAllowance')}
                 </Text>
               </View>
-              <Text style={[styles.foodAllowanceAmountText, { color: isDark ? colors.primary : '#15803D' }]}>
-                ₹{foodAllowancePerDay}{t('perDay')} ({t('total')}: ₹{foodAllowancePerDay * (isMultiDay && endDate && date ? calculateDaysCount(formatDateDisplay(date), formatDateDisplay(endDate)) : 1)})
+              <Text
+                style={[
+                  styles.foodAllowanceAmountText,
+                  { color: isDark ? colors.primary : foodArrangement === 'provided_by_customer' ? '#1D4ED8' : '#15803D' },
+                ]}
+              >
+                {foodArrangement === 'provided_by_customer'
+                  ? '₹0'
+                  : `₹${foodAllowancePerDay}${t('perDay')} (${t('total')}: ₹${foodAllowancePerDay * (isMultiDay && endDate && date ? calculateDaysCount(formatDateDisplay(date), formatDateDisplay(endDate)) : 1)})`}
               </Text>
-              <Text style={[styles.foodAllowanceDescription, { color: isDark ? colors.textSecondary : '#166534' }]}>
-                {t('mandatoryFoodAllowanceDescription')}
+              <Text
+                style={[
+                  styles.foodAllowanceDescription,
+                  { color: isDark ? colors.textSecondary : foodArrangement === 'provided_by_customer' ? '#1E3A8A' : '#166534' },
+                ]}
+              >
+                {foodArrangement === 'provided_by_customer'
+                  ? t('foodProvidedNote')
+                  : t('foodAllowanceNote', { rate: foodAllowancePerDay })}
               </Text>
             </View>
 

@@ -1,3 +1,7 @@
+export type VehicleType = 'hatchback' | 'sedan' | 'suv_muv' | 'luxury';
+export type TransmissionType = 'manual' | 'automatic';
+export type TripDirection = 'round_trip' | 'one_way';
+
 export interface StandardRateCard {
   version: string;
   effectiveDate: string;
@@ -9,10 +13,27 @@ export interface StandardRateCard {
   extraHourRate: number;          // e.g. 100/hr
   multiDayDiscountDailyRate?: number; // e.g. 900
   nightAllowance: number;         // e.g. 300
-  foodAllowancePerDay: number;    // e.g. 200
+  foodAllowancePerDay: number;    // e.g. 500
   advanceDepositPercent?: number; // e.g. 20
   cancellationPolicyHours?: number; // e.g. 24
   termsAndConditions?: string;
+  // Phase 4A Hybrid Pricing Policy additions
+  outstationOneWayReturnAllowance?: number; // e.g. 500
+  outstationIncludedKmPerDay?: number;      // e.g. 250
+  outstationExtraKmRate?: number;           // e.g. 3/km
+  suvMultiplier?: number;                   // e.g. 1.15
+  luxuryMultiplier?: number;                // e.g. 1.30
+  // Phase 6A Deposit Escrow & Cancellation Window Defaults
+  confirmationDepositAmount?: number;       // e.g. 200
+  platformBookingFee?: number;              // e.g. 10 (driver keeps deposit - fee = 190)
+  freeCancellationHours?: number;           // e.g. 8
+  sameDayGraceMinutes?: number;             // e.g. 15
+  paymentWindowMinutes?: number;            // e.g. 30
+}
+
+export interface RecommendationReasonDescriptor {
+  key: string;
+  params?: Record<string, string | number>;
 }
 
 export interface DriverSummary {
@@ -53,6 +74,18 @@ export interface DriverSummary {
   foodAllowancePerDay?: number;  // optional default food allowance
   customTerms?: string;          // optional driver custom terms & rules
   distanceRatePerKm?: number;    // optional per km rate
+  // Phase 5 Explainable AI Recommendation & Cached AI Review Summary
+  status?: 'active' | 'suspended';
+  completedTrips?: number;
+  cancelledTrips?: number;
+  completionRate?: number;
+  recommendationScore?: number;
+  recommendationReasons?: string[];
+  recommendationReasonDescriptors?: RecommendationReasonDescriptor[];
+  aiReviewSummary?: string;
+  aiReviewSummaryUpdatedAt?: string;
+  aiReviewSummaryReviewCount?: number;
+  aiReviewSummarySource?: 'gemini' | 'extractive';
 }
 
 export interface DriverDiscoveryFilters {
@@ -61,6 +94,10 @@ export interface DriverDiscoveryFilters {
   durationHours: number;
   endDate?: string;
   tripType?: 'local' | 'outstation';
+  tripDirection?: TripDirection;
+  vehicleType?: VehicleType;
+  transmission?: TransmissionType;
+  maxBudget?: number;
   customerLocation?: TripLocation;   // Customer pickup location for proximity filtering
   maxRadiusKm?: number;              // Straight-line radius threshold (default: 10 km)
 }
@@ -78,12 +115,33 @@ export interface CustomerProfile {
 export type BookingStatus = 
   | 'requested' 
   | 'negotiating'
+  | 'awaiting_confirmation_payment'
   | 'accepted' 
   | 'in_progress' 
   | 'completed' 
   | 'cancelled_by_customer' 
   | 'cancelled_by_driver' 
   | 'rejected';
+
+export type EscrowStatus =
+  | 'not_required'
+  | 'pending_payment'
+  | 'held'
+  | 'released_to_driver'
+  | 'refunded_to_customer'
+  | 'forfeited_to_driver'
+  | 'held_under_dispute';
+
+export type CancellationPolicyOutcome =
+  | 'no_payment_made'
+  | 'free_cancel_over_8h'
+  | 'same_day_grace_15m'
+  | 'late_cancel_forfeited'
+  | 'driver_cancelled_refund'
+  | 'mid_trip_mutual_settled'
+  | 'mid_trip_safety_dispute';
+
+export type PaymentMode = 'razorpay_test_demo' | 'replacement_credit_carryover';
 
 export interface PriceOffer {
   id: string;
@@ -106,6 +164,14 @@ export interface BookingMessage {
   createdAt: string;
   type: 'chat' | 'price_offer' | 'offer_accepted' | 'offer_rejected' | 'offer_countered' | 'system';
   offerAmount?: number;
+}
+
+export interface MidTripCancelRequest {
+  status: 'pending' | 'confirmed';
+  reason: string;
+  requestedBy: 'customer';
+  requestedAt: string;
+  confirmedAt?: string;
 }
 
 export interface Booking {
@@ -145,11 +211,23 @@ export interface Booking {
   additionalRequirements?: string;
   indicativePrice?: number;
   agreedPrice?: number;
+  agreedDriverWage?: number;            // Negotiated driver wage (Phase 4A: wage-only negotiation)
   agreedAt?: string;                    // set once, when the booking is accepted
   agreedVia?: 'standard' | 'negotiated';     // how agreedPrice was established
   currentOffer?: PriceOffer;
   negotiationHistory?: PriceOffer[];
   rateCardSnapshot?: StandardRateCard;
+  // Phase 4A Hybrid Pricing Breakdown (immutable snapshots at request creation)
+  vehicleType?: VehicleType;
+  transmission?: TransmissionType;
+  tripDirection?: TripDirection;
+  baseDriverWage?: number;
+  overtimeHours?: number;
+  overtimeAmount?: number;
+  nightCount?: number;
+  nightAllowanceAmount?: number;
+  returnTransitAmount?: number;
+  distanceSurchargeAmount?: number;
   createdAt?: string;                   // set once, when the request is created
   updatedAt?: string;
   // Locations (Phase 2 & Phase 3 Multi-Stop)
@@ -163,9 +241,27 @@ export interface Booking {
   // Two-party Trip Start & Completion Confirmations (Phase 4)
   startConfirmation?: TripConfirmationAudit;
   completionConfirmation?: TripConfirmationAudit;
+  midTripCancelRequest?: MidTripCancelRequest;
+  safetyEscalation?: boolean;
+  cancellationPenaltyFrozen?: boolean;
   safetyConcernReported?: boolean;
   safetyConcernDetails?: string;
   safetyReportedAt?: string;
+  // Phase 6A Deposit Escrow & Settlement Lifecycle
+  escrowStatus?: EscrowStatus;
+  confirmationDepositAmount?: number;
+  platformFeeAmount?: number;
+  driverSettlementAmount?: number;
+  collectFromCustomerAmount?: number;
+  paymentDeadlineAt?: string;
+  paymentMode?: PaymentMode;
+  paymentId?: string;
+  paidAt?: string;
+  refundAmount?: number;
+  driverCompensationAmount?: number;
+  cancellationPolicyOutcome?: CancellationPolicyOutcome;
+  creditCarryoverEligible?: boolean;
+  carriedOverFromBookingId?: string;
 }
 
 /** A trip location chosen by search (Places), typed manually, or from map/device. */
@@ -228,13 +324,19 @@ export type ReportStatus = 'open' | 'under_review' | 'resolved' | 'dismissed';
 export interface Report {
   id: string;
   reporterId: string;
+  reporterUid?: string;
   reporterName: string;
   reportedUserId: string;
   reportedUserName: string;
-  category: 'misconduct' | 'incorrect_info' | 'unprofessional' | 'other';
+  category: 'misconduct' | 'incorrect_info' | 'unprofessional' | 'dangerous_behaviour' | 'harassment' | 'other';
   description?: string;
   status: ReportStatus;
   date: string;
+  bookingId?: string;
+  safetyEscalation?: boolean;
+  penaltyFrozenPendingAdminReview?: boolean;
+  escrowResolution?: 'refunded_to_customer' | 'released_to_driver';
+  resolvedAt?: string;
 }
 
 export interface UserSummary {
@@ -298,6 +400,7 @@ export interface TripConfirmationAudit {
   safetyReportedAt?: string;
   odometerReading?: number;
   tollOrExtraCharges?: number;
+  notes?: string;
 }
 
 export interface DigiLockerDocument {
@@ -323,6 +426,10 @@ export interface DigiLockerSession {
   requiresAdminReview: boolean;
   adminReviewStatus?: 'pending' | 'approved' | 'rejected';
   error?: string;
+  sandboxMode?: boolean;
+  oauthStateToken?: string;
+  authScopes?: string[];
+  redirectUri?: string;
 }
 
 export interface CustomerReference {

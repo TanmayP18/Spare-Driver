@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Alert } from 'react-native';
 import { theme } from '../../theme';
 import { AdminService } from '../../services/adminService';
-import { Report, ReportStatus } from '../../types';
+import { BookingService } from '../../services/bookingService';
+import { Booking, Report, ReportStatus } from '../../types';
 import { BaseCard } from '../../components/BaseCard';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { StatusBadge } from '../../components/StatusBadge';
@@ -12,6 +13,7 @@ import { useLanguage } from '../../context/LanguageContext';
 export const ReportDetails = ({ route, navigation }: any) => {
   const { reportId } = route.params;
   const [report, setReport] = useState<Report | null>(null);
+  const [linkedBooking, setLinkedBooking] = useState<Booking | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
 
   const { colors, isDark } = useAppTheme();
@@ -20,7 +22,19 @@ export const ReportDetails = ({ route, navigation }: any) => {
   const fetchReport = async () => {
     try {
       const data = await AdminService.getReportById(reportId);
-      if (data) setReport(data);
+      if (data) {
+        setReport(data);
+        if (data.bookingId) {
+          try {
+            const bk = await BookingService.getBookingById(data.bookingId);
+            setLinkedBooking(bk ?? null);
+          } catch (bErr) {
+            console.warn('Error loading linked disputed booking:', bErr);
+          }
+        } else {
+          setLinkedBooking(null);
+        }
+      }
     } catch (e) {
       console.warn('Error fetching report:', e);
     }
@@ -44,6 +58,40 @@ export const ReportDetails = ({ route, navigation }: any) => {
     } finally {
       setActionLoading(false);
     }
+  };
+
+  const handleResolveEscrow = (resolution: 'refunded_to_customer' | 'released_to_driver') => {
+    if (actionLoading || !linkedBooking) return;
+    const depositAmt = linkedBooking.confirmationDepositAmount ?? 200;
+    const settleAmt = linkedBooking.driverSettlementAmount ?? 190;
+    const confirmMsg =
+      resolution === 'refunded_to_customer'
+        ? t('disputeRefundCustomerConfirm', { amount: depositAmt })
+        : t('disputeReleaseDriverConfirm', { amount: settleAmt });
+    Alert.alert(t('escrowDisputeTitle'), confirmMsg, [
+      { text: t('cancel'), style: 'cancel' },
+      {
+        text: t('confirm'),
+        onPress: async () => {
+          setActionLoading(true);
+          try {
+            await AdminService.resolveDisputeEscrow({
+              reportId,
+              bookingId: linkedBooking.id,
+              resolution,
+              depositAmount: depositAmt,
+              driverSettlementAmount: settleAmt,
+            });
+            await fetchReport();
+            Alert.alert(t('success'), t('escrowDisputeResolvedToast'));
+          } catch (e: any) {
+            Alert.alert(t('error'), e.message || t('failedUpdateReportStatus'));
+          } finally {
+            setActionLoading(false);
+          }
+        },
+      },
+    ]);
   };
 
   if (!report) {
@@ -95,6 +143,54 @@ export const ReportDetails = ({ route, navigation }: any) => {
           {report.description || t('noWrittenDescription')}
         </Text>
       </BaseCard>
+
+      {linkedBooking && linkedBooking.escrowStatus === 'held_under_dispute' && (
+        <BaseCard
+          style={[
+            styles.card,
+            {
+              backgroundColor: isDark ? colors.surfaceVariant : '#FEF3C7',
+              borderColor: '#D97706',
+            },
+          ]}
+        >
+          <Text style={[styles.sectionTitle, { color: isDark ? colors.warning : '#92400E', marginBottom: 6 }]}>
+            {t('escrowDisputeTitle')}
+          </Text>
+          <Text style={[styles.description, { color: colors.textPrimary, marginBottom: 12 }]}>
+            {t('escrowDisputeDesc', {
+              deposit: linkedBooking.confirmationDepositAmount ?? 200,
+              driverShare: linkedBooking.driverSettlementAmount ?? 190,
+            })}
+          </Text>
+          <PrimaryButton
+            title={actionLoading ? t('loading') : t('refundDepositCustomerBtn', { amount: linkedBooking.confirmationDepositAmount ?? 200 })}
+            onPress={() => handleResolveEscrow('refunded_to_customer')}
+            disabled={actionLoading}
+            style={[styles.actionBtn, { backgroundColor: '#059669' }]}
+          />
+          <PrimaryButton
+            title={actionLoading ? t('loading') : t('releaseDepositDriverBtn', { amount: linkedBooking.driverSettlementAmount ?? 190 })}
+            onPress={() => handleResolveEscrow('released_to_driver')}
+            disabled={actionLoading}
+            style={[styles.dismissBtn, { borderColor: colors.primary }]}
+            textStyle={{ color: colors.primary }}
+          />
+        </BaseCard>
+      )}
+
+      {report.escrowResolution && (
+        <BaseCard style={[styles.card, { backgroundColor: colors.surface, borderColor: '#059669' }]}>
+          <Text style={[styles.sectionTitle, { color: '#059669', marginBottom: 4 }]}>
+            {t('escrowDisputeResolvedTitle')}
+          </Text>
+          <Text style={[styles.description, { color: colors.textSecondary }]}>
+            {report.escrowResolution === 'refunded_to_customer'
+              ? t('escrowDisputeOutcomeCustomer')
+              : t('escrowDisputeOutcomeDriver')}
+          </Text>
+        </BaseCard>
+      )}
 
       <Text style={[styles.actionHeader, { color: colors.textPrimary }]}>{t('administrativeActions')}</Text>
       {report.status === 'open' && (

@@ -17,6 +17,10 @@ export const DriverCard: React.FC<DriverCardProps> = ({ driver, onPress }) => {
   const { colors, isDark } = useAppTheme();
   const { t } = useLanguage();
 
+  const reasonChips = driver.recommendationReasonDescriptors?.length
+    ? driver.recommendationReasonDescriptors.slice(0, 3).map((d) => t(d.key as any, d.params))
+    : (driver.recommendationReasons || []).slice(0, 3);
+
   return (
     <TouchableOpacity onPress={onPress} activeOpacity={0.8} disabled={!onPress}>
       <BaseCard style={styles.container}>
@@ -33,7 +37,7 @@ export const DriverCard: React.FC<DriverCardProps> = ({ driver, onPress }) => {
                 { color: isDark ? '#FDE68A' : '#D97706' },
               ]}
             >
-              {t('recommended')}
+              ★ {t('recommended')}
             </Text>
           </View>
         )}
@@ -70,6 +74,33 @@ export const DriverCard: React.FC<DriverCardProps> = ({ driver, onPress }) => {
                   {t('approxStraightLineDist', { km: driver.distanceKm })}
                   {driver.baseLocation?.area ? ` • ${driver.baseLocation.area}` : driver.serviceArea ? ` • ${driver.serviceArea}` : ''}
                 </Text>
+              </View>
+            )}
+
+            {reasonChips.length > 0 && (
+              <View style={styles.reasonsRow}>
+                {reasonChips.map((reason, idx) => (
+                  <View
+                    key={`${driver.id}-reason-${idx}`}
+                    style={[
+                      styles.reasonChip,
+                      {
+                        backgroundColor: isDark ? colors.surfaceVariant : '#EEF2FF',
+                        borderColor: isDark ? colors.border : '#C7D2FE',
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.reasonChipText,
+                        { color: isDark ? colors.primary : '#3730A3' },
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {reason}
+                    </Text>
+                  </View>
+                ))}
               </View>
             )}
 
@@ -168,6 +199,22 @@ const styles = StyleSheet.create({
   },
   distanceText: {
     fontSize: 11,
+    fontWeight: '600',
+  },
+  reasonsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginBottom: theme.spacing.xs,
+  },
+  reasonChip: {
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+  },
+  reasonChipText: {
+    fontSize: 10,
     fontWeight: '600',
   },
 });

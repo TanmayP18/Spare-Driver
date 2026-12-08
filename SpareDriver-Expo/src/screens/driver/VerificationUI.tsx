@@ -6,6 +6,7 @@ import { theme } from '../../theme';
 import { BaseCard } from '../../components/BaseCard';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { FormInput } from '../../components/FormInput';
+import { DigiLockerSandboxModal } from '../../components/DigiLockerSandboxModal';
 import { DriverService } from '../../services/driverService';
 import { StorageService } from '../../services/storageService';
 import { DigiLockerService } from '../../services/digilockerService';
@@ -63,6 +64,7 @@ export const VerificationUI = () => {
   // DigiLocker integration state
   const [digiSession, setDigiSession] = useState<DigiLockerSession | null>(null);
   const [showDigiConsentModal, setShowDigiConsentModal] = useState(false);
+  const [showDigiSandboxModal, setShowDigiSandboxModal] = useState(false);
   const [digiConsentChecked, setDigiConsentChecked] = useState(false);
   const [digiActionLoading, setDigiActionLoading] = useState(false);
 
@@ -534,6 +536,27 @@ export const VerificationUI = () => {
             <Text style={styles.digiLockerBtnText}>{t('verifyWithDigiLockerBtn')}</Text>
           </TouchableOpacity>
         )}
+
+        <TouchableOpacity
+          style={[
+            styles.digiLockerBtn,
+            {
+              backgroundColor: 'transparent',
+              borderWidth: 1.5,
+              borderColor: '#D97706',
+              marginTop: 8,
+            },
+          ]}
+          onPress={() => setShowDigiSandboxModal(true)}
+          activeOpacity={0.8}
+        >
+          <Text style={[styles.digiLockerBtnText, { color: isDark ? '#FBBF24' : '#B45309' }]}>
+            🛡️ {t('tryDigiSandboxDemoBtn')}
+          </Text>
+        </TouchableOpacity>
+        <Text style={{ fontSize: 11, color: '#D97706', textAlign: 'center', marginTop: 6, fontWeight: '600' }}>
+          {t('digiSandboxPermanentBadge')}
+        </Text>
       </BaseCard>
 
       {/* 1. MANDATORY DRIVER PORTRAIT PHOTO */}
@@ -918,6 +941,23 @@ export const VerificationUI = () => {
           </View>
         </View>
       </Modal>
+
+      <DigiLockerSandboxModal
+        visible={showDigiSandboxModal}
+        driverId={getAuth().currentUser?.uid || 'drv_demo'}
+        driverName="Driver"
+        onClose={() => setShowDigiSandboxModal(false)}
+        onSessionCreated={(createdSession) => {
+          setDigiSession(createdSession);
+        }}
+        onAutoFillSample={({ expiryDate, vehicleClasses, session: filledSession }) => {
+          setDigiSession(filledSession);
+          setDlExpiryDate(expiryDate);
+          setDlVehicleClasses(vehicleClasses);
+          setErrors((prev) => ({ ...prev, dlExpiry: undefined, dlClasses: undefined }));
+          Alert.alert(t('digiSandboxModalTitle'), t('digiSandboxAutoFillAppliedMsg'));
+        }}
+      />
     </ScrollView>
   );
 };

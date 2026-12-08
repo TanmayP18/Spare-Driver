@@ -196,7 +196,8 @@ describe('Phase 0 Alignment: UI Hygiene, Negotiation, Reviews, Notifications & P
 
     expect(res).toMatchObject({ status: 'accept', agreedPrice: 1450 });
     const updatedBooking = mockStore.get('bookings/b_neg');
-    expect(updatedBooking.status).toBe('accepted');
+    expect(updatedBooking.status).toBe('awaiting_confirmation_payment');
+    expect(updatedBooking.escrowStatus).toBe('pending_payment');
     expect(updatedBooking.agreedPrice).toBe(1450);
     expect(updatedBooking.agreedVia).toBe('negotiated');
     expect(updatedBooking.estimatedRate).toBe(1300);

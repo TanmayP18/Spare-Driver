@@ -1,8 +1,9 @@
 import { getFirestore, collection, getDocs, doc, getDoc, updateDoc, setDoc, query, where } from '@react-native-firebase/firestore';
-import { DriverSummary, DriverVerificationDocument, ScheduleBlock, TripLocation } from '../types';
+import { DriverSummary, DriverVerificationDocument, ScheduleBlock, TripLocation, VehicleType } from '../types';
 import { createTimeInterval, hasIntervalOverlap, blockToInterval } from '../utils/scheduleUtils';
 import { approximateDistanceKm, isWithinRadiusKm, isValidCoordinate, roundDistanceKm } from '../utils/locationUtils';
 import { DEFAULT_RATES } from '../utils/pricingUtils';
+import { rankAndRecommendDrivers } from '../utils/recommendationUtils';
 
 export const DriverService = {
   getAvailableDrivers: async (
@@ -11,7 +12,12 @@ export const DriverService = {
     durationHours: number = 4,
     endDate?: string,
     customerLocation?: TripLocation,
-    maxRadiusKm: number = 10
+    maxRadiusKm: number = 10,
+    recommendationOptions?: {
+      tripType?: 'local' | 'outstation';
+      vehicleType?: VehicleType;
+      maxBudget?: number;
+    }
   ): Promise<DriverSummary[]> => {
     try {
       const db = getFirestore();
@@ -39,7 +45,10 @@ export const DriverService = {
           avgRating: data.rating || 5.0,
           reviewCount: data.reviewCount ?? 0,
           isRecommended: false,
+          status: data.status || 'active',
           completedTrips: data.completedTrips || 0,
+          cancelledTrips: data.cancelledTrips || 0,
+          completionRate: data.completionRate,
           experienceYears: data.experienceYears || 0,
           indicativeRate: data.indicativeRate || DEFAULT_RATES.EXTRA_HOUR,
           dailyRateLocal,
@@ -58,6 +67,10 @@ export const DriverService = {
           rejectionReason: data.rejectionReason,
           serviceArea: data.serviceArea,
           baseLocation: data.baseLocation,
+          aiReviewSummary: data.aiReviewSummary,
+          aiReviewSummaryUpdatedAt: data.aiReviewSummaryUpdatedAt,
+          aiReviewSummaryReviewCount: data.aiReviewSummaryReviewCount,
+          aiReviewSummarySource: data.aiReviewSummarySource,
         } as unknown as DriverSummary;
       });
 
@@ -104,12 +117,20 @@ export const DriverService = {
           }
         }
 
-        // Sort closest first by default
-        proximityMatched.sort((a, b) => (a.distanceKm ?? 9999) - (b.distanceKm ?? 9999));
-        return proximityMatched;
+        return rankAndRecommendDrivers(proximityMatched, {
+          radiusKm: maxRadiusKm,
+          tripType: recommendationOptions?.tripType,
+          vehicleType: recommendationOptions?.vehicleType,
+          maxBudget: recommendationOptions?.maxBudget,
+        });
       }
 
-      return availableDrivers;
+      return rankAndRecommendDrivers(availableDrivers, {
+        radiusKm: maxRadiusKm,
+        tripType: recommendationOptions?.tripType,
+        vehicleType: recommendationOptions?.vehicleType,
+        maxBudget: recommendationOptions?.maxBudget,
+      });
     } catch (e) {
       console.error("Error fetching drivers", e);
       return [];
@@ -133,7 +154,10 @@ export const DriverService = {
         avgRating: data.rating || 5.0,
         reviewCount: data.reviewCount ?? 0,
         isRecommended: false,
+        status: data.status || 'active',
         completedTrips: data.completedTrips || 0,
+        cancelledTrips: data.cancelledTrips || 0,
+        completionRate: data.completionRate,
         experienceYears: data.experienceYears || 0,
         indicativeRate: data.indicativeRate || DEFAULT_RATES.EXTRA_HOUR,
         dailyRateLocal,
@@ -153,6 +177,10 @@ export const DriverService = {
         rejectionReason: data.rejectionReason,
         serviceArea: data.serviceArea,
         baseLocation: data.baseLocation,
+        aiReviewSummary: data.aiReviewSummary,
+        aiReviewSummaryUpdatedAt: data.aiReviewSummaryUpdatedAt,
+        aiReviewSummaryReviewCount: data.aiReviewSummaryReviewCount,
+        aiReviewSummarySource: data.aiReviewSummarySource,
       } as unknown as DriverSummary;
     } catch (e) {
       console.error("Error fetching driver by ID", e);

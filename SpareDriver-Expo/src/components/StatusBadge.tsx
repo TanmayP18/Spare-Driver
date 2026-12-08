@@ -8,6 +8,7 @@ interface StatusBadgeProps {
   status: string;
   booking?: {
     agreedPrice?: number;
+    escrowStatus?: string;
     currentOffer?: { status?: string };
     startConfirmation?: { status?: string };
     completionConfirmation?: { status?: string };
@@ -24,7 +25,10 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, booking }) => 
     effectiveStatus === 'negotiating' &&
     (booking?.agreedPrice !== undefined && booking?.agreedPrice !== null || booking?.currentOffer?.status === 'accepted')
   ) {
-    effectiveStatus = 'accepted';
+    effectiveStatus =
+      booking?.escrowStatus === 'pending_payment'
+        ? 'awaiting_confirmation_payment'
+        : 'accepted';
   }
 
   let bgColor = isDark ? '#334155' : '#E2E8F0';
@@ -41,6 +45,11 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, booking }) => 
       bgColor = isDark ? '#581C87' : '#EDE9FE';
       textColor = isDark ? '#DDD6FE' : '#6D28D9';
       label = t('status_negotiating');
+      break;
+    case 'awaiting_confirmation_payment':
+      bgColor = isDark ? '#78350F' : '#FEF3C7';
+      textColor = isDark ? '#FCD34D' : '#B45309';
+      label = t('status_awaiting_payment');
       break;
     case 'accepted':
       if (booking?.startConfirmation?.status === 'pending') {

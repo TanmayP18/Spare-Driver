@@ -6,9 +6,14 @@ import { Avatar } from '../../components/Avatar';
 import { formatRating } from '../../utils/formatters';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { BookingService } from '../../services/bookingService';
-import { calculateAdvanceDeposit, calculateDaysCount, calculateIndicativePrice, formatCurrency } from '../../utils/pricingUtils';
+import {
+  calculateDaysCount,
+  calculateHybridBookingBreakdown,
+  formatCurrency,
+} from '../../utils/pricingUtils';
 import { RateCardService } from '../../services/rateCardService';
-import { StandardRateCard, TripLocation } from '../../types';
+import { StandardRateCard, TransmissionType, TripDirection, TripLocation, VehicleType } from '../../types';
+import { FareBreakdownRows, getVehicleLabelKey } from '../../components/FareBreakdownRows';
 import { getAuth } from '@react-native-firebase/auth';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -41,7 +46,16 @@ export const BookingReview = ({ route, navigation }: any) => {
 
   const isOutstation = searchParams.tripType === 'outstation';
   const daysCount = searchParams.daysCount || calculateDaysCount(searchParams.startDate || searchParams.date, searchParams.endDate);
-  
+  const vehicleType: VehicleType = searchParams.vehicleType || 'sedan';
+  const transmission: TransmissionType = searchParams.transmission || 'manual';
+  const tripDirection: TripDirection = searchParams.tripDirection || 'round_trip';
+  const foodArrangement: 'allowance' | 'provided_by_customer' =
+    searchParams.foodArrangement === 'provided_by_customer' ? 'provided_by_customer' : 'allowance';
+  const durationHours = parseInt(searchParams.duration, 10) || (daysCount * 8);
+  const resolvedDistanceKm =
+    searchParams.distanceKm ||
+    (straightLineKm !== undefined ? roundDistanceKm(straightLineKm) : undefined);
+
   let applicableDailyRate = isOutstation 
     ? (rateCard.dailyRateOutstation || 1000)
     : (rateCard.dailyRateLocal || 800);
@@ -50,13 +64,19 @@ export const BookingReview = ({ route, navigation }: any) => {
     applicableDailyRate = rateCard.multiDayDiscountDailyRate;
   }
 
-  const estimatedCost = calculateIndicativePrice({
+  const breakdown = calculateHybridBookingBreakdown({
     tripType: searchParams.tripType || 'local',
     daysCount,
+    durationHours,
+    startTime: searchParams.time || '09:00 AM',
+    vehicleType,
+    transmission,
+    tripDirection,
+    distanceKm: resolvedDistanceKm,
+    foodArrangement,
     rateCard,
-    foodAllowanceAmount: rateCard.foodAllowancePerDay || 500,
-    foodArrangement: 'allowance',
   });
+  const estimatedCost = breakdown.totalEstimatedPrice;
 
   const sendRequest = async () => {
     const currentUser = getAuth().currentUser;
@@ -94,21 +114,35 @@ export const BookingReview = ({ route, navigation }: any) => {
           isMultiDay: !!searchParams.isMultiDay,
           daysCount,
           tripType: searchParams.tripType || (isOutstation ? 'outstation' : 'local'),
+          tripDirection,
+          vehicleType,
+          transmission,
           destination: searchParams.destination || (isOutstation ? 'Outstation' : 'Local'),
           startTime: searchParams.time || '09:00 AM',
           estimatedPickupTime: searchParams.time || undefined,
           estimatedReturnTime: searchParams.estimatedReturnTime || undefined,
-          distanceKm: searchParams.distanceKm || (straightLineKm !== undefined ? roundDistanceKm(straightLineKm) : undefined),
-          foodArrangement: 'allowance',
-          foodAllowanceAmount: (rateCard.foodAllowancePerDay || 500) * daysCount,
+          distanceKm: resolvedDistanceKm,
+          foodArrangement,
+          foodAllowanceAmount: breakdown.foodAllowanceAmount,
+          baseDriverWage: breakdown.baseDriverWage,
+          overtimeHours: breakdown.overtimeHours,
+          overtimeAmount: breakdown.overtimeAmount,
+          nightCount: breakdown.nightCount,
+          nightAllowanceAmount: breakdown.nightAllowanceAmount,
+          returnTransitAmount: breakdown.returnTransitAmount,
+          distanceSurchargeAmount: breakdown.distanceSurchargeAmount,
           accommodation: searchParams.accommodation || undefined,
           additionalRequirements: searchParams.additionalRequirements || undefined,
-          durationHours: parseInt(searchParams.duration, 10) || (daysCount * 8),
+          durationHours,
           pickupLocation: pickup?.address || searchParams.location || searchParams.pickupLocation || 'Local City',
           serviceType: isOutstation ? 'outstation_daily' : 'local_daily',
           indicativePrice: estimatedCost,
           estimatedRate: estimatedCost,
           rateCardSnapshot: rateCard,
+          isReplacement: searchParams.isReplacement ? true : undefined,
+          originalBookingId: searchParams.originalBookingId || undefined,
+          replacementAttemptCount: searchParams.replacementAttemptCount,
+          carriedOverFromBookingId: searchParams.carriedOverFromBookingId || undefined,
         },
         {
           requestId: requestIdRef.current,
@@ -191,6 +225,18 @@ export const BookingReview = ({ route, navigation }: any) => {
           <Text style={[styles.rowValue, { color: colors.textPrimary }]}>{isOutstation ? t('outstation') : t('localWithinCity')}</Text>
         </View>
         <View style={[styles.row, { borderBottomColor: colors.border }]}>
+          <Text style={[styles.rowLabel, { color: colors.textSecondary }]}>{t('tripDirectionLabel')}:</Text>
+          <Text style={[styles.rowValue, { color: colors.textPrimary }]}>
+            {tripDirection === 'one_way' ? t('oneWayOption') : t('roundTripOption')}
+          </Text>
+        </View>
+        <View style={[styles.row, { borderBottomColor: colors.border }]}>
+          <Text style={[styles.rowLabel, { color: colors.textSecondary }]}>{t('vehicleTypeLabel')}:</Text>
+          <Text style={[styles.rowValue, { color: colors.textPrimary }]}>
+            {t(getVehicleLabelKey(vehicleType))} ({transmission === 'automatic' ? t('autoTransmission') : t('manualTransmission')})
+          </Text>
+        </View>
+        <View style={[styles.row, { borderBottomColor: colors.border }]}>
           <Text style={[styles.rowLabel, { color: colors.textSecondary }]}>{t('schedule')}:</Text>
           <Text style={[styles.rowValue, { color: colors.textPrimary }]}>
             {searchParams.isMultiDay && searchParams.endDate && searchParams.endDate !== searchParams.date
@@ -271,17 +317,32 @@ export const BookingReview = ({ route, navigation }: any) => {
             <Text style={[styles.rowValue, { color: colors.textPrimary }]}>{searchParams.distanceKm} km</Text>
           </View>
         ) : null}
-        <View style={[styles.row, { borderBottomColor: colors.border }]}>
-          <Text style={[styles.rowLabel, { color: colors.textSecondary }]}>{t('driverServiceChargeLabel')}:</Text>
-          <Text style={[styles.rowValue, { color: colors.textPrimary }]}>₹{applicableDailyRate * daysCount} ({daysCount} × ₹{applicableDailyRate})</Text>
-        </View>
-        <View style={[styles.row, { borderBottomColor: colors.border }]}>
-          <Text style={[styles.rowLabel, { color: colors.textSecondary }]}>{t('mandatoryFoodAllowanceTitle')}:</Text>
-          <Text style={[styles.rowValue, { color: colors.textPrimary }]}>₹{(rateCard.foodAllowancePerDay || 500) * daysCount} ({daysCount} × ₹{rateCard.foodAllowancePerDay || 500})</Text>
-        </View>
+        <FareBreakdownRows
+          t={t}
+          colors={{
+            textPrimary: colors.textPrimary,
+            textSecondary: colors.textSecondary,
+            primary: colors.primary,
+            border: colors.border,
+          }}
+          baseDriverWage={breakdown.baseDriverWage}
+          vehicleType={breakdown.vehicleType}
+          vehicleMultiplier={breakdown.vehicleMultiplier}
+          overtimeHours={breakdown.overtimeHours}
+          overtimeAmount={breakdown.overtimeAmount}
+          extraHourRate={rateCard.extraHourRate}
+          nightCount={breakdown.nightCount}
+          nightAllowanceAmount={breakdown.nightAllowanceAmount}
+          returnTransitAmount={breakdown.returnTransitAmount}
+          distanceSurchargeAmount={breakdown.distanceSurchargeAmount}
+          foodArrangement={breakdown.foodArrangement}
+          foodAllowanceAmount={breakdown.foodAllowanceAmount}
+        />
         <View style={[styles.row, { borderBottomColor: colors.border }]}>
           <Text style={[styles.rowLabel, { color: colors.textSecondary }]}>{t('advanceDeposit')}:</Text>
-          <Text style={[styles.rowValue, { color: colors.primary, fontWeight: 'bold' }]}>{formatCurrency(calculateAdvanceDeposit(estimatedCost, undefined, rateCard))}</Text>
+          <Text style={[styles.rowValue, { color: colors.primary, fontWeight: 'bold' }]}>
+            {formatCurrency(breakdown.advanceDeposit)}
+          </Text>
         </View>
       </BaseCard>
 
@@ -289,7 +350,7 @@ export const BookingReview = ({ route, navigation }: any) => {
         <Text style={[styles.label, { color: colors.textSecondary }]}>{t('estimatedIndicativeAmount')}</Text>
         <Text style={[styles.estimateTotal, { color: colors.primary }]}>{formatCurrency(estimatedCost)}</Text>
         <Text style={[styles.estimateBreakdown, { color: isDark ? colors.textSecondary : '#1E40AF' }]}>
-          ({daysCount} {daysCount === 1 ? t('day') : t('days')} × ₹{applicableDailyRate}{t('perDay')} + ₹{(rateCard.foodAllowancePerDay || 500) * daysCount} {t('foodAllowance')})
+          {`${t('baseDriverWageLabel')}: ${formatCurrency(breakdown.baseDriverWage)}${breakdown.fixedAddonsTotal > 0 ? ` + ${t('fixedAllowancesTotalLabel')}: ${formatCurrency(breakdown.fixedAddonsTotal)}` : ''}`}
         </Text>
         <Text style={[styles.disclaimer, { color: colors.textSecondary }]}>
           💡 {t('negotiateDisclaimer')}

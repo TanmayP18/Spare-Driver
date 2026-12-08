@@ -1,4 +1,5 @@
 import {
+  buildDepositPaymentConfirmationUpdate,
   buildTripStartRequest,
   buildTripStartConfirmation,
   buildSafetyConcernReport,
@@ -232,7 +233,7 @@ describe('End-to-End Booking Lifecycle & Pricing Verification', () => {
       expect(booking.driverId).toBe(SYNTHETIC_DRIVER.uid);
     });
 
-    test('Step 2: Driver accepts booking -> updates status to accepted, locks agreed price, and creates schedule block', () => {
+    test('Step 2: Driver accepts booking (-> awaiting payment) and Customer confirms deposit -> accepted + schedule block', () => {
       const actor = resolveActor(booking, SYNTHETIC_DRIVER.uid);
       expect(actor).toBe('driver');
 
@@ -243,9 +244,23 @@ describe('End-to-End Booking Lifecycle & Pricing Verification', () => {
         ...statusUpdate,
       };
 
-      expect(booking.status).toBe('accepted');
+      expect(booking.status).toBe('awaiting_confirmation_payment');
+      expect(booking.escrowStatus).toBe('pending_payment');
       expect(booking.agreedPrice).toBe(1300);
       expect(booking.agreedVia).toBe('standard');
+
+      const paymentUpdate = buildDepositPaymentConfirmationUpdate(booking, SYNTHETIC_CUSTOMER.uid, {
+        paymentMode: 'razorpay_test_demo',
+        paymentId: 'pay_e2e_test_001',
+        nowIso: '2026-10-25T08:35:00.000Z',
+      });
+      booking = {
+        ...booking,
+        ...paymentUpdate,
+      };
+
+      expect(booking.status).toBe('accepted');
+      expect(booking.escrowStatus).toBe('held');
 
       // Create driver's schedule block
       const newBlock: ScheduleBlock = {

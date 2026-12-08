@@ -4,7 +4,13 @@ import { theme } from '../../theme';
 import { DriverService } from '../../services/driverService';
 import { ReviewService } from '../../services/reviewService';
 import { ReferenceService } from '../../services/referenceService';
-import { CustomerReference, DriverSummary, Review } from '../../types';
+import { RateCardService } from '../../services/rateCardService';
+import {
+  DriverReviewSummaryResult,
+  MIN_REVIEWS_FOR_SUMMARY,
+  getOrRefreshDriverReviewSummary,
+} from '../../services/aiSummaryService';
+import { CustomerReference, DriverSummary, Review, StandardRateCard } from '../../types';
 import { Avatar } from '../../components/Avatar';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { BaseCard } from '../../components/BaseCard';
@@ -17,28 +23,54 @@ export const DriverProfile = ({ route, navigation }: any) => {
   const [driver, setDriver] = useState<DriverSummary | null>(null);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [references, setReferences] = useState<CustomerReference[]>([]);
+  const [rateCard, setRateCard] = useState<StandardRateCard>(RateCardService.getCachedRateCard());
+  const [reviewSummary, setReviewSummary] = useState<DriverReviewSummaryResult | null>(null);
+  const [summaryLoading, setSummaryLoading] = useState(false);
   const [contactRequested, setContactRequested] = useState<Record<string, boolean>>({});
 
   const { colors, isDark } = useAppTheme();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
 
   useEffect(() => {
+    let active = true;
     const fetchData = async () => {
       try {
-        const [driverData, reviewList, refList] = await Promise.all([
+        const [driverData, reviewList, refList, activeCard] = await Promise.all([
           DriverService.getDriverById(driverId),
           ReviewService.getDriverReviews(driverId),
           ReferenceService.getDriverReferences(driverId),
+          RateCardService.getActiveRateCard(),
         ]);
+        if (!active) return;
         if (driverData) setDriver(driverData);
+        if (activeCard) setRateCard(activeCard);
         setReviews(reviewList);
         setReferences(refList);
+
+        if (driverData && reviewList.length >= MIN_REVIEWS_FOR_SUMMARY) {
+          setSummaryLoading(true);
+          getOrRefreshDriverReviewSummary(driverData, reviewList, language)
+            .then((summaryRes) => {
+              if (active && summaryRes) {
+                setReviewSummary(summaryRes);
+              }
+            })
+            .catch(() => {})
+            .finally(() => {
+              if (active) setSummaryLoading(false);
+            });
+        } else {
+          setReviewSummary(null);
+        }
       } catch (e) {
         console.warn('Error loading driver profile details:', e);
       }
     };
     fetchData();
-  }, [driverId]);
+    return () => {
+      active = false;
+    };
+  }, [driverId, language]);
 
   const handleRequestContact = async (ref: CustomerReference) => {
     const user = getAuth().currentUser;
@@ -105,22 +137,22 @@ export const DriverProfile = ({ route, navigation }: any) => {
         <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>{t('rateCardAndTerms')}</Text>
         <View style={{ marginTop: 4 }}>
           <Text style={[styles.bodyText, { color: colors.textPrimary }]}>
-            • {t('localDayRate')}: ₹{driver.dailyRateLocal || 800}{t('perDay')}
+            • {t('localDayRate')}: ₹{driver.dailyRateLocal || rateCard.dailyRateLocal}{t('perDay')}
           </Text>
           <Text style={[styles.bodyText, { color: colors.textPrimary }]}>
-            • {t('outstationDayRate')}: ₹{driver.dailyRateOutstation || 1000}{t('perDay')}
+            • {t('outstationDayRate')}: ₹{driver.dailyRateOutstation || rateCard.dailyRateOutstation}{t('perDay')}
           </Text>
           <Text style={[styles.bodyText, { color: colors.textPrimary }]}>
-            • {t('mandatoryFoodAllowanceTitle')}: ₹500{t('perDay')}
+            • {t('mandatoryFoodAllowanceTitle')}: ₹{rateCard.foodAllowancePerDay}{t('perDay')}
           </Text>
-          {driver.multiDayDailyRate ? (
+          {(driver.multiDayDailyRate || rateCard.multiDayDiscountDailyRate) ? (
             <Text style={[styles.bodyText, { color: colors.primary, fontWeight: '600' }]}>
-              • {t('multiDayDailyRateLabel')}: ₹{driver.multiDayDailyRate}{t('perDay')}
+              • {t('multiDayDailyRateLabel')}: ₹{driver.multiDayDailyRate || rateCard.multiDayDiscountDailyRate}{t('perDay')}
             </Text>
           ) : null}
-          {driver.extraHourRate ? (
+          {(driver.extraHourRate || rateCard.extraHourRate) ? (
             <Text style={[styles.bodyText, { color: colors.textPrimary }]}>
-              • {t('extraHourRate')}: ₹{driver.extraHourRate}{t('perHr')} {t('extraHourMutuallyAgreed')}
+              • {t('extraHourRate')}: ₹{driver.extraHourRate || rateCard.extraHourRate}{t('perHr')} {t('extraHourMutuallyAgreed')}
             </Text>
           ) : null}
           {driver.advanceDepositRequired ? (
@@ -165,7 +197,12 @@ export const DriverProfile = ({ route, navigation }: any) => {
                 </Text>
               </View>
               <Text style={{ fontSize: 11, color: colors.textSecondary, marginBottom: 6 }}>
-                {t('tripCompletedMonthLabel', { month: ref.tripDateMonth })}
+                {t('tripCompletedMonthLabel', {
+                  month:
+                    ref.tripDateMonth && ref.tripDateMonth !== 'Invalid Date'
+                      ? ref.tripDateMonth
+                      : t('verifiedTrip'),
+                })}
               </Text>
               <Text style={[styles.refQuote, { color: colors.textPrimary }]}>
                 "{ref.quote}"
@@ -203,6 +240,68 @@ export const DriverProfile = ({ route, navigation }: any) => {
         <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
           {t('customerReviews') || 'Customer Reviews'} ({reviews.length})
         </Text>
+
+        {summaryLoading ? (
+          <View
+            style={[
+              styles.aiSummaryCard,
+              {
+                backgroundColor: isDark ? colors.surfaceVariant : '#EEF2FF',
+                borderColor: isDark ? colors.border : '#C7D2FE',
+                flexDirection: 'row',
+                alignItems: 'center',
+              },
+            ]}
+          >
+            <ActivityIndicator size="small" color={colors.primary} style={{ marginRight: 8 }} />
+            <Text style={{ fontSize: 12, color: colors.textSecondary }}>
+              {t('loadingReviewSummary')}
+            </Text>
+          </View>
+        ) : reviewSummary ? (
+          <View
+            style={[
+              styles.aiSummaryCard,
+              {
+                backgroundColor: isDark
+                  ? colors.surfaceVariant
+                  : reviewSummary.source === 'gemini'
+                    ? '#EEF2FF'
+                    : '#F8FAFC',
+                borderColor:
+                  reviewSummary.source === 'gemini'
+                    ? isDark ? colors.border : '#C7D2FE'
+                    : colors.border,
+              },
+            ]}
+          >
+            <Text
+              style={[
+                styles.aiSummaryTitle,
+                {
+                  color:
+                    reviewSummary.source === 'gemini'
+                      ? isDark ? colors.primary : '#3730A3'
+                      : colors.textPrimary,
+                },
+              ]}
+            >
+              {reviewSummary.source === 'gemini'
+                ? t('aiReviewSummaryTitle')
+                : t('verifiedReviewHighlightsTitle')}
+            </Text>
+            <Text style={[styles.aiSummaryBody, { color: colors.textPrimary }]}>
+              {reviewSummary.summary}
+            </Text>
+            <Text style={[styles.aiSummaryFooter, { color: colors.textSecondary }]}>
+              {t('basedOnVerifiedTrips', { count: reviewSummary.reviewCount })}
+            </Text>
+          </View>
+        ) : reviews.length > 0 && reviews.length < MIN_REVIEWS_FOR_SUMMARY ? (
+          <Text style={{ fontSize: 11, color: colors.textSecondary, marginBottom: 8 }}>
+            {t('summaryUnlocksAfterReviews', { min: MIN_REVIEWS_FOR_SUMMARY })}
+          </Text>
+        ) : null}
 
         {reviews.length > 0 ? (
           reviews.map((r) => (
@@ -310,6 +409,26 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 18,
     marginTop: 2,
+  },
+  aiSummaryCard: {
+    padding: 12,
+    borderRadius: 8,
+    borderWidth: 1,
+    marginBottom: 12,
+  },
+  aiSummaryTitle: {
+    fontSize: 13,
+    fontWeight: 'bold',
+    marginBottom: 4,
+  },
+  aiSummaryBody: {
+    fontSize: 13,
+    lineHeight: 19,
+    marginBottom: 6,
+  },
+  aiSummaryFooter: {
+    fontSize: 11,
+    fontWeight: '600',
   },
   footer: { marginTop: theme.spacing.md, marginBottom: theme.spacing.xxl },
 });

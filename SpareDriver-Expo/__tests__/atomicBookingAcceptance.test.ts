@@ -1,5 +1,6 @@
 import {
   acceptAtStandardPrice,
+  confirmDepositPayment,
   respondToOffer,
   proposePrice,
   findScheduleConflict,
@@ -213,16 +214,29 @@ describe('Atomic Server-Side Booking Acceptance Suite (Deterministic Lock Archit
   });
 
   describe('1. Valid Standard Acceptance', () => {
-    test('assigned driver accepts pending request at standard price atomically', async () => {
+    test('assigned driver accepts pending request at standard price -> awaiting deposit, then customer confirms deposit atomically', async () => {
       db.docs.set('bookings/b1', { data: baseBooking('b1', { indicativePrice: 850 }), version: 1 });
 
-      const result = await acceptAtStandardPrice(db as any, DRV, { bookingId: 'b1' });
+      const acceptRes = await acceptAtStandardPrice(db as any, DRV, { bookingId: 'b1' });
+      expect(acceptRes).toMatchObject({
+        status: 'awaiting_confirmation_payment',
+        agreedPrice: 850,
+        rejectedBookingIds: [],
+      });
+      expect(db.docs.get('bookings/b1')!.data.status).toBe('awaiting_confirmation_payment');
+      expect(db.docs.get('blocks/booked_b1')).toBeUndefined();
 
-      expect(result).toMatchObject({ agreedPrice: 850, rejectedBookingIds: [] });
+      const payRes = await confirmDepositPayment(db as any, CUST, {
+        bookingId: 'b1',
+        paymentId: 'pay_test_std_1',
+        paymentMode: 'razorpay_test_demo',
+      });
+      expect(payRes).toMatchObject({ status: 'accepted', agreedPrice: 850, rejectedBookingIds: [] });
 
       // Verify booking status, agreedPrice, and agreedVia
       const b1 = db.docs.get('bookings/b1')!.data;
       expect(b1.status).toBe('accepted');
+      expect(b1.escrowStatus).toBe('held');
       expect(b1.agreedPrice).toBe(850);
       expect(b1.agreedVia).toBe('standard');
 
@@ -280,10 +294,22 @@ describe('Atomic Server-Side Booking Acceptance Suite (Deterministic Lock Archit
       db.docs.set('bookings/b1', { data: baseBooking('b1', { startTime: '09:00 AM', durationHours: 8 }), version: 1 });
       db.docs.set('bookings/b2', { data: baseBooking('b2', { customerId: CUST2, startTime: '01:00 PM', durationHours: 8 }), version: 1 });
 
-      // Fire both acceptances concurrently
+      // Driver accepts both pending requests (-> awaiting_confirmation_payment)
+      await acceptAtStandardPrice(db as any, DRV, { bookingId: 'b1' });
+      await acceptAtStandardPrice(db as any, DRV, { bookingId: 'b2' });
+
+      // Fire both deposit confirmations concurrently (OCC race)
       const results = await Promise.allSettled([
-        acceptAtStandardPrice(db as any, DRV, { bookingId: 'b1' }),
-        acceptAtStandardPrice(db as any, DRV, { bookingId: 'b2' }),
+        confirmDepositPayment(db as any, CUST, {
+          bookingId: 'b1',
+          paymentId: 'pay_race_1',
+          paymentMode: 'razorpay_test_demo',
+        }),
+        confirmDepositPayment(db as any, CUST2, {
+          bookingId: 'b2',
+          paymentId: 'pay_race_2',
+          paymentMode: 'razorpay_test_demo',
+        }),
       ]);
 
       const fulfilled = results.filter((r) => r.status === 'fulfilled');
@@ -310,8 +336,19 @@ describe('Atomic Server-Side Booking Acceptance Suite (Deterministic Lock Archit
       db.docs.set('bookings/b_morning', { data: baseBooking('b_morning', { startTime: '08:00 AM', durationHours: 4 }), version: 1 });
       db.docs.set('bookings/b_evening', { data: baseBooking('b_evening', { customerId: CUST2, startTime: '04:00 PM', durationHours: 4 }), version: 1 });
 
-      const resMorning = await acceptAtStandardPrice(db as any, DRV, { bookingId: 'b_morning' });
-      const resEvening = await acceptAtStandardPrice(db as any, DRV, { bookingId: 'b_evening' });
+      await acceptAtStandardPrice(db as any, DRV, { bookingId: 'b_morning' });
+      await acceptAtStandardPrice(db as any, DRV, { bookingId: 'b_evening' });
+
+      const resMorning = await confirmDepositPayment(db as any, CUST, {
+        bookingId: 'b_morning',
+        paymentId: 'pay_morning',
+        paymentMode: 'razorpay_test_demo',
+      });
+      const resEvening = await confirmDepositPayment(db as any, CUST2, {
+        bookingId: 'b_evening',
+        paymentId: 'pay_evening',
+        paymentMode: 'razorpay_test_demo',
+      });
 
       expect(resMorning.agreedPrice).toBe(800);
       expect(resEvening.agreedPrice).toBe(800);
@@ -399,6 +436,11 @@ describe('Atomic Server-Side Booking Acceptance Suite (Deterministic Lock Archit
       });
 
       await acceptAtStandardPrice(db as any, DRV, { bookingId: 'b_overnight' });
+      await confirmDepositPayment(db as any, CUST, {
+        bookingId: 'b_overnight',
+        paymentId: 'pay_overnight',
+        paymentMode: 'razorpay_test_demo',
+      });
 
       // Verify BOTH schedule lock documents were created
       expect(db.docs.get(`drivers/${DRV}/schedule_locks/2026-10-25`)).toBeDefined();
@@ -435,6 +477,11 @@ describe('Atomic Server-Side Booking Acceptance Suite (Deterministic Lock Archit
       });
 
       await acceptAtStandardPrice(db as any, DRV, { bookingId: 'b_multi' });
+      await confirmDepositPayment(db as any, CUST, {
+        bookingId: 'b_multi',
+        paymentId: 'pay_multi',
+        paymentMode: 'razorpay_test_demo',
+      });
 
       // Locks for Oct 25, 26, 27 must all exist
       expect(db.docs.get(`drivers/${DRV}/schedule_locks/2026-10-25`)).toBeDefined();
@@ -515,11 +562,20 @@ describe('Atomic Server-Side Booking Acceptance Suite (Deterministic Lock Archit
         actorName: 'Priya',
       });
 
-      expect(res).toMatchObject({ status: 'accepted', agreedPrice: 1100 });
+      expect(res).toMatchObject({ status: 'awaiting_confirmation_payment', agreedPrice: 1100 });
+      const pendingDoc = db.docs.get('bookings/b_neg')!.data;
+      expect(pendingDoc.status).toBe('awaiting_confirmation_payment');
+      expect(pendingDoc.agreedPrice).toBe(1100);
+      expect(pendingDoc.agreedVia).toBe('negotiated');
+
+      const paidRes = await confirmDepositPayment(db as any, CUST, {
+        bookingId: 'b_neg',
+        paymentId: 'pay_offer_99',
+        paymentMode: 'razorpay_test_demo',
+      });
+      expect(paidRes).toMatchObject({ status: 'accepted', agreedPrice: 1100 });
       const updated = db.docs.get('bookings/b_neg')!.data;
       expect(updated.status).toBe('accepted');
-      expect(updated.agreedPrice).toBe(1100);
-      expect(updated.agreedVia).toBe('negotiated');
     });
 
     test('attempting to accept a superseded, rejected, or non-matching offer is rejected', async () => {

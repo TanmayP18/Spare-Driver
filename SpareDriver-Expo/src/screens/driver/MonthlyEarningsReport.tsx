@@ -256,22 +256,38 @@ export const MonthlyEarningsReport = ({ navigation }: any) => {
             {formatCurrency(summary.totalCustomerReimbursements)}
           </Text>
           <Text style={[styles.metricSub, { color: colors.textSecondary }]}>
-            {t('food500AndTolls')}
+            {t('foodAndTollsSummary')}
           </Text>
         </BaseCard>
       </View>
 
-      {/* REIMBURSEMENT BREAKDOWN NOTE */}
+      {/* REIMBURSEMENT & SETTLEMENT SPLIT NOTE */}
       <View style={[styles.breakdownNoteBox, { backgroundColor: isDark ? colors.surfaceVariant : '#F1F5F9', borderColor: colors.border }]}>
         <Text style={[styles.breakdownNoteText, { color: colors.textSecondary }]}>
-          {t('foodAllowance500Label')}:{' '}
+          {t('foodAllowance')}:{' '}
           <Text style={{ fontWeight: 'bold', color: colors.textPrimary }}>
             {formatCurrency(summary.totalFoodAllowance)}
           </Text>
           {'   '}•{'   '}
-          {t('tollsAndParkingLabel')}:{' '}
+          {t('tollsAndParkingLabel')}{' '}
           <Text style={{ fontWeight: 'bold', color: colors.textPrimary }}>
             {formatCurrency(summary.totalTollsAndExtras)}
+          </Text>
+        </Text>
+        <Text style={[styles.breakdownNoteText, { color: colors.textSecondary, marginTop: 6 }]}>
+          {t('directCashUpiShort')}:{' '}
+          <Text style={{ fontWeight: 'bold', color: '#059669' }}>
+            {formatCurrency(summary.totalDirectCashUpiCollected)}
+          </Text>
+          {'   '}•{'   '}
+          {t('platformSettlementsShort')}:{' '}
+          <Text style={{ fontWeight: 'bold', color: colors.primary }}>
+            {formatCurrency(summary.totalPlatformSettlements)}
+          </Text>
+          {'   '}•{'   '}
+          {t('platformFeesShort')}:{' '}
+          <Text style={{ fontWeight: 'bold', color: colors.textPrimary }}>
+            {formatCurrency(summary.totalPlatformFeesDeducted)}
           </Text>
         </Text>
       </View>
@@ -316,7 +332,7 @@ export const MonthlyEarningsReport = ({ navigation }: any) => {
         summary.items.map((item) => (
           <BaseCard key={item.id} style={[styles.itemCard, { borderColor: colors.border }]}>
             <View style={styles.itemHeader}>
-              <View>
+              <View style={{ flex: 1, marginRight: 10 }}>
                 <Text style={[styles.itemCustomer, { color: colors.textPrimary }]}>
                   {item.customerName}
                 </Text>
@@ -324,12 +340,12 @@ export const MonthlyEarningsReport = ({ navigation }: any) => {
                   {item.date} • {item.tripType === 'outstation' ? `🚗 ${t('outstation')}` : `🏙️ ${t('localWithinCity')}`} ({item.daysCount} {item.daysCount > 1 ? t('daysPlural') : t('daySingular')})
                 </Text>
               </View>
-              <View style={styles.itemTotalCol}>
+              <View style={[styles.itemTotalCol, { flexShrink: 0 }]}>
                 <Text style={[styles.itemTotal, { color: colors.primary }]}>
                   {formatCurrency(item.tripTotal)}
                 </Text>
-                <Text style={[styles.itemStatusText, { color: '#059669' }]}>
-                  {t('settledCheck')}
+                <Text style={[styles.itemStatusText, { color: item.isLateCancelCompensation ? '#D97706' : '#059669' }]}>
+                  {item.isLateCancelCompensation ? t('lateCancelCompBadge') : t('settledCheck')}
                 </Text>
               </View>
             </View>

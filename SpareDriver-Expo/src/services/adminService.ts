@@ -154,6 +154,36 @@ export const AdminService = {
     }
   },
 
+  /**
+   * Resolves a disputed mid-trip escrow (held_under_dispute) by either refunding the
+   * ₹200 deposit to the customer or releasing ₹190 to the driver alongside resolving the report.
+   */
+  resolveDisputeEscrow: async (params: {
+    reportId: string;
+    bookingId: string;
+    resolution: 'refunded_to_customer' | 'released_to_driver';
+    depositAmount?: number;
+    driverSettlementAmount?: number;
+  }): Promise<void> => {
+    const db = getFirestore();
+    const nowIso = new Date().toISOString();
+    const deposit = params.depositAmount ?? 200;
+    const settlement = params.driverSettlementAmount ?? 190;
+
+    await updateDoc(doc(db, 'bookings', params.bookingId), {
+      escrowStatus: params.resolution,
+      refundAmount: params.resolution === 'refunded_to_customer' ? deposit : 0,
+      driverCompensationAmount: params.resolution === 'released_to_driver' ? settlement : 0,
+      updatedAt: nowIso,
+    });
+
+    await updateDoc(doc(db, 'reports', params.reportId), {
+      status: 'resolved',
+      escrowResolution: params.resolution,
+      resolvedAt: nowIso,
+    });
+  },
+
   getStatistics: async (): Promise<AdminStats> => {
     try {
       const db = getFirestore();

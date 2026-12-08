@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { View, FlatList, StyleSheet, Text, ActivityIndicator, TouchableOpacity, Modal, ScrollView } from 'react-native';
+import { View, FlatList, StyleSheet, Text, ActivityIndicator, TouchableOpacity, Modal, ScrollView, TextInput } from 'react-native';
 import { theme } from '../../theme';
 import { DriverCard } from '../../components/DriverCard';
 import { TripMapView } from '../../components/TripMapView';
 import { DriverService } from '../../services/driverService';
 import { DriverSummary } from '../../types';
 import { isValidCoordinate } from '../../utils/locationUtils';
+import { rankAndRecommendDrivers } from '../../utils/recommendationUtils';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -22,11 +23,10 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
 
   // Filter & Sort State
   const [showFilter, setShowFilter] = useState(false);
-  const [sortBy, setSortBy] = useState<'recommended' | 'distance' | 'rating' | 'experience' | 'rate'>(
-    hasCoords ? 'distance' : 'recommended'
-  );
+  const [sortBy, setSortBy] = useState<'recommended' | 'distance' | 'rating' | 'experience' | 'rate'>('recommended');
   const [minRating, setMinRating] = useState<number>(0);
   const [verifOnly, setVerifOnly] = useState(false);
+  const [maxBudgetInput, setMaxBudgetInput] = useState('');
 
   const { colors, isDark } = useAppTheme();
   const { t } = useLanguage();
@@ -46,17 +46,37 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
       duration,
       searchParams.endDate,
       searchParams.pickup,
-      10
+      10,
+      {
+        tripType: searchParams.tripType,
+        vehicleType: searchParams.vehicleType,
+      }
     );
     setDrivers(results);
-    const initialSort = hasCoords ? 'distance' : 'recommended';
-    setSortBy(initialSort);
-    applyFiltersAndSort(results, initialSort, 0, false);
+    setSortBy('recommended');
+    applyFiltersAndSort(results, 'recommended', 0, false, '');
     setLoading(false);
   };
 
-  const applyFiltersAndSort = (source: DriverSummary[], sort: string, minR: number, verif: boolean) => {
-    let result = [...source];
+  const applyFiltersAndSort = (
+    source: DriverSummary[],
+    sort: string,
+    minR: number,
+    verif: boolean,
+    budgetStr: string = maxBudgetInput
+  ) => {
+    const parsedBudget = budgetStr.trim() ? parseFloat(budgetStr) : undefined;
+    const maxBudget =
+      parsedBudget !== undefined && !isNaN(parsedBudget) && parsedBudget > 0
+        ? parsedBudget
+        : undefined;
+
+    let result = rankAndRecommendDrivers(source, {
+      radiusKm: 10,
+      tripType: searchParams.tripType,
+      vehicleType: searchParams.vehicleType,
+      maxBudget,
+    });
     
     // Filters
     if (minR > 0) result = result.filter(d => d.avgRating >= minR);
@@ -65,7 +85,11 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
     // Sorting
     result.sort((a, b) => {
       if (sort === 'distance') return (a.distanceKm ?? 9999) - (b.distanceKm ?? 9999);
-      if (sort === 'recommended') return (b.isRecommended ? 1 : 0) - (a.isRecommended ? 1 : 0);
+      if (sort === 'recommended') {
+        const diff = (b.recommendationScore ?? 0) - (a.recommendationScore ?? 0);
+        if (Math.abs(diff) > 0.001) return diff;
+        return (b.isRecommended ? 1 : 0) - (a.isRecommended ? 1 : 0);
+      }
       if (sort === 'rating') return b.avgRating - a.avgRating;
       if (sort === 'experience') return b.experienceYears - a.experienceYears;
       if (sort === 'rate') return (a.dailyRateLocal || 800) - (b.dailyRateLocal || 800);
@@ -75,17 +99,22 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
     setFilteredDrivers(result);
   };
 
+  const handleQuickSort = (nextSort: 'recommended' | 'distance' | 'rating' | 'experience' | 'rate') => {
+    setSortBy(nextSort);
+    applyFiltersAndSort(drivers, nextSort, minRating, verifOnly, maxBudgetInput);
+  };
+
   const handleApplyFilters = () => {
-    applyFiltersAndSort(drivers, sortBy, minRating, verifOnly);
+    applyFiltersAndSort(drivers, sortBy, minRating, verifOnly, maxBudgetInput);
     setShowFilter(false);
   };
 
   const handleResetFilters = () => {
-    const defaultSort = hasCoords ? 'distance' : 'recommended';
-    setSortBy(defaultSort);
+    setSortBy('recommended');
     setMinRating(0);
     setVerifOnly(false);
-    applyFiltersAndSort(drivers, defaultSort, 0, false);
+    setMaxBudgetInput('');
+    applyFiltersAndSort(drivers, 'recommended', 0, false, '');
     setShowFilter(false);
   };
 
@@ -127,6 +156,47 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
                 <Text style={[styles.filterBtnText, { color: colors.primary }]}>{t('filterAndSort')}</Text>
               </TouchableOpacity>
             </View>
+
+            {/* INLINE SORT PILLS BAR (RECOMMENDED FIRST BY DEFAULT) */}
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.sortStrip}
+            >
+              {[
+                { id: 'recommended' as const, label: t('sortRecommended') },
+                { id: 'distance' as const, label: t('sortNearestDistance') },
+                { id: 'rating' as const, label: t('sortRating') },
+                { id: 'experience' as const, label: t('sortExperience') },
+                { id: 'rate' as const, label: t('sortRate') },
+              ].map((pill) => (
+                <TouchableOpacity
+                  key={pill.id}
+                  style={[
+                    styles.sortPill,
+                    {
+                      borderColor: colors.border,
+                      backgroundColor: isDark ? colors.surface : '#FFFFFF',
+                    },
+                    sortBy === pill.id && {
+                      backgroundColor: colors.primary,
+                      borderColor: colors.primary,
+                    },
+                  ]}
+                  onPress={() => handleQuickSort(pill.id)}
+                >
+                  <Text
+                    style={[
+                      styles.sortPillText,
+                      { color: colors.textSecondary },
+                      sortBy === pill.id && { color: '#FFFFFF', fontWeight: 'bold' },
+                    ]}
+                  >
+                    {pill.label}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
 
             {/* VIEW MODE TOGGLE (LIST / MAP) */}
             <View style={[styles.toggleContainer, { borderColor: colors.border, backgroundColor: isDark ? colors.surface : '#F1F5F9' }]}>
@@ -223,8 +293,8 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
             <ScrollView>
               <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>{t('sortBy')}</Text>
               {[
-                { id: 'distance', label: t('sortNearestDistance') },
                 { id: 'recommended', label: t('sortRecommended') },
+                { id: 'distance', label: t('sortNearestDistance') },
                 { id: 'rating', label: t('sortRating') },
                 { id: 'experience', label: t('sortExperience') },
                 { id: 'rate', label: t('sortRate') },
@@ -267,6 +337,26 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
                 ))}
               </View>
 
+              <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>{t('maxBudgetFilterLabel')}</Text>
+              <TextInput
+                style={[
+                  styles.budgetInput,
+                  {
+                    borderColor: colors.border,
+                    color: colors.inputText,
+                    backgroundColor: isDark ? colors.surfaceVariant : '#FFFFFF',
+                  },
+                ]}
+                placeholder={t('maxBudgetPlaceholder')}
+                placeholderTextColor={colors.inputPlaceholder}
+                keyboardType="numeric"
+                value={maxBudgetInput}
+                onChangeText={setMaxBudgetInput}
+              />
+              <Text style={[styles.budgetHelperText, { color: colors.textSecondary }]}>
+                {t('maxBudgetHelperText')}
+              </Text>
+
               <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>{t('verification')}</Text>
               <TouchableOpacity
                 style={[
@@ -304,6 +394,27 @@ const styles = StyleSheet.create({
   radiusNotice: { fontSize: 11, fontWeight: '600', marginTop: 2 },
   filterBtn: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16 },
   filterBtnText: { fontWeight: '600', fontSize: 12 },
+  sortStrip: { paddingVertical: 6, gap: 8 },
+  sortPill: {
+    borderWidth: 1,
+    borderRadius: 16,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  sortPillText: { fontSize: 12, fontWeight: '600' },
+  budgetInput: {
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    fontSize: 14,
+    marginBottom: 4,
+  },
+  budgetHelperText: {
+    fontSize: 11.5,
+    lineHeight: 16,
+    marginBottom: 4,
+  },
   toggleContainer: { flexDirection: 'row', borderRadius: theme.radii.standard, borderWidth: 1, padding: 3, marginVertical: 8 },
   toggleTab: { flex: 1, paddingVertical: 8, alignItems: 'center', borderRadius: 6 },
   toggleTabActive: {},

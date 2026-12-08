@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Alert, TouchableOpacity, Linking } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Alert, TouchableOpacity, Linking, Modal, TextInput } from 'react-native';
 import { theme } from '../../theme';
 import { BookingService } from '../../services/bookingService';
 import { CustomerService } from '../../services/customerService';
@@ -9,7 +9,14 @@ import { StatusBadge } from '../../components/StatusBadge';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { BookingChatModal } from '../../components/BookingChatModal';
 import { TripMapView } from '../../components/TripMapView';
-import { formatCurrency } from '../../utils/pricingUtils';
+import { FareBreakdownRows, getVehicleLabelKey } from '../../components/FareBreakdownRows';
+import {
+  computeNegotiatedBookingTotal,
+  formatCurrency,
+  getBookingFixedAddonsTotal,
+  getVehicleMultiplier,
+  resolveEscrowTerms,
+} from '../../utils/pricingUtils';
 import {
   buildMultiStopRouteUrl,
   buildPickupNavigationUrl,
@@ -36,6 +43,10 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
   const [error, setError] = useState<string | null>(null);
   const [showChat, setShowChat] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
+  const [showCompletionModal, setShowCompletionModal] = useState(false);
+  const [odometerInput, setOdometerInput] = useState('');
+  const [tollsInput, setTollsInput] = useState('');
+  const [completionNoteInput, setCompletionNoteInput] = useState('');
 
   const { colors, isDark } = useAppTheme();
   const { t } = useLanguage();
@@ -144,32 +155,67 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
     }
   };
 
-  const handleRequestTripCompletion = async () => {
+  const handleRequestTripCompletion = () => {
     if (!bookingId || actionLoading) return;
-    Alert.alert(
-      t('completeTrip'),
-      t('confirmCompletePrompt'),
-      [
-        { text: t('cancel'), style: 'cancel' },
-        {
-          text: t('requestCompletionBtn'),
-          onPress: async () => {
-            setActionLoading(true);
-            try {
-              await BookingService.requestTripCompletion(bookingId);
-              Alert.alert(
-                t('completionRequestedTitle'),
-                t('completionRequestedMessage')
-              );
-            } catch (e: any) {
-              Alert.alert(t('error'), e.message || t('failedRequestTripCompletion'));
-            } finally {
-              setActionLoading(false);
-            }
-          },
-        },
-      ]
-    );
+    setShowCompletionModal(true);
+  };
+
+  const handleSubmitCompletionWithExtras = async () => {
+    if (!bookingId || actionLoading) return;
+
+    const odoTrimmed = odometerInput.trim();
+    let odometerReading: number | undefined;
+    if (odoTrimmed.length > 0) {
+      if (!/^\d+$/.test(odoTrimmed)) {
+        Alert.alert(t('error'), t('invalidOdometerError'));
+        return;
+      }
+      odometerReading = parseInt(odoTrimmed, 10);
+    }
+
+    const tollsTrimmed = tollsInput.trim();
+    let tollOrExtraCharges = 0;
+    if (tollsTrimmed.length > 0) {
+      const parsed = parseFloat(tollsTrimmed);
+      if (isNaN(parsed) || parsed < 0) {
+        Alert.alert(t('error'), t('invalidTollsError'));
+        return;
+      }
+      tollOrExtraCharges = Math.round(parsed);
+    }
+
+    const trimmedNote = completionNoteInput.trim().slice(0, 200);
+
+    setActionLoading(true);
+    try {
+      await BookingService.requestTripCompletion(bookingId, {
+        odometerReading,
+        tollOrExtraCharges,
+        notes: trimmedNote || undefined,
+      });
+      setShowCompletionModal(false);
+      setOdometerInput('');
+      setTollsInput('');
+      setCompletionNoteInput('');
+      Alert.alert(t('completionRequestedTitle'), t('completionRequestedMessage'));
+    } catch (e: any) {
+      Alert.alert(t('error'), e.message || t('failedRequestTripCompletion'));
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleConfirmMidTripCancel = async () => {
+    if (!bookingId || actionLoading) return;
+    setActionLoading(true);
+    try {
+      await BookingService.confirmMidTripCancel(bookingId);
+      Alert.alert(t('success'), t('earlyEndConfirmedSuccess'));
+    } catch (e: any) {
+      Alert.alert(t('error'), e.message || t('failedUpdateBookingStatus'));
+    } finally {
+      setActionLoading(false);
+    }
   };
 
   const handleCancelTrip = () => {
@@ -248,6 +294,27 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
           <View style={styles.infoRow}>
             <Text style={[styles.infoLabel, { color: colors.textSecondary }]}>{t('estimatedReturnTime')}:</Text>
             <Text style={[styles.infoValue, { color: colors.textPrimary }]}>{booking.estimatedReturnTime}</Text>
+          </View>
+        ) : null}
+
+        {booking.tripDirection ? (
+          <View style={styles.infoRow}>
+            <Text style={[styles.infoLabel, { color: colors.textSecondary }]}>{t('tripDirectionLabel')}:</Text>
+            <Text style={[styles.infoValue, { color: colors.textPrimary }]}>
+              {booking.tripDirection === 'one_way' ? t('oneWayOption') : t('roundTripOption')}
+            </Text>
+          </View>
+        ) : null}
+
+        {booking.vehicleType ? (
+          <View style={styles.infoRow}>
+            <Text style={[styles.infoLabel, { color: colors.textSecondary }]}>{t('vehicleTypeLabel')}:</Text>
+            <Text style={[styles.infoValue, { color: colors.textPrimary }]}>
+              {t(getVehicleLabelKey(booking.vehicleType))}
+              {booking.transmission
+                ? ` (${booking.transmission === 'automatic' ? t('autoTransmission') : t('manualTransmission')})`
+                : ''}
+            </Text>
           </View>
         ) : null}
 
@@ -477,6 +544,22 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
       <BaseCard>
         <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>{t('actions') || 'Actions'}</Text>
 
+        {booking.status === 'awaiting_confirmation_payment' && (() => {
+          const terms = resolveEscrowTerms(booking.rateCardSnapshot);
+          const depositAmt = booking.confirmationDepositAmount ?? terms.confirmationDepositAmount;
+          return (
+            <View style={[styles.statusBox, { backgroundColor: isDark ? colors.surfaceVariant : '#FFFBEB', borderColor: '#D97706' }]}>
+              <Text style={{ fontSize: 18, marginBottom: 4 }}>💳</Text>
+              <Text style={[styles.statusBoxTitle, { color: isDark ? '#FBBF24' : '#B45309' }]}>
+                {t('driverAwaitingDepositTitle')}
+              </Text>
+              <Text style={[styles.statusBoxDesc, { color: colors.textSecondary }]}>
+                {t('driverAwaitingDepositDesc', { amount: depositAmt })}
+              </Text>
+            </View>
+          );
+        })()}
+
         {booking.status === 'accepted' && (
           <>
             {booking.startConfirmation?.status === 'pending' ? (
@@ -508,6 +591,35 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
               />
             )}
           </>
+        )}
+
+        {booking.status === 'in_progress' && booking.midTripCancelRequest?.status === 'pending' && (
+          <View
+            style={[
+              styles.statusBox,
+              {
+                backgroundColor: isDark ? colors.surfaceVariant : '#FEF3C7',
+                borderColor: '#F59E0B',
+              },
+            ]}
+          >
+            <Text style={{ fontSize: 18, marginBottom: 4 }}>⚠️</Text>
+            <Text style={[styles.statusBoxTitle, { color: isDark ? '#FBBF24' : '#92400E' }]}>
+              {t('earlyEndRequestedBannerTitle')}
+            </Text>
+            <Text style={[styles.statusBoxDesc, { color: colors.textPrimary, marginBottom: 6 }]}>
+              {t('earlyEndRequestedDriverDesc')}
+            </Text>
+            <Text style={[styles.statusBoxDesc, { color: colors.textSecondary, fontStyle: 'italic', marginBottom: 10 }]}>
+              "{booking.midTripCancelRequest.reason}"
+            </Text>
+            <PrimaryButton
+              title={actionLoading ? t('loading') : t('confirmEarlyTripEndBtn')}
+              onPress={handleConfirmMidTripCancel}
+              disabled={actionLoading}
+              style={{ width: '100%', backgroundColor: '#D97706' }}
+            />
+          </View>
         )}
 
         {booking.status === 'in_progress' && (
@@ -551,6 +663,55 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
         )}
       </BaseCard>
 
+      {(booking.status === 'accepted' ||
+        booking.status === 'in_progress' ||
+        booking.status === 'completed' ||
+        booking.escrowStatus === 'forfeited_to_driver' ||
+        booking.escrowStatus === 'held_under_dispute') &&
+        ((booking.confirmationDepositAmount ?? 0) > 0 || Boolean(booking.escrowStatus)) && (() => {
+          const terms = resolveEscrowTerms(booking.rateCardSnapshot);
+          const depositAmt = booking.confirmationDepositAmount ?? terms.confirmationDepositAmount;
+          const feeAmt = booking.platformFeeAmount ?? terms.platformFeeAmount;
+          const settlementAmt = booking.driverSettlementAmount ?? Math.max(0, depositAmt - feeAmt);
+          const agreedTotal = booking.agreedPrice || booking.estimatedRate || booking.indicativePrice || 0;
+          const tolls = booking.completionConfirmation?.tollOrExtraCharges || 0;
+          const baseDirect =
+            booking.status === 'cancelled_by_customer'
+              ? 0
+              : (booking.collectFromCustomerAmount ?? Math.max(0, agreedTotal - depositAmt)) + tolls;
+          return (
+            <BaseCard style={[styles.priceCard, { backgroundColor: isDark ? colors.surface : '#ECFDF5', borderColor: '#10B981' }]}>
+              <Text style={[styles.priceTitle, { color: '#059669', marginBottom: 8 }]}>
+                💵 {t('driverPaymentSplitTitle')}
+              </Text>
+              <View style={styles.splitRow}>
+                <Text style={[styles.splitLabel, { color: colors.textSecondary }]}>
+                  {t('driverCollectDirectLabel')}:
+                </Text>
+                <Text style={[styles.splitValue, { color: colors.textPrimary }]}>
+                  {formatCurrency(baseDirect)}
+                </Text>
+              </View>
+              <View style={styles.splitRow}>
+                <Text style={[styles.splitLabel, { color: colors.textSecondary }]}>
+                  {t('driverPlatformSettlementLabel', { deposit: depositAmt, fee: feeAmt })}:
+                </Text>
+                <Text style={[styles.splitValue, { color: '#059669' }]}>
+                  {formatCurrency(settlementAmt)}
+                </Text>
+              </View>
+              {booking.escrowStatus ? (
+                <Text style={{ fontSize: 12, color: colors.textSecondary, marginTop: 6 }}>
+                  {t('escrowStatusLabel')}:{' '}
+                  <Text style={{ fontWeight: 'bold', color: colors.primary }}>
+                    {booking.escrowStatus.replace(/_/g, ' ').toUpperCase()}
+                  </Text>
+                </Text>
+              ) : null}
+            </BaseCard>
+          );
+        })()}
+
       {/* PRICING & NEGOTIATION CARD */}
       <BaseCard style={[styles.priceCard, { backgroundColor: isDark ? colors.surface : '#F8FAFC', borderColor: colors.border }]}>
         <View style={styles.priceHeader}>
@@ -570,10 +731,39 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
           {formatCurrency(booking.agreedPrice || booking.estimatedRate || booking.indicativePrice || 0)}
         </Text>
 
+        <FareBreakdownRows
+          t={t}
+          colors={{
+            textPrimary: colors.textPrimary,
+            textSecondary: colors.textSecondary,
+            primary: colors.primary,
+            border: colors.border,
+          }}
+          baseDriverWage={booking.baseDriverWage}
+          agreedDriverWage={booking.agreedDriverWage}
+          vehicleType={booking.vehicleType}
+          vehicleMultiplier={
+            booking.vehicleType
+              ? getVehicleMultiplier(booking.vehicleType, booking.rateCardSnapshot)
+              : undefined
+          }
+          overtimeHours={booking.overtimeHours}
+          overtimeAmount={booking.overtimeAmount}
+          extraHourRate={booking.rateCardSnapshot?.extraHourRate}
+          nightCount={booking.nightCount}
+          nightAllowanceAmount={booking.nightAllowanceAmount}
+          returnTransitAmount={booking.returnTransitAmount}
+          distanceSurchargeAmount={booking.distanceSurchargeAmount}
+          foodArrangement={booking.foodArrangement}
+          foodAllowanceAmount={booking.foodAllowanceAmount}
+        />
+
         {isOfferPending && (
           <View style={[styles.pendingOfferBanner, isDark && { backgroundColor: colors.surfaceVariant, borderColor: colors.border }]}>
             <Text style={[styles.pendingOfferTitle, isDark && { color: colors.primary }]}>
-              {t('pendingOffer')}: {formatCurrency(currentOffer.amount)}
+              {getBookingFixedAddonsTotal(booking) > 0
+                ? `${t('pendingWageOffer')}: ${formatCurrency(currentOffer.amount)} (${t('estimatedTotalWithAllowances', { total: formatCurrency(computeNegotiatedBookingTotal(booking, currentOffer.amount)) })})`
+                : `${t('pendingOffer')}: ${formatCurrency(currentOffer.amount)}`}
             </Text>
             <Text style={[styles.pendingOfferSub, isDark && { color: colors.textSecondary }]}>
               {t('pendingOfferBy', { name: currentOffer.proposedBy === 'driver' ? t('you') : t('customerLabel') })}
@@ -601,6 +791,102 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
         currentUserRole="driver"
         currentUserName={t('driverLabel')}
       />
+
+      {/* COMPLETION EXTRA-CHARGES MODAL */}
+      <Modal
+        visible={showCompletionModal}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setShowCompletionModal(false)}
+      >
+        <View style={styles.modalBackdrop}>
+          <View
+            style={[
+              styles.modalCard,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+            ]}
+          >
+            <Text style={[styles.modalTitle, { color: colors.textPrimary }]}>
+              {t('completionModalTitle')}
+            </Text>
+
+            <Text style={[styles.modalLabel, { color: colors.textSecondary }]}>
+              {t('odometerReadingLabel')}
+            </Text>
+            <TextInput
+              style={[
+                styles.modalInput,
+                {
+                  color: colors.inputText,
+                  borderColor: colors.border,
+                  backgroundColor: isDark ? colors.surfaceVariant : '#FFFFFF',
+                },
+              ]}
+              placeholder={t('odometerPlaceholder')}
+              placeholderTextColor={colors.inputPlaceholder}
+              keyboardType="numeric"
+              value={odometerInput}
+              onChangeText={setOdometerInput}
+            />
+
+            <Text style={[styles.modalLabel, { color: colors.textSecondary }]}>
+              {t('tollsExtrasLabel')}
+            </Text>
+            <TextInput
+              style={[
+                styles.modalInput,
+                {
+                  color: colors.inputText,
+                  borderColor: colors.border,
+                  backgroundColor: isDark ? colors.surfaceVariant : '#FFFFFF',
+                },
+              ]}
+              placeholder={t('tollsExtrasPlaceholder')}
+              placeholderTextColor={colors.inputPlaceholder}
+              keyboardType="numeric"
+              value={tollsInput}
+              onChangeText={setTollsInput}
+            />
+
+            <Text style={[styles.modalLabel, { color: colors.textSecondary }]}>
+              {t('completionNoteLabel')}
+            </Text>
+            <TextInput
+              style={[
+                styles.modalInput,
+                styles.modalTextArea,
+                {
+                  color: colors.inputText,
+                  borderColor: colors.border,
+                  backgroundColor: isDark ? colors.surfaceVariant : '#FFFFFF',
+                },
+              ]}
+              placeholder={t('completionNotePlaceholder')}
+              placeholderTextColor={colors.inputPlaceholder}
+              maxLength={200}
+              multiline
+              value={completionNoteInput}
+              onChangeText={setCompletionNoteInput}
+            />
+
+            <PrimaryButton
+              title={actionLoading ? t('loading') : t('submitCompletionRequestBtn')}
+              onPress={handleSubmitCompletionWithExtras}
+              disabled={actionLoading}
+              style={{ marginTop: 8 }}
+            />
+            <TouchableOpacity
+              onPress={() => setShowCompletionModal(false)}
+              style={styles.modalCancelBtn}
+              disabled={actionLoading}
+            >
+              <Text style={[styles.modalCancelText, { color: colors.textSecondary }]}>
+                {t('cancel')}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </ScrollView>
   );
 };
@@ -780,5 +1066,63 @@ const styles = StyleSheet.create({
   mapLinkText: {
     fontSize: 13,
     fontWeight: '600',
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.6)',
+    justifyContent: 'center',
+    padding: theme.spacing.md,
+  },
+  modalCard: {
+    borderRadius: 12,
+    borderWidth: 1,
+    padding: theme.spacing.lg,
+  },
+  modalTitle: {
+    fontSize: 17,
+    fontWeight: 'bold',
+    marginBottom: 14,
+  },
+  modalLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    marginBottom: 5,
+    marginTop: 8,
+  },
+  modalInput: {
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 14,
+  },
+  modalTextArea: {
+    height: 76,
+    textAlignVertical: 'top',
+  },
+  modalCancelBtn: {
+    marginTop: 12,
+    alignItems: 'center',
+    paddingVertical: 8,
+  },
+  modalCancelText: {
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  splitRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 6,
+  },
+  splitLabel: {
+    fontSize: 12,
+    flex: 1,
+    marginRight: 8,
+  },
+  splitValue: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    flexShrink: 0,
   },
 });

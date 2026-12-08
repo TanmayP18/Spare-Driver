@@ -26,6 +26,16 @@ export const AdminRateCard = ({ navigation }: any) => {
   const [foodAllowancePerDay, setFoodAllowancePerDay] = useState('500');
   const [advanceDepositPercent, setAdvanceDepositPercent] = useState('20');
   const [cancellationPolicyHours, setCancellationPolicyHours] = useState('24');
+  const [outstationOneWayReturnAllowance, setOutstationOneWayReturnAllowance] = useState('500');
+  const [outstationIncludedKmPerDay, setOutstationIncludedKmPerDay] = useState('250');
+  const [outstationExtraKmRate, setOutstationExtraKmRate] = useState('3');
+  const [suvMultiplier, setSuvMultiplier] = useState('1.15');
+  const [luxuryMultiplier, setLuxuryMultiplier] = useState('1.3');
+  const [confirmationDepositAmount, setConfirmationDepositAmount] = useState('200');
+  const [platformBookingFee, setPlatformBookingFee] = useState('10');
+  const [freeCancellationHours, setFreeCancellationHours] = useState('8');
+  const [sameDayGraceMinutes, setSameDayGraceMinutes] = useState('15');
+  const [paymentWindowMinutes, setPaymentWindowMinutes] = useState('30');
   const [termsAndConditions, setTermsAndConditions] = useState('');
 
   const { colors, isDark } = useAppTheme();
@@ -59,6 +69,16 @@ export const AdminRateCard = ({ navigation }: any) => {
     setFoodAllowancePerDay(String(card.foodAllowancePerDay ?? 500));
     setAdvanceDepositPercent(String(card.advanceDepositPercent ?? 20));
     setCancellationPolicyHours(String(card.cancellationPolicyHours ?? 24));
+    setOutstationOneWayReturnAllowance(String(card.outstationOneWayReturnAllowance ?? 500));
+    setOutstationIncludedKmPerDay(String(card.outstationIncludedKmPerDay ?? 250));
+    setOutstationExtraKmRate(String(card.outstationExtraKmRate ?? 3));
+    setSuvMultiplier(String(card.suvMultiplier ?? 1.15));
+    setLuxuryMultiplier(String(card.luxuryMultiplier ?? 1.3));
+    setConfirmationDepositAmount(String(card.confirmationDepositAmount ?? 200));
+    setPlatformBookingFee(String(card.platformBookingFee ?? 10));
+    setFreeCancellationHours(String(card.freeCancellationHours ?? 8));
+    setSameDayGraceMinutes(String(card.sameDayGraceMinutes ?? 15));
+    setPaymentWindowMinutes(String(card.paymentWindowMinutes ?? 30));
     setTermsAndConditions(card.termsAndConditions || '');
   };
 
@@ -72,6 +92,16 @@ export const AdminRateCard = ({ navigation }: any) => {
     const food = parseFloat(foodAllowancePerDay);
     const deposit = parseFloat(advanceDepositPercent);
     const cancelWindow = parseFloat(cancellationPolicyHours);
+    const oneWayReturn = parseFloat(outstationOneWayReturnAllowance);
+    const includedKm = parseFloat(outstationIncludedKmPerDay);
+    const extraKmRateVal = parseFloat(outstationExtraKmRate);
+    const suvMultVal = parseFloat(suvMultiplier);
+    const luxuryMultVal = parseFloat(luxuryMultiplier);
+    const depositAmtVal = parseFloat(confirmationDepositAmount);
+    const platformFeeVal = parseFloat(platformBookingFee);
+    const freeCancelHrsVal = parseFloat(freeCancellationHours);
+    const graceMinsVal = parseFloat(sameDayGraceMinutes);
+    const payWinMinsVal = parseFloat(paymentWindowMinutes);
 
     // Strict validation
     if (isNaN(local) || local <= 0) {
@@ -106,6 +136,30 @@ export const AdminRateCard = ({ navigation }: any) => {
       Alert.alert(t('error'), t('errCancelWindowNegative'));
       return;
     }
+    if (isNaN(oneWayReturn) || oneWayReturn < 0 || isNaN(includedKm) || includedKm < 0 || isNaN(extraKmRateVal) || extraKmRateVal < 0) {
+      Alert.alert(t('error'), t('errNonNegativeNumber'));
+      return;
+    }
+    if (isNaN(suvMultVal) || suvMultVal < 1 || isNaN(luxuryMultVal) || luxuryMultVal < 1) {
+      Alert.alert(t('error'), t('errMultiplierMinOne'));
+      return;
+    }
+    if (isNaN(depositAmtVal) || depositAmtVal < 50) {
+      Alert.alert(t('error'), t('errDepositMin50'));
+      return;
+    }
+    if (isNaN(platformFeeVal) || platformFeeVal < 0 || platformFeeVal >= depositAmtVal) {
+      Alert.alert(t('error'), t('errPlatformFeeRange'));
+      return;
+    }
+    if (isNaN(freeCancelHrsVal) || freeCancelHrsVal < 1) {
+      Alert.alert(t('error'), t('errFreeCancelHoursMin1'));
+      return;
+    }
+    if (isNaN(graceMinsVal) || graceMinsVal < 0 || isNaN(payWinMinsVal) || payWinMinsVal < 5) {
+      Alert.alert(t('error'), t('errNonNegativeNumber'));
+      return;
+    }
 
     setSaving(true);
     const adminUid = getAuth().currentUser?.uid || 'admin_manual';
@@ -122,6 +176,16 @@ export const AdminRateCard = ({ navigation }: any) => {
           foodAllowancePerDay: Math.round(food),
           advanceDepositPercent: Math.round(deposit),
           cancellationPolicyHours: Math.round(cancelWindow),
+          outstationOneWayReturnAllowance: Math.round(oneWayReturn),
+          outstationIncludedKmPerDay: Math.round(includedKm),
+          outstationExtraKmRate: Math.round(extraKmRateVal * 100) / 100,
+          suvMultiplier: Math.round(suvMultVal * 100) / 100,
+          luxuryMultiplier: Math.round(luxuryMultVal * 100) / 100,
+          confirmationDepositAmount: Math.round(depositAmtVal),
+          platformBookingFee: Math.round(platformFeeVal),
+          freeCancellationHours: Math.round(freeCancelHrsVal),
+          sameDayGraceMinutes: Math.round(graceMinsVal),
+          paymentWindowMinutes: Math.round(payWinMinsVal),
           termsAndConditions: termsAndConditions.trim(),
         },
         adminUid
@@ -262,6 +326,96 @@ export const AdminRateCard = ({ navigation }: any) => {
           onChangeText={setTermsAndConditions}
           placeholder={t('platformTermsPlaceholder')}
           multiline
+        />
+      </BaseCard>
+
+      {/* HYBRID MULTIPLIERS & SURCHARGES */}
+      <BaseCard style={styles.sectionCard}>
+        <Text style={[styles.sectionHeading, { color: colors.textPrimary }]}>{t('adminRateSec4')}</Text>
+
+        <FormInput
+          label={t('outstationOneWayReturnField')}
+          value={outstationOneWayReturnAllowance}
+          onChangeText={setOutstationOneWayReturnAllowance}
+          keyboardType="numeric"
+          placeholder="500"
+        />
+
+        <FormInput
+          label={t('outstationIncludedKmField')}
+          value={outstationIncludedKmPerDay}
+          onChangeText={setOutstationIncludedKmPerDay}
+          keyboardType="numeric"
+          placeholder="250"
+        />
+
+        <FormInput
+          label={t('outstationExtraKmRateField')}
+          value={outstationExtraKmRate}
+          onChangeText={setOutstationExtraKmRate}
+          keyboardType="numeric"
+          placeholder="3"
+        />
+
+        <FormInput
+          label={t('suvMultiplierField')}
+          value={suvMultiplier}
+          onChangeText={setSuvMultiplier}
+          keyboardType="numeric"
+          placeholder="1.15"
+        />
+
+        <FormInput
+          label={t('luxuryMultiplierField')}
+          value={luxuryMultiplier}
+          onChangeText={setLuxuryMultiplier}
+          keyboardType="numeric"
+          placeholder="1.3"
+        />
+      </BaseCard>
+
+      {/* ESCROW & DEPOSIT CANCELLATION RULES */}
+      <BaseCard style={styles.sectionCard}>
+        <Text style={[styles.sectionHeading, { color: colors.textPrimary }]}>{t('adminRateSec5')}</Text>
+
+        <FormInput
+          label={t('confirmationDepositField')}
+          value={confirmationDepositAmount}
+          onChangeText={setConfirmationDepositAmount}
+          keyboardType="numeric"
+          placeholder="200"
+        />
+
+        <FormInput
+          label={t('platformBookingFeeField')}
+          value={platformBookingFee}
+          onChangeText={setPlatformBookingFee}
+          keyboardType="numeric"
+          placeholder="10"
+        />
+
+        <FormInput
+          label={t('freeCancellationHoursField')}
+          value={freeCancellationHours}
+          onChangeText={setFreeCancellationHours}
+          keyboardType="numeric"
+          placeholder="8"
+        />
+
+        <FormInput
+          label={t('sameDayGraceMinutesField')}
+          value={sameDayGraceMinutes}
+          onChangeText={setSameDayGraceMinutes}
+          keyboardType="numeric"
+          placeholder="15"
+        />
+
+        <FormInput
+          label={t('paymentWindowMinutesField')}
+          value={paymentWindowMinutes}
+          onChangeText={setPaymentWindowMinutes}
+          keyboardType="numeric"
+          placeholder="30"
         />
       </BaseCard>
 

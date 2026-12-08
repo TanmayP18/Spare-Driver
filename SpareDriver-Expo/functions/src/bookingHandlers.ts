@@ -28,6 +28,7 @@ import type { Booking, BookingMessage, ScheduleBlock } from '../../src/types';
 import {
   BookingActor,
   BookingRuleError,
+  buildDepositPaymentConfirmationUpdate,
   buildOfferAcceptanceUpdate,
   buildOfferRejectionUpdate,
   buildProposalUpdate,
@@ -157,7 +158,10 @@ export function findScheduleConflict(b: Booking, schedule: DriverSchedule): stri
 function overlappingOpenRequests(b: Booking, schedule: DriverSchedule): Booking[] {
   const interval = bookingToInterval(b);
   return schedule.bookings.filter(
-    (other) => other.id !== b.id && isNegotiationOpen(other) && hasIntervalOverlap(interval, bookingToInterval(other))
+    (other) =>
+      other.id !== b.id &&
+      (isNegotiationOpen(other) || other.status === 'awaiting_confirmation_payment') &&
+      hasIntervalOverlap(interval, bookingToInterval(other))
   );
 }
 
@@ -286,13 +290,14 @@ function commitAcceptanceWithLock(
 
 /**
  * Driver accepts booking at platform standard/indicative price.
- * Atomically locks the driver's schedule-lock documents across all touched dates.
+ * Transitions booking to `awaiting_confirmation_payment` and opens the ₹200 deposit window.
+ * Schedule locks and overlapping auto-rejections occur atomically once customer confirms deposit payment.
  */
 export async function acceptAtStandardPrice(
   db: Firestore,
   callerUid: string | undefined,
   input: { bookingId: string }
-): Promise<{ agreedPrice: number; rejectedBookingIds: string[]; alreadyAccepted?: boolean }> {
+): Promise<{ status?: string; agreedPrice: number; rejectedBookingIds: string[]; alreadyAccepted?: boolean }> {
   if (!input?.bookingId) throw new HandlerError('invalid-argument', 'bookingId is required.');
   if (!callerUid) throw new HandlerError('unauthenticated', 'User authentication is required to accept a booking.');
 
@@ -307,9 +312,18 @@ export async function acceptAtStandardPrice(
         throw new HandlerError('permission-denied', 'Only the assigned driver can accept this booking.');
       }
 
-      // 2. Idempotency guard: If already accepted with an established agreedPrice, return cleanly
-      if (b.status === 'accepted' && b.agreedPrice !== undefined && b.agreedPrice !== null) {
-        return { agreedPrice: b.agreedPrice, rejectedBookingIds: [], alreadyAccepted: true };
+      // 2. Idempotency guard: If already awaiting payment or accepted with agreedPrice, return cleanly
+      if (
+        (b.status === 'awaiting_confirmation_payment' || b.status === 'accepted') &&
+        b.agreedPrice !== undefined &&
+        b.agreedPrice !== null
+      ) {
+        return {
+          status: b.status,
+          agreedPrice: b.agreedPrice,
+          rejectedBookingIds: [],
+          alreadyAccepted: true,
+        };
       }
 
       // 3. State Machine transition check
@@ -331,16 +345,12 @@ export async function acceptAtStandardPrice(
         throw new HandlerError('failed-precondition', 'This driver is currently suspended and ineligible to accept booking requests.');
       }
 
-      // 5. Compute TimeInterval and all spanned calendar dates
+      // 5. Defense-in-depth schedule & date-lock conflict check (READ PHASE)
       const interval = bookingToInterval(b);
       const spannedDates = getDatesCoveredByInterval(interval);
-
-      // 6. Deterministic Lock Inspection: Read schedule lock for EVERY touched date
-      const existingLockSnaps = new Map<string, any>();
       for (const date of spannedDates) {
         const lockRef = db.collection('drivers').doc(b.driverId).collection('schedule_locks').doc(date);
         const lockSnap = await tx.get(lockRef);
-        existingLockSnaps.set(date, lockSnap);
         if (lockSnap.exists) {
           const lockDoc = lockSnap.data() as ScheduleLockDoc;
           for (const existing of lockDoc.activeIntervals || []) {
@@ -352,35 +362,22 @@ export async function acceptAtStandardPrice(
         }
       }
 
-      // 7. General schedule & blocks check (defense-in-depth)
       const schedule = await readDriverScheduleTx(db, tx, b.driverId);
       if (findScheduleConflict(b, schedule)) {
         throw new HandlerError('failed-precondition', CONFLICT_MESSAGE);
       }
 
-      // 8. Build standard acceptance update
+      // 6. Build standard acceptance update (-> awaiting_confirmation_payment)
       const actor = resolveActor(b, callerUid);
       const update = buildStandardAcceptanceUpdate(b, actor, nowIso);
+      tx.update(ref, update);
 
-      // 9. Commit acceptance with lock documents (WRITES ONLY)
-      const rejectedBookingIds = commitAcceptanceWithLock(
-        db,
-        tx,
-        b,
-        update,
-        schedule,
-        interval,
-        spannedDates,
-        existingLockSnaps,
-        nowIso
-      );
-
-      // 10. Notify customer of acceptance
+      // 7. Notify customer to complete confirmation deposit
       const n = notificationDoc(db, {
         recipientUid: b.customerId,
         type: 'status_change',
-        title: 'Booking Accepted',
-        message: `Driver has accepted your booking for ${b.date}.`,
+        title: 'Booking Accepted — Pay Deposit to Confirm',
+        message: `Driver accepted your booking for ${b.date}. Pay the ₹${update.confirmationDepositAmount ?? 200} confirmation deposit within 30 mins to lock your booking.`,
         titleKey: 'notif_booking_accepted_title',
         messageKey: 'notif_booking_accepted_body',
         params: { date: b.date },
@@ -388,7 +385,11 @@ export async function acceptAtStandardPrice(
       });
       tx.set(n.ref, n.data);
 
-      return { agreedPrice: update.agreedPrice as number, rejectedBookingIds };
+      return {
+        status: update.status,
+        agreedPrice: update.agreedPrice as number,
+        rejectedBookingIds: [],
+      };
     });
   } catch (e) {
     toHandlerError(e);
@@ -397,13 +398,13 @@ export async function acceptAtStandardPrice(
 
 /**
  * Counter-party responds to a negotiated price offer (accept or reject).
- * When accepting, atomically locks schedule-lock documents across all touched dates.
+ * Accepting moves the booking to `awaiting_confirmation_payment` until the customer pays the deposit.
  */
 export async function respondToOffer(
   db: Firestore,
   callerUid: string | undefined,
   input: { bookingId: string; response: 'accept' | 'reject'; offerId: string; actorName?: string }
-): Promise<{ status: 'accepted' | 'rejected'; agreedPrice?: number; rejectedBookingIds?: string[]; alreadyAccepted?: boolean }> {
+): Promise<{ status: 'awaiting_confirmation_payment' | 'accepted' | 'rejected'; agreedPrice?: number; rejectedBookingIds?: string[]; alreadyAccepted?: boolean }> {
   if (!input?.bookingId || !input.offerId) {
     throw new HandlerError('invalid-argument', 'bookingId and offerId are required.');
   }
@@ -418,9 +419,18 @@ export async function respondToOffer(
       const ref = db.collection('bookings').doc(input.bookingId);
       const b = await readBookingTx(tx, ref);
 
-      // Idempotency: if already accepted
-      if (b.status === 'accepted' && input.response === 'accept' && b.agreedPrice !== undefined) {
-        return { status: 'accepted' as const, agreedPrice: b.agreedPrice, rejectedBookingIds: [], alreadyAccepted: true };
+      // Idempotency: if already awaiting payment or accepted
+      if (
+        (b.status === 'awaiting_confirmation_payment' || b.status === 'accepted') &&
+        input.response === 'accept' &&
+        b.agreedPrice !== undefined
+      ) {
+        return {
+          status: b.status as 'awaiting_confirmation_payment' | 'accepted',
+          agreedPrice: b.agreedPrice,
+          rejectedBookingIds: [],
+          alreadyAccepted: true,
+        };
       }
 
       const actor = resolveActor(b, callerUid);
@@ -437,7 +447,7 @@ export async function respondToOffer(
       }
 
       // Handle Offer Acceptance
-      // 1. Driver eligibility check if driver is the party
+      // 1. Driver eligibility check
       const driverRef = db.collection('users').doc(b.driverId);
       const driverSnap = await tx.get(driverRef);
       if (driverSnap.exists) {
@@ -447,11 +457,122 @@ export async function respondToOffer(
         }
       }
 
-      // 2. Compute interval and spanned dates
+      // 2. Inspect deterministic date locks (READ PHASE)
+      const interval = bookingToInterval(b);
+      const spannedDates = getDatesCoveredByInterval(interval);
+      for (const date of spannedDates) {
+        const lockRef = db.collection('drivers').doc(b.driverId).collection('schedule_locks').doc(date);
+        const lockSnap = await tx.get(lockRef);
+        if (lockSnap.exists) {
+          const lockDoc = lockSnap.data() as ScheduleLockDoc;
+          for (const existing of lockDoc.activeIntervals || []) {
+            if (existing.bookingId === b.id) continue;
+            if (hasIntervalOverlap(interval, existing)) {
+              throw new HandlerError('failed-precondition', CONFLICT_MESSAGE);
+            }
+          }
+        }
+      }
+
+      // 3. Defense-in-depth schedule check (READ PHASE)
+      const schedule = await readDriverScheduleTx(db, tx, b.driverId);
+      if (findScheduleConflict(b, schedule)) {
+        throw new HandlerError('failed-precondition', CONFLICT_MESSAGE);
+      }
+
+      // 4. Build offer acceptance update (-> awaiting_confirmation_payment)
+      const update = buildOfferAcceptanceUpdate(b, actor, nowIso, input.offerId);
+      const agreedPrice = update.agreedPrice as number;
+      const agreedDriverWage = update.agreedDriverWage ?? agreedPrice;
+      tx.update(ref, update);
+
+      // 5. System chat message & notification
+      const acceptText =
+        agreedDriverWage !== agreedPrice
+          ? `🤝 ${name} accepted driver wage of ₹${agreedDriverWage}. Final agreed trip price (incl. allowances) is ₹${agreedPrice}. Awaiting ₹${update.confirmationDepositAmount ?? 200} confirmation deposit.`
+          : `🤝 ${name} accepted the offer of ₹${agreedPrice}. Final agreed trip price is ₹${agreedPrice}. Awaiting ₹${update.confirmationDepositAmount ?? 200} confirmation deposit.`;
+      const m = systemMessage(
+        db,
+        b.id,
+        { uid: callerUid, role: actor, name },
+        acceptText,
+        'offer_accepted',
+        agreedDriverWage
+      );
+      tx.set(m.ref, m.message);
+
+      const n = notificationDoc(db, {
+        recipientUid,
+        type: 'offer_accepted',
+        title: 'Offer Accepted! 🤝',
+        message: `${name} accepted ₹${agreedPrice} for the trip on ${b.date}.`,
+        titleKey: 'notif_offer_accepted_title',
+        messageKey: 'notif_offer_accepted_body',
+        params: { responderName: name, amount: agreedPrice, date: b.date },
+        relatedBookingId: b.id,
+      });
+      tx.set(n.ref, n.data);
+
+      return {
+        status: 'awaiting_confirmation_payment' as const,
+        agreedPrice,
+        rejectedBookingIds: [],
+      };
+    });
+  } catch (e) {
+    toHandlerError(e);
+  }
+}
+
+/**
+ * Customer confirms the ₹200 confirmation deposit (Razorpay Test Mode or replacement credit carryover).
+ * Atomically transitions booking to `accepted`, sets `escrowStatus: 'held'`, writes schedule locks,
+ * creates the BOOKED block, and auto-rejects overlapping open requests for the driver.
+ */
+export async function confirmDepositPayment(
+  db: Firestore,
+  callerUid: string | undefined,
+  input: {
+    bookingId: string;
+    paymentId: string;
+    paymentMode: 'razorpay_test_demo' | 'replacement_credit_carryover';
+    carriedOverFromBookingId?: string;
+  }
+): Promise<{ status: 'accepted'; agreedPrice: number; rejectedBookingIds: string[]; alreadyConfirmed?: boolean }> {
+  if (!input?.bookingId || !input.paymentId) {
+    throw new HandlerError('invalid-argument', 'bookingId and paymentId are required.');
+  }
+  if (!callerUid) throw new HandlerError('unauthenticated', 'User authentication required.');
+
+  try {
+    return await db.runTransaction(async (tx) => {
+      const nowIso = new Date().toISOString();
+      const ref = db.collection('bookings').doc(input.bookingId);
+      const b = await readBookingTx(tx, ref);
+
+      if (b.customerId !== callerUid) {
+        throw new HandlerError('permission-denied', 'Only the customer can confirm the booking deposit.');
+      }
+
+      if (b.status === 'accepted' && b.escrowStatus === 'held') {
+        return {
+          status: 'accepted' as const,
+          agreedPrice: b.agreedPrice ?? b.estimatedRate ?? 0,
+          rejectedBookingIds: [],
+          alreadyConfirmed: true,
+        };
+      }
+
+      if (b.status !== 'awaiting_confirmation_payment') {
+        throw new HandlerError(
+          'failed-precondition',
+          `Booking is not awaiting confirmation payment (current status: ${b.status}).`
+        );
+      }
+
       const interval = bookingToInterval(b);
       const spannedDates = getDatesCoveredByInterval(interval);
 
-      // 3. Inspect deterministic date locks (READ PHASE)
       const existingLockSnaps = new Map<string, any>();
       for (const date of spannedDates) {
         const lockRef = db.collection('drivers').doc(b.driverId).collection('schedule_locks').doc(date);
@@ -468,17 +589,20 @@ export async function respondToOffer(
         }
       }
 
-      // 4. Defense-in-depth schedule check (READ PHASE)
       const schedule = await readDriverScheduleTx(db, tx, b.driverId);
       if (findScheduleConflict(b, schedule)) {
         throw new HandlerError('failed-precondition', CONFLICT_MESSAGE);
       }
 
-      // 5. Build offer acceptance update
-      const update = buildOfferAcceptanceUpdate(b, actor, nowIso, input.offerId);
-      const agreedPrice = update.agreedPrice as number;
+      const update = buildDepositPaymentConfirmationUpdate(b, callerUid, {
+        paymentId: input.paymentId,
+        paymentMode: input.paymentMode,
+        nowIso,
+      });
+      if (input.carriedOverFromBookingId) {
+        update.carriedOverFromBookingId = input.carriedOverFromBookingId;
+      }
 
-      // 6. Commit acceptance with lock documents (WRITES ONLY)
       const rejectedBookingIds = commitAcceptanceWithLock(
         db,
         tx,
@@ -491,30 +615,23 @@ export async function respondToOffer(
         nowIso
       );
 
-      // 7. System chat message & notification
-      const m = systemMessage(
-        db,
-        b.id,
-        { uid: callerUid, role: actor, name },
-        `🤝 ${name} accepted the offer of ₹${agreedPrice}. Final agreed trip price is ₹${agreedPrice}.`,
-        'offer_accepted',
-        agreedPrice
-      );
-      tx.set(m.ref, m.message);
-
       const n = notificationDoc(db, {
-        recipientUid,
-        type: 'offer_accepted',
-        title: 'Offer Accepted! 🤝',
-        message: `${name} accepted ₹${agreedPrice} for the trip on ${b.date}.`,
-        titleKey: 'notif_offer_accepted_title',
-        messageKey: 'notif_offer_accepted_body',
-        params: { responderName: name, amount: agreedPrice, date: b.date },
+        recipientUid: b.driverId,
+        type: 'status_change',
+        title: 'Booking Confirmed!',
+        message: `Customer completed confirmation deposit for ${b.date}. Pickup details are now unlocked.`,
+        titleKey: 'notif_booking_accepted_title',
+        messageKey: 'notif_booking_accepted_body',
+        params: { date: b.date },
         relatedBookingId: b.id,
       });
       tx.set(n.ref, n.data);
 
-      return { status: 'accepted' as const, agreedPrice, rejectedBookingIds };
+      return {
+        status: 'accepted' as const,
+        agreedPrice: b.agreedPrice ?? b.estimatedRate ?? 0,
+        rejectedBookingIds,
+      };
     });
   } catch (e) {
     toHandlerError(e);

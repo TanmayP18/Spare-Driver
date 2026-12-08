@@ -17,10 +17,15 @@ import {
 import { theme } from '../theme';
 import { Booking, BookingMessage } from '../types';
 import { ChatService } from '../services/chatService';
-import { formatCurrency } from '../utils/pricingUtils';
+import {
+  computeNegotiatedBookingTotal,
+  formatCurrency,
+  getBookingFixedAddonsTotal,
+} from '../utils/pricingUtils';
 import { getAuth } from '@react-native-firebase/auth';
 import { useAppTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 interface BookingChatModalProps {
   visible: boolean;
@@ -55,6 +60,7 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
 
   const { colors, isDark } = useAppTheme();
   const { t } = useLanguage();
+  const insets = useSafeAreaInsets();
 
   useEffect(() => {
     if (!visible || !booking?.id) return;
@@ -145,10 +151,12 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
       return;
     }
 
+    const pendingOfferAmt = booking.currentOffer?.amount || 0;
+    const projectedTotalAmt = computeNegotiatedBookingTotal(booking, pendingOfferAmt);
     Alert.alert(
       response === 'accept' ? t('acceptOffer') : t('declineOffer'),
       response === 'accept'
-        ? t('confirmAcceptOfferPrompt', { amount: (booking.currentOffer?.amount || 0).toString() })
+        ? t('confirmAcceptOfferPrompt', { amount: projectedTotalAmt.toString() })
         : t('confirmDeclineOfferPrompt'),
       [
         { text: t('cancel'), style: 'cancel' },
@@ -178,6 +186,16 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
   const activeOffer = booking.currentOffer;
   const isOfferPending = activeOffer && activeOffer.status === 'pending';
   const isProposedByMe = activeOffer?.proposedBy === currentUserRole;
+  const fixedAddonsTotal = getBookingFixedAddonsTotal(booking);
+  const pendingTotalWithAddons =
+    isOfferPending && activeOffer
+      ? computeNegotiatedBookingTotal(booking, activeOffer.amount)
+      : undefined;
+  const parsedOfferWage = parseFloat(offerAmount);
+  const previewTotalWithAddons =
+    !isNaN(parsedOfferWage) && parsedOfferWage > 0
+      ? computeNegotiatedBookingTotal(booking, parsedOfferWage)
+      : undefined;
 
   return (
     <Modal visible={visible} animationType="slide" transparent={false} onRequestClose={onClose}>
@@ -187,7 +205,16 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
         keyboardVerticalOffset={0}
       >
         {/* HEADER */}
-        <View style={[styles.header, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
+        <View
+          style={[
+            styles.header,
+            {
+              backgroundColor: colors.surface,
+              borderBottomColor: colors.border,
+              paddingTop: Math.max(insets.top, 12) + 6,
+            },
+          ]}
+        >
           <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
             <Text style={[styles.closeBtnText, { color: colors.primary }]}>← {t('back')}</Text>
           </TouchableOpacity>
@@ -224,12 +251,28 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
               <Text style={[styles.offerValue, { color: isDark ? '#FFFFFF' : '#1E3A8A' }]}>
                 {formatCurrency(
                   booking.agreedPrice ||
-                    activeOffer?.amount ||
+                    pendingTotalWithAddons ||
                     booking.estimatedRate ||
                     booking.indicativePrice ||
                     0
                 )}
               </Text>
+              {booking.agreedPrice && booking.agreedDriverWage !== undefined ? (
+                <Text style={[styles.offerSubMeta, { color: isDark ? colors.textSecondary : '#1E40AF' }]}>
+                  {t('agreedDriverWageLabel')}: {formatCurrency(booking.agreedDriverWage)}
+                  {fixedAddonsTotal > 0 ? ` • ${t('fixedAllowancesTotalLabel')}: ${formatCurrency(fixedAddonsTotal)}` : ''}
+                </Text>
+              ) : isOfferPending && activeOffer ? (
+                <Text style={[styles.offerSubMeta, { color: isDark ? colors.textSecondary : '#1E40AF' }]}>
+                  {t('proposedWageLabel')}: {formatCurrency(activeOffer.amount)}
+                  {fixedAddonsTotal > 0 ? ` + ${t('fixedAllowancesTotalLabel')}: ${formatCurrency(fixedAddonsTotal)}` : ''}
+                </Text>
+              ) : booking.baseDriverWage !== undefined ? (
+                <Text style={[styles.offerSubMeta, { color: isDark ? colors.textSecondary : '#1E40AF' }]}>
+                  {t('baseDriverWageLabel')}: {formatCurrency(booking.baseDriverWage)}
+                  {fixedAddonsTotal > 0 ? ` + ${t('fixedAllowancesTotalLabel')}: ${formatCurrency(fixedAddonsTotal)}` : ''}
+                </Text>
+              ) : null}
               {activeOffer?.note ? (
                 <Text style={[styles.offerNote, { color: isDark ? colors.textSecondary : '#3B82F6' }]}>
                   "{activeOffer.note}"
@@ -281,11 +324,14 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
               )}
           </View>
 
-          {/* EXPANDABLE PRICE PROPOSAL FORM */}
+          {/* EXPANDABLE PRICE PROPOSAL FORM (WAGE-ONLY NEGOTIATION) */}
           {showOfferInput && (
             <View style={[styles.offerInputContainer, { borderTopColor: isDark ? colors.border : '#DBEAFE' }]}>
               <Text style={[styles.inputHeading, { color: colors.textPrimary }]}>
-                {t('proposePriceHeading')}
+                {t('proposeDriverWageHeading')}
+              </Text>
+              <Text style={[styles.wageOnlyHint, { color: colors.textSecondary }]}>
+                {t('wageOnlyNegotiationNote')}
               </Text>
               <View style={styles.inputRow}>
                 <TextInput
@@ -297,7 +343,7 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
                       borderColor: colors.border,
                     },
                   ]}
-                  placeholder={t('enterAmountPlaceholder')}
+                  placeholder={t('enterWagePlaceholder')}
                   placeholderTextColor={isDark ? '#94A3B8' : '#64748B'}
                   keyboardType="numeric"
                   value={offerAmount}
@@ -317,6 +363,24 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
                   </Text>
                 </TouchableOpacity>
               </View>
+              {previewTotalWithAddons !== undefined && (
+                <View
+                  style={[
+                    styles.previewBox,
+                    {
+                      backgroundColor: isDark ? colors.surface : '#FFFFFF',
+                      borderColor: isDark ? colors.border : '#BFDBFE',
+                    },
+                  ]}
+                >
+                  <Text style={[styles.previewText, { color: isDark ? colors.primary : '#1E40AF' }]}>
+                    {t('proposedWageLabel')}: {formatCurrency(Math.round(parsedOfferWage))}
+                    {fixedAddonsTotal > 0 ? ` + ${formatCurrency(fixedAddonsTotal)}` : ''}
+                    {' • '}
+                    {t('estimatedTotalWithAllowances', { total: formatCurrency(previewTotalWithAddons) })}
+                  </Text>
+                </View>
+              )}
               <TextInput
                 style={[
                   styles.noteInput,
@@ -488,7 +552,11 @@ const styles = StyleSheet.create({
   },
   offerLabel: { fontSize: 11, fontWeight: '600' },
   offerValue: { fontSize: 22, fontWeight: 'bold', marginVertical: 2 },
-  offerNote: { fontSize: 11, fontStyle: 'italic', maxWidth: 180 },
+  offerSubMeta: { fontSize: 11, fontWeight: '600', marginBottom: 2 },
+  offerNote: { fontSize: 11, fontStyle: 'italic', maxWidth: 220 },
+  wageOnlyHint: { fontSize: 11, lineHeight: 15, marginBottom: 6 },
+  previewBox: { padding: 8, borderRadius: 6, borderWidth: 1, marginBottom: 8 },
+  previewText: { fontSize: 12, fontWeight: '700' },
   offerButtons: { flexDirection: 'row', flexWrap: 'wrap' },
   responseRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   actionPill: {

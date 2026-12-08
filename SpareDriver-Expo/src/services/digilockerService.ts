@@ -9,6 +9,25 @@ export interface DigiLockerConfigStatus {
   sandboxUrl?: string;
 }
 
+export const DIGILOCKER_ALLOWED_SCOPES = ['driving_licence'] as const;
+
+export const SANDBOX_SAMPLE_DL = {
+  documentType: 'driving_licence' as const,
+  documentNumberMasked: 'MH14 2019XXXX842',
+  issueDate: '2019-06-15',
+  expiryDate: '2039-06-14',
+  vehicleClasses: ['LMV', 'MCWG'],
+};
+
+export interface DigiLockerOAuthPreview {
+  authorizeUrl: string;
+  redirectUri: string;
+  stateToken: string;
+  scopes: string[];
+  codeChallengeMethod: 'S256';
+  sandboxMode: true;
+}
+
 export const DigiLockerService = {
   /**
    * Inspects configuration and environment variables for Setu / DigiLocker integration.
@@ -150,5 +169,76 @@ export const DigiLockerService = {
    */
   retrySession: async (driverId: string, driverName: string): Promise<DigiLockerSession> => {
     return DigiLockerService.createVerificationSession(driverId, driverName, true);
+  },
+
+  buildSandboxAuthorizePreview: (driverId: string, customState?: string): DigiLockerOAuthPreview => {
+    const stateToken = customState || `dl_state_${driverId.slice(0, 6)}_${Date.now().toString(36)}`;
+    const redirectUri = 'sparedriver://digilocker/oauth-callback';
+    const scopes = [...DIGILOCKER_ALLOWED_SCOPES];
+    const authorizeUrl =
+      `https://dg-sandbox.setu.co/oauth2/authorize?response_type=code` +
+      `&client_id=sandbox_demo_client` +
+      `&scope=${encodeURIComponent(scopes.join(' '))}` +
+      `&state=${encodeURIComponent(stateToken)}` +
+      `&redirect_uri=${encodeURIComponent(redirectUri)}` +
+      `&code_challenge_method=S256`;
+    return {
+      authorizeUrl,
+      redirectUri,
+      stateToken,
+      scopes,
+      codeChallengeMethod: 'S256',
+      sandboxMode: true,
+    };
+  },
+
+  runOAuth2SandboxDemo: async (
+    driverId: string,
+    driverName: string,
+    consentGiven: boolean
+  ): Promise<DigiLockerSession> => {
+    if (!consentGiven) {
+      throw new Error('User consent is mandatory before initiating DigiLocker OAuth2 verification.');
+    }
+    const db = getFirestore();
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + 15 * 60 * 1000).toISOString();
+    const preview = DigiLockerService.buildSandboxAuthorizePreview(driverId);
+    const sandboxSessionId = `dl_sandbox_${now.getTime()}_${Math.random().toString(36).slice(2, 7)}`;
+    const sessionRef = doc(db, 'digilocker_sessions', sandboxSessionId);
+
+    const session: DigiLockerSession = {
+      sessionId: sessionRef.id,
+      driverId,
+      driverName: driverName || 'Driver',
+      status: 'verified_pending_admin',
+      createdAt: now.toISOString(),
+      expiresAt,
+      consentGiven: true,
+      consentTimestamp: now.toISOString(),
+      fetchedDocuments: [
+        {
+          documentType: 'driving_licence',
+          documentNumberMasked: SANDBOX_SAMPLE_DL.documentNumberMasked,
+          issuedToName: driverName || 'Sandbox Demo Driver',
+          issueDate: SANDBOX_SAMPLE_DL.issueDate,
+          expiryDate: SANDBOX_SAMPLE_DL.expiryDate,
+          verifiedVia: 'digilocker',
+        },
+      ],
+      requiresAdminReview: true,
+      adminReviewStatus: 'pending',
+      sandboxMode: true,
+      oauthStateToken: preview.stateToken,
+      authScopes: preview.scopes,
+      redirectUri: preview.redirectUri,
+    };
+
+    try {
+      await setDoc(sessionRef, session);
+    } catch (e) {
+      console.warn('Could not persist sandbox DigiLocker session (offline/test fallback):', e);
+    }
+    return session;
   },
 };

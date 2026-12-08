@@ -1,5 +1,11 @@
 import { parseDateToParts } from './scheduleUtils';
-import { StandardRateCard } from '../types';
+import {
+  Booking,
+  StandardRateCard,
+  TransmissionType,
+  TripDirection,
+  VehicleType,
+} from '../types';
 
 export const DEFAULT_STANDARD_RATE_CARD: StandardRateCard = {
   version: '1.0',
@@ -16,6 +22,16 @@ export const DEFAULT_STANDARD_RATE_CARD: StandardRateCard = {
   advanceDepositPercent: 20,
   cancellationPolicyHours: 24,
   termsAndConditions: 'Platform standard daily rates. Fuel, parking, and toll taxes are borne by customer. Working duty 8 hours/day.',
+  outstationOneWayReturnAllowance: 500,
+  outstationIncludedKmPerDay: 250,
+  outstationExtraKmRate: 3,
+  suvMultiplier: 1.15,
+  luxuryMultiplier: 1.3,
+  confirmationDepositAmount: 200,
+  platformBookingFee: 10,
+  freeCancellationHours: 8,
+  sameDayGraceMinutes: 15,
+  paymentWindowMinutes: 30,
 };
 
 export const DEFAULT_RATES = {
@@ -26,7 +42,422 @@ export const DEFAULT_RATES = {
   NIGHT_ALLOWANCE: DEFAULT_STANDARD_RATE_CARD.nightAllowance,
   FOOD_ALLOWANCE: DEFAULT_STANDARD_RATE_CARD.foodAllowancePerDay,
   ADVANCE_DEPOSIT_PERCENT: DEFAULT_STANDARD_RATE_CARD.advanceDepositPercent,
+  OUTSTATION_ONE_WAY_RETURN: DEFAULT_STANDARD_RATE_CARD.outstationOneWayReturnAllowance ?? 500,
+  OUTSTATION_INCLUDED_KM_PER_DAY: DEFAULT_STANDARD_RATE_CARD.outstationIncludedKmPerDay ?? 250,
+  OUTSTATION_EXTRA_KM_RATE: DEFAULT_STANDARD_RATE_CARD.outstationExtraKmRate ?? 3,
+  SUV_MULTIPLIER: DEFAULT_STANDARD_RATE_CARD.suvMultiplier ?? 1.15,
+  LUXURY_MULTIPLIER: DEFAULT_STANDARD_RATE_CARD.luxuryMultiplier ?? 1.3,
+  CONFIRMATION_DEPOSIT: DEFAULT_STANDARD_RATE_CARD.confirmationDepositAmount ?? 200,
+  PLATFORM_BOOKING_FEE: DEFAULT_STANDARD_RATE_CARD.platformBookingFee ?? 10,
+  FREE_CANCELLATION_HOURS: DEFAULT_STANDARD_RATE_CARD.freeCancellationHours ?? 8,
+  SAME_DAY_GRACE_MINUTES: DEFAULT_STANDARD_RATE_CARD.sameDayGraceMinutes ?? 15,
+  PAYMENT_WINDOW_MINUTES: DEFAULT_STANDARD_RATE_CARD.paymentWindowMinutes ?? 30,
 };
+
+/**
+ * Resolves confirmation deposit, platform fee, driver net settlement, and window rules.
+ */
+export function resolveEscrowTerms(rateCard?: StandardRateCard) {
+  const confirmationDepositAmount = Math.round(
+    rateCard?.confirmationDepositAmount ??
+      DEFAULT_STANDARD_RATE_CARD.confirmationDepositAmount ??
+      200
+  );
+  const platformFeeAmount = Math.round(
+    rateCard?.platformBookingFee ??
+      DEFAULT_STANDARD_RATE_CARD.platformBookingFee ??
+      10
+  );
+  const driverSettlementAmount = Math.max(0, confirmationDepositAmount - platformFeeAmount);
+  const freeCancellationHours =
+    rateCard?.freeCancellationHours ??
+    DEFAULT_STANDARD_RATE_CARD.freeCancellationHours ??
+    8;
+  const sameDayGraceMinutes =
+    rateCard?.sameDayGraceMinutes ??
+    DEFAULT_STANDARD_RATE_CARD.sameDayGraceMinutes ??
+    15;
+  const paymentWindowMinutes =
+    rateCard?.paymentWindowMinutes ??
+    DEFAULT_STANDARD_RATE_CARD.paymentWindowMinutes ??
+    30;
+
+  return {
+    confirmationDepositAmount,
+    platformFeeAmount,
+    driverSettlementAmount,
+    freeCancellationHours,
+    sameDayGraceMinutes,
+    paymentWindowMinutes,
+  };
+}
+
+/**
+ * Returns the wage multiplier for the requested vehicle class.
+ * Hatchback/Sedan = 1.0x, SUV/MUV = 1.15x, Luxury = 1.30x.
+ */
+export function getVehicleMultiplier(
+  vehicleType?: VehicleType,
+  rateCard?: StandardRateCard
+): number {
+  if (vehicleType === 'suv_muv') {
+    return rateCard?.suvMultiplier ?? DEFAULT_STANDARD_RATE_CARD.suvMultiplier ?? 1.15;
+  }
+  if (vehicleType === 'luxury') {
+    return rateCard?.luxuryMultiplier ?? DEFAULT_STANDARD_RATE_CARD.luxuryMultiplier ?? 1.3;
+  }
+  return 1.0;
+}
+
+function parseStartTimeToMinutes(startTime?: string): number | null {
+  if (!startTime || typeof startTime !== 'string') return null;
+  const trimmed = startTime.trim();
+  const match = trimmed.match(/^(\d{1,2}):(\d{2})(?:\s*(AM|PM))?$/i);
+  if (!match) return null;
+
+  let hours = parseInt(match[1], 10);
+  const mins = parseInt(match[2], 10);
+  const meridiem = match[3]?.toUpperCase();
+
+  if (isNaN(hours) || isNaN(mins) || mins < 0 || mins > 59) return null;
+
+  if (meridiem) {
+    if (hours < 1 || hours > 12) return null;
+    if (meridiem === 'AM' && hours === 12) hours = 0;
+    else if (meridiem === 'PM' && hours < 12) hours += 12;
+  } else if (hours < 0 || hours > 23) {
+    return null;
+  }
+
+  return hours * 60 + mins;
+}
+
+/**
+ * Deterministic calculation of night allowance count based on overlap with the
+ * 22:00-06:00 night duty window. For multi-day trips (daysCount > 1), guarantees
+ * at least (daysCount - 1) overnight stays.
+ */
+export function calculateNightCount(
+  startTime?: string,
+  durationHours?: number,
+  daysCount = 1
+): number {
+  const days = Math.max(1, Math.round(daysCount || 1));
+  const minMultiDayNights = days > 1 ? days - 1 : 0;
+  const startMin = parseStartTimeToMinutes(startTime);
+  const dur = durationHours !== undefined && isFinite(durationHours) ? Math.max(0, durationHours) : 0;
+
+  if (startMin === null || dur <= 0) {
+    return minMultiDayNights;
+  }
+
+  const endMin = startMin + dur * 60;
+  let overlapCount = 0;
+
+  // Day-0 early morning window [00:00, 06:00]
+  if (Math.min(endMin, 360) > Math.max(startMin, 0)) {
+    overlapCount += 1;
+  }
+
+  const maxDayIndex = Math.min(365, Math.max(days, Math.ceil(endMin / 1440)));
+  for (let d = 0; d <= maxDayIndex; d += 1) {
+    const winStart = d * 1440 + 1320; // 22:00 on day d
+    const winEnd = d * 1440 + 1800;   // 06:00 on day d+1
+    if (Math.min(endMin, winEnd) > Math.max(startMin, winStart)) {
+      overlapCount += 1;
+    }
+  }
+
+  return Math.max(minMultiDayNights, overlapCount);
+}
+
+/**
+ * Calculates return transit allowance for one-way trips.
+ * Round trips = ₹0.
+ * Local one-way: min(200, round(50 + max(0, distanceKm - 5) * 5)), flat ₹50 if distance unknown.
+ * Outstation one-way: rateCard.outstationOneWayReturnAllowance ?? ₹500.
+ */
+export function calculateOneWayReturnFee(params: {
+  tripType: 'local' | 'outstation';
+  tripDirection?: TripDirection;
+  distanceKm?: number;
+  rateCard?: StandardRateCard;
+}): number {
+  if (params.tripDirection !== 'one_way') {
+    return 0;
+  }
+  if (params.tripType === 'outstation') {
+    return Math.round(
+      params.rateCard?.outstationOneWayReturnAllowance ??
+        DEFAULT_STANDARD_RATE_CARD.outstationOneWayReturnAllowance ??
+        500
+    );
+  }
+  if (
+    params.distanceKm !== undefined &&
+    params.distanceKm !== null &&
+    isFinite(params.distanceKm) &&
+    params.distanceKm >= 0
+  ) {
+    return Math.min(200, Math.round(50 + Math.max(0, params.distanceKm - 5) * 5));
+  }
+  return 50;
+}
+
+/**
+ * Calculates outstation long-drive fatigue surcharge beyond 250 km/day.
+ * Only applies to outstation trips with valid distanceKm.
+ */
+export function calculateOutstationFatigueSurcharge(params: {
+  tripType: 'local' | 'outstation';
+  daysCount: number;
+  distanceKm?: number;
+  rateCard?: StandardRateCard;
+}): number {
+  if (
+    params.tripType !== 'outstation' ||
+    params.distanceKm === undefined ||
+    params.distanceKm === null ||
+    !isFinite(params.distanceKm) ||
+    params.distanceKm <= 0
+  ) {
+    return 0;
+  }
+  const days = Math.max(1, params.daysCount || 1);
+  const includedPerDay =
+    params.rateCard?.outstationIncludedKmPerDay ??
+    DEFAULT_STANDARD_RATE_CARD.outstationIncludedKmPerDay ??
+    250;
+  const extraKmRate =
+    params.rateCard?.outstationExtraKmRate ??
+    DEFAULT_STANDARD_RATE_CARD.outstationExtraKmRate ??
+    3;
+  return Math.round(Math.max(0, params.distanceKm - includedPerDay * days) * extraKmRate);
+}
+
+export interface HybridBookingBreakdownParams {
+  tripType: 'local' | 'outstation';
+  daysCount: number;
+  durationHours?: number;
+  startTime?: string;
+  vehicleType?: VehicleType;
+  transmission?: TransmissionType;
+  tripDirection?: TripDirection;
+  distanceKm?: number;
+  foodArrangement?: 'driver_self' | 'provided_by_customer' | 'allowance';
+  foodAllowanceAmount?: number; // Explicit per-day override if provided (used by legacy callers)
+  foodAllowancePerDay?: number; // Explicit per-day food rate override
+  rateCard?: StandardRateCard;
+  dailyRateLocal?: number;
+  dailyRateOutstation?: number;
+  multiDayDailyRate?: number;
+  extraHours?: number;
+  extraHourRate?: number;
+  nightCount?: number;
+  nightAllowance?: number;
+}
+
+export interface HybridBookingBreakdown {
+  daysCount: number;
+  vehicleType: VehicleType;
+  vehicleMultiplier: number;
+  transmission: TransmissionType;
+  tripDirection: TripDirection;
+  unmultipliedBaseWage: number;
+  baseDriverWage: number;
+  overtimeHours: number;
+  overtimeAmount: number;
+  nightCount: number;
+  nightAllowanceAmount: number;
+  returnTransitAmount: number;
+  distanceSurchargeAmount: number;
+  foodArrangement: 'driver_self' | 'provided_by_customer' | 'allowance';
+  foodAllowanceAmount: number;
+  fixedAddonsTotal: number;
+  totalEstimatedPrice: number;
+  advanceDeposit: number;
+}
+
+/**
+ * Computes the complete Phase 4A Hybrid Pricing Breakdown.
+ * - Compulsory ₹800/day local minimum (no sub-₹800 4h slab)
+ * - Outstation ₹1,000/day, Multi-day ₹900/day × daysCount
+ * - Vehicle class multiplier applied strictly to Base Driver Wage
+ * - Overtime (> standardDutyHours on 1-day trips)
+ * - Live 22:00-06:00 night window allowance
+ * - One-way return transit fee (local & outstation)
+ * - Outstation long-drive fatigue surcharge (> 250 km/day)
+ * - Customer food-provided opt-out (₹0) vs allowance (daysCount × ₹500)
+ */
+export function calculateHybridBookingBreakdown(
+  params: HybridBookingBreakdownParams
+): HybridBookingBreakdown {
+  const days = Math.max(1, params.daysCount || 1);
+  const isOutstation = params.tripType === 'outstation';
+
+  const localRate =
+    params.dailyRateLocal !== undefined
+      ? params.dailyRateLocal
+      : (params.rateCard?.dailyRateLocal ?? DEFAULT_RATES.DAILY_LOCAL);
+
+  const outstationRate =
+    params.dailyRateOutstation !== undefined
+      ? params.dailyRateOutstation
+      : (params.rateCard?.dailyRateOutstation ?? DEFAULT_RATES.DAILY_OUTSTATION);
+
+  let selectedRate = isOutstation ? outstationRate : localRate;
+  if (days > 1) {
+    const multiDayRate =
+      params.multiDayDailyRate !== undefined
+        ? params.multiDayDailyRate
+        : params.rateCard?.multiDayDiscountDailyRate;
+    if (multiDayRate && multiDayRate > 0) {
+      selectedRate = multiDayRate;
+    }
+  }
+
+  const vehicleType: VehicleType = params.vehicleType || 'sedan';
+  const vehicleMultiplier = getVehicleMultiplier(vehicleType, params.rateCard);
+  const transmission: TransmissionType = params.transmission || 'manual';
+  const tripDirection: TripDirection = params.tripDirection || 'round_trip';
+
+  const unmultipliedBaseWage = Math.round(selectedRate * days);
+  const baseDriverWage = Math.round(selectedRate * days * vehicleMultiplier);
+
+  const standardDutyHours =
+    params.rateCard?.standardDutyHours ??
+    DEFAULT_STANDARD_RATE_CARD.standardDutyHours ??
+    8;
+  const overtimeHours =
+    params.extraHours !== undefined
+      ? Math.max(0, params.extraHours)
+      : days === 1 && params.durationHours !== undefined
+        ? Math.max(0, params.durationHours - standardDutyHours)
+        : 0;
+  const hourlyRate =
+    params.extraHourRate !== undefined
+      ? params.extraHourRate
+      : (params.rateCard?.extraHourRate ?? DEFAULT_RATES.EXTRA_HOUR);
+  const overtimeAmount = Math.round(overtimeHours * hourlyRate);
+
+  const nightCount =
+    params.nightCount !== undefined
+      ? Math.max(0, params.nightCount)
+      : calculateNightCount(params.startTime, params.durationHours, days);
+  const dailyNight =
+    params.nightAllowance !== undefined
+      ? params.nightAllowance
+      : (params.rateCard?.nightAllowance ?? DEFAULT_STANDARD_RATE_CARD.nightAllowance);
+  const nightAllowanceAmount = Math.round(nightCount * dailyNight);
+
+  const returnTransitAmount = calculateOneWayReturnFee({
+    tripType: params.tripType,
+    tripDirection,
+    distanceKm: params.distanceKm,
+    rateCard: params.rateCard,
+  });
+
+  const distanceSurchargeAmount = calculateOutstationFatigueSurcharge({
+    tripType: params.tripType,
+    daysCount: days,
+    distanceKm: params.distanceKm,
+    rateCard: params.rateCard,
+  });
+
+  const foodArrangement = params.foodArrangement || 'allowance';
+  let foodAllowanceAmount = 0;
+  if (foodArrangement === 'provided_by_customer') {
+    foodAllowanceAmount = 0;
+  } else if (foodArrangement === 'driver_self') {
+    foodAllowanceAmount =
+      params.foodAllowanceAmount !== undefined && params.foodAllowanceAmount > 0
+        ? Math.round(params.foodAllowanceAmount * days)
+        : 0;
+  } else {
+    const dailyFood =
+      params.foodAllowancePerDay !== undefined
+        ? params.foodAllowancePerDay
+        : params.foodAllowanceAmount !== undefined && params.foodAllowanceAmount > 0
+          ? params.foodAllowanceAmount
+          : (params.rateCard?.foodAllowancePerDay ?? DEFAULT_STANDARD_RATE_CARD.foodAllowancePerDay);
+    foodAllowanceAmount = Math.round(dailyFood * days);
+  }
+
+  const fixedAddonsTotal =
+    overtimeAmount +
+    nightAllowanceAmount +
+    returnTransitAmount +
+    distanceSurchargeAmount +
+    foodAllowanceAmount;
+
+  const totalEstimatedPrice = baseDriverWage + fixedAddonsTotal;
+  const advanceDeposit = calculateAdvanceDeposit(totalEstimatedPrice, undefined, params.rateCard);
+
+  return {
+    daysCount: days,
+    vehicleType,
+    vehicleMultiplier,
+    transmission,
+    tripDirection,
+    unmultipliedBaseWage,
+    baseDriverWage,
+    overtimeHours,
+    overtimeAmount,
+    nightCount,
+    nightAllowanceAmount,
+    returnTransitAmount,
+    distanceSurchargeAmount,
+    foodArrangement,
+    foodAllowanceAmount,
+    fixedAddonsTotal,
+    totalEstimatedPrice,
+    advanceDeposit,
+  };
+}
+
+/**
+ * Sum of all locked non-wage trip allowances/extras on a booking.
+ */
+export function getBookingFixedAddonsTotal(
+  booking: Partial<
+    Pick<
+      Booking,
+      | 'foodAllowanceAmount'
+      | 'nightAllowanceAmount'
+      | 'overtimeAmount'
+      | 'returnTransitAmount'
+      | 'distanceSurchargeAmount'
+    >
+  >
+): number {
+  return Math.round(
+    (booking.foodAllowanceAmount || 0) +
+      (booking.nightAllowanceAmount || 0) +
+      (booking.overtimeAmount || 0) +
+      (booking.returnTransitAmount || 0) +
+      (booking.distanceSurchargeAmount || 0)
+  );
+}
+
+/**
+ * Computes final customer-payable agreedPrice from a negotiated driver wage
+ * plus all immutable booking allowances/extras.
+ */
+export function computeNegotiatedBookingTotal(
+  booking: Partial<
+    Pick<
+      Booking,
+      | 'foodAllowanceAmount'
+      | 'nightAllowanceAmount'
+      | 'overtimeAmount'
+      | 'returnTransitAmount'
+      | 'distanceSurchargeAmount'
+    >
+  >,
+  agreedDriverWage: number
+): number {
+  return Math.round(agreedDriverWage) + getBookingFixedAddonsTotal(booking);
+}
 
 /**
  * Calculates number of calendar days between startDate and endDate (inclusive).
@@ -73,65 +504,32 @@ export function calculateIndicativePrice(params: {
   extraHourRate?: number;
   nightCount?: number;
   nightAllowance?: number;
+  durationHours?: number;
+  startTime?: string;
+  vehicleType?: VehicleType;
+  transmission?: TransmissionType;
+  tripDirection?: TripDirection;
+  distanceKm?: number;
 }): number {
-  const days = Math.max(1, params.daysCount || 1);
-  const isOutstation = params.tripType === 'outstation';
+  const effectiveFoodArrangement =
+    params.foodArrangement !== undefined
+      ? params.foodArrangement
+      : params.foodAllowanceAmount !== undefined && params.foodAllowanceAmount > 0
+        ? 'allowance'
+        : 'driver_self';
 
-  // Base local rate resolution: explicit > rateCard > DEFAULT_RATES.DAILY_LOCAL (800)
-  const localRate = params.dailyRateLocal !== undefined
-    ? params.dailyRateLocal
-    : (params.rateCard?.dailyRateLocal || DEFAULT_RATES.DAILY_LOCAL);
+  const breakdown = calculateHybridBookingBreakdown({
+    ...params,
+    nightCount:
+      params.nightCount !== undefined
+        ? params.nightCount
+        : params.startTime !== undefined
+          ? undefined
+          : 0,
+    foodArrangement: effectiveFoodArrangement,
+  });
 
-  // Outstation rate resolution: explicit > rateCard > DEFAULT_RATES.DAILY_OUTSTATION (1000)
-  const outstationRate = params.dailyRateOutstation !== undefined
-    ? params.dailyRateOutstation
-    : (params.rateCard?.dailyRateOutstation || DEFAULT_RATES.DAILY_OUTSTATION);
-
-  let selectedRate = isOutstation ? outstationRate : localRate;
-
-  // Multi-day discount if trip > 1 day
-  if (days > 1) {
-    const multiDayDiscountRate = params.multiDayDailyRate !== undefined
-      ? params.multiDayDailyRate
-      : params.rateCard?.multiDayDiscountDailyRate;
-    if (multiDayDiscountRate && multiDayDiscountRate > 0) {
-      selectedRate = multiDayDiscountRate;
-    }
-  }
-
-  // Food allowance resolution
-  // Mandatory policy for all active bookings: ₹500/day per driver.
-  // Historical bookings or explicit zero allowance are respected.
-  let foodCost = 0;
-  if (params.foodArrangement === 'driver_self' && (params.foodAllowanceAmount === 0 || params.foodAllowanceAmount === undefined)) {
-    foodCost = 0;
-  } else if (params.foodArrangement === 'allowance' || (params.foodAllowanceAmount !== undefined && params.foodAllowanceAmount > 0)) {
-    const dailyFood = params.foodAllowanceAmount !== undefined && params.foodAllowanceAmount > 0
-      ? params.foodAllowanceAmount
-      : (params.rateCard?.foodAllowancePerDay !== undefined
-        ? params.rateCard.foodAllowancePerDay
-        : DEFAULT_STANDARD_RATE_CARD.foodAllowancePerDay);
-    foodCost = dailyFood * days;
-  }
-
-  // Extra hours beyond standard working hours (overtime)
-  const ratePerHour = params.extraHourRate !== undefined
-    ? params.extraHourRate
-    : (params.rateCard?.extraHourRate || DEFAULT_RATES.EXTRA_HOUR);
-  const extraHoursCost = params.extraHours && params.extraHours > 0
-    ? params.extraHours * ratePerHour
-    : 0;
-
-  // Night allowance
-  let nightCost = 0;
-  if (params.nightCount && params.nightCount > 0) {
-    const dailyNight = params.nightAllowance !== undefined
-      ? params.nightAllowance
-      : (params.rateCard?.nightAllowance || DEFAULT_STANDARD_RATE_CARD.nightAllowance);
-    nightCost = dailyNight * params.nightCount;
-  }
-
-  return (selectedRate * days) + foodCost + extraHoursCost + nightCost;
+  return breakdown.totalEstimatedPrice;
 }
 
 /**
@@ -217,12 +615,13 @@ export function getCanonicalBookingStatus(b: {
   status: string;
   agreedPrice?: number;
   currentOffer?: { status?: string };
+  escrowStatus?: string;
 }): string {
   if (
     b.status === 'negotiating' &&
     (b.agreedPrice !== undefined && b.agreedPrice !== null || b.currentOffer?.status === 'accepted')
   ) {
-    return 'accepted';
+    return b.escrowStatus === 'pending_payment' ? 'awaiting_confirmation_payment' : 'accepted';
   }
   return b.status;
 }

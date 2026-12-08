@@ -5,7 +5,13 @@ import { BookingService } from '../../services/bookingService';
 import { CustomerService } from '../../services/customerService';
 import { Booking, PrivateTripDetails, TripLocation } from '../../types';
 import { formatRating } from '../../utils/formatters';
-import { formatCurrency } from '../../utils/pricingUtils';
+import {
+  computeNegotiatedBookingTotal,
+  formatCurrency,
+  getBookingFixedAddonsTotal,
+  getVehicleMultiplier,
+} from '../../utils/pricingUtils';
+import { FareBreakdownRows, getVehicleLabelKey } from '../../components/FareBreakdownRows';
 import { buildPickupNavigationUrl, canViewExactTripLocation, manualLocation } from '../../utils/locationUtils';
 import { BaseCard } from '../../components/BaseCard';
 import { PrimaryButton } from '../../components/PrimaryButton';
@@ -196,6 +202,25 @@ export const RequestDetails = ({ route, navigation }: any) => {
             <Text style={[styles.value, { color: colors.textPrimary }]}>{booking.estimatedReturnTime}</Text>
           </View>
         ) : null}
+        {booking.tripDirection ? (
+          <View style={styles.row}>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>{t('tripDirectionLabel')}:</Text>
+            <Text style={[styles.value, { color: colors.textPrimary }]}>
+              {booking.tripDirection === 'one_way' ? t('oneWayOption') : t('roundTripOption')}
+            </Text>
+          </View>
+        ) : null}
+        {booking.vehicleType ? (
+          <View style={styles.row}>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>{t('vehicleTypeLabel')}:</Text>
+            <Text style={[styles.value, { color: colors.textPrimary }]}>
+              {t(getVehicleLabelKey(booking.vehicleType))}
+              {booking.transmission
+                ? ` (${booking.transmission === 'automatic' ? t('autoTransmission') : t('manualTransmission')})`
+                : ''}
+            </Text>
+          </View>
+        ) : null}
         {/* DEDICATED ROUTE / LOCATIONS SECTION */}
         {(() => {
           const canViewExact = canViewExactTripLocation(booking, 'driver');
@@ -296,11 +321,21 @@ export const RequestDetails = ({ route, navigation }: any) => {
         {booking.foodArrangement ? (
           <View style={styles.row}>
             <Text style={[styles.label, { color: colors.textSecondary }]}>{t('foodArrangement')}:</Text>
-            <Text style={[styles.value, { color: colors.textPrimary }]}>
+            <Text
+              style={[
+                styles.value,
+                {
+                  color:
+                    booking.foodArrangement === 'provided_by_customer'
+                      ? '#059669'
+                      : colors.textPrimary,
+                },
+              ]}
+            >
               {booking.foodArrangement === 'allowance'
-                ? `${t('foodAllowance')}: ₹${booking.foodAllowanceAmount} ${booking.daysCount && booking.daysCount > 1 ? t('daysBracket', { count: booking.daysCount }) : t('mandatoryTag')}`
+                ? `${t('foodAllowance')}: ₹${booking.foodAllowanceAmount || 0}${booking.daysCount && booking.daysCount > 1 ? ` ${t('daysBracket', { count: booking.daysCount })}` : ''}`
                 : booking.foodArrangement === 'provided_by_customer'
-                ? t('foodProvided')
+                ? t('foodIncludedZero')
                 : t('foodSelf')}
             </Text>
           </View>
@@ -326,10 +361,39 @@ export const RequestDetails = ({ route, navigation }: any) => {
           {formatCurrency(booking.agreedPrice || booking.estimatedRate || booking.indicativePrice || 0)}
         </Text>
 
+        <FareBreakdownRows
+          t={t}
+          colors={{
+            textPrimary: colors.textPrimary,
+            textSecondary: colors.textSecondary,
+            primary: colors.primary,
+            border: colors.border,
+          }}
+          baseDriverWage={booking.baseDriverWage}
+          agreedDriverWage={booking.agreedDriverWage}
+          vehicleType={booking.vehicleType}
+          vehicleMultiplier={
+            booking.vehicleType
+              ? getVehicleMultiplier(booking.vehicleType, booking.rateCardSnapshot)
+              : undefined
+          }
+          overtimeHours={booking.overtimeHours}
+          overtimeAmount={booking.overtimeAmount}
+          extraHourRate={booking.rateCardSnapshot?.extraHourRate}
+          nightCount={booking.nightCount}
+          nightAllowanceAmount={booking.nightAllowanceAmount}
+          returnTransitAmount={booking.returnTransitAmount}
+          distanceSurchargeAmount={booking.distanceSurchargeAmount}
+          foodArrangement={booking.foodArrangement}
+          foodAllowanceAmount={booking.foodAllowanceAmount}
+        />
+
         {isOfferPending && (
           <View style={[styles.pendingOfferBanner, isDark && { backgroundColor: colors.surfaceVariant, borderColor: colors.border }]}>
             <Text style={[styles.pendingOfferTitle, isDark && { color: colors.primary }]}>
-              {t('pendingOffer')}: {formatCurrency(currentOffer.amount)}
+              {getBookingFixedAddonsTotal(booking) > 0
+                ? `${t('pendingWageOffer')}: ${formatCurrency(currentOffer.amount)} (${t('estimatedTotalWithAllowances', { total: formatCurrency(computeNegotiatedBookingTotal(booking, currentOffer.amount)) })})`
+                : `${t('pendingOffer')}: ${formatCurrency(currentOffer.amount)}`}
             </Text>
             <Text style={[styles.pendingOfferSub, isDark && { color: colors.textSecondary }]}>
               {t('pendingOfferBy', { name: currentOffer.proposedBy === 'driver' ? t('you') : t('customerLabel') })}

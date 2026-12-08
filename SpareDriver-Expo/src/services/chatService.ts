@@ -15,7 +15,8 @@ import { getAuth } from '@react-native-firebase/auth';
 import { Booking, BookingMessage, PriceOffer } from '../types';
 import { NotificationService } from './notificationService';
 import { BookingService } from './bookingService';
-import { isNegotiationOpen } from '../utils/bookingStateMachine';
+import { buildOfferAcceptanceUpdate, isNegotiationOpen } from '../utils/bookingStateMachine';
+import { computeNegotiatedBookingTotal } from '../utils/pricingUtils';
 
 export const ChatService = {
   /**
@@ -204,10 +205,11 @@ export const ChatService = {
     const bookingRef = doc(db, 'bookings', bookingId);
 
     let agreedPrice: number | undefined;
+    let agreedDriverWage: number | undefined;
+    let depositAmount = 200;
     let counterOffer: PriceOffer | undefined;
     let recipientUid = '';
     let bookingDate = '';
-    let acceptedBookingForEffects: Booking | undefined;
 
     await runTransaction(db, async (transaction) => {
       const snap = await transaction.get(bookingRef);
@@ -234,27 +236,12 @@ export const ChatService = {
           throw new Error('You cannot accept your own proposed offer');
         }
 
-        agreedPrice = b.currentOffer.amount;
-        const acceptedOffer: PriceOffer = {
-          ...b.currentOffer,
-          status: 'accepted',
-        };
-
-        if (activeOfferIndex >= 0) {
-          history[activeOfferIndex] = acceptedOffer;
-        }
-
         const nowIso = new Date().toISOString();
-        const updates: Partial<Booking> = {
-          status: 'accepted',
-          agreedPrice,
-          agreedVia: 'negotiated',
-          agreedAt: nowIso,
-          currentOffer: acceptedOffer,
-          negotiationHistory: history,
-        };
+        const updates = buildOfferAcceptanceUpdate(b, responderRole, nowIso, b.currentOffer.id);
+        agreedDriverWage = updates.agreedDriverWage ?? b.currentOffer.amount;
+        agreedPrice = updates.agreedPrice ?? computeNegotiatedBookingTotal(b, agreedDriverWage);
+        depositAmount = updates.confirmationDepositAmount ?? 200;
 
-        acceptedBookingForEffects = { ...b, ...updates };
         transaction.update(bookingRef, updates);
       } else if (response === 'reject') {
         const rejectedOffer: PriceOffer = {
@@ -306,24 +293,19 @@ export const ChatService = {
       }
     });
 
-    // Trigger acceptance side effects (schedule blocks & overlapping request cleanup)
-    if (acceptedBookingForEffects && agreedPrice) {
-      try {
-        await BookingService.applyAcceptanceEffects(acceptedBookingForEffects);
-      } catch (confirmErr) {
-        console.warn('Booking schedule blocks confirmation notice:', confirmErr);
-      }
-    }
-
-    // Post system message in chat
+    // Post system message in chat (driver schedule locks only after ₹200 confirmation payment)
     if (response === 'accept') {
+      const acceptText =
+        agreedDriverWage !== undefined && agreedPrice !== agreedDriverWage
+          ? `🤝 ${responderName} accepted driver wage of ₹${agreedDriverWage}. Agreed trip price is ₹${agreedPrice}. Pay ₹${depositAmount} confirmation deposit to lock your driver.`
+          : `🤝 ${responderName} accepted the offer of ₹${agreedPrice}. Pay ₹${depositAmount} confirmation deposit to lock your driver.`;
       await ChatService.sendMessage({
         bookingId,
-        text: `🤝 ${responderName} accepted the offer of ₹${agreedPrice}. Final agreed trip price is ₹${agreedPrice}.`,
+        text: acceptText,
         senderRole: responderRole,
         senderName: responderName,
         type: 'offer_accepted',
-        offerAmount: agreedPrice,
+        offerAmount: agreedDriverWage ?? agreedPrice,
       });
 
       if (recipientUid) {

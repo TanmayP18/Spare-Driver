@@ -81,12 +81,13 @@ describe('validateBookingRequestInput', () => {
 });
 
 describe('priceForRequest', () => {
-  test('uses the given rate card: local day, outstation day, multi-day rate and mandatory food allowance', () => {
+  test('uses the given rate card: local day, outstation day, multi-day rate, night allowance and food arrangement', () => {
     const card = { ...DEFAULT_STANDARD_RATE_CARD, dailyRateLocal: 1000, dailyRateOutstation: 1500, multiDayDiscountDailyRate: 1200, foodAllowancePerDay: 500 };
     expect(priceForRequest(input({ tripType: 'local', daysCount: 1 }), card)).toBe(1000 + 500);
+    expect(priceForRequest(input({ tripType: 'local', daysCount: 1, foodArrangement: 'provided_by_customer' }), card)).toBe(1000);
     expect(priceForRequest(input({ tripType: 'outstation', daysCount: 1 }), card)).toBe(1500 + 500);
-    expect(priceForRequest(input({ tripType: 'outstation', daysCount: 3 }), card)).toBe((3 * 1200) + (3 * 500));
-    expect(priceForRequest(input({ daysCount: 2 }), card)).toBe((2 * 1200) + (2 * 500));
+    expect(priceForRequest(input({ tripType: 'outstation', daysCount: 3 }), card)).toBe((3 * 1200) + (3 * 500) + (2 * card.nightAllowance));
+    expect(priceForRequest(input({ daysCount: 2 }), card)).toBe((2 * 1200) + (2 * 500) + (1 * card.nightAllowance));
   });
 });
 

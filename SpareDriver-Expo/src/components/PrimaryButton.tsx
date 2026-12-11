@@ -147,7 +147,7 @@ export const PrimaryButton: React.FC<PrimaryButtonProps> = ({
       fg = colors.textMuted;
       borderColor = variant === 'outline' ? colors.border : 'transparent';
     } else {
-      bg = colors.surfaceVariant;
+      bg = colors.surfaceSunken;
       fg = colors.textSecondary;
     }
   }

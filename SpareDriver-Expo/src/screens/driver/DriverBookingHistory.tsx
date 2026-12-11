@@ -165,7 +165,7 @@ export const DriverBookingHistory = ({ navigation }: any) => {
                       navigation.navigate('DriverBookingDetails', { bookingId: item.id })
                     }
                   >
-                    <Text style={styles.actionBtnText}>💬 {t('viewDetailsAndChat')}</Text>
+                    <Text style={[styles.actionBtnText, { color: colors.textOnPrimary }]}>💬 {t('viewDetailsAndChat')}</Text>
                   </TouchableOpacity>
                 </BaseCard>
               </TouchableOpacity>
@@ -214,7 +214,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     alignItems: 'center',
   },
-  actionBtnText: { color: '#FFFFFF', fontWeight: 'bold', fontSize: 13 },
+  actionBtnText: { fontWeight: 'bold', fontSize: 13 },
   empty: { padding: 40, alignItems: 'center' },
   emptyText: { fontSize: 14 },
 });

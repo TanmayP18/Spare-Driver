@@ -17,6 +17,7 @@ export const BaseCard: React.FC<BaseCardProps> = ({ children, style }) => {
         styles.card,
         {
           backgroundColor: colors.surface,
+          shadowColor: colors.shadow,
           borderColor: isDark ? colors.border : 'transparent',
           borderWidth: isDark ? 1 : 0,
         },
@@ -32,7 +33,6 @@ const styles = StyleSheet.create({
   card: {
     borderRadius: theme.radii.standard,
     padding: theme.spacing.md,
-    shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
     shadowRadius: 8,

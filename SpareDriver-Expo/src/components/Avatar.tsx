@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, ViewStyle, Image } from 'react-native';
-import { theme } from '../theme';
+import { useAppTheme } from '../context/ThemeContext';
 
 interface AvatarProps {
   initials?: string;
@@ -11,6 +11,7 @@ interface AvatarProps {
 }
 
 export const Avatar: React.FC<AvatarProps> = ({ initials, name, photoUrl, size = 48, style }) => {
+  const { colors } = useAppTheme();
   const [imageError, setImageError] = useState(false);
 
   // Reset error state when the photoUrl prop changes or is updated
@@ -39,7 +40,11 @@ export const Avatar: React.FC<AvatarProps> = ({ initials, name, photoUrl, size =
 
   return (
     <View
-      style={[styles.container, { width: size, height: size, borderRadius: size / 2 }, style]}
+      style={[
+        styles.container,
+        { width: size, height: size, borderRadius: size / 2, backgroundColor: colors.primarySoft },
+        style,
+      ]}
       accessibilityRole="image"
       accessibilityLabel={name ? `${name} avatar` : 'Profile avatar'}
     >
@@ -51,7 +56,7 @@ export const Avatar: React.FC<AvatarProps> = ({ initials, name, photoUrl, size =
           resizeMode="cover"
         />
       ) : (
-        <Text style={[styles.text, { fontSize: size * 0.4 }]}>{displayInitials}</Text>
+        <Text style={[styles.text, { fontSize: size * 0.4, color: colors.primarySoftText }]}>{displayInitials}</Text>
       )}
     </View>
   );
@@ -59,13 +64,11 @@ export const Avatar: React.FC<AvatarProps> = ({ initials, name, photoUrl, size =
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: '#DBEAFE', // Light blue background for avatar
     justifyContent: 'center',
     alignItems: 'center',
     overflow: 'hidden',
   },
   text: {
-    color: theme.colors.primary,
     fontWeight: 'bold',
   },
 });

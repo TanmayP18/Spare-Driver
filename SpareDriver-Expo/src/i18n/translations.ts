@@ -5311,8 +5311,8 @@ export const translations: Translations = {
   },
   depositPolicyDisclosure: {
     en: 'I understand: Free refund if cancelled >{hours}h before trip start or within {graceMins} mins of same-day payment before driver arrival. Cancelling within {hours}h forfeits ₹{deposit} (₹{driverShare} driver compensation + ₹{fee} platform fee). Driver cancellations refund 100% or carry over to a 1-tap replacement.',
-    mr: 'मला मान्य आहे: प्रवासाच्या {hours} तासांपूर्वी किंवा त्याच दिवशी पेमेंटनंतर {graceMins} मिनिटांत (चालक येण्यापूर्वी) मोफत परतावा मिळेल. उशिरा रद्द केल्यास ₹{deposit} जप्त होतील (₹{driverShare} चालक + ₹{fee} शुल्क).',
-    hi: 'मैं समझता/समझती हूँ: यात्रा से {hours} घंटे पहले या उसी दिन भुगतान के {graceMins} मिनट के भीतर (ड्राइवर के पहुंचने से पहले) रद्द करने पर पूर्ण रिफंड मिलेगा। देर से रद्द करने पर ₹{deposit} ज़ब्त होंगे (₹{driverShare} ड्राइवर + ₹{fee} शुल्क)।',
+    mr: 'मला मान्य आहे: प्रवासाच्या {hours} तासांपूर्वी किंवा त्याच दिवशी पेमेंटनंतर {graceMins} मिनिटांत (चालक येण्यापूर्वी) मोफत परतावा मिळेल. प्रवासाच्या {hours} तासांच्या आत रद्द केल्यास ₹{deposit} जप्त होतील (₹{driverShare} चालक भरपाई + ₹{fee} प्लॅटफॉर्म शुल्क). चालकाने रद्द केल्यास 100% परतावा मिळेल किंवा एका टॅपमध्ये पर्यायी चालकाकडे बुकिंग हस्तांतरित होईल.',
+    hi: 'मैं समझता/समझती हूँ: यात्रा से {hours} घंटे पहले या उसी दिन भुगतान के {graceMins} मिनट के भीतर (ड्राइवर के पहुंचने से पहले) रद्द करने पर पूर्ण रिफंड मिलेगा। यात्रा से {hours} घंटे के भीतर रद्द करने पर ₹{deposit} ज़ब्त होंगे (₹{driverShare} ड्राइवर मुआवज़ा + ₹{fee} प्लेटफ़ॉर्म शुल्क)। ड्राइवर द्वारा रद्द करने पर 100% रिफंड मिलेगा या एक टैप में दूसरे ड्राइवर पर बुकिंग स्थानांतरित हो जाएगी।',
   },
   payDepositTestModeBtn: {
     en: 'Pay ₹{amount} Confirmation Deposit (Test Mode)',
@@ -7093,6 +7093,11 @@ export const translations: Translations = {
     en: 'Enable Alerts',
     mr: 'सूचना सुरू करा',
     hi: 'अलर्ट चालू करें',
+  },
+  offlineBanner_message: {
+    en: 'No internet connection — some actions may not load',
+    mr: 'इंटरनेट कनेक्शन नाही — काही गोष्टी लोड होऊ शकणार नाहीत',
+    hi: 'इंटरनेट कनेक्शन नहीं है — कुछ चीज़ें लोड नहीं हो सकतीं',
   },
 };
 

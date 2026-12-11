@@ -25,7 +25,7 @@ export const NotificationBellButton: React.FC<Props> = ({ onPress }) => {
       accessibilityLabel={count > 0 ? `${t('notifications')}, ${label}` : t('notifications')}
       style={({ pressed }) => [
         styles.button,
-        { backgroundColor: pressed ? colors.surfaceVariant : 'transparent' },
+        { backgroundColor: pressed ? colors.surfaceSunken : 'transparent' },
       ]}
     >
       <Bell size={22} color={colors.textPrimary} strokeWidth={2} />

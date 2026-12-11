@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
+import { appAlert } from '../../utils/appDialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ShieldCheck, Star, Route, Ban, UserCheck, Gavel, Hash } from 'lucide-react-native';
 import { theme } from '../../theme';
@@ -36,7 +37,7 @@ export const UserDetails = ({ route, navigation }: any) => {
   const handleToggleStatus = async () => {
     if (!user) return;
     const newStatus = user.status === 'active' ? 'suspended' : 'active';
-    Alert.alert(
+    appAlert(
       newStatus === 'suspended' ? t('suspendAccountTitle') : t('reactivateAccountTitle'),
       t('confirmUserStatusMsg', { status: newStatus }),
       [
@@ -48,13 +49,13 @@ export const UserDetails = ({ route, navigation }: any) => {
             try {
               await AdminService.updateUserStatus(user.id, newStatus);
               setUser({ ...user, status: newStatus });
-              Alert.alert(t('success'), t('userStatusChangedMsg', { status: newStatus }));
+              appAlert(t('success'), t('userStatusChangedMsg', { status: newStatus }), undefined, { variant: 'success' });
             } catch (e: any) {
-              Alert.alert(t('error'), e.message || t('failedUpdateUserStatus'));
+              appAlert(t('error'), e.message || t('failedUpdateUserStatus'), undefined, { variant: 'danger' });
             }
           },
         },
-      ]
+      ], { variant: newStatus === 'suspended' ? 'danger' : 'confirm' }
     );
   };
 

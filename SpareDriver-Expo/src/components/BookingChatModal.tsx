@@ -8,10 +8,10 @@ import {
   TextInput,
   Pressable,
   ActivityIndicator,
-  Alert,
   Platform,
   Keyboard,
 } from 'react-native';
+import { appAlert } from '../utils/appDialog';
 import {
   ArrowLeft,
   Send,
@@ -135,7 +135,7 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
       });
       setInputText('');
     } catch (e: any) {
-      Alert.alert(t('error'), e.message || t('failedSendMessage'));
+      appAlert(t('error'), e.message || t('failedSendMessage'), undefined, { variant: 'danger' });
     } finally {
       setSending(false);
       setTimeout(() => {
@@ -147,7 +147,7 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
   const handleProposePrice = async () => {
     const num = parseFloat(offerAmount);
     if (!offerAmount.trim() || isNaN(num) || num <= 0) {
-      Alert.alert(t('error'), t('invalidPositiveAmount'));
+      appAlert(t('error'), t('invalidPositiveAmount'), undefined, { variant: 'warning' });
       return;
     }
 
@@ -164,7 +164,7 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
       setOfferAmount('');
       setOfferNote('');
     } catch (e: any) {
-      Alert.alert(t('error'), e.message || t('failedSubmitProposal'));
+      appAlert(t('error'), e.message || t('failedSubmitProposal'), undefined, { variant: 'danger' });
     } finally {
       setActionLoading(false);
     }
@@ -178,7 +178,7 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
 
     const pendingOfferAmt = booking.currentOffer?.amount || 0;
     const projectedTotalAmt = computeNegotiatedBookingTotal(booking, pendingOfferAmt);
-    Alert.alert(
+    appAlert(
       response === 'accept' ? t('acceptOffer') : t('declineOffer'),
       response === 'accept'
         ? t('confirmAcceptOfferPrompt', { amount: projectedTotalAmt.toString() })
@@ -198,13 +198,13 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
                 responderName: currentUserName || (currentUserRole === 'customer' ? 'Customer' : 'Driver'),
               });
             } catch (e: any) {
-              Alert.alert(t('error'), e.message || t('failedUpdateOffer'));
+              appAlert(t('error'), e.message || t('failedUpdateOffer'), undefined, { variant: 'danger' });
             } finally {
               setActionLoading(false);
             }
           },
         },
-      ]
+      ], { variant: response === 'accept' ? 'confirm' : 'danger' }
     );
   };
 

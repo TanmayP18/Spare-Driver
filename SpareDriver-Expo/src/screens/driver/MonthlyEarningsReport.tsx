@@ -6,9 +6,9 @@ import {
   ScrollView,
   TouchableOpacity,
   ActivityIndicator,
-  Alert,
   RefreshControl,
 } from 'react-native';
+import { appAlert } from '../../utils/appDialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   Banknote,
@@ -135,10 +135,10 @@ export const MonthlyEarningsReport = ({ navigation }: any) => {
     try {
       const success = await printMonthlyReport(summary);
       if (!success) {
-        Alert.alert(t('error'), t('couldNotOpenPrintPreview'));
+        appAlert(t('error'), t('couldNotOpenPrintPreview'), undefined, { variant: 'warning' });
       }
     } catch (err: any) {
-      Alert.alert(t('error'), err.message || t('failedPrintReport'));
+      appAlert(t('error'), err.message || t('failedPrintReport'), undefined, { variant: 'danger' });
     } finally {
       setActionLoading(false);
     }
@@ -149,7 +149,7 @@ export const MonthlyEarningsReport = ({ navigation }: any) => {
     try {
       await shareMonthlyReportPdf(summary);
     } catch (err: any) {
-      Alert.alert(t('error'), err.message || t('failedGeneratePdf'));
+      appAlert(t('error'), err.message || t('failedGeneratePdf'), undefined, { variant: 'danger' });
     } finally {
       setActionLoading(false);
     }

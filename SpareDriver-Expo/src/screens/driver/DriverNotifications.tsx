@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, FlatList, StyleSheet, Text, ActivityIndicator, TouchableOpacity, Alert } from 'react-native';
+import { View, FlatList, StyleSheet, Text, ActivityIndicator, TouchableOpacity } from 'react-native';
+import { appAlert } from '../../utils/appDialog';
 import { theme } from '../../theme';
 import { NotificationService } from '../../services/notificationService';
 import { Notification } from '../../types';
@@ -59,7 +60,7 @@ export const DriverNotifications = ({ navigation }: any) => {
       });
     } else {
       const { title, message } = formatNotification(notif, t);
-      Alert.alert(title, message);
+      appAlert(title, message, undefined, { variant: 'info' });
     }
   };
 

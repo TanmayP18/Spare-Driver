@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, Alert, Pressable, Image, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Pressable, Image, ActivityIndicator } from 'react-native';
+import { appAlert } from '../../utils/appDialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getAuth } from '@react-native-firebase/auth';
 import {
@@ -58,7 +59,7 @@ export const DriverProfile = ({ navigation }: any) => {
   }, []);
 
   const handleLogout = () => {
-    Alert.alert(
+    appAlert(
       t('logout'),
       t('confirmLogout'),
       [
@@ -70,7 +71,7 @@ export const DriverProfile = ({ navigation }: any) => {
             await AuthService.logout();
           },
         },
-      ],
+      ], { variant: 'danger' },
     );
   };
 

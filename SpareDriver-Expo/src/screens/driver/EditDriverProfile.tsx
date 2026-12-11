@@ -3,11 +3,11 @@ import {
   View,
   Text,
   StyleSheet,
-  Alert,
   Pressable,
   Image,
   ActivityIndicator,
 } from 'react-native';
+import { appAlert } from '../../utils/appDialog';
 import { KeyboardAvoidingContainer, KeyboardAwareScrollView } from '../../components/KeyboardAwareScrollView';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
@@ -58,7 +58,7 @@ export const EditDriverProfile = ({ route, navigation }: any) => {
       if (useCamera) {
         const { status: cameraStatus } = await ImagePicker.requestCameraPermissionsAsync();
         if (cameraStatus !== 'granted') {
-          Alert.alert(t('permissionRequiredTitle'), t('cameraPermissionRequired'));
+          appAlert(t('permissionRequiredTitle'), t('cameraPermissionRequired'), undefined, { variant: 'warning' });
           return;
         }
         const result = await ImagePicker.launchCameraAsync({
@@ -73,7 +73,7 @@ export const EditDriverProfile = ({ route, navigation }: any) => {
       } else {
         const { status: mediaStatus } = await ImagePicker.requestMediaLibraryPermissionsAsync();
         if (mediaStatus !== 'granted') {
-          Alert.alert(t('permissionRequiredTitle'), t('galleryAccessRequired'));
+          appAlert(t('permissionRequiredTitle'), t('galleryAccessRequired'), undefined, { variant: 'warning' });
           return;
         }
         const result = await ImagePicker.launchImageLibraryAsync({
@@ -88,7 +88,7 @@ export const EditDriverProfile = ({ route, navigation }: any) => {
         }
       }
     } catch (err: any) {
-      Alert.alert(t('error'), err.message || t('couldNotPickImage'));
+      appAlert(t('error'), err.message || t('couldNotPickImage'), undefined, { variant: 'danger' });
     }
   };
 
@@ -96,7 +96,7 @@ export const EditDriverProfile = ({ route, navigation }: any) => {
     const fileName = asset.fileName || asset.uri.split('/').pop() || 'photo.jpg';
     const validation = StorageService.validatePhoto(fileName, asset.fileSize);
     if (!validation.valid) {
-      Alert.alert(t('validationErrorTitle'), validation.error || t('invalidPhotoFormat'));
+      appAlert(t('validationErrorTitle'), validation.error || t('invalidPhotoFormat'), undefined, { variant: 'warning' });
       return;
     }
 
@@ -106,34 +106,34 @@ export const EditDriverProfile = ({ route, navigation }: any) => {
       const storedUrl = await StorageService.uploadDriverPhoto(profile.id, imageData);
       await DriverService.updateProfile(profile.id, { photoUrl: storedUrl });
       setPhotoUrl(storedUrl);
-      Alert.alert(t('success'), t('profilePhotoUpdatedMsg'));
+      appAlert(t('success'), t('profilePhotoUpdatedMsg'), undefined, { variant: 'success' });
     } catch (e: any) {
-      Alert.alert(t('uploadFailedTitle'), e.message || t('couldNotUploadPhoto'));
+      appAlert(t('uploadFailedTitle'), e.message || t('couldNotUploadPhoto'), undefined, { variant: 'danger' });
     } finally {
       setUploadingPhoto(false);
     }
   };
 
   const promptPhotoChoice = () => {
-    Alert.alert(
+    appAlert(
       t('profilePhotoTitle'),
       t('profilePhotoSourcePrompt'),
       [
         { text: t('takePhotoBtn'), onPress: () => handlePickPhoto(true) },
         { text: t('chooseFromDeviceBtn'), onPress: () => handlePickPhoto(false) },
         { text: t('cancel'), style: 'cancel' },
-      ]
+      ], { variant: 'confirm' }
     );
   };
 
   const handleSave = async () => {
     const trimmedName = name.trim();
     if (!trimmedName) {
-      Alert.alert(t('error'), t('nameCannotBeEmpty'));
+      appAlert(t('error'), t('nameCannotBeEmpty'), undefined, { variant: 'warning' });
       return;
     }
     if (!/[a-zA-Z\u00C0-\u017F]/.test(trimmedName)) {
-      Alert.alert(t('error'), t('nameAlphaCharacterError'));
+      appAlert(t('error'), t('nameAlphaCharacterError'), undefined, { variant: 'warning' });
       return;
     }
 
@@ -148,12 +148,12 @@ export const EditDriverProfile = ({ route, navigation }: any) => {
         baseLocation: baseLocation ? baseLocation : (resolvedArea ? manualLocation(resolvedArea) : undefined),
       });
       setSaving(false);
-      Alert.alert(t('success'), t('profileUpdatedMsg'), [
+      appAlert(t('success'), t('profileUpdatedMsg'), [
         { text: t('ok'), onPress: () => navigation.goBack() },
-      ]);
+      ], { variant: 'success' });
     } catch (e: any) {
       setSaving(false);
-      Alert.alert(t('error'), e.message || t('profileUpdateError'));
+      appAlert(t('error'), e.message || t('profileUpdateError'), undefined, { variant: 'danger' });
     }
   };
 

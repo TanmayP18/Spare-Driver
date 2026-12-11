@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Alert, Image, TextInput, Pressable } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Image, TextInput, Pressable } from 'react-native';
+import { appAlert } from '../../utils/appDialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Camera, CreditCard, IdCard, ShieldCheck, XCircle, CheckCircle2, Info } from 'lucide-react-native';
 import { theme } from '../../theme';
@@ -59,13 +60,13 @@ export const VerificationDetails = ({ route, navigation }: any) => {
     setActionLoading(true);
     try {
       await AdminService.updateVerificationStatus(userId, status, reason);
-      Alert.alert(
+      appAlert(
         t('success'),
         t('verificationStatusUpdatedMsg', { status: status.toUpperCase() }),
-        [{ text: t('ok'), onPress: () => navigation.goBack() }]
+        [{ text: t('ok'), onPress: () => navigation.goBack() }], { variant: 'success' }
       );
     } catch (e: any) {
-      Alert.alert(t('error'), e.message || t('failedUpdateVerification'));
+      appAlert(t('error'), e.message || t('failedUpdateVerification'), undefined, { variant: 'danger' });
     } finally {
       setActionLoading(false);
       setShowRejectModal(false);
@@ -74,14 +75,14 @@ export const VerificationDetails = ({ route, navigation }: any) => {
 
   const handleApprove = () => {
     if (!driver?.photoUrl) {
-      Alert.alert(
+      appAlert(
         t('missingProfilePhotoTitle'),
-        t('missingProfilePhotoMsg')
+        t('missingProfilePhotoMsg'), undefined, { variant: 'warning' }
       );
       return;
     }
 
-    Alert.alert(
+    appAlert(
       t('approveDriverVerificationTitle'),
       t('approveDriverVerificationMsg', { name: driver.name }),
       [
@@ -90,7 +91,7 @@ export const VerificationDetails = ({ route, navigation }: any) => {
           text: t('approveActionBtn'),
           onPress: () => executeStatusUpdate('verified'),
         },
-      ]
+      ], { variant: 'confirm' }
     );
   };
 
@@ -103,7 +104,7 @@ export const VerificationDetails = ({ route, navigation }: any) => {
   const handleConfirmReject = () => {
     const finalReason = selectedPreset || customReason.trim();
     if (!finalReason || finalReason.length < 5) {
-      Alert.alert(t('reasonRequiredTitle'), t('reasonRequiredMsg'));
+      appAlert(t('reasonRequiredTitle'), t('reasonRequiredMsg'), undefined, { variant: 'warning' });
       return;
     }
     executeStatusUpdate('rejected', finalReason);

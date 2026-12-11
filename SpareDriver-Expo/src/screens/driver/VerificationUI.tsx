@@ -5,11 +5,11 @@ import {
   StyleSheet,
   ScrollView,
   ActivityIndicator,
-  Alert,
   TouchableOpacity,
   Image,
   Platform,
 } from 'react-native';
+import { appAlert } from '../../utils/appDialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import DateTimePicker from '@react-native-community/datetimepicker';
@@ -157,7 +157,7 @@ export const VerificationUI = () => {
 
   const handleStartDigiLocker = async () => {
     if (!digiConsentChecked) {
-      Alert.alert(t('consentRequired'), t('digiLockerConsentPrompt'));
+      appAlert(t('consentRequired'), t('digiLockerConsentPrompt'), undefined, { variant: 'warning' });
       return;
     }
     const uid = getAuth().currentUser?.uid;
@@ -173,18 +173,18 @@ export const VerificationUI = () => {
       setShowDigiConsentModal(false);
       const config = DigiLockerService.checkDigiLockerConfig();
       if (!config.isConfigured) {
-        Alert.alert(
+        appAlert(
           t('digiLockerGatewayReadyTitle'),
-          t('digiLockerGatewayReadyMsg')
+          t('digiLockerGatewayReadyMsg'), undefined, { variant: 'info' }
         );
       } else {
-        Alert.alert(
+        appAlert(
           t('digiLockerSessionCreatedTitle'),
-          t('digiLockerSessionCreatedMsg')
+          t('digiLockerSessionCreatedMsg'), undefined, { variant: 'success' }
         );
       }
     } catch (e: any) {
-      Alert.alert(t('error'), e.message || t('failedInitiateDigiLocker'));
+      appAlert(t('error'), e.message || t('failedInitiateDigiLocker'), undefined, { variant: 'danger' });
     } finally {
       setDigiActionLoading(false);
     }
@@ -196,21 +196,21 @@ export const VerificationUI = () => {
     try {
       await DigiLockerService.cancelSession(digiSession.sessionId, uid);
       setDigiSession(null);
-      Alert.alert(t('cancelled'), t('digiLockerCancelledMsg'));
+      appAlert(t('cancelled'), t('digiLockerCancelledMsg'), undefined, { variant: 'info' });
     } catch (e: any) {
-      Alert.alert(t('error'), e.message || t('failedCancelSession'));
+      appAlert(t('error'), e.message || t('failedCancelSession'), undefined, { variant: 'danger' });
     }
   };
 
   const openSourceSelector = (target: UploadTarget, label: string) => {
-    Alert.alert(
+    appAlert(
       t('uploadTargetTitle', { label }),
       t('uploadSourcePrompt'),
       [
         { text: t('takePhotoBtn'), onPress: () => handlePickImage(target, true) },
         { text: t('chooseFromGalleryBtn'), onPress: () => handlePickImage(target, false) },
         { text: t('cancel'), style: 'cancel' },
-      ]
+      ], { variant: 'confirm' }
     );
   };
 
@@ -219,7 +219,7 @@ export const VerificationUI = () => {
       if (useCamera) {
         const { status: cameraStatus } = await ImagePicker.requestCameraPermissionsAsync();
         if (cameraStatus !== 'granted') {
-          Alert.alert(t('permissionRequiredTitle'), t('cameraPermissionRequired'));
+          appAlert(t('permissionRequiredTitle'), t('cameraPermissionRequired'), undefined, { variant: 'warning' });
           return;
         }
         const result = await ImagePicker.launchCameraAsync({
@@ -234,7 +234,7 @@ export const VerificationUI = () => {
       } else {
         const { status: mediaStatus } = await ImagePicker.requestMediaLibraryPermissionsAsync();
         if (mediaStatus !== 'granted') {
-          Alert.alert(t('permissionRequiredTitle'), t('galleryAccessRequired'));
+          appAlert(t('permissionRequiredTitle'), t('galleryAccessRequired'), undefined, { variant: 'warning' });
           return;
         }
         const result = await ImagePicker.launchImageLibraryAsync({
@@ -249,7 +249,7 @@ export const VerificationUI = () => {
         }
       }
     } catch (err: any) {
-      Alert.alert(t('error'), err.message || t('couldNotOpenPhotoPicker'));
+      appAlert(t('error'), err.message || t('couldNotOpenPhotoPicker'), undefined, { variant: 'danger' });
     }
   };
 
@@ -261,7 +261,7 @@ export const VerificationUI = () => {
         : StorageService.validateDocument(fileName, asset.fileSize);
 
     if (!validation.valid) {
-      Alert.alert(t('validationErrorTitle'), validation.error || t('invalidPhotoFormat'));
+      appAlert(t('validationErrorTitle'), validation.error || t('invalidPhotoFormat'), undefined, { variant: 'warning' });
       return;
     }
 
@@ -273,9 +273,9 @@ export const VerificationUI = () => {
       const imageData = asset.base64 ? `data:image/jpeg;base64,${asset.base64}` : asset.uri;
       const base64BudgetCheck = validateSparkBase64Size(imageData, MAX_SPARK_BASE64_BYTES);
       if (!base64BudgetCheck.valid) {
-        Alert.alert(
+        appAlert(
           t('error'),
-          t('imageTooLargeForUpload')
+          t('imageTooLargeForUpload'), undefined, { variant: 'warning' }
         );
         return;
       }
@@ -285,25 +285,25 @@ export const VerificationUI = () => {
         await DriverService.updateProfile(uid, { photoUrl: storedUrl });
         setPhotoUrl(storedUrl);
         setErrors((prev) => ({ ...prev, photo: undefined }));
-        Alert.alert(t('success'), t('driverPortraitUploaded'));
+        appAlert(t('success'), t('driverPortraitUploaded'), undefined, { variant: 'success' });
       } else if (target === 'dl_front') {
         const res = await StorageService.uploadVerificationDocument(uid, 'driving_licence_front', imageData);
         setDlFrontUrl(res.downloadUrl);
         setDlFrontStoragePath(res.storagePath);
         setErrors((prev) => ({ ...prev, dlDoc: undefined }));
-        Alert.alert(t('success'), t('dlDocUploaded'));
+        appAlert(t('success'), t('dlDocUploaded'), undefined, { variant: 'success' });
       } else if (target === 'govid_front') {
         const res = await StorageService.uploadVerificationDocument(uid, 'government_id_front', imageData);
         setGovIdFrontUrl(res.downloadUrl);
         setGovIdFrontStoragePath(res.storagePath);
         setErrors((prev) => ({ ...prev, govIdDoc: undefined }));
-        Alert.alert(t('success'), t('govIdDocUploaded'));
+        appAlert(t('success'), t('govIdDocUploaded'), undefined, { variant: 'success' });
       }
     } catch (e: any) {
       const msg = String(e?.message || '');
-      Alert.alert(
+      appAlert(
         t('uploadFailedTitle'),
-        msg.includes('SPARK_BASE64_TOO_LARGE') ? t('imageTooLargeForUpload') : msg || t('failedUploadDocument')
+        msg.includes('SPARK_BASE64_TOO_LARGE') ? t('imageTooLargeForUpload') : msg || t('failedUploadDocument'), undefined, { variant: 'danger' }
       );
     } finally {
       setUploadingTarget(null);
@@ -371,9 +371,9 @@ export const VerificationUI = () => {
 
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
-      Alert.alert(
+      appAlert(
         t('missingVerificationReqsTitle'),
-        t('missingVerificationReqsMsg')
+        t('missingVerificationReqsMsg'), undefined, { variant: 'warning' }
       );
       return;
     }
@@ -423,12 +423,12 @@ export const VerificationUI = () => {
           rejectionReason: undefined,
         });
       }
-      Alert.alert(
+      appAlert(
         t('success') || 'Submitted',
-        t('verificationSubmittedDesc') || 'Your verification request and credentials have been submitted for admin review.'
+        t('verificationSubmittedDesc') || 'Your verification request and credentials have been submitted for admin review.', undefined, { variant: 'success' }
       );
     } catch (e: any) {
-      Alert.alert(t('error') || 'Error', e.message || t('verificationSubmitError'));
+      appAlert(t('error') || 'Error', e.message || t('verificationSubmitError'), undefined, { variant: 'danger' });
     } finally {
       setSubmitting(false);
     }
@@ -998,7 +998,7 @@ export const VerificationUI = () => {
           setDlExpiryDate(expiryDate);
           setDlVehicleClasses(vehicleClasses);
           setErrors((prev) => ({ ...prev, dlExpiry: undefined, dlClasses: undefined }));
-          Alert.alert(t('digiSandboxModalTitle'), t('digiSandboxAutoFillAppliedMsg'));
+          appAlert(t('digiSandboxModalTitle'), t('digiSandboxAutoFillAppliedMsg'), undefined, { variant: 'success' });
         }}
       />
     </ScrollView>

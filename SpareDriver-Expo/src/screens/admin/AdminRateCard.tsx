@@ -4,9 +4,9 @@ import {
   Text,
   StyleSheet,
   ActivityIndicator,
-  Alert,
   TextInput,
 } from 'react-native';
+import { appAlert } from '../../utils/appDialog';
 import { KeyboardAvoidingContainer, KeyboardAwareScrollView } from '../../components/KeyboardAwareScrollView';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IndianRupee, Clock, Wallet, Route, ShieldCheck, Info } from 'lucide-react-native';
@@ -112,55 +112,55 @@ export const AdminRateCard = ({ navigation }: any) => {
 
     // Strict validation
     if (isNaN(local) || local <= 0) {
-      Alert.alert(t('error'), t('errLocalRatePositive'));
+      appAlert(t('error'), t('errLocalRatePositive'), undefined, { variant: 'warning' });
       return;
     }
     if (isNaN(outstation) || outstation <= 0) {
-      Alert.alert(t('error'), t('errOutstationRatePositive'));
+      appAlert(t('error'), t('errOutstationRatePositive'), undefined, { variant: 'warning' });
       return;
     }
     if (isNaN(dutyHours) || dutyHours < 1 || dutyHours > 24) {
-      Alert.alert(t('error'), t('errDutyHoursRange'));
+      appAlert(t('error'), t('errDutyHoursRange'), undefined, { variant: 'warning' });
       return;
     }
     if (isNaN(extra) || extra < 0) {
-      Alert.alert(t('error'), t('errExtraHourNegative'));
+      appAlert(t('error'), t('errExtraHourNegative'), undefined, { variant: 'warning' });
       return;
     }
     if (isNaN(food) || food < 500) {
-      Alert.alert(t('error'), t('errFoodAllowanceMin500'));
+      appAlert(t('error'), t('errFoodAllowanceMin500'), undefined, { variant: 'warning' });
       return;
     }
     if (isNaN(deposit) || deposit < 0 || deposit > 100) {
-      Alert.alert(t('error'), t('errAdvancePercentRange'));
+      appAlert(t('error'), t('errAdvancePercentRange'), undefined, { variant: 'warning' });
       return;
     }
     if (isNaN(cancelWindow) || cancelWindow < 0) {
-      Alert.alert(t('error'), t('errCancelWindowNegative'));
+      appAlert(t('error'), t('errCancelWindowNegative'), undefined, { variant: 'warning' });
       return;
     }
     if (isNaN(oneWayReturn) || oneWayReturn < 0 || isNaN(includedKm) || includedKm < 0 || isNaN(extraKmRateVal) || extraKmRateVal < 0) {
-      Alert.alert(t('error'), t('errNonNegativeNumber'));
+      appAlert(t('error'), t('errNonNegativeNumber'), undefined, { variant: 'warning' });
       return;
     }
     if (isNaN(suvMultVal) || suvMultVal < 1 || isNaN(luxuryMultVal) || luxuryMultVal < 1) {
-      Alert.alert(t('error'), t('errMultiplierMinOne'));
+      appAlert(t('error'), t('errMultiplierMinOne'), undefined, { variant: 'warning' });
       return;
     }
     if (isNaN(depositAmtVal) || depositAmtVal < 50) {
-      Alert.alert(t('error'), t('errDepositMin50'));
+      appAlert(t('error'), t('errDepositMin50'), undefined, { variant: 'warning' });
       return;
     }
     if (isNaN(platformFeeVal) || platformFeeVal < 0 || platformFeeVal >= depositAmtVal) {
-      Alert.alert(t('error'), t('errPlatformFeeRange'));
+      appAlert(t('error'), t('errPlatformFeeRange'), undefined, { variant: 'warning' });
       return;
     }
     if (isNaN(freeCancelHrsVal) || freeCancelHrsVal < 1) {
-      Alert.alert(t('error'), t('errFreeCancelHoursMin1'));
+      appAlert(t('error'), t('errFreeCancelHoursMin1'), undefined, { variant: 'warning' });
       return;
     }
     if (isNaN(graceMinsVal) || graceMinsVal < 0 || isNaN(payWinMinsVal) || payWinMinsVal < 5) {
-      Alert.alert(t('error'), t('errNonNegativeNumber'));
+      appAlert(t('error'), t('errNonNegativeNumber'), undefined, { variant: 'warning' });
       return;
     }
 
@@ -196,13 +196,13 @@ export const AdminRateCard = ({ navigation }: any) => {
 
       setRateCard(updated);
       populateForm(updated);
-      Alert.alert(
+      appAlert(
         t('success'),
         t('rateScheduleUpdatedMsg', { version: updated.version }),
-        [{ text: t('ok'), onPress: () => navigation.goBack() }]
+        [{ text: t('ok'), onPress: () => navigation.goBack() }], { variant: 'success' }
       );
     } catch (e: any) {
-      Alert.alert(t('error'), e.message || t('failedUpdateRateCard'));
+      appAlert(t('error'), e.message || t('failedUpdateRateCard'), undefined, { variant: 'danger' });
     } finally {
       setSaving(false);
     }

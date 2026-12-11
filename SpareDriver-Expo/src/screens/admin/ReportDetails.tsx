@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
+import { appAlert } from '../../utils/appDialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   Flag,
@@ -75,9 +76,9 @@ export const ReportDetails = ({ route, navigation }: any) => {
     try {
       await AdminService.updateReportStatus(reportId, status);
       await fetchReport();
-      Alert.alert(t('success'), t('reportStatusChangedMsg', { status }));
+      appAlert(t('success'), t('reportStatusChangedMsg', { status }), undefined, { variant: 'success' });
     } catch (e: any) {
-      Alert.alert(t('error'), e.message || t('failedUpdateReportStatus'));
+      appAlert(t('error'), e.message || t('failedUpdateReportStatus'), undefined, { variant: 'danger' });
     } finally {
       setActionLoading(false);
     }
@@ -91,7 +92,7 @@ export const ReportDetails = ({ route, navigation }: any) => {
       resolution === 'refunded_to_customer'
         ? t('disputeRefundCustomerConfirm', { amount: depositAmt })
         : t('disputeReleaseDriverConfirm', { amount: settleAmt });
-    Alert.alert(t('escrowDisputeTitle'), confirmMsg, [
+    appAlert(t('escrowDisputeTitle'), confirmMsg, [
       { text: t('cancel'), style: 'cancel' },
       {
         text: t('confirm'),
@@ -106,15 +107,15 @@ export const ReportDetails = ({ route, navigation }: any) => {
               driverSettlementAmount: settleAmt,
             });
             await fetchReport();
-            Alert.alert(t('success'), t('escrowDisputeResolvedToast'));
+            appAlert(t('success'), t('escrowDisputeResolvedToast'), undefined, { variant: 'success' });
           } catch (e: any) {
-            Alert.alert(t('error'), e.message || t('failedUpdateReportStatus'));
+            appAlert(t('error'), e.message || t('failedUpdateReportStatus'), undefined, { variant: 'danger' });
           } finally {
             setActionLoading(false);
           }
         },
       },
-    ]);
+    ], { variant: 'confirm' });
   };
 
   if (!report) {

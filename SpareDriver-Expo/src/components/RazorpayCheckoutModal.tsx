@@ -1,13 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Modal,
   Pressable,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { appAlert } from '../utils/appDialog';
 import { WebView } from 'react-native-webview';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -184,10 +184,10 @@ export const RazorpayCheckoutModal: React.FC<RazorpayCheckoutModalProps> = ({
       onDismiss();
       return;
     }
-    Alert.alert(t('bk5_cancelPaymentTitle'), t('bk5_cancelPaymentMsg'), [
+    appAlert(t('bk5_cancelPaymentTitle'), t('bk5_cancelPaymentMsg'), [
       { text: t('bk5_keepPaying'), style: 'cancel' },
       { text: t('cancel'), style: 'destructive', onPress: onDismiss },
-    ]);
+    ], { variant: 'danger' });
   };
 
   const retryCheckout = () => {

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, RefreshControl, Alert, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, RefreshControl, ActivityIndicator } from 'react-native';
+import { appAlert } from '../../utils/appDialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   Users,
@@ -63,7 +64,7 @@ export const AdminHome = ({ navigation }: any) => {
   };
 
   const handleLogout = () => {
-    Alert.alert(t('logout'), t('confirmLogout'), [
+    appAlert(t('logout'), t('confirmLogout'), [
       { text: t('cancel'), style: 'cancel' },
       {
         text: t('logout'),
@@ -72,7 +73,7 @@ export const AdminHome = ({ navigation }: any) => {
           await AuthService.logout();
         },
       },
-    ]);
+    ], { variant: 'danger' });
   };
 
   if (!stats) {

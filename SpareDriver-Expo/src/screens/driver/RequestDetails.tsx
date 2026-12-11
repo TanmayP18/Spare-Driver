@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Alert, TouchableOpacity, Linking } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, ActivityIndicator, TouchableOpacity, Linking } from 'react-native';
+import { appAlert } from '../../utils/appDialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   AlertCircle,
@@ -143,17 +144,17 @@ export const RequestDetails = ({ route, navigation }: any) => {
       }
       if (status === 'accepted') {
         await BookingService.acceptBookingViaServer(bookingId);
-        Alert.alert(t('success'), t('tripAcceptedStandardMsg'), [
+        appAlert(t('success'), t('tripAcceptedStandardMsg'), [
           { text: t('openTripActionsBtn'), onPress: () => navigation.replace('DriverBookingDetails', { bookingId }) },
-        ]);
+        ], { variant: 'success' });
       } else {
         await BookingService.updateStatus(bookingId, status);
-        Alert.alert(t('success'), t('bookingRequestUpdatedMsg', { status }), [
+        appAlert(t('success'), t('bookingRequestUpdatedMsg', { status }), [
           { text: t('ok'), onPress: () => navigation.goBack() },
-        ]);
+        ], { variant: 'success' });
       }
     } catch (e: any) {
-      Alert.alert(t('error'), e.message || t('failedUpdateBookingStatus'));
+      appAlert(t('error'), e.message || t('failedUpdateBookingStatus'), undefined, { variant: 'danger' });
     } finally {
       setActionLoading(false);
     }
@@ -207,7 +208,7 @@ export const RequestDetails = ({ route, navigation }: any) => {
   const openPickupNavigation = () => {
     const loc = privateTrip?.pickup || { address: booking.pickupLocation, area: booking.pickupArea || booking.pickupLocation, source: 'manual' as const };
     const url = buildPickupNavigationUrl(loc);
-    Linking.openURL(url).catch(() => Alert.alert(t('error'), t('couldNotOpenMaps')));
+    Linking.openURL(url).catch(() => appAlert(t('error'), t('couldNotOpenMaps'), undefined, { variant: 'warning' }));
   };
 
   const specs: { key: string; icon: typeof Car; label: string; value: string }[] = [

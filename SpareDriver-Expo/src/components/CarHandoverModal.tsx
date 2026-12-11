@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import {
-  Alert,
   Image,
   Pressable,
   StyleProp,
@@ -10,6 +9,7 @@ import {
   View,
   ViewStyle,
 } from 'react-native';
+import { appAlert } from '../utils/appDialog';
 import * as ImagePicker from 'expo-image-picker';
 import { Camera, CheckCircle2, ChevronRight, Lock, RefreshCw, ShieldCheck } from 'lucide-react-native';
 import { useAppTheme } from '../context/ThemeContext';
@@ -35,7 +35,7 @@ const launchPicker = async (source: 'camera' | 'gallery', t: TFn): Promise<strin
     if (source === 'camera') {
       const { status } = await ImagePicker.requestCameraPermissionsAsync();
       if (status !== 'granted') {
-        Alert.alert(t('permissionRequiredTitle'), t('cameraPermissionRequired'));
+        appAlert(t('permissionRequiredTitle'), t('cameraPermissionRequired'), undefined, { variant: 'warning' });
         return null;
       }
       const result = await ImagePicker.launchCameraAsync({ quality: 0.4 });
@@ -43,7 +43,7 @@ const launchPicker = async (source: 'camera' | 'gallery', t: TFn): Promise<strin
     }
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (status !== 'granted') {
-      Alert.alert(t('permissionRequiredTitle'), t('galleryAccessRequired'));
+      appAlert(t('permissionRequiredTitle'), t('galleryAccessRequired'), undefined, { variant: 'warning' });
       return null;
     }
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -52,7 +52,7 @@ const launchPicker = async (source: 'camera' | 'gallery', t: TFn): Promise<strin
     });
     return !result.canceled && result.assets?.length ? result.assets[0].uri : null;
   } catch (err: any) {
-    Alert.alert(t('error'), err?.message || t('couldNotOpenPhotoPicker'));
+    appAlert(t('error'), err?.message || t('couldNotOpenPhotoPicker'), undefined, { variant: 'danger' });
     return null;
   }
 };
@@ -60,7 +60,7 @@ const launchPicker = async (source: 'camera' | 'gallery', t: TFn): Promise<strin
 /** Asks Camera vs Gallery, then resolves with the picked image URI (or null). */
 export const promptForPhoto = (t: TFn): Promise<string | null> =>
   new Promise(resolve => {
-    Alert.alert(
+    appAlert(
       t('carHandover_pickTitle'),
       undefined,
       [
@@ -68,7 +68,7 @@ export const promptForPhoto = (t: TFn): Promise<string | null> =>
         { text: t('chooseFromGalleryBtn'), onPress: () => launchPicker('gallery', t).then(resolve) },
         { text: t('cancel'), style: 'cancel', onPress: () => resolve(null) },
       ],
-      { cancelable: true, onDismiss: () => resolve(null) },
+      { variant: 'confirm', cancelable: true },
     );
   });
 
@@ -136,7 +136,7 @@ export const CarHandoverModal: React.FC<CarHandoverModalProps> = ({ visible, onC
     });
     setSaving(false);
     if (!saved) {
-      Alert.alert(t('error'), t('carHandover_saveFailed'));
+      appAlert(t('error'), t('carHandover_saveFailed'), undefined, { variant: 'danger' });
       return;
     }
     setLockedAt(now);

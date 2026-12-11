@@ -5,12 +5,12 @@ import {
   StyleSheet,
   ScrollView,
   ActivityIndicator,
-  Alert,
   Image,
   TouchableOpacity,
   Linking,
   TextInput,
 } from 'react-native';
+import { appAlert } from '../../utils/appDialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   AlertCircle,
@@ -240,7 +240,7 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
     try {
       await BookingService.updateStatus(bookingId, status);
     } catch (e: any) {
-      Alert.alert(t('error'), e.message || t('failedUpdateBookingStatus'));
+      appAlert(t('error'), e.message || t('failedUpdateBookingStatus'), undefined, { variant: 'danger' });
     } finally {
       setActionLoading(false);
     }
@@ -251,9 +251,9 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
     setActionLoading(true);
     try {
       await BookingService.requestTripStart(bookingId);
-      Alert.alert(t('tripStartRequestedTitle'), t('tripStartRequestedMessage'));
+      appAlert(t('tripStartRequestedTitle'), t('tripStartRequestedMessage'), undefined, { variant: 'success' });
     } catch (e: any) {
-      Alert.alert(t('error'), e.message || t('failedRequestTripStart'));
+      appAlert(t('error'), e.message || t('failedRequestTripStart'), undefined, { variant: 'danger' });
     } finally {
       setActionLoading(false);
     }
@@ -271,7 +271,7 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
     let odometerReading: number | undefined;
     if (odoTrim.length > 0) {
       if (!/^\d+$/.test(odoTrim)) {
-        Alert.alert(t('error'), t('invalidOdometerError'));
+        appAlert(t('error'), t('invalidOdometerError'), undefined, { variant: 'warning' });
         return;
       }
       odometerReading = parseInt(odoTrim, 10);
@@ -282,7 +282,7 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
     if (tollsTrim.length > 0) {
       const parsed = parseFloat(tollsTrim);
       if (isNaN(parsed) || parsed < 0) {
-        Alert.alert(t('error'), t('invalidTollsError'));
+        appAlert(t('error'), t('invalidTollsError'), undefined, { variant: 'warning' });
         return;
       }
       tollOrExtraCharges = Math.round(parsed);
@@ -310,9 +310,9 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
       setOdometerInput('');
       setTollsInput('');
       setCompletionNoteInput('');
-      Alert.alert(t('completionRequestedTitle'), t('completionRequestedMessage'));
+      appAlert(t('completionRequestedTitle'), t('completionRequestedMessage'), undefined, { variant: 'success' });
     } catch (e: any) {
-      Alert.alert(t('error'), e.message || t('failedRequestTripCompletion'));
+      appAlert(t('error'), e.message || t('failedRequestTripCompletion'), undefined, { variant: 'danger' });
     } finally {
       setActionLoading(false);
     }
@@ -323,23 +323,23 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
     setActionLoading(true);
     try {
       await BookingService.confirmMidTripCancel(bookingId);
-      Alert.alert(t('success'), t('earlyEndConfirmedSuccess'));
+      appAlert(t('success'), t('earlyEndConfirmedSuccess'), undefined, { variant: 'success' });
     } catch (e: any) {
-      Alert.alert(t('error'), e.message || t('failedUpdateBookingStatus'));
+      appAlert(t('error'), e.message || t('failedUpdateBookingStatus'), undefined, { variant: 'danger' });
     } finally {
       setActionLoading(false);
     }
   };
 
   const handleCancelTrip = () => {
-    Alert.alert(t('cancelTrip'), t('cancelTripPrompt'), [
+    appAlert(t('cancelTrip'), t('cancelTripPrompt'), [
       { text: t('no'), style: 'cancel' },
       {
         text: t('yesCancel'),
         style: 'destructive',
         onPress: () => handleStateChange('cancelled_by_driver'),
       },
-    ]);
+    ], { variant: 'danger' });
   };
 
   // --- Local presentational helpers -------------------------------------------------
@@ -515,7 +515,7 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
     resolvedStops.some(s => isValidCoordinate(s?.lat, s?.lng));
 
   const openMapsUrl = (url: string) => {
-    Linking.openURL(url).catch(() => Alert.alert(t('error'), t('couldNotOpenMaps')));
+    Linking.openURL(url).catch(() => appAlert(t('error'), t('couldNotOpenMaps'), undefined, { variant: 'warning' }));
   };
 
   const showGoPerLeg = canView && booking.status === 'in_progress';
@@ -660,7 +660,7 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
               label={t('bk5_tileCall')}
               onPress={() =>
                 Linking.openURL(`tel:${customerPhone}`).catch(() =>
-                  Alert.alert(t('error'), t('failedUpdateBookingStatus')),
+                  appAlert(t('error'), t('failedUpdateBookingStatus'), undefined, { variant: 'warning' }),
                 )
               }
             />

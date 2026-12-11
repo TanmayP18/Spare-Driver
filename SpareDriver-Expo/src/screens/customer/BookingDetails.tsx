@@ -35,6 +35,7 @@ import { AppCard } from '../../components/AppCard';
 import { IconBadge } from '../../components/IconBadge';
 import { SectionHeader } from '../../components/SectionHeader';
 import { BottomSheetModal } from '../../components/BottomSheetModal';
+import { SheetScrollView } from '../../components/KeyboardAwareScrollView';
 import { StatusBadge } from '../../components/StatusBadge';
 import { Avatar } from '../../components/Avatar';
 import { PrimaryButton } from '../../components/PrimaryButton';
@@ -1125,6 +1126,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
         title={t('midTripCancelTitle')}
         subtitle={t('midTripCancelSubtitle')}
       >
+        <SheetScrollView>
         <TouchableOpacity
           style={[
             styles.modeCard,
@@ -1203,6 +1205,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
           fullWidth
           style={styles.secondaryBtn}
         />
+        </SheetScrollView>
       </BottomSheetModal>
     </View>
   );

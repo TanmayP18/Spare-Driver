@@ -11,6 +11,7 @@ import { PrimaryButton } from '../../components/PrimaryButton';
 import { Avatar } from '../../components/Avatar';
 import { IconBadge, IconBadgeTone, resolveTone } from '../../components/IconBadge';
 import { BottomSheetModal } from '../../components/BottomSheetModal';
+import { SheetScrollView } from '../../components/KeyboardAwareScrollView';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { validateDlExpiryDate } from '../../utils/verificationRules';
@@ -344,7 +345,7 @@ export const VerificationDetails = ({ route, navigation }: any) => {
         title={t('rejectDriverModalTitle')}
         subtitle={t('rejectDriverModalSub')}
       >
-        <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <SheetScrollView>
           {presetReasons.map((reason, idx) => {
             const selected = selectedPreset === reason;
             return (
@@ -400,7 +401,7 @@ export const VerificationDetails = ({ route, navigation }: any) => {
               style={styles.modalBtn}
             />
           </View>
-        </ScrollView>
+        </SheetScrollView>
       </BottomSheetModal>
     </View>
   );

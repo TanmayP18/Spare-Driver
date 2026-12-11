@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, Alert, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, StyleSheet, Alert } from 'react-native';
+import { KeyboardAvoidingContainer, KeyboardAwareScrollView } from '../../components/KeyboardAwareScrollView';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { UserRound } from 'lucide-react-native';
 import { theme } from '../../theme';
@@ -48,11 +49,10 @@ export const EditCustomerProfile = ({ route, navigation }: any) => {
   };
 
   return (
-    <KeyboardAvoidingView
+    <KeyboardAvoidingContainer
       style={[styles.container, { backgroundColor: colors.background }]}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <ScrollView
+      <KeyboardAwareScrollView
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + theme.spacing.xl }]}
         keyboardShouldPersistTaps="handled"
       >
@@ -95,8 +95,8 @@ export const EditCustomerProfile = ({ route, navigation }: any) => {
           fullWidth
           style={styles.saveBtn}
         />
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </KeyboardAwareScrollView>
+    </KeyboardAvoidingContainer>
   );
 };
 

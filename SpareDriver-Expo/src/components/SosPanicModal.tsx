@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ActivityIndicator,
   Linking,
-  ScrollView,
   Share,
   StyleSheet,
   Text,
@@ -23,6 +22,7 @@ import {
   WifiOff,
 } from 'lucide-react-native';
 import { BottomSheetModal } from './BottomSheetModal';
+import { SheetScrollView } from './KeyboardAwareScrollView';
 import { IconBadge } from './IconBadge';
 import { PrimaryButton } from './PrimaryButton';
 import { SlideToSosTrack } from './SlideToSosTrack';
@@ -299,7 +299,7 @@ export const SosPanicModal: React.FC<SosPanicModalProps> = ({
       subtitle={t('sos_subtitle')}
       testID="sos-panic-modal"
     >
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
+      <SheetScrollView contentContainerStyle={styles.scroll} testID="sos-panic-scroll">
         {!activated ? (
           <>
             <View style={[styles.introCard, { backgroundColor: colors.dangerSoft }]}>
@@ -406,13 +406,13 @@ export const SosPanicModal: React.FC<SosPanicModalProps> = ({
             )}
           </>
         )}
-      </ScrollView>
+      </SheetScrollView>
     </BottomSheetModal>
   );
 };
 
 const styles = StyleSheet.create({
-  scroll: { gap: theme.spacing.md, paddingBottom: theme.spacing.sm },
+  scroll: { gap: theme.spacing.md, paddingBottom: theme.spacing.lg },
   flex: { flex: 1 },
   flexShrink: { flexShrink: 1 },
   introCard: {

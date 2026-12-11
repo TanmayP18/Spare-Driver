@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { View, StyleSheet, ScrollView, Text, TouchableOpacity, Platform } from 'react-native';
+import { View, StyleSheet, Text, TouchableOpacity, Platform } from 'react-native';
+import { KeyboardAvoidingContainer, KeyboardAwareScrollView } from '../../components/KeyboardAwareScrollView';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import {
@@ -358,7 +359,8 @@ export const TripRequirements = ({ route, navigation }: any) => {
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={['left', 'right']}>
-      <ScrollView
+      <KeyboardAvoidingContainer>
+      <KeyboardAwareScrollView
         contentContainerStyle={[styles.content, { paddingBottom: bottomBarHeight + theme.spacing.md }]}
         keyboardShouldPersistTaps="handled"
       >
@@ -785,7 +787,7 @@ export const TripRequirements = ({ route, navigation }: any) => {
             </View>
           )}
         </AppCard>
-      </ScrollView>
+      </KeyboardAwareScrollView>
 
       {/* PINNED BOTTOM CTA */}
       <View
@@ -814,6 +816,7 @@ export const TripRequirements = ({ route, navigation }: any) => {
           icon={ArrowRight}
         />
       </View>
+      </KeyboardAvoidingContainer>
     </SafeAreaView>
   );
 };

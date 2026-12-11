@@ -41,6 +41,7 @@ import { IconBadge, IconBadgeTone, resolveTone } from '../../components/IconBadg
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { FormInput } from '../../components/FormInput';
 import { BottomSheetModal } from '../../components/BottomSheetModal';
+import { SheetScrollView } from '../../components/KeyboardAwareScrollView';
 import { DigiLockerSandboxModal } from '../../components/DigiLockerSandboxModal';
 import { DriverService } from '../../services/driverService';
 import { StorageService } from '../../services/storageService';
@@ -921,6 +922,7 @@ export const VerificationUI = () => {
         title={t('digiLockerConsentTitle')}
         subtitle={t('digiLockerConsentSub')}
       >
+        <SheetScrollView>
         <View style={[styles.consentBox, { backgroundColor: colors.surfaceSunken }]}>
           <Text style={[styles.label, { color: colors.textPrimary, marginBottom: theme.spacing.sm }]}>
             {t('documentsRequestedLabel')}
@@ -980,6 +982,7 @@ export const VerificationUI = () => {
           fullWidth
           style={{ marginTop: theme.spacing.xs }}
         />
+        </SheetScrollView>
       </BottomSheetModal>
 
       <DigiLockerSandboxModal

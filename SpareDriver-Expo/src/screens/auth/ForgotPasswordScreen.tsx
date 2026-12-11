@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, KeyboardAvoidingView, Platform, Pressable, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, Pressable } from 'react-native';
+import { KeyboardAvoidingContainer, KeyboardAwareScrollView } from '../../components/KeyboardAwareScrollView';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowLeft, KeyRound, Mail, MailCheck } from 'lucide-react-native';
 import { theme } from '../../theme';
@@ -40,8 +41,7 @@ export const ForgotPasswordScreen = ({ navigation }: any) => {
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={['top', 'bottom']}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      <KeyboardAvoidingContainer
         style={styles.container}
       >
         <View style={styles.header}>
@@ -57,7 +57,7 @@ export const ForgotPasswordScreen = ({ navigation }: any) => {
           <LanguageSelector compact />
         </View>
 
-        <ScrollView
+        <KeyboardAwareScrollView
           contentContainerStyle={styles.scroll}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
@@ -112,8 +112,8 @@ export const ForgotPasswordScreen = ({ navigation }: any) => {
           >
             <Text style={[styles.linkText, { color: colors.primarySoftText }]}>{t('backToLogin')}</Text>
           </Pressable>
-        </ScrollView>
-      </KeyboardAvoidingView>
+        </KeyboardAwareScrollView>
+      </KeyboardAvoidingContainer>
     </SafeAreaView>
   );
 };

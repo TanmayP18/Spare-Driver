@@ -37,6 +37,7 @@ import { AppCard } from '../../components/AppCard';
 import { Avatar } from '../../components/Avatar';
 import { IconBadge } from '../../components/IconBadge';
 import { BottomSheetModal } from '../../components/BottomSheetModal';
+import { SheetScrollView } from '../../components/KeyboardAwareScrollView';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 
@@ -481,7 +482,7 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
         onClose={() => setShowFilter(false)}
         title={t('filterAndSort')}
       >
-        <ScrollView style={styles.sheetScroll} keyboardShouldPersistTaps="handled">
+        <SheetScrollView style={styles.sheetScroll}>
           <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>{t('sortBy')}</Text>
           <View style={styles.row}>
             {sortPills.map(item =>
@@ -528,7 +529,7 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
             {renderChip('e3', t('drv4_exp3Plus'), minExp === 3, () => setMinExp(3))}
             {renderChip('e5', t('drv4_exp5Plus'), minExp === 5, () => setMinExp(5))}
           </View>
-        </ScrollView>
+        </SheetScrollView>
 
         <View style={styles.sheetFooter}>
           <PrimaryButton

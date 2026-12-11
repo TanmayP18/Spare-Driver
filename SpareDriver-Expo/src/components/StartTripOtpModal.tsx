@@ -1,8 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Animated,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -14,6 +12,7 @@ import { useAppTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
 import { theme } from '../theme';
 import { BottomSheetModal } from './BottomSheetModal';
+import { SheetScrollView } from './KeyboardAwareScrollView';
 import { IconBadge } from './IconBadge';
 import { PrimaryButton } from './PrimaryButton';
 import { verifyStartTripOtp } from '../utils/handoverSafetyUtils';
@@ -104,9 +103,7 @@ export const StartTripOtpModal: React.FC<StartTripOtpModalProps> = ({
       showClose
       testID="start-trip-otp-modal"
     >
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
+      <SheetScrollView>
         <View style={styles.header}>
           <IconBadge icon={KeyRound} tone="primary" size="lg" />
           <Text
@@ -197,7 +194,7 @@ export const StartTripOtpModal: React.FC<StartTripOtpModalProps> = ({
           loading={loading}
           testID="start-trip-otp-verify"
         />
-      </KeyboardAvoidingView>
+      </SheetScrollView>
     </BottomSheetModal>
   );
 };

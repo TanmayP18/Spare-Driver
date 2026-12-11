@@ -3,14 +3,12 @@ import {
   View,
   Text,
   StyleSheet,
-  ScrollView,
   Alert,
   Pressable,
   TextInput,
   Animated,
-  KeyboardAvoidingView,
-  Platform,
 } from 'react-native';
+import { KeyboardAvoidingContainer, KeyboardAwareScrollView } from '../../components/KeyboardAwareScrollView';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Star, CheckSquare, Square, MessageSquareHeart } from 'lucide-react-native';
 import { theme } from '../../theme';
@@ -127,11 +125,10 @@ export const WriteReview = ({ route, navigation }: any) => {
   const ConsentIcon = agreeToReference ? CheckSquare : Square;
 
   return (
-    <KeyboardAvoidingView
+    <KeyboardAvoidingContainer
       style={[styles.container, { backgroundColor: colors.background }]}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <ScrollView
+      <KeyboardAwareScrollView
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >
@@ -218,7 +215,7 @@ export const WriteReview = ({ route, navigation }: any) => {
             </View>
           </View>
         </AppCard>
-      </ScrollView>
+      </KeyboardAwareScrollView>
 
       <View
         style={[
@@ -238,7 +235,7 @@ export const WriteReview = ({ route, navigation }: any) => {
           fullWidth
         />
       </View>
-    </KeyboardAvoidingView>
+    </KeyboardAvoidingContainer>
   );
 };
 

@@ -16,6 +16,7 @@ import { X } from 'lucide-react-native';
 import { useAppTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
 import { theme, makeShadow } from '../theme';
+import { useKeyboardLift } from '../hooks/useKeyboardHeight';
 
 interface BottomSheetModalProps {
   visible: boolean;
@@ -51,6 +52,9 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
   const { t } = useLanguage();
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
+  // Lift the sheet above the keyboard ourselves: RN Modal windows on Android
+  // edge-to-edge (Android 15+/One UI 7) are not resized for the IME.
+  const { lift, keyboardVisible, layoutHeight, onLayout } = useKeyboardLift();
 
   // Keep the Modal mounted until the exit animation has finished.
   const [mounted, setMounted] = useState(visible);
@@ -90,6 +94,17 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
 
   const closeVisible = showClose ?? !!title;
 
+  // Bounded height so child ScrollViews get a finite viewport and can scroll.
+  // With the keyboard open, shrink to the space left above it.
+  const availableHeight = layoutHeight > 0 ? layoutHeight : windowHeight;
+  const restingMax = Math.round(windowHeight * SHEET_MAX_RATIO);
+  const sheetMaxHeight = keyboardVisible
+    ? Math.max(
+        MIN_SHEET_HEIGHT,
+        Math.min(restingMax, availableHeight - lift - insets.top - theme.spacing.md),
+      )
+    : restingMax;
+
   return (
     <Modal
       visible
@@ -99,7 +114,9 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
       onRequestClose={onClose}
       testID={testID}
     >
-      <View style={styles.root}>
+      <View style={styles.root} onLayout={onLayout}>
+        {/* Backdrop is a sibling behind the sheet, never a parent of it, so
+            it cannot intercept drag/scroll gestures from the sheet content. */}
         <Animated.View
           style={[
             StyleSheet.absoluteFill,
@@ -120,8 +137,12 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
             makeShadow(3, colors.shadow),
             {
               backgroundColor: colors.surface,
-              paddingBottom: Math.max(insets.bottom, theme.spacing.md),
-              maxHeight: windowHeight * 0.9,
+              // The keyboard covers the gesture bar, so drop the inset while open.
+              paddingBottom: keyboardVisible
+                ? theme.spacing.md
+                : Math.max(insets.bottom, theme.spacing.md),
+              marginBottom: lift,
+              maxHeight: sheetMaxHeight,
               transform: [{ translateY }],
             },
           ]}
@@ -184,12 +205,16 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
   );
 };
 
+const SHEET_MAX_RATIO = 0.88;
+const MIN_SHEET_HEIGHT = 160;
+
 const styles = StyleSheet.create({
   root: {
     flex: 1,
     justifyContent: 'flex-end',
   },
   sheet: {
+    flexShrink: 1,
     borderTopLeftRadius: theme.radii.sheet,
     borderTopRightRadius: theme.radii.sheet,
     width: '100%',
@@ -227,7 +252,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     flexShrink: 0,
   },
+  // flexShrink lets the content (and any ScrollView inside it) give up height
+  // to the sheet's maxHeight instead of overflowing past the bottom edge.
   content: {
     paddingHorizontal: theme.spacing.lg,
+    flexShrink: 1,
+    minHeight: 0,
   },
 });

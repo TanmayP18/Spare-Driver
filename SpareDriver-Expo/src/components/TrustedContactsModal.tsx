@@ -1,10 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -13,6 +10,7 @@ import {
 import { getAuth } from '@react-native-firebase/auth';
 import { ShieldCheck, Trash2, UserCheck, UserPlus } from 'lucide-react-native';
 import { BottomSheetModal } from './BottomSheetModal';
+import { SheetScrollView } from './KeyboardAwareScrollView';
 import { IconBadge } from './IconBadge';
 import { PrimaryButton } from './PrimaryButton';
 import { useAppTheme } from '../context/ThemeContext';
@@ -131,12 +129,7 @@ export const TrustedContactsModal: React.FC<TrustedContactsModalProps> = ({
       subtitle={t('safety_trustedContactsSubtitle', { max: MAX_TRUSTED_CONTACTS })}
       testID="trusted-contacts-modal"
     >
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.scroll}
-        >
+      <SheetScrollView contentContainerStyle={styles.scroll} testID="trusted-contacts-scroll">
           {loading ? (
             <View style={styles.loadingRow}>
               <ActivityIndicator color={colors.primary} />
@@ -316,14 +309,13 @@ export const TrustedContactsModal: React.FC<TrustedContactsModalProps> = ({
               />
             </View>
           )}
-        </ScrollView>
-      </KeyboardAvoidingView>
+      </SheetScrollView>
     </BottomSheetModal>
   );
 };
 
 const styles = StyleSheet.create({
-  scroll: { gap: theme.spacing.md, paddingBottom: theme.spacing.sm },
+  scroll: { gap: theme.spacing.md, paddingBottom: theme.spacing.lg },
   flex: { flex: 1 },
   shrink: { flexShrink: 1 },
   loadingRow: { paddingVertical: theme.spacing.lg, alignItems: 'center' },

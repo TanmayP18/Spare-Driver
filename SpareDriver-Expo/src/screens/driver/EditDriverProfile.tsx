@@ -3,14 +3,12 @@ import {
   View,
   Text,
   StyleSheet,
-  ScrollView,
   Alert,
   Pressable,
   Image,
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
 } from 'react-native';
+import { KeyboardAvoidingContainer, KeyboardAwareScrollView } from '../../components/KeyboardAwareScrollView';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import { Camera, MapPin, Car, IndianRupee, Lock } from 'lucide-react-native';
@@ -177,11 +175,10 @@ export const EditDriverProfile = ({ route, navigation }: any) => {
   const initials = (name || t('driverLabel')).trim().substring(0, 2).toUpperCase();
 
   return (
-    <KeyboardAvoidingView
+    <KeyboardAvoidingContainer
       style={[styles.container, { backgroundColor: colors.background }]}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <ScrollView
+      <KeyboardAwareScrollView
         style={styles.container}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + TAB_BAR_CLEARANCE }]}
@@ -310,8 +307,8 @@ export const EditDriverProfile = ({ route, navigation }: any) => {
           fullWidth
           style={styles.saveBtn}
         />
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </KeyboardAwareScrollView>
+    </KeyboardAvoidingContainer>
   );
 };
 

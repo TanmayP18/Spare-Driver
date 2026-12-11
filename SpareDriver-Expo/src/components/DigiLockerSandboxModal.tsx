@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, ScrollView } from 'react-native';
+import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Check, CircleCheckBig, FlaskConical, ShieldCheck, Clock } from 'lucide-react-native';
 import { theme } from '../theme';
 import { useAppTheme } from '../context/ThemeContext';
@@ -8,6 +8,7 @@ import { DigiLockerSession } from '../types';
 import { DigiLockerService, SANDBOX_SAMPLE_DL } from '../services/digilockerService';
 import { PrimaryButton } from './PrimaryButton';
 import { BottomSheetModal } from './BottomSheetModal';
+import { SheetScrollView } from './KeyboardAwareScrollView';
 import { IconBadge } from './IconBadge';
 
 interface Props {
@@ -87,7 +88,7 @@ export const DigiLockerSandboxModal: React.FC<Props> = ({
 
   return (
     <BottomSheetModal visible={visible} onClose={resetAndClose} showClose={false}>
-      <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+      <SheetScrollView>
         <View style={styles.headerRow}>
           <IconBadge icon={ShieldCheck} tone="success" size="lg" />
           <View style={styles.flexText}>
@@ -254,7 +255,7 @@ export const DigiLockerSandboxModal: React.FC<Props> = ({
           fullWidth
           style={styles.closeBtn}
         />
-      </ScrollView>
+      </SheetScrollView>
     </BottomSheetModal>
   );
 };

@@ -3,13 +3,11 @@ import {
   View,
   Text,
   StyleSheet,
-  ScrollView,
   ActivityIndicator,
   Alert,
   TextInput,
-  KeyboardAvoidingView,
-  Platform,
 } from 'react-native';
+import { KeyboardAvoidingContainer, KeyboardAwareScrollView } from '../../components/KeyboardAwareScrollView';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IndianRupee, Clock, Wallet, Route, ShieldCheck, Info } from 'lucide-react-native';
 import { theme } from '../../theme';
@@ -263,11 +261,10 @@ export const AdminRateCard = ({ navigation }: any) => {
   const footerPad = Math.max(insets.bottom, theme.spacing.md);
 
   return (
-    <KeyboardAvoidingView
+    <KeyboardAvoidingContainer
       style={[styles.container, { backgroundColor: colors.background }]}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <ScrollView
+      <KeyboardAwareScrollView
         contentContainerStyle={[styles.content, { paddingBottom: 96 + footerPad }]}
         keyboardShouldPersistTaps="handled"
       >
@@ -333,7 +330,7 @@ export const AdminRateCard = ({ navigation }: any) => {
             {renderField(t('paymentWindowMinutesField'), paymentWindowMinutes, setPaymentWindowMinutes, '30')}
           </>
         ))}
-      </ScrollView>
+      </KeyboardAwareScrollView>
 
       <View
         style={[
@@ -349,7 +346,7 @@ export const AdminRateCard = ({ navigation }: any) => {
           fullWidth
         />
       </View>
-    </KeyboardAvoidingView>
+    </KeyboardAvoidingContainer>
   );
 };
 

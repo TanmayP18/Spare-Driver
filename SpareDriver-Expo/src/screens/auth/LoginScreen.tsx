@@ -6,11 +6,9 @@ import {
   TextInput,
   TextInputProps,
   Pressable,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
   ActivityIndicator,
 } from 'react-native';
+import { KeyboardAvoidingContainer, KeyboardAwareScrollView } from '../../components/KeyboardAwareScrollView';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   Mail,
@@ -321,11 +319,10 @@ export const LoginScreen = ({ navigation }: any) => {
   ];
 
   return (
-    <KeyboardAvoidingView
+    <KeyboardAvoidingContainer
       style={[styles.container, { backgroundColor: colors.background }]}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <ScrollView
+      <KeyboardAwareScrollView
         contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + theme.spacing.lg }]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
@@ -431,8 +428,8 @@ export const LoginScreen = ({ navigation }: any) => {
             <Text style={[styles.linkText, { color: colors.primarySoftText }]}>{t('signUp')}</Text>
           </Pressable>
         </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </KeyboardAwareScrollView>
+    </KeyboardAvoidingContainer>
   );
 };
 

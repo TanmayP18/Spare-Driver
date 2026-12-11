@@ -49,6 +49,7 @@ import { Booking, PrivateTripDetails, TripLocation } from '../../types';
 import { AppCard } from '../../components/AppCard';
 import { IconBadge } from '../../components/IconBadge';
 import { BottomSheetModal } from '../../components/BottomSheetModal';
+import { SheetScrollView } from '../../components/KeyboardAwareScrollView';
 import { StatusBadge } from '../../components/StatusBadge';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { BookingChatModal } from '../../components/BookingChatModal';
@@ -1247,6 +1248,7 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
         onClose={() => setShowCompletionModal(false)}
         title={t('completionModalTitle')}
       >
+        <SheetScrollView>
         <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>
           {t('odometerReadingLabel')}
         </Text>
@@ -1373,6 +1375,7 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
           fullWidth
           style={styles.stackedBtn}
         />
+        </SheetScrollView>
       </BottomSheetModal>
     </View>
   );

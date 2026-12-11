@@ -3,7 +3,6 @@ import {
   ActivityIndicator,
   Linking,
   Pressable,
-  ScrollView,
   Share,
   StyleSheet,
   Text,
@@ -25,6 +24,7 @@ import {
 } from 'lucide-react-native';
 import { LivePulseDot } from './LiveSharingBanner';
 import { BottomSheetModal } from './BottomSheetModal';
+import { SheetScrollView } from './KeyboardAwareScrollView';
 import { IconBadge } from './IconBadge';
 import { PrimaryButton } from './PrimaryButton';
 import { TrustedContactsModal } from './TrustedContactsModal';
@@ -282,7 +282,7 @@ export const ShareTripSafetySheet: React.FC<ShareTripSafetySheetProps> = ({
         subtitle={t('safety_shareSubtitle')}
         testID="share-trip-safety-sheet"
       >
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
+        <SheetScrollView contentContainerStyle={styles.scroll} testID="share-trip-safety-scroll">
           {bookingId ? (
             isSharingThisBooking ? (
               <View
@@ -504,7 +504,7 @@ export const ShareTripSafetySheet: React.FC<ShareTripSafetySheetProps> = ({
             fullWidth
             testID="share-trip-other-app"
           />
-        </ScrollView>
+        </SheetScrollView>
       </BottomSheetModal>
 
       <TrustedContactsModal
@@ -518,7 +518,7 @@ export const ShareTripSafetySheet: React.FC<ShareTripSafetySheetProps> = ({
 };
 
 const styles = StyleSheet.create({
-  scroll: { gap: theme.spacing.md, paddingBottom: theme.spacing.sm },
+  scroll: { gap: theme.spacing.md, paddingBottom: theme.spacing.lg },
   flex: { flex: 1 },
   statusPill: {
     flexDirection: 'row',

@@ -9,7 +9,6 @@ import {
   Pressable,
   ActivityIndicator,
   Alert,
-  KeyboardAvoidingView,
   Platform,
   Keyboard,
 } from 'react-native';
@@ -28,6 +27,7 @@ import {
 } from 'lucide-react-native';
 import type { LucideIcon } from 'lucide-react-native';
 import { theme } from '../theme';
+import { KeyboardAvoidingContainer } from './KeyboardAwareScrollView';
 import { Booking, BookingMessage } from '../types';
 import { ChatService } from '../services/chatService';
 import {
@@ -356,10 +356,10 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
 
   return (
     <Modal visible={visible} animationType="slide" transparent={false} onRequestClose={onClose}>
-      <KeyboardAvoidingView
+      {/* Lifts the composer by the measured keyboard overlap only, so devices
+          that still resize the window are not padded twice. */}
+      <KeyboardAvoidingContainer
         style={[styles.container, { backgroundColor: colors.background }]}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        keyboardVerticalOffset={0}
       >
         {/* HEADER */}
         <View
@@ -642,7 +642,7 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
             )}
           </Pressable>
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardAvoidingContainer>
     </Modal>
   );
 };

@@ -2,10 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
   Alert,
   Image,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
-  ScrollView,
   StyleProp,
   StyleSheet,
   Text,
@@ -14,12 +11,12 @@ import {
   ViewStyle,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Camera, CheckCircle2, ChevronRight, Lock, RefreshCw, ShieldCheck } from 'lucide-react-native';
 import { useAppTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
 import { theme } from '../theme';
 import { BottomSheetModal } from './BottomSheetModal';
+import { SheetScrollView } from './KeyboardAwareScrollView';
 import { IconBadge } from './IconBadge';
 import { PrimaryButton } from './PrimaryButton';
 import {
@@ -98,7 +95,6 @@ interface CarHandoverModalProps {
 export const CarHandoverModal: React.FC<CarHandoverModalProps> = ({ visible, onClose, bookingId, onSaved }) => {
   const { colors } = useAppTheme();
   const { t } = useLanguage();
-  const insets = useSafeAreaInsets();
   const [photos, setPhotos] = useState<Partial<Record<HandoverSlot, string>>>({});
   const [odometer, setOdometer] = useState('');
   const [lockedAt, setLockedAt] = useState<number | undefined>(undefined);
@@ -151,12 +147,7 @@ export const CarHandoverModal: React.FC<CarHandoverModalProps> = ({ visible, onC
 
   return (
     <BottomSheetModal visible={visible} onClose={onClose} showClose testID="car-handover-modal">
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, theme.spacing.md) }}
-        >
+      <SheetScrollView testID="car-handover-scroll">
           <View style={styles.header}>
             <IconBadge icon={isLocked ? ShieldCheck : Camera} tone={isLocked ? 'success' : 'primary'} size="lg" />
             <Text style={[theme.typography.heading, styles.center, { color: colors.textPrimary }]} accessibilityRole="header">
@@ -259,8 +250,7 @@ export const CarHandoverModal: React.FC<CarHandoverModalProps> = ({ visible, onC
               testID="car-handover-lock"
             />
           )}
-        </ScrollView>
-      </KeyboardAvoidingView>
+      </SheetScrollView>
     </BottomSheetModal>
   );
 };

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, KeyboardAvoidingView, Platform, ScrollView, Pressable } from 'react-native';
+import { View, Text, StyleSheet, Pressable } from 'react-native';
+import { KeyboardAvoidingContainer, KeyboardAwareScrollView } from '../../components/KeyboardAwareScrollView';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowLeft, BadgeCheck, Briefcase, CarFront, Info, Lock, Mail, Phone, User, UserRound } from 'lucide-react-native';
 import { theme } from '../../theme';
@@ -113,8 +114,7 @@ export const RegisterFormScreen = ({ route, navigation, pendingGoogleUser }: any
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={['top', 'bottom']}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      <KeyboardAvoidingContainer
         style={styles.container}
       >
         <View style={styles.header}>
@@ -130,7 +130,7 @@ export const RegisterFormScreen = ({ route, navigation, pendingGoogleUser }: any
           <LanguageSelector compact />
         </View>
 
-        <ScrollView
+        <KeyboardAwareScrollView
           contentContainerStyle={styles.scroll}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
@@ -255,8 +255,8 @@ export const RegisterFormScreen = ({ route, navigation, pendingGoogleUser }: any
           <Pressable onPress={() => navigation.goBack()} hitSlop={theme.hitSlop} accessibilityRole="link" style={styles.backLink}>
             <Text style={[styles.linkText, { color: colors.primarySoftText }]}>{t('backToLogin')}</Text>
           </Pressable>
-        </ScrollView>
-      </KeyboardAvoidingView>
+        </KeyboardAwareScrollView>
+      </KeyboardAvoidingContainer>
     </SafeAreaView>
   );
 };

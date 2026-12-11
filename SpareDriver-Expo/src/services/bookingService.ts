@@ -14,7 +14,8 @@ import {
   where, 
   writeBatch,
   runTransaction,
-  deleteDoc
+  deleteDoc,
+  onSnapshot
 } from '@react-native-firebase/firestore';
 import { getAuth } from '@react-native-firebase/auth';
 import { Booking, PrivateTripDetails, ScheduleBlock, StandardRateCard, TripLocation } from '../types';
@@ -118,6 +119,33 @@ export function healBookingStatus(b: Booking): Booking {
 }
 
 export const BookingService = {
+  /**
+   * Realtime list of the user's bookings (customer: customerId, driver:
+   * driverId). Used to keep local trip reminders in sync. Returns unsubscribe.
+   */
+  subscribeToUserBookings: (
+    uid: string,
+    role: 'customer' | 'driver',
+    onBookings: (bookings: Booking[]) => void
+  ): (() => void) => {
+    try {
+      const db = getFirestore();
+      const field = role === 'driver' ? 'driverId' : 'customerId';
+      const q = query(collection(db, 'bookings'), where(field, '==', uid));
+      return onSnapshot(
+        q,
+        (snap) => {
+          if (!snap) return;
+          onBookings(snap.docs.map((d: any) => healBookingStatus({ ...d.data(), id: d.id } as Booking)));
+        },
+        (e) => console.warn('Error listening to user bookings:', e)
+      );
+    } catch (e) {
+      console.warn('Error subscribing to user bookings:', e);
+      return () => {};
+    }
+  },
+
   /** A fresh id for one Send Request attempt. Retries of the same attempt reuse it (no duplicates). */
   newRequestId: (): string => doc(collection(getFirestore(), 'bookings')).id,
 

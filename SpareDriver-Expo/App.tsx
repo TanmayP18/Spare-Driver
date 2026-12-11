@@ -22,6 +22,8 @@ import { ThemeProvider, useAppTheme } from './src/context/ThemeContext';
 import { PrimaryButton } from './src/components/PrimaryButton';
 import { AppDialogHost } from './src/components/AppDialogHost';
 import { detachLiveTrackingOnAuthChange } from './src/utils/liveTrackingManager';
+import { navigationRef } from './src/navigation/navigationRef';
+import { useNativeNotifications } from './src/hooks/useNativeNotifications';
 
 const RootStack = createNativeStackNavigator();
 
@@ -34,6 +36,7 @@ function MainNavigation(): React.JSX.Element {
   const [retryTick, setRetryTick] = useState(0);
   const { isDark, colors } = useAppTheme();
   const { t } = useLanguage();
+  useNativeNotifications(user?.uid ?? null, role, t);
 
   useEffect(() => {
     const auth = getAuth();
@@ -171,7 +174,7 @@ function MainNavigation(): React.JSX.Element {
   }
 
   return (
-    <NavigationContainer theme={navTheme}>
+    <NavigationContainer ref={navigationRef} theme={navTheme}>
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <RootStack.Navigator id="root" screenOptions={{ headerShown: false }}>
         {!user || !role ? (

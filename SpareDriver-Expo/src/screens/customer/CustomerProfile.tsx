@@ -9,6 +9,7 @@ import { IconBadge } from '../../components/IconBadge';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { AuthService } from '../../services/authService';
 import { LanguageSelector } from '../../components/LanguageSelector';
+import { NotificationPermissionRow } from '../../components/NotificationPermissionRow';
 import { ThemeSelector } from '../../components/ThemeSelector';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAppTheme } from '../../context/ThemeContext';
@@ -136,6 +137,8 @@ export const CustomerProfile = ({ navigation }: any) => {
           <Text style={[styles.prefLabelInline, { color: colors.textPrimary }]}>{t('language')}</Text>
           <LanguageSelector compact />
         </View>
+        <View style={[styles.divider, { backgroundColor: colors.borderSubtle }]} />
+        <NotificationPermissionRow />
       </AppCard>
 
       {/* ACCOUNT */}

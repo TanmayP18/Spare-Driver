@@ -44,7 +44,16 @@ export const NotificationService = {
    * Realtime unread-count listener. Returns the unsubscribe function.
    * Equality-only filters, so no composite index is required.
    */
-  subscribeToUnreadCount: (uid: string, onCount: (count: number) => void): (() => void) => {
+  /**
+   * One listener for the unread set. `onAdded` (optional) receives the docs
+   * that entered the unread set in each snapshot; `isInitial` is true for the
+   * first snapshot so callers can treat pre-existing items as already seen.
+   */
+  subscribeToUnreadCount: (
+    uid: string,
+    onCount: (count: number) => void,
+    onAdded?: (added: Notification[], isInitial: boolean) => void
+  ): (() => void) => {
     try {
       const db = getFirestore();
       const q = query(
@@ -52,9 +61,24 @@ export const NotificationService = {
         where('recipientUid', '==', uid),
         where('read', '==', false)
       );
+      let isInitial = true;
       return onSnapshot(
         q,
-        (snap) => onCount(snap ? snap.size : 0),
+        (snap) => {
+          onCount(snap ? snap.size : 0);
+          if (onAdded && snap) {
+            try {
+              const added = snap
+                .docChanges()
+                .filter((c: any) => c.type === 'added')
+                .map((c: any) => ({ ...(c.doc.data() as Notification), id: c.doc.id }));
+              onAdded(added, isInitial);
+            } catch (err) {
+              console.warn('Error reading notification changes:', err);
+            }
+          }
+          isInitial = false;
+        },
         (e) => {
           console.error("Error listening to unread notifications:", e);
           onCount(0);

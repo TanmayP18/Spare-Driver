@@ -7019,6 +7019,81 @@ export const translations: Translations = {
     mr: 'लाइव्ह ट्रॅकिंग लिंक पुन्हा शेअर करा',
     hi: 'लाइव ट्रैकिंग लिंक फिर से शेयर करें',
   },
+  reminder_customer_dayBefore_title: {
+    en: 'Trip Tomorrow',
+    mr: 'उद्या ट्रिप आहे',
+    hi: 'कल ट्रिप है',
+  },
+  reminder_customer_dayBefore_body: {
+    en: 'Your trip with {name} starts tomorrow at {time} ({route}).',
+    mr: '{name} सोबतची तुमची ट्रिप उद्या {time} वाजता सुरू होईल ({route}).',
+    hi: '{name} के साथ आपकी ट्रिप कल {time} बजे शुरू होगी ({route})।',
+  },
+  reminder_customer_dayOf_title: {
+    en: 'Trip Today',
+    mr: 'आज ट्रिप आहे',
+    hi: 'आज ट्रिप है',
+  },
+  reminder_customer_dayOf_body: {
+    en: 'Reminder: Your trip with {name} starts at {time} ({route}).',
+    mr: 'आठवण: {name} सोबतची तुमची ट्रिप {time} वाजता सुरू होईल ({route}).',
+    hi: 'याद दिलाना: {name} के साथ आपकी ट्रिप {time} बजे शुरू होगी ({route})।',
+  },
+  reminder_driver_dayBefore_title: {
+    en: 'Upcoming Trip Tomorrow',
+    mr: 'उद्याची आगामी ट्रिप',
+    hi: 'कल की आगामी ट्रिप',
+  },
+  reminder_driver_dayBefore_body: {
+    en: 'You have a confirmed trip for {name} tomorrow at {time} ({route}).',
+    mr: 'उद्या {time} वाजता {name} साठी तुमची निश्चित ट्रिप आहे ({route}).',
+    hi: 'कल {time} बजे {name} के लिए आपकी पक्की ट्रिप है ({route})।',
+  },
+  reminder_driver_dayOf_title: {
+    en: 'Trip Starting Today',
+    mr: 'आज ट्रिप सुरू होत आहे',
+    hi: 'आज ट्रिप शुरू हो रही है',
+  },
+  reminder_driver_dayOf_body: {
+    en: 'Reminder: Pickup for {name} is at {time} ({route}).',
+    mr: 'आठवण: {name} यांचे पिकअप {time} वाजता आहे ({route}).',
+    hi: 'याद दिलाना: {name} का पिकअप {time} बजे है ({route})।',
+  },
+  reminder_driverFallback: {
+    en: 'your driver',
+    mr: 'तुमचा ड्रायव्हर',
+    hi: 'आपका ड्राइवर',
+  },
+  reminder_customerFallback: {
+    en: 'your customer',
+    mr: 'तुमचा ग्राहक',
+    hi: 'आपका ग्राहक',
+  },
+  reminder_timeFallback: {
+    en: 'the scheduled time',
+    mr: 'ठरलेल्या वेळी',
+    hi: 'निर्धारित समय',
+  },
+  reminder_routeFallback: {
+    en: 'see trip details',
+    mr: 'ट्रिप तपशील पहा',
+    hi: 'ट्रिप विवरण देखें',
+  },
+  notifPerm_title: {
+    en: 'Trip Alerts & Reminders',
+    mr: 'ट्रिप सूचना आणि आठवणी',
+    hi: 'ट्रिप अलर्ट और रिमाइंडर',
+  },
+  notifPerm_enabled: {
+    en: 'Enabled',
+    mr: 'सुरू आहे',
+    hi: 'चालू है',
+  },
+  notifPerm_enable: {
+    en: 'Enable Alerts',
+    mr: 'सूचना सुरू करा',
+    hi: 'अलर्ट चालू करें',
+  },
 };
 
 export type TranslationKey = keyof typeof translations & string;

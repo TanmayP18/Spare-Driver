@@ -348,6 +348,14 @@ export const AuthService = {
       } catch {
         // Never block sign-out on live-share cleanup.
       }
+      try {
+        // Drop the departing user's scheduled trip reminders so they never
+        // fire on a device that is now signed out (or used by someone else).
+        const { cancelAllUserTripReminders } = require('../utils/tripReminderScheduler');
+        await cancelAllUserTripReminders(departingUid);
+      } catch {
+        // Never block sign-out on reminder cleanup.
+      }
     }
     await signOut(auth);
     try {

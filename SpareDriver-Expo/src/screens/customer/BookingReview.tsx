@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, ScrollView, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView } from 'react-native';
+import { appAlert } from '../../utils/appDialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   BadgeCheck,
@@ -100,18 +101,22 @@ export const BookingReview = ({ route, navigation }: any) => {
     const currentUser = getAuth().currentUser;
     const uid = currentUser?.uid;
     if (!uid) {
-      Alert.alert(
+      appAlert(
         t('authRequiredTitle') || 'Login Required',
-        t('authRequiredMessage') || 'Please log in to submit a booking request.'
+        t('authRequiredMessage') || 'Please log in to submit a booking request.',
+        undefined,
+        { variant: 'warning' }
       );
       return;
     }
 
     const driverId = driver?.id || driver?.uid || driver?.driverId;
     if (!driverId) {
-      Alert.alert(
+      appAlert(
         t('error') || 'Error',
-        t('driverNotFound') || 'Selected driver could not be verified. Please select a driver again.'
+        t('driverNotFound') || 'Selected driver could not be verified. Please select a driver again.',
+        undefined,
+        { variant: 'danger' }
       );
       return;
     }
@@ -175,9 +180,11 @@ export const BookingReview = ({ route, navigation }: any) => {
       if (error?.code === 'rate_card_changed') {
         const fresh = await RateCardService.getRateCard();
         setRateCard(fresh);
-        Alert.alert(
+        appAlert(
           t('rateCardChangedTitle') || 'Rates Updated',
-          t('rateCardChangedMessage') || 'The standard rates have changed. The price shown has been updated; please review it and send again.'
+          t('rateCardChangedMessage') || 'The standard rates have changed. The price shown has been updated; please review it and send again.',
+          undefined,
+          { variant: 'warning' }
         );
         return;
       }
@@ -188,9 +195,11 @@ export const BookingReview = ({ route, navigation }: any) => {
         ? (t('bookingPermissionDenied') || 'Permission denied. Please ensure your account is authenticated.')
         : (t(errorKey) || error?.message || t('bookingFailedMessage') || 'Unable to submit booking request. Please check your connection and try again.');
 
-      Alert.alert(
+      appAlert(
         t('bookingFailedTitle') || 'Request Failed',
-        errorMsg
+        errorMsg,
+        undefined,
+        { variant: 'danger' }
       );
     } finally {
       setPhase('idle');

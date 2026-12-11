@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, FlatList, StyleSheet, Text, ActivityIndicator, Pressable, Alert } from 'react-native';
+import { View, FlatList, StyleSheet, Text, ActivityIndicator, Pressable } from 'react-native';
+import { appAlert } from '../../utils/appDialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Bell, BellOff, Car, CreditCard, ShieldAlert, CheckCircle2, CheckCheck } from 'lucide-react-native';
 import { theme } from '../../theme';
@@ -80,7 +81,7 @@ export const Notifications = ({ navigation }: any) => {
       });
     } else if (notif.type === 'verification') {
       const { title, message } = formatNotification(notif, t);
-      Alert.alert(title, message);
+      appAlert(title, message, undefined, { variant: 'info' });
     }
   };
 

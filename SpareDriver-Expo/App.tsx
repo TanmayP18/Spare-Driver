@@ -20,6 +20,7 @@ import { AdminNavigator } from './src/navigation/AdminNavigator';
 import { LanguageProvider, useLanguage } from './src/context/LanguageContext';
 import { ThemeProvider, useAppTheme } from './src/context/ThemeContext';
 import { PrimaryButton } from './src/components/PrimaryButton';
+import { AppDialogHost } from './src/components/AppDialogHost';
 
 const RootStack = createNativeStackNavigator();
 
@@ -231,6 +232,7 @@ function App(): React.JSX.Element {
       <LanguageProvider>
         <ThemeProvider>
           <MainNavigation />
+          <AppDialogHost />
         </ThemeProvider>
       </LanguageProvider>
     </SafeAreaProvider>

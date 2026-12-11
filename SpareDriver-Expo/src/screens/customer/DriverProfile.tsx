@@ -6,8 +6,8 @@ import {
   ScrollView,
   ActivityIndicator,
   Pressable,
-  Alert,
 } from 'react-native';
+import { appAlert } from '../../utils/appDialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   BadgeCheck,
@@ -107,7 +107,7 @@ export const DriverProfile = ({ route, navigation }: any) => {
   const handleRequestContact = async (ref: CustomerReference) => {
     const user = getAuth().currentUser;
     if (!user) {
-      Alert.alert(t('authRequiredTitle'), t('pleaseLoginReference'));
+      appAlert(t('authRequiredTitle'), t('pleaseLoginReference'), undefined, { variant: 'warning' });
       return;
     }
 
@@ -119,12 +119,14 @@ export const DriverProfile = ({ route, navigation }: any) => {
         requesterName: user.displayName || t('prospectiveCustomer'),
       });
       setContactRequested((prev) => ({ ...prev, [ref.id]: true }));
-      Alert.alert(
+      appAlert(
         t('contactRequestSentTitle'),
-        t('referenceContactSentMsg', { name: ref.customerDisplayName })
+        t('referenceContactSentMsg', { name: ref.customerDisplayName }),
+        undefined,
+        { variant: 'success' }
       );
     } catch (e: any) {
-      Alert.alert(t('error'), e.message || t('failedContactRequest'));
+      appAlert(t('error'), e.message || t('failedContactRequest'), undefined, { variant: 'danger' });
     }
   };
 

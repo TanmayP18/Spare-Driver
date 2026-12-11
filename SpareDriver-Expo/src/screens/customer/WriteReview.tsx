@@ -3,11 +3,11 @@ import {
   View,
   Text,
   StyleSheet,
-  Alert,
   Pressable,
   TextInput,
   Animated,
 } from 'react-native';
+import { appAlert } from '../../utils/appDialog';
 import { KeyboardAvoidingContainer, KeyboardAwareScrollView } from '../../components/KeyboardAwareScrollView';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Star, CheckSquare, Square, MessageSquareHeart } from 'lucide-react-native';
@@ -113,9 +113,9 @@ export const WriteReview = ({ route, navigation }: any) => {
         }).catch((e) => console.warn('Could not save customer reference:', e));
       }
 
-      Alert.alert(t('success') || 'Success', t('reviewSubmittedSuccess') || 'Review submitted successfully!', [
+      appAlert(t('success') || 'Success', t('reviewSubmittedSuccess') || 'Review submitted successfully!', [
         { text: t('ok') || 'OK', onPress: () => navigation.goBack() }
-      ]);
+      ], { variant: 'success' });
     } catch (e: any) {
       setError(e.message || t('reviewSubmitError') || 'Failed to submit review.');
       setSubmitting(false);

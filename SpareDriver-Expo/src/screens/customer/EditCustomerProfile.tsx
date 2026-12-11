@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, Alert } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
+import { appAlert } from '../../utils/appDialog';
 import { KeyboardAvoidingContainer, KeyboardAwareScrollView } from '../../components/KeyboardAwareScrollView';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { UserRound } from 'lucide-react-native';
@@ -38,11 +39,11 @@ export const EditCustomerProfile = ({ route, navigation }: any) => {
         phone: phone.trim()
       });
 
-      Alert.alert(t('success') || "Success", t('profileUpdatedSuccess'), [
+      appAlert(t('success') || "Success", t('profileUpdatedSuccess'), [
         { text: t('ok') || "OK", onPress: () => navigation.goBack() }
-      ]);
+      ], { variant: 'success' });
     } catch (e: any) {
-      Alert.alert(t('error') || "Error", t('profileUpdateError'));
+      appAlert(t('error') || "Error", t('profileUpdateError'), undefined, { variant: 'danger' });
     } finally {
       setSaving(false);
     }

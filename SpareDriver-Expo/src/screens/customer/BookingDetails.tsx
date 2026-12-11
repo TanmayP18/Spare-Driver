@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Alert, TouchableOpacity, Linking, TextInput } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, ActivityIndicator, TouchableOpacity, Linking, TextInput } from 'react-native';
+import { appAlert } from '../../utils/appDialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   AlertTriangle,
@@ -244,7 +245,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
       }
     }
 
-    Alert.alert(t('cancelBooking'), confirmMsg, [
+    appAlert(t('cancelBooking'), confirmMsg, [
       { text: t('no'), style: 'cancel' },
       {
         text: t('yesCancel'),
@@ -255,13 +256,13 @@ export const BookingDetails = ({ route, navigation }: any) => {
           try {
             await BookingService.updateStatus(bookingId, 'cancelled_by_customer');
           } catch (e: any) {
-            Alert.alert(t('error'), e.message || t('failedCancelBooking'));
+            appAlert(t('error'), e.message || t('failedCancelBooking'), undefined, { variant: 'danger' });
           } finally {
             setActionLoading(false);
           }
         },
       },
-    ]);
+    ], { variant: 'danger' });
   };
 
   const handleConfirmCarryoverCredit = async () => {
@@ -273,9 +274,9 @@ export const BookingDetails = ({ route, navigation }: any) => {
         paymentId: `credit_${booking.carriedOverFromBookingId}`,
         carriedOverFromBookingId: booking.carriedOverFromBookingId,
       });
-      Alert.alert(t('success'), t('depositConfirmedTitle'));
+      appAlert(t('success'), t('depositConfirmedTitle'), undefined, { variant: 'success' });
     } catch (e: any) {
-      Alert.alert(t('error'), e.message || t('failedProcessBooking'));
+      appAlert(t('error'), e.message || t('failedProcessBooking'), undefined, { variant: 'danger' });
     } finally {
       setActionLoading(false);
     }
@@ -290,9 +291,9 @@ export const BookingDetails = ({ route, navigation }: any) => {
         paymentMode: 'razorpay_test_demo',
         paymentId,
       });
-      Alert.alert(t('success'), t('depositConfirmedTitle'));
+      appAlert(t('success'), t('depositConfirmedTitle'), undefined, { variant: 'success' });
     } catch (e: any) {
-      Alert.alert(t('error'), e.message || t('failedProcessBooking'));
+      appAlert(t('error'), e.message || t('failedProcessBooking'), undefined, { variant: 'danger' });
     } finally {
       setActionLoading(false);
     }
@@ -302,11 +303,11 @@ export const BookingDetails = ({ route, navigation }: any) => {
     if (!bookingId || actionLoading) return;
     const trimmed = midTripReasonInput.trim();
     if (midTripCancelMode === 'routine' && trimmed.length < 5) {
-      Alert.alert(t('error'), t('midTripReasonMin5Error'));
+      appAlert(t('error'), t('midTripReasonMin5Error'), undefined, { variant: 'warning' });
       return;
     }
     if (midTripCancelMode === 'safety' && trimmed.length < 10) {
-      Alert.alert(t('error'), t('midTripEscalationMin10Error'));
+      appAlert(t('error'), t('midTripEscalationMin10Error'), undefined, { variant: 'warning' });
       return;
     }
 
@@ -316,15 +317,15 @@ export const BookingDetails = ({ route, navigation }: any) => {
         await BookingService.requestMidTripCancel(bookingId, trimmed);
         setShowMidTripCancelModal(false);
         setMidTripReasonInput('');
-        Alert.alert(t('earlyEndRequestedBannerTitle'), t('earlyEndRequestedCustomerDesc'));
+        appAlert(t('earlyEndRequestedBannerTitle'), t('earlyEndRequestedCustomerDesc'), undefined, { variant: 'info' });
       } else {
         await BookingService.escalateAndCancelMidTrip(bookingId, trimmed);
         setShowMidTripCancelModal(false);
         setMidTripReasonInput('');
-        Alert.alert(t('safetyEscalationOption'), t('safetyEscalationCancelledDesc'));
+        appAlert(t('safetyEscalationOption'), t('safetyEscalationCancelledDesc'), undefined, { variant: 'info' });
       }
     } catch (e: any) {
-      Alert.alert(t('error'), e.message || t('failedCancelBooking'));
+      appAlert(t('error'), e.message || t('failedCancelBooking'), undefined, { variant: 'danger' });
     } finally {
       setActionLoading(false);
     }
@@ -335,12 +336,14 @@ export const BookingDetails = ({ route, navigation }: any) => {
     setActionLoading(true);
     try {
       await BookingService.confirmTripStart(bookingId);
-      Alert.alert(
+      appAlert(
         t('tripStartedTitle') || 'Trip Started',
-        t('tripStartedMessage') || 'Have a safe journey! The trip is now in progress.'
+        t('tripStartedMessage') || 'Have a safe journey! The trip is now in progress.',
+        undefined,
+        { variant: 'success' }
       );
     } catch (e: any) {
-      Alert.alert(t('error'), e.message || t('failedConfirmTripStart'));
+      appAlert(t('error'), e.message || t('failedConfirmTripStart'), undefined, { variant: 'danger' });
     } finally {
       setActionLoading(false);
     }
@@ -348,7 +351,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
 
   const handleSafetyConcern = () => {
     if (!bookingId || actionLoading) return;
-    Alert.alert(
+    appAlert(
       t('reportSafetyConcernTitle') || 'Report Safety Concern',
       t('safetyConcernPrompt') || 'Are you experiencing a safety concern or is the driver not at your location? Trip start will be halted.',
       [
@@ -363,18 +366,21 @@ export const BookingDetails = ({ route, navigation }: any) => {
                 bookingId,
                 t('safetyConcernDefaultDetails')
               );
-              Alert.alert(
+              appAlert(
                 t('safetyConcernReportedTitle'),
-                t('safetyConcernReportedMessage')
+                t('safetyConcernReportedMessage'),
+                undefined,
+                { variant: 'success' }
               );
             } catch (e: any) {
-              Alert.alert(t('error'), e.message || t('failedReportSafetyConcern'));
+              appAlert(t('error'), e.message || t('failedReportSafetyConcern'), undefined, { variant: 'danger' });
             } finally {
               setActionLoading(false);
             }
           },
         },
-      ]
+      ],
+      { variant: 'danger' }
     );
   };
 
@@ -383,7 +389,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
     setActionLoading(true);
     try {
       await BookingService.confirmTripCompletion(bookingId);
-      Alert.alert(
+      appAlert(
         t('tripCompletedTitle') || 'Trip Completed!',
         t('tripCompletedPrompt') || 'Thank you for riding with Spare Driver! Please take a moment to rate and review your driver.',
         [
@@ -392,10 +398,11 @@ export const BookingDetails = ({ route, navigation }: any) => {
             onPress: () => handleWriteReview(),
           },
           { text: t('later') || 'Later', style: 'cancel' },
-        ]
+        ],
+        { variant: 'success' }
       );
     } catch (e: any) {
-      Alert.alert(t('error'), e.message || t('failedConfirmTripCompletion'));
+      appAlert(t('error'), e.message || t('failedConfirmTripCompletion'), undefined, { variant: 'danger' });
     } finally {
       setActionLoading(false);
     }
@@ -471,7 +478,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
 
   const openMaps = () => {
     Linking.openURL(mapsUrlFor(privateTrip?.pickup || { address: booking.pickupLocation })).catch(() =>
-      Alert.alert(t('error'), t('couldNotOpenMaps')),
+      appAlert(t('error'), t('couldNotOpenMaps'), undefined, { variant: 'warning' }),
     );
   };
 
@@ -1115,7 +1122,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
         onDismiss={() => setShowRazorpayModal(false)}
         onError={(msg: string) => {
           setShowRazorpayModal(false);
-          Alert.alert(t('error'), msg);
+          appAlert(t('error'), msg, undefined, { variant: 'danger' });
         }}
       />
 

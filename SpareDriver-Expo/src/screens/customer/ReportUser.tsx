@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TextInput, Alert } from 'react-native';
+import { View, Text, StyleSheet, TextInput } from 'react-native';
+import { appAlert } from '../../utils/appDialog';
 import { KeyboardAvoidingContainer, KeyboardAwareScrollView } from '../../components/KeyboardAwareScrollView';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ShieldAlert, ShieldCheck, UserX, FileWarning, Frown, HelpCircle, CircleCheck, Circle } from 'lucide-react-native';
@@ -41,13 +42,14 @@ export const ReportUser = ({ route, navigation }: any) => {
         category: selectedCategory,
         description
       });
-      Alert.alert(
+      appAlert(
         t('success') || 'Report Submitted',
         t('reportSubmittedSuccess'),
-        [{ text: t('ok') || 'OK', onPress: () => navigation.goBack() }]
+        [{ text: t('ok') || 'OK', onPress: () => navigation.goBack() }],
+        { variant: 'success' }
       );
     } catch (e: any) {
-      Alert.alert(t('error') || 'Error', t('reportSubmitError'));
+      appAlert(t('error') || 'Error', t('reportSubmitError'), undefined, { variant: 'danger' });
       setSubmitting(false);
     }
   };

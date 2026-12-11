@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, Alert, Pressable } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
+import { appAlert } from '../../utils/appDialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Pencil, UserRound, ChevronRight, BarChart3, ShieldCheck, LogOut } from 'lucide-react-native';
 import { theme } from '../../theme';
@@ -55,7 +56,7 @@ export const CustomerProfile = ({ navigation }: any) => {
   }, [navigation]);
 
   const handleLogout = () => {
-    Alert.alert(
+    appAlert(
       t('logout'),
       t('confirmLogout'),
       [
@@ -67,7 +68,8 @@ export const CustomerProfile = ({ navigation }: any) => {
             await AuthService.logout();
           }
         }
-      ]
+      ],
+      { variant: 'danger' }
     );
   };
 

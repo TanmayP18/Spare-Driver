@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, ActivityIndicator, TouchableOpacity, Linking, TextInput } from 'react-native';
 import { appAlert } from '../../utils/appDialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { getAuth } from '@react-native-firebase/auth';
 import {
   AlertTriangle,
   Building2,
@@ -525,6 +526,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
       >
         <LiveSharingBanner
           bookingId={booking.id}
+          ownerUid={getAuth().currentUser?.uid}
           bookingStatus={booking.status}
           onShare={() => setShowShareTrip(true)}
         />
@@ -1078,6 +1080,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
           visible={showShareTrip}
           onClose={() => setShowShareTrip(false)}
           bookingId={booking.id}
+          ownerUid={getAuth().currentUser?.uid}
           senderRole="customer"
           senderName={booking.customerName}
           counterpartyName={booking.driverSummary?.name}

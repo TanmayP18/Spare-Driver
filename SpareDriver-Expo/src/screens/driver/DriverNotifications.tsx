@@ -1,21 +1,69 @@
 import React from 'react';
-import { View, FlatList, StyleSheet, Text, ActivityIndicator, TouchableOpacity } from 'react-native';
+import { View, FlatList, StyleSheet, Text, ActivityIndicator, Pressable } from 'react-native';
 import { appAlert } from '../../utils/appDialog';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+  Bell,
+  BellOff,
+  Car,
+  CreditCard,
+  ShieldAlert,
+  CheckCircle2,
+  CheckCheck,
+  MessageSquare,
+  XCircle,
+  ChevronRight,
+} from 'lucide-react-native';
 import { theme } from '../../theme';
 import { NotificationService } from '../../services/notificationService';
 import { Notification } from '../../types';
-import { BaseCard } from '../../components/BaseCard';
+import { AppCard } from '../../components/AppCard';
+import { IconBadge } from '../../components/IconBadge';
 import { getAuth } from '@react-native-firebase/auth';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { formatNotification, getNotificationActionHint } from '../../utils/notificationLocalization';
 
+const TAB_BAR_CLEARANCE = 96;
+
+type Tone = 'primary' | 'accent' | 'success' | 'danger' | 'warning' | 'info' | 'neutral';
+
+const getCategory = (type: string = ''): { icon: any; tone: Tone } => {
+  const tp = type.toLowerCase();
+  if (tp.includes('chat') || tp.includes('message')) {
+    return { icon: MessageSquare, tone: 'info' };
+  }
+  if (tp.includes('cancel') || tp.includes('reject') || tp.includes('declin')) {
+    return { icon: XCircle, tone: 'danger' };
+  }
+  if (tp.includes('verif') || tp.includes('report') || tp.includes('safety') || tp.includes('alert')) {
+    return { icon: ShieldAlert, tone: 'warning' };
+  }
+  if (tp.includes('pay') || tp.includes('deposit') || tp.includes('refund') || tp.includes('price') || tp.includes('escrow')) {
+    return { icon: CreditCard, tone: 'info' };
+  }
+  if (tp.includes('complete') || tp.includes('accept') || tp.includes('confirm')) {
+    return { icon: CheckCircle2, tone: 'success' };
+  }
+  if (tp.includes('booking') || tp.includes('trip') || tp.includes('driver') || tp.includes('request')) {
+    return { icon: Car, tone: 'primary' };
+  }
+  return { icon: Bell, tone: 'neutral' };
+};
+
+// Stored titles/bodies may carry raw OS emojis (✅ 🚗 ⚠️ 💬) and arrow glyphs; the
+// category IconBadge already conveys that meaning, so strip them at display time.
+const EMOJI_RE = /(?:[←-⇿⌀-➿⬀-⯿\u{1F000}-\u{1FAFF}]|️|‍)/gu;
+const stripEmojis = (s: string | null | undefined): string =>
+  (s || '').replace(EMOJI_RE, '').replace(/\s{2,}/g, ' ').trim();
+
 export const DriverNotifications = ({ navigation }: any) => {
   const [notifications, setNotifications] = React.useState<Notification[]>([]);
   const [loading, setLoading] = React.useState(true);
 
-  const { colors, isDark } = useAppTheme();
+  const { colors } = useAppTheme();
   const { t } = useLanguage();
+  const insets = useSafeAreaInsets();
 
   const fetchNotifs = async () => {
     const uid = getAuth().currentUser?.uid;
@@ -60,7 +108,7 @@ export const DriverNotifications = ({ navigation }: any) => {
       });
     } else {
       const { title, message } = formatNotification(notif, t);
-      appAlert(title, message, undefined, { variant: 'info' });
+      appAlert(stripEmojis(title), stripEmojis(message), undefined, { variant: 'info' });
     }
   };
 
@@ -72,54 +120,93 @@ export const DriverNotifications = ({ navigation }: any) => {
     );
   }
 
+  const hasUnread = notifications.some((n) => !n.read);
+
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <View style={[styles.headerRow, { borderBottomColor: colors.border }]}>
-        <Text style={[styles.title, { color: colors.textPrimary }]}>{t('notifications')}</Text>
-        <TouchableOpacity onPress={handleMarkAll}>
-          <Text style={[styles.markAll, { color: colors.primary }]}>{t('markAllAsRead')}</Text>
-        </TouchableOpacity>
-      </View>
+      {/* The tab navigator header already shows the "Notifications" title. */}
+      {hasUnread && (
+        <View style={styles.actionStrip}>
+          <Pressable
+            onPress={handleMarkAll}
+            hitSlop={theme.hitSlop}
+            accessibilityRole="button"
+            accessibilityLabel={t('markAllAsRead')}
+            style={({ pressed }) => [
+              styles.markAllBtn,
+              { backgroundColor: colors.primarySoft, opacity: pressed ? 0.8 : 1 },
+            ]}
+          >
+            <CheckCheck size={16} color={colors.primarySoftText} strokeWidth={2.25} />
+            <Text style={[styles.markAll, { color: colors.primarySoftText }]}>{t('markAllAsRead')}</Text>
+          </Pressable>
+        </View>
+      )}
       <FlatList
         data={notifications}
         keyExtractor={(item) => item.id}
-        contentContainerStyle={styles.list}
+        contentContainerStyle={[
+          styles.list,
+          !hasUnread && styles.listTopPad,
+          { paddingBottom: insets.bottom + TAB_BAR_CLEARANCE },
+        ]}
         renderItem={({ item }) => {
-          const { title, message } = formatNotification(item, t);
-          const actionHint = getNotificationActionHint(item, t, 'driver');
+          const formatted = formatNotification(item, t);
+          const title = stripEmojis(formatted.title);
+          const message = stripEmojis(formatted.message);
+          const actionHint = stripEmojis(getNotificationActionHint(item, t, 'driver'));
+          const { icon, tone } = getCategory(item.type);
 
           return (
-            <TouchableOpacity onPress={() => handlePress(item)} activeOpacity={0.8}>
-              <BaseCard
-                style={[
-                  styles.card,
-                  !item.read && [
-                    styles.unread,
-                    {
-                      borderLeftColor: colors.primary,
-                      backgroundColor: isDark ? colors.surfaceVariant : '#EFF6FF',
-                    },
-                  ],
-                ]}
-              >
-                <View style={styles.row}>
-                  <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>{title}</Text>
-                  <Text style={[styles.time, { color: colors.textSecondary }]}>
-                    {new Date(item.createdAt).toLocaleDateString()}
-                  </Text>
+            <AppCard
+              variant={item.read ? 'elevated' : 'tinted'}
+              padding="md"
+              onPress={() => handlePress(item)}
+              style={styles.card}
+              accessibilityLabel={`${title}. ${message}`}
+            >
+              <View style={styles.itemRow}>
+                <IconBadge icon={icon} tone={tone} size="md" />
+                <View style={styles.itemBody}>
+                  <View style={styles.titleRow}>
+                    <Text
+                      style={[
+                        item.read ? styles.cardTitle : styles.cardTitleUnread,
+                        { color: colors.textPrimary },
+                      ]}
+                      numberOfLines={2}
+                    >
+                      {title}
+                    </Text>
+                    <Text style={[styles.time, { color: colors.textSecondary }]} numberOfLines={1}>
+                      {new Date(item.createdAt).toLocaleDateString()}
+                    </Text>
+                    {!item.read && <View style={[styles.dot, { backgroundColor: colors.accent }]} />}
+                  </View>
+                  {message ? (
+                    <Text style={[styles.message, { color: colors.textSecondary }]}>{message}</Text>
+                  ) : null}
+                  {actionHint ? (
+                    <View style={styles.hintRow}>
+                      <Text style={[styles.hint, { color: colors.primary }]} numberOfLines={1}>
+                        {actionHint}
+                      </Text>
+                      <ChevronRight size={16} color={colors.primary} strokeWidth={2.25} />
+                    </View>
+                  ) : null}
                 </View>
-                <Text style={[styles.message, { color: colors.textSecondary }]}>{message}</Text>
-                {actionHint ? (
-                  <Text style={[styles.tapToView, { color: colors.primary }]}>
-                    {actionHint}
-                  </Text>
-                ) : null}
-              </BaseCard>
-            </TouchableOpacity>
+              </View>
+            </AppCard>
           );
         }}
         ListEmptyComponent={
-          <Text style={[styles.empty, { color: colors.textSecondary }]}>{t('noNotifications')}</Text>
+          <View style={styles.emptyWrap}>
+            <IconBadge icon={BellOff} tone="neutral" size="lg" />
+            <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>{t('noNotifications')}</Text>
+            <Text style={[styles.emptyHint, { color: colors.textSecondary }]}>
+              {t('c5b_emptyNotificationsHint')}
+            </Text>
+          </View>
         }
       />
     </View>
@@ -128,17 +215,49 @@ export const DriverNotifications = ({ navigation }: any) => {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  headerRow: { flexDirection: 'row', justifyContent: 'space-between', padding: theme.spacing.md, alignItems: 'center' },
-  title: { fontSize: 22, fontWeight: 'bold' },
-  markAll: { fontWeight: '600', fontSize: 13 },
-  list: { paddingHorizontal: theme.spacing.md, paddingBottom: 20 },
-  card: { marginBottom: theme.spacing.sm, padding: theme.spacing.md },
-  unread: { borderLeftWidth: 4 },
-  row: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: theme.spacing.xs },
-  cardTitle: { fontSize: 15, fontWeight: 'bold' },
-  time: { fontSize: 11 },
-  message: { marginTop: 4, lineHeight: 18, fontSize: 13 },
-  tapToView: { marginTop: 8, fontSize: 12, fontWeight: '600' },
-  empty: { textAlign: 'center', marginTop: 40, fontSize: 14 },
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center' }
+  actionStrip: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    alignItems: 'center',
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.sm,
+  },
+  markAllBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.xs,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.sm,
+    borderRadius: theme.radii.pill,
+  },
+  markAll: { ...theme.typography.label },
+  list: { paddingHorizontal: theme.spacing.md },
+  listTopPad: { paddingTop: theme.spacing.md },
+  card: { marginBottom: theme.spacing.sm },
+  itemRow: { flexDirection: 'row', alignItems: 'flex-start', gap: theme.spacing.md },
+  itemBody: { flex: 1 },
+  titleRow: { flexDirection: 'row', alignItems: 'flex-start' },
+  cardTitle: { ...theme.typography.label, flex: 1, marginRight: theme.spacing.sm },
+  cardTitleUnread: { ...theme.typography.subheading, flex: 1, marginRight: theme.spacing.sm },
+  time: { ...theme.typography.small, flexShrink: 0, marginTop: theme.spacing.xxs },
+  dot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    marginLeft: theme.spacing.xs,
+    marginTop: theme.spacing.xs,
+    flexShrink: 0,
+  },
+  message: { ...theme.typography.bodyMd, marginTop: theme.spacing.xxs },
+  hintRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: theme.spacing.sm,
+    gap: theme.spacing.xxs,
+  },
+  hint: { ...theme.typography.small, fontWeight: '600', flexShrink: 1 },
+  emptyWrap: { alignItems: 'center', paddingTop: theme.spacing.xxl, paddingHorizontal: theme.spacing.lg },
+  emptyTitle: { ...theme.typography.subheading, marginTop: theme.spacing.md, textAlign: 'center' },
+  emptyHint: { ...theme.typography.bodyMd, marginTop: theme.spacing.xs, textAlign: 'center' },
+  center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
 });

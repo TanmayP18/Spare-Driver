@@ -21,6 +21,7 @@ import { LanguageProvider, useLanguage } from './src/context/LanguageContext';
 import { ThemeProvider, useAppTheme } from './src/context/ThemeContext';
 import { PrimaryButton } from './src/components/PrimaryButton';
 import { AppDialogHost } from './src/components/AppDialogHost';
+import { detachLiveTrackingOnAuthChange } from './src/utils/liveTrackingManager';
 
 const RootStack = createNativeStackNavigator();
 
@@ -39,6 +40,8 @@ function MainNavigation(): React.JSX.Element {
     let userDocUnsubscribe: (() => void) | undefined;
 
     const subscriber = onAuthStateChanged(auth, (currentUser) => {
+      // A different (or no) account now owns this device: drop any other user's GPS stream.
+      detachLiveTrackingOnAuthChange(currentUser?.uid ?? null);
       if (userDocUnsubscribe) {
         userDocUnsubscribe();
         userDocUnsubscribe = undefined;

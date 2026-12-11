@@ -6,6 +6,7 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import * as Location from 'expo-location';
+import { getAuth } from '@react-native-firebase/auth';
 import {
   CreateLiveShareParams,
   LiveShareCoords,
@@ -28,6 +29,9 @@ export type LiveTrackingError = 'permission_denied' | 'session_failed';
 export interface LiveTrackingSessionState {
   active: boolean;
   bookingId: string | null;
+  /** Firebase UID of the signed-in user who started this session. */
+  ownerUid: string | null;
+  ownerRole: 'customer' | 'driver' | null;
   token: string | null;
   url: string | null;
   startedAt: number | null;
@@ -37,7 +41,10 @@ export interface LiveTrackingSessionState {
   error: LiveTrackingError | null;
 }
 
-export type StartLiveTrackingParams = Omit<CreateLiveShareParams, 'coords'>;
+export type StartLiveTrackingParams = Omit<CreateLiveShareParams, 'coords'> & {
+  /** Signed-in user starting the share; defaults to the current Firebase user. */
+  ownerUid?: string | null;
+};
 
 export type StartLiveTrackingResult =
   | { ok: true; url: string; token: string; reused: boolean }
@@ -48,6 +55,8 @@ type Listener = (state: LiveTrackingSessionState) => void;
 const INITIAL_STATE: LiveTrackingSessionState = {
   active: false,
   bookingId: null,
+  ownerUid: null,
+  ownerRole: null,
   token: null,
   url: null,
   startedAt: null,
@@ -63,6 +72,16 @@ let watcher: { remove: () => void } | null = null;
 let lastWriteAt = 0;
 let startPromise: Promise<StartLiveTrackingResult> | null = null;
 let clock: () => number = () => Date.now();
+/** Bumped on every local detach so an in-flight start for a departed user is discarded. */
+let sessionEpoch = 0;
+
+const resolveCurrentUid = (): string | null => {
+  try {
+    return getAuth().currentUser?.uid || null;
+  } catch {
+    return null;
+  }
+};
 
 const setState = (patch: Partial<LiveTrackingSessionState>) => {
   state = { ...state, ...patch };
@@ -156,13 +175,41 @@ const handlePosition = (token: string, pos: RawPosition) => {
   });
 };
 
-const doStart = async (params: StartLiveTrackingParams): Promise<StartLiveTrackingResult> => {
-  if (state.active && state.token && state.url) {
-    if (state.bookingId === params.bookingId) {
-      return { ok: true, url: state.url, token: state.token, reused: true };
+/**
+ * Drop the local stream (GPS watcher + state) WITHOUT touching Firestore. Used
+ * when the session belongs to a different user than the one now signed in: the
+ * Firestore doc is theirs, and writing to it under another UID would be wrong
+ * (and rejected by security rules).
+ */
+const detachLocal = () => {
+  sessionEpoch += 1;
+  if (watcher) {
+    try {
+      watcher.remove();
+    } catch {
+      // ignore
     }
-    await stopLiveTracking();
+    watcher = null;
   }
+  lastWriteAt = 0;
+  setState({ ...INITIAL_STATE });
+};
+
+const doStart = async (params: StartLiveTrackingParams): Promise<StartLiveTrackingResult> => {
+  const { ownerUid: requestedUid, ...shareParams } = params;
+  const ownerUid = requestedUid || resolveCurrentUid();
+
+  if (state.active && state.token && state.url) {
+    if (state.ownerUid !== ownerUid) {
+      // Another account's stream is still attached locally: detach only.
+      detachLocal();
+    } else if (state.bookingId === params.bookingId) {
+      return { ok: true, url: state.url, token: state.token, reused: true };
+    } else {
+      await stopLiveTracking(ownerUid || undefined);
+    }
+  }
+  const epoch = sessionEpoch;
 
   try {
     const perm = await Location.requestForegroundPermissionsAsync();
@@ -184,9 +231,14 @@ const doStart = async (params: StartLiveTrackingParams): Promise<StartLiveTracki
 
   let session: { token: string; url: string };
   try {
-    session = await createLiveShareSession({ ...params, coords: initial || undefined });
+    session = await createLiveShareSession({ ...shareParams, coords: initial || undefined });
   } catch {
     setState({ error: 'session_failed' });
+    return { ok: false, error: 'session_failed' };
+  }
+
+  if (epoch !== sessionEpoch) {
+    // The user signed out / switched while the session was being created.
     return { ok: false, error: 'session_failed' };
   }
 
@@ -195,6 +247,8 @@ const doStart = async (params: StartLiveTrackingParams): Promise<StartLiveTracki
   setState({
     active: true,
     bookingId: params.bookingId,
+    ownerUid,
+    ownerRole: params.ownerRole === 'driver' ? 'driver' : 'customer',
     token: session.token,
     url: session.url,
     startedAt,
@@ -237,20 +291,33 @@ export const startLiveTracking = (params: StartLiveTrackingParams): Promise<Star
   return startPromise;
 };
 
-export const stopLiveTracking = async (): Promise<void> => {
-  const token = state.token;
-  if (watcher) {
-    try {
-      watcher.remove();
-    } catch {
-      // ignore
-    }
-    watcher = null;
+/**
+ * Stop the active stream and close its Firestore session. When
+ * `expectedOwnerUid` is given and the session belongs to someone else, this is
+ * a no-op: one account can never stop another account's live share.
+ */
+export const stopLiveTracking = async (expectedOwnerUid?: string): Promise<void> => {
+  if (expectedOwnerUid && state.ownerUid && state.ownerUid !== expectedOwnerUid) {
+    return;
   }
-  lastWriteAt = 0;
-  setState({ ...INITIAL_STATE });
+  const token = state.token;
+  detachLocal();
   if (token) {
     await stopLiveShareSession(token);
+  }
+};
+
+/**
+ * Call whenever the signed-in Firebase user changes (including sign-out with
+ * `null`). If the local stream belongs to anyone other than `nextUid`, its GPS
+ * watcher is removed and state cleared, without writing to Firestore.
+ */
+export const detachLiveTrackingOnAuthChange = (nextUid: string | null): void => {
+  if (nextUid && state.ownerUid === nextUid) {
+    return;
+  }
+  if (state.active || state.ownerUid || state.error || watcher || startPromise) {
+    detachLocal();
   }
 };
 
@@ -262,12 +329,13 @@ export const __resetLiveTrackingForTests = (now?: () => number) => {
   watcher = null;
   lastWriteAt = 0;
   startPromise = null;
+  sessionEpoch = 0;
   listeners.clear();
   state = { ...INITIAL_STATE };
   clock = now || (() => Date.now());
 };
 
-export const useLiveTracking = (bookingId?: string) => {
+export const useLiveTracking = (bookingId?: string, ownerUid?: string | null) => {
   const [session, setSession] = useState<LiveTrackingSessionState>(getLiveTrackingState);
 
   useEffect(() => {
@@ -280,14 +348,18 @@ export const useLiveTracking = (bookingId?: string) => {
       if (!bookingId) {
         return Promise.resolve<StartLiveTrackingResult>({ ok: false, error: 'session_failed' });
       }
-      return startLiveTracking({ ...params, bookingId });
+      return startLiveTracking({ ...params, bookingId, ownerUid: ownerUid || undefined });
     },
-    [bookingId],
+    [bookingId, ownerUid],
   );
 
-  const stopSharing = useCallback(() => stopLiveTracking(), []);
+  const stopSharing = useCallback(() => stopLiveTracking(ownerUid || undefined), [ownerUid]);
 
-  const isSharingThisBooking = Boolean(bookingId && session.active && session.bookingId === bookingId);
+  const isSharingThisBooking =
+    session.active &&
+    Boolean(bookingId) &&
+    session.bookingId === bookingId &&
+    (!ownerUid || session.ownerUid === ownerUid);
 
   return { isSharingThisBooking, session, startSharing, stopSharing };
 };

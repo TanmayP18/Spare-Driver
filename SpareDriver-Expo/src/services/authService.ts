@@ -337,6 +337,18 @@ export const AuthService = {
 
   logout: async (): Promise<void> => {
     const auth = getAuth();
+    // Close the departing user's live share while they are still authenticated
+    // (Firestore rules only let the owner stop it). Lazy-required so the auth
+    // service does not pull expo-location into every importer.
+    const departingUid = auth.currentUser?.uid;
+    if (departingUid) {
+      try {
+        const { stopLiveTracking } = require('../utils/liveTrackingManager');
+        await stopLiveTracking(departingUid);
+      } catch {
+        // Never block sign-out on live-share cleanup.
+      }
+    }
     await signOut(auth);
     try {
       await GoogleSignin.signOut();

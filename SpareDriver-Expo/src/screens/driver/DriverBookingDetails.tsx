@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { appAlert } from '../../utils/appDialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { getAuth } from '@react-native-firebase/auth';
 import {
   AlertCircle,
   AlertTriangle,
@@ -584,6 +585,7 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
       >
         <LiveSharingBanner
           bookingId={booking.id}
+          ownerUid={getAuth().currentUser?.uid}
           bookingStatus={booking.status}
           onShare={() => setShowShareTrip(true)}
         />
@@ -1195,6 +1197,7 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
           visible={showShareTrip}
           onClose={() => setShowShareTrip(false)}
           bookingId={booking.id}
+          ownerUid={getAuth().currentUser?.uid}
           senderRole="driver"
           senderName={booking.driverSummary?.name}
           counterpartyName={customerName}

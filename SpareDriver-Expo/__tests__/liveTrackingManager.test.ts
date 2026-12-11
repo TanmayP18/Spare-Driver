@@ -42,8 +42,12 @@ import {
   stopLiveShareSession,
   updateLiveShareLocation,
 } from '../src/utils/liveTrackingUtils';
+import { act, create } from 'react-test-renderer';
+import React from 'react';
 import {
   MIN_WRITE_INTERVAL_MS,
+  detachLiveTrackingOnAuthChange,
+  useLiveTracking,
   __resetLiveTrackingForTests,
   getLiveTrackingState,
   startLiveTracking,
@@ -185,6 +189,107 @@ describe('liveTrackingManager', () => {
     expect(toLiveShareCoords({ coords: { latitude: 18.5, longitude: 73.8, heading: -1, speed: null } })).toEqual({
       lat: 18.5,
       lng: 73.8,
+    });
+  });
+
+  describe('per-user isolation (ownerUid)', () => {
+    const CUSTOMER = 'uid_customer';
+    const DRIVER = 'uid_driver';
+
+    const renderHookFor = (bookingId: string, ownerUid?: string) => {
+      const result: { current: ReturnType<typeof useLiveTracking> | null } = { current: null };
+      const Probe = () => {
+        result.current = useLiveTracking(bookingId, ownerUid);
+        return null;
+      };
+      act(() => {
+        create(React.createElement(Probe));
+      });
+      return result;
+    };
+
+    it('records the owner uid and role on the session', async () => {
+      await startLiveTracking({ ...params, ownerUid: CUSTOMER });
+      expect(getLiveTrackingState()).toEqual(
+        expect.objectContaining({ active: true, ownerUid: CUSTOMER, ownerRole: 'customer' }),
+      );
+      // ownerUid is never forwarded into the Firestore session params.
+      expect((createLiveShareSession as jest.Mock).mock.calls[0][0]).not.toHaveProperty('ownerUid');
+    });
+
+    it("a driver never sees the customer's session as sharing on the same booking", async () => {
+      await startLiveTracking({ ...params, ownerUid: CUSTOMER });
+      const driverView = renderHookFor('b1', DRIVER);
+      const customerView = renderHookFor('b1', CUSTOMER);
+      expect(driverView.current!.isSharingThisBooking).toBe(false);
+      expect(customerView.current!.isSharingThisBooking).toBe(true);
+    });
+
+    it("stopLiveTracking(driverUid) does not stop the customer's session", async () => {
+      await startLiveTracking({ ...params, ownerUid: CUSTOMER });
+      await stopLiveTracking(DRIVER);
+      expect(stopLiveShareSession).not.toHaveBeenCalled();
+      expect(mockRemove).not.toHaveBeenCalled();
+      expect(getLiveTrackingState()).toEqual(expect.objectContaining({ active: true, ownerUid: CUSTOMER }));
+
+      await stopLiveTracking(CUSTOMER);
+      expect(stopLiveShareSession).toHaveBeenCalledWith('tok_123');
+      expect(getLiveTrackingState().active).toBe(false);
+    });
+
+    it("the hook's stopSharing for a driver is a no-op on the customer's session", async () => {
+      await startLiveTracking({ ...params, ownerUid: CUSTOMER });
+      const driverView = renderHookFor('b1', DRIVER);
+      await act(async () => {
+        await driverView.current!.stopSharing();
+      });
+      expect(stopLiveShareSession).not.toHaveBeenCalled();
+      expect(getLiveTrackingState().active).toBe(true);
+    });
+
+    it("starting as a different user detaches the old stream without touching the other user's doc", async () => {
+      await startLiveTracking({ ...params, ownerUid: CUSTOMER });
+      (createLiveShareSession as jest.Mock).mockResolvedValueOnce({ token: 'tok_drv', url: 'u_drv' });
+      const res = await startLiveTracking({ ...params, ownerRole: 'driver', ownerUid: DRIVER });
+      expect(res).toEqual(expect.objectContaining({ ok: true, token: 'tok_drv', reused: false }));
+      expect(mockRemove).toHaveBeenCalledTimes(1);
+      expect(stopLiveShareSession).not.toHaveBeenCalled();
+      expect(getLiveTrackingState()).toEqual(
+        expect.objectContaining({ ownerUid: DRIVER, ownerRole: 'driver', token: 'tok_drv' }),
+      );
+    });
+
+    it('sign-out (null uid) detaches the GPS watch locally', async () => {
+      await startLiveTracking({ ...params, ownerUid: CUSTOMER });
+      detachLiveTrackingOnAuthChange(null);
+      expect(mockRemove).toHaveBeenCalledTimes(1);
+      expect(stopLiveShareSession).not.toHaveBeenCalled();
+      expect(getLiveTrackingState()).toEqual(expect.objectContaining({ active: false, ownerUid: null, token: null }));
+
+      // Late GPS callbacks never write after detach.
+      now += MIN_WRITE_INTERVAL_MS * 2;
+      mockWatchCallback!(pos(18.54, 73.86));
+      expect(updateLiveShareLocation).not.toHaveBeenCalled();
+    });
+
+    it('switching to another account detaches; same account keeps streaming', async () => {
+      await startLiveTracking({ ...params, ownerUid: CUSTOMER });
+      detachLiveTrackingOnAuthChange(CUSTOMER);
+      expect(getLiveTrackingState().active).toBe(true);
+      expect(mockRemove).not.toHaveBeenCalled();
+
+      detachLiveTrackingOnAuthChange(DRIVER);
+      expect(getLiveTrackingState().active).toBe(false);
+      expect(mockRemove).toHaveBeenCalledTimes(1);
+    });
+
+    it('discards a start that was in flight when the user signed out', async () => {
+      const pending = startLiveTracking({ ...params, ownerUid: CUSTOMER });
+      detachLiveTrackingOnAuthChange(null);
+      const res = await pending;
+      expect(res).toEqual({ ok: false, error: 'session_failed' });
+      expect(getLiveTrackingState().active).toBe(false);
+      expect(Location.watchPositionAsync).not.toHaveBeenCalled();
     });
   });
 });

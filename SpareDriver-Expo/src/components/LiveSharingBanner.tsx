@@ -57,6 +57,8 @@ export const LivePulseDot: React.FC<{ size?: number; color?: string }> = ({ size
 
 interface LiveSharingBannerProps {
   bookingId?: string;
+  /** Signed-in user's UID: the banner only shows (and can only stop) this user's own session. */
+  ownerUid?: string | null;
   /** Current booking status; the stream is stopped automatically once the trip ends. */
   bookingStatus?: string | null;
   /** Re-open the share sheet to send the live link again. */
@@ -69,12 +71,13 @@ interface LiveSharingBannerProps {
  */
 export const LiveSharingBanner: React.FC<LiveSharingBannerProps> = ({
   bookingId,
+  ownerUid,
   bookingStatus,
   onShare,
 }) => {
   const { colors } = useAppTheme();
   const { t } = useLanguage();
-  const { isSharingThisBooking, stopSharing } = useLiveTracking(bookingId);
+  const { isSharingThisBooking, stopSharing } = useLiveTracking(bookingId, ownerUid);
 
   useEffect(() => {
     if (isSharingThisBooking && isLiveSharingEndStatus(bookingStatus)) {

@@ -56,6 +56,8 @@ interface ShareTripSafetySheetProps {
   statusLabel?: string;
   /** Enables real-time GPS streaming for this booking when provided. */
   bookingId?: string;
+  /** Signed-in user's UID; defaults to the current Firebase user. */
+  ownerUid?: string | null;
 }
 
 type Coords = { lat: number; lng: number };
@@ -107,10 +109,11 @@ export const ShareTripSafetySheet: React.FC<ShareTripSafetySheetProps> = ({
   time,
   statusLabel,
   bookingId,
+  ownerUid,
 }) => {
   const { colors } = useAppTheme();
   const { t } = useLanguage();
-  const uid = getAuth().currentUser?.uid || '';
+  const uid = ownerUid || getAuth().currentUser?.uid || '';
   const resolvedSender = senderName || getAuth().currentUser?.displayName || undefined;
 
   const [contacts, setContacts] = useState<TrustedContact[]>([]);
@@ -122,7 +125,7 @@ export const ShareTripSafetySheet: React.FC<ShareTripSafetySheetProps> = ({
   const [liveError, setLiveError] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
 
-  const { isSharingThisBooking, session, startSharing, stopSharing } = useLiveTracking(bookingId);
+  const { isSharingThisBooking, session, startSharing, stopSharing } = useLiveTracking(bookingId, uid || undefined);
   const liveUrl = isSharingThisBooking ? session.url || undefined : undefined;
 
   // Tick the "last updated" label while the sheet shows an active stream.

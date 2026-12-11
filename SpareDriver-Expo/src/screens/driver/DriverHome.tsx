@@ -219,7 +219,7 @@ export const DriverHome = ({ navigation }: any) => {
         <View style={styles.navyTextWrap}>
           <View style={styles.navyTitleRow}>
             <IndianRupee size={14} color={navyText} />
-            <Text style={[styles.navyTitle, { color: navyText }]} numberOfLines={1}>
+            <Text style={[styles.navyTitle, { color: navyText }]} numberOfLines={2}>
               {t('monthlyEarningsReport')}
             </Text>
           </View>

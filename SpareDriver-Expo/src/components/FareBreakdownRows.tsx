@@ -260,12 +260,16 @@ const styles = StyleSheet.create({
   },
   labelCol: {
     flex: 1,
+    flexShrink: 1,
+    marginRight: theme.spacing.md,
   },
   label: {
     ...theme.typography.bodyMd,
+    flexShrink: 1,
   },
   labelCompact: {
     ...theme.typography.small,
+    flexShrink: 1,
   },
   subLabel: {
     ...theme.typography.micro,
@@ -274,13 +278,17 @@ const styles = StyleSheet.create({
   },
   value: {
     ...theme.typography.label,
+    ...theme.tabularNums,
     flexShrink: 0,
+    maxWidth: '48%',
     textAlign: 'right',
   },
   valueCompact: {
     ...theme.typography.small,
+    ...theme.tabularNums,
     fontWeight: '600',
     flexShrink: 0,
+    maxWidth: '48%',
     textAlign: 'right',
   },
   totalDivider: {

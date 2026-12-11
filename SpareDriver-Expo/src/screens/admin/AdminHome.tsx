@@ -189,7 +189,7 @@ export const AdminHome = ({ navigation }: any) => {
           </Text>
         </View>
         <View style={[styles.rateRow, { borderTopColor: colors.borderSubtle }]}>
-          <Text style={[styles.rateLabel, { color: colors.textSecondary }]} numberOfLines={1}>
+          <Text style={[styles.rateLabel, { color: colors.textSecondary }]} numberOfLines={2}>
             {t('localShort')}
           </Text>
           <Text style={[styles.rateValue, theme.tabularNums, { color: colors.textPrimary }]}>
@@ -198,7 +198,7 @@ export const AdminHome = ({ navigation }: any) => {
           </Text>
         </View>
         <View style={[styles.rateRow, { borderTopColor: colors.borderSubtle }]}>
-          <Text style={[styles.rateLabel, { color: colors.textSecondary }]} numberOfLines={1}>
+          <Text style={[styles.rateLabel, { color: colors.textSecondary }]} numberOfLines={2}>
             {t('outstationShort')}
           </Text>
           <Text style={[styles.rateValue, theme.tabularNums, { color: colors.textPrimary }]}>

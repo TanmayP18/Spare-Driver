@@ -108,7 +108,7 @@ export const UserManagement = ({ navigation }: any) => {
                 {isDriver && (
                   <View style={[styles.metaRow, { borderTopColor: colors.borderSubtle }]}>
                     <ShieldCheck size={14} color={colors.textSecondary} />
-                    <Text style={[styles.metaLabel, { color: colors.textSecondary }]} numberOfLines={1}>
+                    <Text style={[styles.metaLabel, { color: colors.textSecondary }]} numberOfLines={2}>
                       {t('verificationPrefix')}
                     </Text>
                     <Text style={[styles.metaValue, { color: colors.textPrimary }]}>
@@ -123,7 +123,7 @@ export const UserManagement = ({ navigation }: any) => {
                     ) : (
                       <Car size={14} color={colors.textSecondary} />
                     )}
-                    <Text style={[styles.metaLabel, { color: colors.textSecondary }]} numberOfLines={1}>
+                    <Text style={[styles.metaLabel, { color: colors.textSecondary }]} numberOfLines={2}>
                       {t('statusPrefix')}
                     </Text>
                     <Text style={[styles.metaValue, { color: isActive ? colors.success : colors.danger }]}>

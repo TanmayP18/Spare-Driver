@@ -280,7 +280,7 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
         ]}
       >
         <Icon size={16} color={fg} strokeWidth={2.2} />
-        <Text style={[styles.offerActionText, { color: fg }]} numberOfLines={1}>
+        <Text style={[styles.offerActionText, { color: fg }]} numberOfLines={2}>
           {label}
         </Text>
       </Pressable>
@@ -406,7 +406,7 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
             <View style={styles.offerRow}>
               <IconBadge icon={IndianRupee} tone={bannerTone} size="md" />
               <View style={styles.offerTextCol}>
-                <Text style={[styles.offerLabel, { color: colors.textSecondary }]} numberOfLines={1}>
+                <Text style={[styles.offerLabel, { color: colors.textSecondary }]} numberOfLines={2}>
                   {bannerLabel}
                 </Text>
                 <Text style={[styles.offerValue, { color: colors.textPrimary }]} numberOfLines={1}>

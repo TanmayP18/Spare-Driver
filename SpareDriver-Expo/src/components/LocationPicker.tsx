@@ -205,7 +205,7 @@ export const LocationPicker: React.FC<LocationPickerProps> = ({
       ) : (
         <LocateFixed size={16} color={colors.primary} strokeWidth={2.4} />
       )}
-      <Text style={[styles.actionChipText, { color: colors.primary }]} numberOfLines={1}>
+      <Text style={[styles.actionChipText, { color: colors.primary }]} numberOfLines={2}>
         {locating ? t('determiningGpsLocation') : t('useCurrentLocation')}
       </Text>
     </Pressable>
@@ -225,7 +225,7 @@ export const LocationPicker: React.FC<LocationPickerProps> = ({
       ]}
     >
       <MapIcon size={16} color={colors.primary} strokeWidth={2.4} />
-      <Text style={[styles.actionChipText, { color: colors.primary }]} numberOfLines={1}>
+      <Text style={[styles.actionChipText, { color: colors.primary }]} numberOfLines={2}>
         {t('loc4_chooseOnMap')}
       </Text>
     </Pressable>

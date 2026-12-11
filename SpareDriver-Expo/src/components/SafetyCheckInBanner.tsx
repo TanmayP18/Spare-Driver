@@ -141,7 +141,7 @@ export const SafetyCheckInBanner: React.FC<SafetyCheckInBannerProps> = ({
             <CheckCircle2 size={18} color={colors.successSoftText} />
             <Text
               style={[theme.typography.label, { color: colors.successSoftText }]}
-              numberOfLines={1}
+              numberOfLines={2}
             >
               {t('checkIn_imSafe')}
             </Text>

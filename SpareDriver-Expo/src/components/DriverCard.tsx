@@ -164,7 +164,7 @@ export const DriverCard: React.FC<DriverCardProps> = ({
               ? t('drv4_kmValue', { km: driver.distanceKm })
               : t('drv4_notAvailableShort')}
           </Text>
-          <Text style={[styles.metricLabel, { color: colors.textSecondary }]} numberOfLines={1}>
+          <Text style={[styles.metricLabel, { color: colors.textSecondary }]} numberOfLines={2}>
             {t('drv4_distance')}
           </Text>
         </View>
@@ -176,7 +176,7 @@ export const DriverCard: React.FC<DriverCardProps> = ({
               {` (${driver.reviewCount || 0})`}
             </Text>
           </Text>
-          <Text style={[styles.metricLabel, { color: colors.textSecondary }]} numberOfLines={1}>
+          <Text style={[styles.metricLabel, { color: colors.textSecondary }]} numberOfLines={2}>
             {t('rating')}
           </Text>
         </View>
@@ -185,7 +185,7 @@ export const DriverCard: React.FC<DriverCardProps> = ({
           <Text style={[styles.metricValue, theme.tabularNums, { color: colors.textPrimary }]} numberOfLines={1}>
             {t('drv4_yearsValue', { years: driver.experienceYears || 0 })}
           </Text>
-          <Text style={[styles.metricLabel, { color: colors.textSecondary }]} numberOfLines={1}>
+          <Text style={[styles.metricLabel, { color: colors.textSecondary }]} numberOfLines={2}>
             {t('drv4_experience')}
           </Text>
         </View>

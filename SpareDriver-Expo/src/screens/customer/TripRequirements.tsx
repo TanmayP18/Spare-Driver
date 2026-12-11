@@ -691,7 +691,7 @@ export const TripRequirements = ({ route, navigation }: any) => {
             accessibilityState={{ expanded: showOptionalFields }}
           >
             <IconBadge icon={SlidersHorizontal} tone="primary" size="sm" />
-            <Text style={[styles.optionalTitle, { color: colors.textPrimary }]} numberOfLines={1}>
+            <Text style={[styles.optionalTitle, { color: colors.textPrimary }]} numberOfLines={2}>
               {t('optionalTripDetails')}
             </Text>
             {!isMultiDay && !showOptionalFields ? (

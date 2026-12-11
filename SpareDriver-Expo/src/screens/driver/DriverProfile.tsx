@@ -236,7 +236,7 @@ export const DriverProfile = ({ navigation }: any) => {
           {stats.map(s => (
             <View key={s.label} style={[styles.statBox, { backgroundColor: colors.surfaceSunken }]}>
               <Text style={[styles.statValue, { color: colors.textPrimary }]}>{s.value}</Text>
-              <Text style={[styles.statLabel, { color: colors.textSecondary }]} numberOfLines={1}>
+              <Text style={[styles.statLabel, { color: colors.textSecondary }]} numberOfLines={2}>
                 {s.label}
               </Text>
             </View>

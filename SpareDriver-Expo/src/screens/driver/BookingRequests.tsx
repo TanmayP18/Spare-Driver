@@ -120,7 +120,7 @@ export const BookingRequests = ({ navigation }: any) => {
           <View style={styles.priceCol}>
             <Text style={[styles.price, { color: colors.textPrimary }]}>{priceValue}</Text>
             {priceCaption ? (
-              <Text style={[styles.priceCaption, { color: colors.textSecondary }]} numberOfLines={1}>
+              <Text style={[styles.priceCaption, { color: colors.textSecondary }]} numberOfLines={2}>
                 {priceCaption}
               </Text>
             ) : null}

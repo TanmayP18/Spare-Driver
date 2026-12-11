@@ -402,10 +402,10 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
     value: string;
   }) => (
     <View style={styles.infoRow}>
-      <Icon size={18} color={colors.textSecondary} />
-      <Text style={[styles.infoLabel, { color: colors.textSecondary }]} numberOfLines={1}>
-        {label}
-      </Text>
+      <View style={styles.infoLeft}>
+        <Icon size={18} color={colors.textSecondary} />
+        <Text style={[styles.infoLabel, { color: colors.textSecondary }]}>{label}</Text>
+      </View>
       <Text style={[styles.infoValue, { color: colors.textPrimary }]}>{value}</Text>
     </View>
   );
@@ -421,27 +421,29 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
     onPress: () => void;
     tone?: 'danger';
   }) => (
-    <TouchableOpacity
-      style={[
-        styles.quickTile,
-        { backgroundColor: tone === 'danger' ? colors.dangerSoft : colors.surfaceSunken },
-      ]}
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      activeOpacity={0.75}
-    >
-      <Icon size={20} color={tone === 'danger' ? colors.danger : colors.primary} />
-      <Text
+    <View style={styles.quickCell}>
+      <TouchableOpacity
         style={[
-          styles.quickTileLabel,
-          { color: tone === 'danger' ? colors.dangerSoftText : colors.textPrimary },
+          styles.quickTile,
+          { backgroundColor: tone === 'danger' ? colors.dangerSoft : colors.surfaceSunken },
         ]}
-        numberOfLines={1}
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        activeOpacity={0.75}
       >
-        {label}
-      </Text>
-    </TouchableOpacity>
+        <Icon size={20} color={tone === 'danger' ? colors.danger : colors.primary} />
+        <Text
+          style={[
+            styles.quickTileLabel,
+            { color: tone === 'danger' ? colors.dangerSoftText : colors.textPrimary },
+          ]}
+          numberOfLines={2}
+        >
+          {label}
+        </Text>
+      </TouchableOpacity>
+    </View>
   );
 
   // --- Loading / error ---------------------------------------------------------------
@@ -1468,14 +1470,23 @@ const styles = StyleSheet.create({
   infoRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: theme.spacing.sm,
     paddingVertical: theme.spacing.xs,
   },
-  infoLabel: { ...theme.typography.bodyMd, flexShrink: 0, maxWidth: '45%' },
+  infoLeft: {
+    flex: 1,
+    flexShrink: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.sm,
+    marginRight: theme.spacing.md,
+  },
+  infoLabel: { ...theme.typography.bodyMd, flexShrink: 1 },
   infoValue: {
     ...theme.typography.bodyMd,
+    ...theme.tabularNums,
     fontWeight: '600',
-    flex: 1,
+    flexShrink: 0,
+    maxWidth: '48%',
     textAlign: 'right',
   },
   sectionLabel: {
@@ -1483,22 +1494,26 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     marginBottom: theme.spacing.sm,
   },
+  // 3-column wrapping grid (see BookingDetails): 1/3-wide cells, even 8dp gutters.
   quickRow: {
     flexDirection: 'row',
-    gap: theme.spacing.sm,
+    flexWrap: 'wrap',
+    rowGap: theme.spacing.sm,
+    marginHorizontal: -theme.spacing.xs,
     marginBottom: theme.spacing.md,
   },
+  quickCell: { width: '33.3333%', paddingHorizontal: theme.spacing.xs },
   quickTile: {
     flex: 1,
-    minHeight: theme.minTouch + theme.spacing.md,
+    minHeight: 72,
     borderRadius: theme.radii.md,
     alignItems: 'center',
     justifyContent: 'center',
     gap: theme.spacing.xs,
-    paddingHorizontal: theme.spacing.xs,
-    paddingVertical: theme.spacing.sm,
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: theme.spacing.md,
   },
-  quickTileLabel: { ...theme.typography.label },
+  quickTileLabel: { ...theme.typography.small, fontSize: 13, textAlign: 'center' },
   routeBlock: {
     borderRadius: theme.radii.md,
     padding: theme.spacing.md,

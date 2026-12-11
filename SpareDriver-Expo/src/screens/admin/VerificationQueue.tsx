@@ -134,7 +134,7 @@ export const VerificationQueue = ({ navigation }: any) => {
                 </Text>
               </View>
               <View style={styles.reviewCol}>
-                <Text style={[styles.reviewText, { color: colors.primary }]} numberOfLines={1}>
+                <Text style={[styles.reviewText, { color: colors.primary }]} numberOfLines={2}>
                   {t('titleReviewDriver')}
                 </Text>
                 <ChevronRight size={18} color={colors.primary} />

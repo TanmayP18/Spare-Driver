@@ -64,7 +64,7 @@ export const ReportsList = ({ navigation }: any) => {
   const renderParty = (Icon: typeof User, label: string, name: string) => (
     <View style={styles.partyRow}>
       <Icon size={14} color={colors.textSecondary} />
-      <Text style={[styles.partyLabel, { color: colors.textSecondary }]} numberOfLines={1}>
+      <Text style={[styles.partyLabel, { color: colors.textSecondary }]} numberOfLines={2}>
         {label}{' '}
         <Text style={[styles.partyName, { color: colors.textPrimary }]}>{name}</Text>
       </Text>

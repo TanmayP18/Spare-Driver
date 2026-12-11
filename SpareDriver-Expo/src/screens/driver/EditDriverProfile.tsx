@@ -276,7 +276,7 @@ export const EditDriverProfile = ({ route, navigation }: any) => {
         <AppCard variant="outlined" padding="md">
           <View style={styles.rateHeaderRow}>
             <IconBadge icon={IndianRupee} tone="primary" size="sm" />
-            <Text style={[styles.rateCardTitle, { color: colors.textPrimary }]} numberOfLines={1}>
+            <Text style={[styles.rateCardTitle, { color: colors.textPrimary }]} numberOfLines={2}>
               {t('platformRateCardVersion', { version: rateCard.version })}
             </Text>
             <View style={[styles.enforcedPill, { backgroundColor: colors.successSoft }]}>

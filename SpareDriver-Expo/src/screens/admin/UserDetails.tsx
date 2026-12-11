@@ -75,7 +75,7 @@ export const UserDetails = ({ route, navigation }: any) => {
   const renderRow = (Icon: typeof Hash, label: string, value: string, valueColor?: string) => (
     <View style={[styles.statRow, { borderBottomColor: colors.borderSubtle }]}>
       <Icon size={16} color={colors.textSecondary} />
-      <Text style={[styles.statLabel, { color: colors.textSecondary }]} numberOfLines={1}>
+      <Text style={[styles.statLabel, { color: colors.textSecondary }]} numberOfLines={2}>
         {label}
       </Text>
       <Text

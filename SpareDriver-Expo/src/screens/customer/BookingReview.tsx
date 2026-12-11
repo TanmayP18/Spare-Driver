@@ -464,7 +464,7 @@ export const BookingReview = ({ route, navigation }: any) => {
         ]}
       >
         <View style={styles.footerTotal}>
-          <Text style={[styles.footerLabel, { color: colors.textSecondary }]} numberOfLines={1}>
+          <Text style={[styles.footerLabel, { color: colors.textSecondary }]} numberOfLines={2}>
             {t('estimatedIndicativeAmount')}
           </Text>
           <Text style={[styles.footerValue, { color: colors.textPrimary }]}>{formatCurrency(estimatedCost)}</Text>
@@ -545,11 +545,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingVertical: theme.spacing.sm,
-    gap: theme.spacing.md,
   },
-  summaryLabelWrap: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs, flexShrink: 0 },
-  summaryLabel: { ...theme.typography.small },
-  summaryValue: { ...theme.typography.label, flex: 1, textAlign: 'right' },
+  summaryLabelWrap: {
+    flex: 1,
+    flexShrink: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.xs,
+    marginRight: theme.spacing.md,
+  },
+  summaryLabel: { ...theme.typography.small, flexShrink: 1 },
+  summaryValue: { ...theme.typography.label, ...theme.tabularNums, flexShrink: 0, maxWidth: '48%', textAlign: 'right' },
   totalRow: {
     flexDirection: 'row',
     alignItems: 'center',

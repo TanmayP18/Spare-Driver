@@ -372,7 +372,7 @@ export const RequestDetails = ({ route, navigation }: any) => {
                 <View key={spec.key} style={[styles.specCell, { backgroundColor: colors.surfaceSunken }]}>
                   <View style={styles.specLabelRow}>
                     <SpecIcon size={14} color={colors.textSecondary} />
-                    <Text style={[styles.specLabel, { color: colors.textSecondary }]} numberOfLines={1}>{spec.label}</Text>
+                    <Text style={[styles.specLabel, { color: colors.textSecondary }]} numberOfLines={2}>{spec.label}</Text>
                   </View>
                   <Text style={[styles.specValue, { color: colors.textPrimary }]}>{spec.value}</Text>
                 </View>
@@ -622,7 +622,7 @@ const styles = StyleSheet.create({
     marginBottom: theme.spacing.sm,
   },
   specLabelRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs, marginBottom: theme.spacing.xxs },
-  specLabel: { ...theme.typography.micro, flex: 1 },
+  specLabel: { ...theme.typography.micro, flex: 1, flexShrink: 1 },
   specValue: { ...theme.typography.bodyMd, fontWeight: '600' },
   foodRow: {
     flexDirection: 'row',

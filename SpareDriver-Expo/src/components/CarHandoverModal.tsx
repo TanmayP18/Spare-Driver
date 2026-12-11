@@ -194,7 +194,7 @@ export const CarHandoverModal: React.FC<CarHandoverModalProps> = ({ visible, onC
                         <CheckCircle2 size={16} color={colors.successSoftText} />
                       </View>
                       <View style={[styles.slotFooter, { backgroundColor: colors.surface }]}>
-                        <Text style={[theme.typography.small, styles.flex1, { color: colors.textPrimary }]} numberOfLines={1}>
+                        <Text style={[theme.typography.small, styles.flex1, { color: colors.textPrimary }]} numberOfLines={2}>
                           {label}
                         </Text>
                         {!isLocked && (
@@ -280,14 +280,21 @@ export const CarHandoverRow: React.FC<CarHandoverRowProps> = ({ record, onPress,
       testID="car-handover-row"
     >
       <IconBadge icon={Camera} tone="primary" size="md" />
-      <Text style={[theme.typography.subheading, styles.flex1, { color: colors.textPrimary }]} numberOfLines={1}>
-        {t('carHandover_rowLabel')}
-      </Text>
-      <View style={[styles.rowPill, { backgroundColor: locked ? colors.successSoft : colors.primarySoft }]}>
-        {locked && <Lock size={12} color={colors.successSoftText} />}
-        <Text style={[theme.typography.small, { color: locked ? colors.successSoftText : colors.primarySoftText }]}>
-          {locked ? t('carHandover_lockedPill') : t('carHandover_photoCount', { count })}
+      <View style={styles.rowText}>
+        <Text style={[theme.typography.subheading, { color: colors.textPrimary }]}>
+          {t('carHandover_rowLabel')}
         </Text>
+        <View style={styles.rowMeta}>
+          <View style={[styles.rowPill, { backgroundColor: locked ? colors.successSoft : colors.primarySoft }]}>
+            {locked && <Lock size={12} color={colors.successSoftText} />}
+            <Text style={[theme.typography.small, theme.tabularNums, { color: locked ? colors.successSoftText : colors.primarySoftText }]}>
+              {locked ? t('carHandover_lockedPill') : t('carHandover_photoCount', { count })}
+            </Text>
+          </View>
+          <Text style={[theme.typography.small, styles.rowHelper, { color: colors.textSecondary }]}>
+            {t('carHandover_title')}
+          </Text>
+        </View>
       </View>
       <ChevronRight size={18} color={colors.textSecondary} />
     </Pressable>
@@ -302,6 +309,20 @@ const styles = StyleSheet.create({
     padding: theme.spacing.md,
     borderRadius: theme.radii.lg,
     borderWidth: StyleSheet.hairlineWidth,
+  },
+  rowText: {
+    flex: 1,
+    flexShrink: 1,
+    gap: theme.spacing.xs,
+  },
+  rowMeta: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: theme.spacing.xs,
+  },
+  rowHelper: {
+    flexShrink: 1,
   },
   rowPill: {
     flexDirection: 'row',

@@ -148,7 +148,7 @@ export const ReportDetails = ({ route, navigation }: any) => {
     <AppCard variant="elevated" style={styles.partyCard}>
       <View style={styles.partyHeader}>
         <IconBadge icon={Icon} tone={tone} size="sm" />
-        <Text style={[styles.partyLabel, { color: colors.textSecondary }]} numberOfLines={1}>
+        <Text style={[styles.partyLabel, { color: colors.textSecondary }]} numberOfLines={2}>
           {label}
         </Text>
       </View>
@@ -177,7 +177,7 @@ export const ReportDetails = ({ route, navigation }: any) => {
           <View style={styles.headerRow}>
             <IconBadge icon={Flag} tone="danger" size="md" shape="rounded" />
             <View style={styles.headerText}>
-              <Text style={[styles.sectionTitle, { color: colors.textPrimary }]} numberOfLines={1}>
+              <Text style={[styles.sectionTitle, { color: colors.textPrimary }]} numberOfLines={2}>
                 {formatReportCategory(report.category)}
               </Text>
               <Text style={[styles.subtle, { color: colors.textSecondary }]}>{t('reportOverview')}</Text>

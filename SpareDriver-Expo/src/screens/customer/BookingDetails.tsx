@@ -73,9 +73,11 @@ const InfoRow = ({ icon: Icon, label, value, valueColor }: { icon: any; label: s
   const { colors } = useAppTheme();
   return (
     <View style={styles.infoRow}>
-      <Icon size={16} color={colors.textSecondary} />
-      <Text style={[styles.infoLabel, { color: colors.textSecondary }]} numberOfLines={1}>{label}</Text>
-      <Text style={[styles.infoValue, { color: valueColor || colors.textPrimary }]} numberOfLines={2}>{value}</Text>
+      <View style={styles.infoLeft}>
+        <Icon size={16} color={colors.textSecondary} />
+        <Text style={[styles.infoLabel, { color: colors.textSecondary }]}>{label}</Text>
+      </View>
+      <Text style={[styles.infoValue, { color: valueColor || colors.textPrimary }]}>{value}</Text>
     </View>
   );
 };
@@ -93,16 +95,18 @@ const MoneyRow = ({ label, value, strong }: { label: string; value: string; stro
 const QuickTile = ({ icon: Icon, label, onPress, tone }: { icon: any; label: string; onPress: () => void; tone?: 'danger' }) => {
   const { colors } = useAppTheme();
   return (
-    <TouchableOpacity
-      style={[styles.tile, { backgroundColor: tone === 'danger' ? colors.dangerSoft : colors.surfaceSunken }]}
-      onPress={onPress}
-      activeOpacity={0.8}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-    >
-      <Icon size={20} color={tone === 'danger' ? colors.danger : colors.primary} />
-      <Text style={[styles.tileLabel, { color: tone === 'danger' ? colors.danger : colors.textPrimary }]} numberOfLines={1}>{label}</Text>
-    </TouchableOpacity>
+    <View style={styles.tileCell}>
+      <TouchableOpacity
+        style={[styles.tile, { backgroundColor: tone === 'danger' ? colors.dangerSoft : colors.surfaceSunken }]}
+        onPress={onPress}
+        activeOpacity={0.8}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+      >
+        <Icon size={20} color={tone === 'danger' ? colors.danger : colors.primary} />
+        <Text style={[styles.tileLabel, { color: tone === 'danger' ? colors.danger : colors.textPrimary }]} numberOfLines={2}>{label}</Text>
+      </TouchableOpacity>
+    </View>
   );
 };
 
@@ -1259,9 +1263,10 @@ const styles = StyleSheet.create({
   tripTypeRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs, marginTop: theme.spacing.xxs },
   tripTypeText: { ...theme.typography.small },
   divider: { height: StyleSheet.hairlineWidth, marginVertical: theme.spacing.md },
-  infoRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, paddingVertical: theme.spacing.xs },
-  infoLabel: { ...theme.typography.small, flex: 1 },
-  infoValue: { ...theme.typography.label, ...theme.tabularNums, flexShrink: 0, maxWidth: '60%', textAlign: 'right' },
+  infoRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: theme.spacing.xs },
+  infoLeft: { flex: 1, flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, marginRight: theme.spacing.md },
+  infoLabel: { ...theme.typography.small, flexShrink: 1 },
+  infoValue: { ...theme.typography.label, ...theme.tabularNums, flexShrink: 0, maxWidth: '48%', textAlign: 'right' },
   actionHeader: { flexDirection: 'row', alignItems: 'flex-start', gap: theme.spacing.sm, marginBottom: theme.spacing.md },
   actionTitle: { ...theme.typography.subheading },
   actionBody: { ...theme.typography.small, marginTop: theme.spacing.xxs },
@@ -1282,17 +1287,21 @@ const styles = StyleSheet.create({
   secondaryBtn: { marginTop: theme.spacing.sm },
   noteText: { ...theme.typography.small, fontStyle: 'italic', marginTop: theme.spacing.xs },
   notePill: { marginTop: theme.spacing.sm, padding: theme.spacing.sm, borderRadius: theme.radii.md, overflow: 'hidden' },
-  tilesRow: { flexDirection: 'row', gap: theme.spacing.sm },
+  // 3-column wrapping grid: each cell is exactly 1/3 wide; horizontal cell padding +
+  // negative container margin give an even 8dp gutter without percentage-gap rounding.
+  tilesRow: { flexDirection: 'row', flexWrap: 'wrap', rowGap: theme.spacing.sm, marginHorizontal: -theme.spacing.xs },
+  tileCell: { width: '33.3333%', paddingHorizontal: theme.spacing.xs },
   tile: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     gap: theme.spacing.xs,
     paddingVertical: theme.spacing.md,
+    paddingHorizontal: theme.spacing.sm,
     borderRadius: theme.radii.md,
     minHeight: 72,
   },
-  tileLabel: { ...theme.typography.micro },
+  tileLabel: { ...theme.typography.small, fontSize: 13, textAlign: 'center' },
   routeRow: { flexDirection: 'row', alignItems: 'flex-start', gap: theme.spacing.sm, paddingVertical: theme.spacing.xs },
   routeDot: { width: 10, height: 10, borderRadius: 5, marginTop: theme.spacing.xs },
   routeLabel: { ...theme.typography.micro },

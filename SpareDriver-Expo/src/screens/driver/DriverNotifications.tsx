@@ -24,7 +24,8 @@ import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { formatNotification, getNotificationActionHint } from '../../utils/notificationLocalization';
 
-const TAB_BAR_CLEARANCE = 96;
+/** Pushed stack screen (no tab bar below): small breathing room only. */
+const BOTTOM_CLEARANCE = theme.spacing.lg;
 
 type Tone = 'primary' | 'accent' | 'success' | 'danger' | 'warning' | 'info' | 'neutral';
 
@@ -148,7 +149,7 @@ export const DriverNotifications = ({ navigation }: any) => {
         contentContainerStyle={[
           styles.list,
           !hasUnread && styles.listTopPad,
-          { paddingBottom: insets.bottom + TAB_BAR_CLEARANCE },
+          { paddingBottom: insets.bottom + BOTTOM_CLEARANCE },
         ]}
         renderItem={({ item }) => {
           const formatted = formatNotification(item, t);

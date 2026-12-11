@@ -29,6 +29,7 @@ import { PrimaryButton } from '../../components/PrimaryButton';
 import { getAuth } from '@react-native-firebase/auth';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { isActiveBooking, isBookingExpired } from '../../utils/bookingLifecycleUtils';
 
 export const DriverHome = ({ navigation }: any) => {
   const [profile, setProfile] = useState<DriverSummary | null>(null);
@@ -61,10 +62,13 @@ export const DriverHome = ({ navigation }: any) => {
         BookingService.getDriverBookings(activeProfile.id),
         BookingService.getDriverLiveMetrics(activeProfile.id),
       ]);
-      setPendingItems(pendingReqs);
+      // Expired requests (date passed, never started) are not actionable.
+      setPendingItems(pendingReqs.filter((b) => !isBookingExpired(b)));
       setMetrics(liveMetrics);
 
-      const active = allBookings.filter((b) => b.status === 'accepted' || b.status === 'in_progress');
+      const active = allBookings.filter(
+        (b) => (b.status === 'accepted' || b.status === 'in_progress') && isActiveBooking(b),
+      );
       setNextBooking(active.length > 0 ? active[0] : null);
     }
   };

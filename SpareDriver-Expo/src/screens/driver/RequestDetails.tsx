@@ -41,6 +41,7 @@ import { BookingChatModal } from '../../components/BookingChatModal';
 import { doc, getFirestore, onSnapshot } from '@react-native-firebase/firestore';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { isBookingExpired } from '../../utils/bookingLifecycleUtils';
 
 export const RequestDetails = ({ route, navigation }: any) => {
   const bookingId =
@@ -179,7 +180,9 @@ export const RequestDetails = ({ route, navigation }: any) => {
     );
   }
 
-  const isActionable = booking.status === 'requested' || booking.status === 'negotiating';
+  // A request whose date has passed without a trip is expired: no accept/reject.
+  const isExpired = isBookingExpired(booking);
+  const isActionable = (booking.status === 'requested' || booking.status === 'negotiating') && !isExpired;
   const isLiveTrip = booking.status === 'accepted' || booking.status === 'in_progress';
   const isMultiDay = booking.isMultiDay || (booking.startDate && booking.endDate && booking.startDate !== booking.endDate);
   const dateSpanDisplay = isMultiDay && booking.endDate && booking.endDate !== booking.date
@@ -187,7 +190,7 @@ export const RequestDetails = ({ route, navigation }: any) => {
     : `${booking.date} (1 ${t('day')})`;
 
   const currentOffer = booking.currentOffer;
-  const isOfferPending = currentOffer && currentOffer.status === 'pending';
+  const isOfferPending = currentOffer && currentOffer.status === 'pending' && !isExpired;
 
   // Masked-route resolution (unchanged privacy rules)
   const canViewExact = canViewExactTripLocation(booking, 'driver');
@@ -258,7 +261,7 @@ export const RequestDetails = ({ route, navigation }: any) => {
   const foodProvided = booking.foodArrangement === 'provided_by_customer';
 
   const customerName = booking.customerSummary?.name || booking.customerName || t('customerLabel');
-  const showBottomBar = !isLiveTrip;
+  const showBottomBar = !isLiveTrip && !isExpired;
   const bottomBarHeight = 132;
 
   return (
@@ -288,14 +291,21 @@ export const RequestDetails = ({ route, navigation }: any) => {
             <StatusBadge status={booking.status} booking={booking} size="sm" />
           </View>
 
-          {!isActionable && !isLiveTrip && (
+          {isExpired ? (
+            <View style={[styles.inlineNotice, { backgroundColor: colors.neutralSoft }]}>
+              <Clock size={16} color={colors.neutralSoftText} />
+              <Text style={[styles.inlineNoticeText, { color: colors.neutralSoftText }]}>
+                {t('bookingExpiredNotice')}
+              </Text>
+            </View>
+          ) : !isActionable && !isLiveTrip ? (
             <View style={[styles.inlineNotice, { backgroundColor: colors.warningSoft }]}>
               <AlertCircle size={16} color={colors.warningSoftText} />
               <Text style={[styles.inlineNoticeText, { color: colors.warningSoftText }]}>
                 {t('bookingNoLongerAwaiting')}
               </Text>
             </View>
-          )}
+          ) : null}
         </AppCard>
 
         {/* MASKED ROUTE TIMELINE */}

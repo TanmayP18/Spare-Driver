@@ -10,6 +10,7 @@ import {
   CreditCard,
   Flag,
   Handshake,
+  Hourglass,
   MapPin,
   Navigation,
   ShieldAlert,
@@ -19,6 +20,7 @@ import { theme } from '../theme';
 import { useLanguage } from '../context/LanguageContext';
 import { useAppTheme } from '../context/ThemeContext';
 import { resolveTone, IconBadgeTone } from './IconBadge';
+import { isBookingExpired, isBookingOverdueInProgress } from '../utils/bookingLifecycleUtils';
 
 interface StatusBadgeProps {
   status: string;
@@ -28,6 +30,9 @@ interface StatusBadgeProps {
     currentOffer?: { status?: string };
     startConfirmation?: { status?: string };
     completionConfirmation?: { status?: string };
+    date?: string;
+    startDate?: string;
+    endDate?: string;
   };
   /** sm for dense list rows, md (default) for detail headers. */
   size?: 'sm' | 'md';
@@ -120,6 +125,24 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
       Icon = CircleX;
       label = t('status_rejected');
       break;
+  }
+
+  // Date-aware lifecycle overrides: a pre-trip booking whose date has passed
+  // is Expired; an in-progress trip past its last day is Overdue.
+  if (booking) {
+    const lifecycle = { status, date: booking.date, startDate: booking.startDate, endDate: booking.endDate };
+    if (isBookingExpired(lifecycle)) {
+      tone = 'neutral';
+      Icon = Clock;
+      label = t('status_expired');
+    } else if (
+      isBookingOverdueInProgress(lifecycle) &&
+      booking.completionConfirmation?.status !== 'pending'
+    ) {
+      tone = 'warning';
+      Icon = Hourglass;
+      label = t('status_overdue');
+    }
   }
 
   const { bg, fg } = resolveTone(colors, tone, false);

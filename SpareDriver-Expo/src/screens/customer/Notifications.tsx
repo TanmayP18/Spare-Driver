@@ -13,7 +13,8 @@ import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { formatNotification, getNotificationActionHint } from '../../utils/notificationLocalization';
 
-const TAB_BAR_CLEARANCE = 96;
+/** Pushed stack screen (no tab bar below): small breathing room only. */
+const BOTTOM_CLEARANCE = theme.spacing.lg;
 
 type Tone = 'primary' | 'accent' | 'success' | 'danger' | 'warning' | 'info' | 'neutral';
 
@@ -96,10 +97,9 @@ export const Notifications = ({ navigation }: any) => {
   const hasUnread = notifications.some((n) => !n.read);
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background, paddingTop: insets.top }]}>
+    <View style={[styles.container, { backgroundColor: colors.background, }]}>
+      {hasUnread && (
       <View style={styles.headerRow}>
-        <Text style={[styles.title, { color: colors.textPrimary }]}>{t('notifications')}</Text>
-        {hasUnread && (
           <Pressable
             onPress={handleMarkAll}
             hitSlop={theme.hitSlop}
@@ -113,12 +113,12 @@ export const Notifications = ({ navigation }: any) => {
             <CheckCheck size={16} color={colors.primarySoftText} strokeWidth={2.25} />
             <Text style={[styles.markAll, { color: colors.primarySoftText }]}>{t('markAllAsRead')}</Text>
           </Pressable>
-        )}
       </View>
+      )}
       <FlatList
         data={notifications}
         keyExtractor={(item) => item.id}
-        contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + TAB_BAR_CLEARANCE }]}
+        contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + BOTTOM_CLEARANCE }]}
         renderItem={({ item }) => {
           const { title, message } = formatNotification(item, t);
           const actionHint = getNotificationActionHint(item, t, 'customer');
@@ -179,13 +179,12 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   headerRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    justifyContent: 'flex-end',
     alignItems: 'center',
     paddingHorizontal: theme.spacing.md,
     paddingVertical: theme.spacing.md,
     gap: theme.spacing.sm,
   },
-  title: { ...theme.typography.title, flexShrink: 1 },
   markAllBtn: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -1,4 +1,4 @@
-import { getFirestore, collection, doc, setDoc, query, where, getDocs, updateDoc, writeBatch, orderBy } from '@react-native-firebase/firestore';
+import { getFirestore, collection, doc, setDoc, query, where, getDocs, updateDoc, writeBatch, orderBy, onSnapshot } from '@react-native-firebase/firestore';
 import { Notification } from '../types';
 
 export const NotificationService = {
@@ -37,6 +37,33 @@ export const NotificationService = {
     } catch (e) {
       console.error("Error getting user notifications:", e);
       return [];
+    }
+  },
+
+  /**
+   * Realtime unread-count listener. Returns the unsubscribe function.
+   * Equality-only filters, so no composite index is required.
+   */
+  subscribeToUnreadCount: (uid: string, onCount: (count: number) => void): (() => void) => {
+    try {
+      const db = getFirestore();
+      const q = query(
+        collection(db, 'notifications'),
+        where('recipientUid', '==', uid),
+        where('read', '==', false)
+      );
+      return onSnapshot(
+        q,
+        (snap) => onCount(snap ? snap.size : 0),
+        (e) => {
+          console.error("Error listening to unread notifications:", e);
+          onCount(0);
+        }
+      );
+    } catch (e) {
+      console.error("Error subscribing to unread notifications:", e);
+      onCount(0);
+      return () => {};
     }
   },
 

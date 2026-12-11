@@ -597,6 +597,26 @@ export const translations: Translations = {
     mr: 'नाकारले',
     hi: 'अस्वीकृत',
   },
+  status_expired: {
+    en: 'Expired',
+    mr: 'कालबाह्य',
+    hi: 'समाप्त',
+  },
+  status_overdue: {
+    en: 'Overdue',
+    mr: 'मुदत उलटली',
+    hi: 'समय से अधिक',
+  },
+  bookingExpiredNotice: {
+    en: 'This booking date has passed and the trip never started, so it has expired. No further action is needed.',
+    mr: 'या बुकिंगची तारीख उलटून गेली आणि ट्रिप सुरू झाली नाही, त्यामुळे ती कालबाह्य झाली आहे. पुढील कोणतीही कृती आवश्यक नाही.',
+    hi: 'इस बुकिंग की तारीख निकल चुकी है और यात्रा शुरू नहीं हुई, इसलिए यह समाप्त हो गई है। आगे कोई कार्रवाई आवश्यक नहीं है।',
+  },
+  bookingOverdueNotice: {
+    en: 'This trip is past its scheduled end date. Please complete it or contact support.',
+    mr: 'ही ट्रिप तिच्या नियोजित शेवटच्या तारखेपेक्षा पुढे गेली आहे. कृपया ती पूर्ण करा किंवा सपोर्टशी संपर्क साधा.',
+    hi: 'यह यात्रा अपनी निर्धारित अंतिम तिथि से आगे निकल गई है। कृपया इसे पूरा करें या सहायता से संपर्क करें।',
+  },
 
   // Chat & Negotiation
   chatTitle: {

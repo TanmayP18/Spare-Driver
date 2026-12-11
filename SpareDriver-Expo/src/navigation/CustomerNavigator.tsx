@@ -15,7 +15,8 @@ import { BookingDetails } from '../screens/customer/BookingDetails';
 import { ReplacementDriverDiscovery } from '../screens/customer/ReplacementDriverDiscovery';
 import { WriteReview } from '../screens/customer/WriteReview';
 import { ReportUser } from '../screens/customer/ReportUser';
-import { Bell, ClipboardList, House, User } from 'lucide-react-native';
+import { ClipboardList, House, User } from 'lucide-react-native';
+import { NotificationBellButton } from '../components/NotificationBellButton';
 import { renderTabIcon, useStackScreenOptions, useTabScreenOptions } from './tabBarTheme';
 import { useLanguage } from '../context/LanguageContext';
 
@@ -24,10 +25,17 @@ const Tab = createBottomTabNavigator();
 
 const MainTabs = () => {
   const { t } = useLanguage();
-  const screenOptions = useTabScreenOptions();
+  const baseOptions = useTabScreenOptions();
 
   return (
-    <Tab.Navigator screenOptions={screenOptions}>
+    <Tab.Navigator
+      screenOptions={({ navigation }) => ({
+        ...baseOptions,
+        headerRight: () => (
+          <NotificationBellButton onPress={() => navigation.getParent()?.navigate('Notifications')} />
+        ),
+      })}
+    >
       <Tab.Screen
         name="Home"
         component={CustomerHome}
@@ -44,15 +52,6 @@ const MainTabs = () => {
           tabBarLabel: t('navBookings'),
           headerTitle: t('navBookings'),
           tabBarIcon: renderTabIcon(ClipboardList),
-        }}
-      />
-      <Tab.Screen
-        name="Notifications"
-        component={Notifications}
-        options={{
-          tabBarLabel: t('navAlerts'),
-          headerTitle: t('notifications'),
-          tabBarIcon: renderTabIcon(Bell),
         }}
       />
       <Tab.Screen
@@ -84,6 +83,7 @@ export const CustomerNavigator = () => {
       <Stack.Screen name="ReplacementDriverDiscovery" component={ReplacementDriverDiscovery} options={{ title: t('titleFindReplacement') }} />
       <Stack.Screen name="WriteReview" component={WriteReview} options={{ title: t('titleWriteReview') }} />
       <Stack.Screen name="ReportUser" component={ReportUser} options={{ title: t('titleReportUser'), presentation: 'modal' }} />
+      <Stack.Screen name="Notifications" component={Notifications} options={{ title: t('notifications') }} />
       <Stack.Screen name="EditCustomerProfile" component={EditCustomerProfile} options={{ title: t('titleEditProfile') }} />
     </Stack.Navigator>
   );

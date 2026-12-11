@@ -68,6 +68,7 @@ import { isValidCoordinate, manualLocation, mapsUrlFor } from '../../utils/locat
 import { doc, getFirestore, onSnapshot } from '@react-native-firebase/firestore';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { isBookingExpired, isBookingOverdueInProgress } from '../../utils/bookingLifecycleUtils';
 
 const InfoRow = ({ icon: Icon, label, value, valueColor }: { icon: any; label: string; value: string; valueColor?: string }) => {
   const { colors } = useAppTheme();
@@ -452,7 +453,10 @@ export const BookingDetails = ({ route, navigation }: any) => {
   const currentOffer = booking.currentOffer;
   const isOfferPending = currentOffer && currentOffer.status === 'pending';
 
-  const isCustomerCancellable = ['requested', 'negotiating', 'awaiting_confirmation_payment', 'accepted'].includes(booking.status);
+  const isExpired = isBookingExpired(booking);
+  const isOverdue = isBookingOverdueInProgress(booking);
+  const isCustomerCancellable =
+    !isExpired && ['requested', 'negotiating', 'awaiting_confirmation_payment', 'accepted'].includes(booking.status);
   const contactPrivacy = evaluateContactPrivacy(
     { status: booking.status, completedAt: (booking as any).completedAt, updatedAt: booking.updatedAt },
     nowTick,
@@ -513,10 +517,11 @@ export const BookingDetails = ({ route, navigation }: any) => {
     ? Math.max(0, Math.ceil((expiresMs - nowTick) / 60000))
     : terms.paymentWindowMinutes;
   const isCarryover = Boolean(booking.carriedOverFromBookingId);
-  const isAwaitingPayment = booking.status === 'awaiting_confirmation_payment';
+  const isAwaitingPayment = booking.status === 'awaiting_confirmation_payment' && !isExpired;
   const startOtp = getExpectedStartTripOtp(booking);
 
-  const isStartPending = booking.status === 'accepted' && booking.startConfirmation?.status === 'pending';
+  const isStartPending =
+    booking.status === 'accepted' && !isExpired && booking.startConfirmation?.status === 'pending';
   const isStartSafety = booking.startConfirmation?.status === 'safety_concern';
   const isCompletionPending =
     booking.status === 'in_progress' && booking.completionConfirmation?.status === 'pending';
@@ -545,6 +550,22 @@ export const BookingDetails = ({ route, navigation }: any) => {
               <Clock size={14} color={colors.warning} />
               <Text style={[styles.countdownText, { color: colors.textPrimary }]}>
                 {t('paymentWindowMinsLeft', { mins: minsLeft })}
+              </Text>
+            </View>
+          )}
+          {isExpired && (
+            <View style={[styles.lifecycleNotice, { backgroundColor: colors.neutralSoft }]}>
+              <Clock size={16} color={colors.neutralSoftText} />
+              <Text style={[styles.lifecycleNoticeText, { color: colors.neutralSoftText }]}>
+                {t('bookingExpiredNotice')}
+              </Text>
+            </View>
+          )}
+          {isOverdue && (
+            <View style={[styles.lifecycleNotice, { backgroundColor: colors.warningSoft }]}>
+              <Hourglass size={16} color={colors.warningSoftText} />
+              <Text style={[styles.lifecycleNoticeText, { color: colors.warningSoftText }]}>
+                {t('bookingOverdueNotice')}
               </Text>
             </View>
           )}
@@ -971,7 +992,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
             </View>
           )}
 
-          {(booking.status === 'requested' || booking.status === 'negotiating') && (
+          {!isExpired && (booking.status === 'requested' || booking.status === 'negotiating') && (
             <PrimaryButton
               title={isOfferPending ? t('respondToOffer') : t('chatAndNegotiate')}
               icon={MessageSquare}
@@ -1258,6 +1279,15 @@ const styles = StyleSheet.create({
     borderRadius: theme.radii.pill,
   },
   countdownText: { ...theme.typography.label, ...theme.tabularNums },
+  lifecycleNotice: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: theme.spacing.sm,
+    marginTop: theme.spacing.sm,
+    padding: theme.spacing.sm,
+    borderRadius: theme.radii.md,
+  },
+  lifecycleNoticeText: { ...theme.typography.caption, flex: 1 },
   driverRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md, marginTop: theme.spacing.md },
   driverName: { ...theme.typography.subheading },
   tripTypeRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs, marginTop: theme.spacing.xxs },

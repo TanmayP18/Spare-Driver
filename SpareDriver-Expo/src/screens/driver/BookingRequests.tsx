@@ -15,6 +15,7 @@ import { getVehicleLabelKey } from '../../components/FareBreakdownRows';
 import { getAuth } from '@react-native-firebase/auth';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { isBookingExpired } from '../../utils/bookingLifecycleUtils';
 
 type FilterTab = 'all' | 'requested' | 'negotiating';
 
@@ -50,19 +51,25 @@ export const BookingRequests = ({ navigation }: any) => {
     setRefreshing(false);
   };
 
-  const filteredRequests = requests.filter((r) => {
-    if (filterTab === 'requested') return r.status === 'requested';
-    if (filterTab === 'negotiating') return r.status === 'negotiating';
-    return true;
-  });
+  // Expired requests (date passed, trip never started) are not actionable: they
+  // stay out of every counter and only appear at the end of the "All" tab.
+  const liveRequests = requests.filter((r) => !isBookingExpired(r));
+  const expiredRequests = requests.filter((r) => isBookingExpired(r));
+
+  const filteredRequests =
+    filterTab === 'requested'
+      ? liveRequests.filter((r) => r.status === 'requested')
+      : filterTab === 'negotiating'
+      ? liveRequests.filter((r) => r.status === 'negotiating')
+      : [...liveRequests, ...expiredRequests];
 
   const tabs: { key: FilterTab; label: string; count: number }[] = [
-    { key: 'all', label: t('tabAllRequests'), count: requests.length },
-    { key: 'requested', label: t('tabNewRequests'), count: requests.filter((r) => r.status === 'requested').length },
+    { key: 'all', label: t('tabAllRequests'), count: liveRequests.length },
+    { key: 'requested', label: t('tabNewRequests'), count: liveRequests.filter((r) => r.status === 'requested').length },
     {
       key: 'negotiating',
       label: t('tabInNegotiation'),
-      count: requests.filter((r) => r.status === 'negotiating').length,
+      count: liveRequests.filter((r) => r.status === 'negotiating').length,
     },
   ];
 
@@ -79,6 +86,7 @@ export const BookingRequests = ({ navigation }: any) => {
 
   const renderItem = ({ item }: { item: Booking }) => {
     const isNegotiating = item.status === 'negotiating';
+    const isExpired = isBookingExpired(item);
     const priceValue = item.agreedPrice
       ? formatCurrency(item.agreedPrice)
       : item.currentOffer
@@ -161,14 +169,16 @@ export const BookingRequests = ({ navigation }: any) => {
           </View>
         ) : null}
 
-        <PrimaryButton
-          title={btnLabel}
-          size="sm"
-          variant={isNegotiating ? 'secondary' : 'primary'}
-          fullWidth
-          style={styles.actionBtn}
-          onPress={() => openItem(item)}
-        />
+        {isExpired ? null : (
+          <PrimaryButton
+            title={btnLabel}
+            size="sm"
+            variant={isNegotiating ? 'secondary' : 'primary'}
+            fullWidth
+            style={styles.actionBtn}
+            onPress={() => openItem(item)}
+          />
+        )}
       </AppCard>
     );
   };
@@ -179,7 +189,7 @@ export const BookingRequests = ({ navigation }: any) => {
       <View style={styles.header}>
         <Text style={[styles.title, { color: colors.textPrimary }]}>{t('navRequests')}</Text>
         <View style={[styles.countPill, { backgroundColor: colors.primarySoft }]}>
-          <Text style={[styles.countText, { color: colors.primarySoftText }]}>{requests.length}</Text>
+          <Text style={[styles.countText, { color: colors.primarySoftText }]}>{liveRequests.length}</Text>
         </View>
       </View>
 

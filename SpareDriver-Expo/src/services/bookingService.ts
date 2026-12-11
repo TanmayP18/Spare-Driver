@@ -56,6 +56,7 @@ import {
 } from '../utils/bookingRequest';
 import { bookingLocationFields, privateTripDocument } from '../utils/locationUtils';
 import { FEATURES } from '../config/features';
+import { isActiveBooking, isBookingExpired } from '../utils/bookingLifecycleUtils';
 
 export { getCanonicalBookingStatus };
 
@@ -551,8 +552,7 @@ export const BookingService = {
   getActiveCustomerBookings: async (customerId: string): Promise<Booking[]> => {
     try {
       const all = await BookingService.getCustomerBookings(customerId);
-      const activeStatuses = ['requested', 'negotiating', 'awaiting_confirmation_payment', 'accepted', 'in_progress'];
-      return all.filter(b => activeStatuses.includes(b.status));
+      return all.filter(b => isActiveBooking(b));
     } catch (e) {
       console.error("Error getting active customer bookings", e);
       return [];
@@ -563,7 +563,7 @@ export const BookingService = {
     try {
       const all = await BookingService.getDriverBookings(driverId);
       const activeStatuses = ['awaiting_confirmation_payment', 'accepted', 'in_progress'];
-      return all.filter(b => activeStatuses.includes(b.status));
+      return all.filter(b => activeStatuses.includes(b.status) && isActiveBooking(b));
     } catch (e) {
       console.error("Error getting active driver bookings", e);
       return [];
@@ -894,8 +894,8 @@ export const BookingService = {
       const bookings = snap.docs.map(d => healBookingStatus({ ...d.data(), id: d.id } as Booking));
 
       const completed = bookings.filter(b => b.status === 'completed').length;
-      const active = bookings.filter(b => b.status === 'accepted' || b.status === 'in_progress').length;
-      const pending = bookings.filter(b => b.status === 'requested' || b.status === 'negotiating').length;
+      const active = bookings.filter(b => (b.status === 'accepted' || b.status === 'in_progress') && isActiveBooking(b)).length;
+      const pending = bookings.filter(b => (b.status === 'requested' || b.status === 'negotiating') && !isBookingExpired(b)).length;
       const cancelledByDriver = bookings.filter(b => b.status === 'cancelled_by_driver').length;
 
       const totalHandled = completed + cancelledByDriver;

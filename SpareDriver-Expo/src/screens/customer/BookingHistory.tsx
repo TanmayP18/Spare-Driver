@@ -11,6 +11,7 @@ import { sortBookingsAscending, sortBookingsDescending } from '../../utils/sched
 import { getAuth } from '@react-native-firebase/auth';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { isActiveBooking } from '../../utils/bookingLifecycleUtils';
 
 const TAB_BAR_CLEARANCE = 96;
 
@@ -46,14 +47,9 @@ export const BookingHistory = ({ navigation }: any) => {
     loadBookings();
   };
 
-  const activeStatuses = ['requested', 'negotiating', 'accepted', 'in_progress'];
-  const filtered = bookings.filter((b) => {
-    if (activeTab === 'active') {
-      return activeStatuses.includes(b.status);
-    } else {
-      return !activeStatuses.includes(b.status);
-    }
-  });
+  // Pre-trip bookings whose date has passed are expired and move to History;
+  // an in_progress trip stays Active even when overdue.
+  const filtered = bookings.filter((b) => (activeTab === 'active' ? isActiveBooking(b) : !isActiveBooking(b)));
   const displayedBookings = activeTab === 'active'
     ? sortBookingsAscending(filtered)
     : sortBookingsDescending(filtered);

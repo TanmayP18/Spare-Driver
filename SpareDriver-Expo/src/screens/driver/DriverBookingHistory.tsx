@@ -10,6 +10,7 @@ import { StatusBadge } from '../../components/StatusBadge';
 import { getAuth } from '@react-native-firebase/auth';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { isActiveBooking } from '../../utils/bookingLifecycleUtils';
 
 export const DriverBookingHistory = ({ navigation }: any) => {
   const [history, setHistory] = useState<Booking[]>([]);
@@ -42,14 +43,9 @@ export const DriverBookingHistory = ({ navigation }: any) => {
     loadData();
   };
 
-  const activeStatuses = ['accepted', 'in_progress', 'negotiating'];
-  const filtered = history.filter((b) => {
-    if (activeTab === 'active') {
-      return activeStatuses.includes(b.status);
-    } else {
-      return !activeStatuses.includes(b.status);
-    }
-  });
+  // New requests live on the Requests tab; expired pre-trip bookings move to History.
+  const isDriverActive = (b: Booking) => b.status !== 'requested' && isActiveBooking(b);
+  const filtered = history.filter((b) => (activeTab === 'active' ? isDriverActive(b) : !isDriverActive(b)));
   const displayedBookings = activeTab === 'active'
     ? sortBookingsAscending(filtered)
     : sortBookingsDescending(filtered);

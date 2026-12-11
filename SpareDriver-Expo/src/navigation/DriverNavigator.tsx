@@ -16,7 +16,8 @@ import { DriverNotifications } from '../screens/driver/DriverNotifications';
 import { DriverReviews } from '../screens/driver/DriverReviews';
 import { MonthlyEarningsReport } from '../screens/driver/MonthlyEarningsReport';
 
-import { Bell, CalendarClock, Inbox, LayoutDashboard, User } from 'lucide-react-native';
+import { CalendarClock, Inbox, LayoutDashboard, User } from 'lucide-react-native';
+import { NotificationBellButton } from '../components/NotificationBellButton';
 import { renderTabIcon, useStackScreenOptions, useTabScreenOptions } from './tabBarTheme';
 import { useLanguage } from '../context/LanguageContext';
 
@@ -25,10 +26,17 @@ const Tab = createBottomTabNavigator();
 
 const DriverMainTabs = () => {
   const { t } = useLanguage();
-  const screenOptions = useTabScreenOptions();
+  const baseOptions = useTabScreenOptions();
 
   return (
-    <Tab.Navigator screenOptions={screenOptions}>
+    <Tab.Navigator
+      screenOptions={({ navigation }) => ({
+        ...baseOptions,
+        headerRight: () => (
+          <NotificationBellButton onPress={() => navigation.getParent()?.navigate('DriverNotifications')} />
+        ),
+      })}
+    >
       <Tab.Screen
         name="Dashboard"
         component={DriverHome}
@@ -57,15 +65,6 @@ const DriverMainTabs = () => {
         }}
       />
       <Tab.Screen
-        name="Alerts"
-        component={DriverNotifications}
-        options={{
-          tabBarLabel: t('navAlerts'),
-          headerTitle: t('notifications'),
-          tabBarIcon: renderTabIcon(Bell),
-        }}
-      />
-      <Tab.Screen
         name="Profile"
         component={DriverProfile}
         options={{
@@ -88,6 +87,7 @@ export const DriverNavigator = () => {
       <Stack.Screen name="RequestDetails" component={RequestDetails} options={{ title: t('titleRequestDetails') }} />
       <Stack.Screen name="DriverBookingDetails" component={DriverBookingDetails} options={{ title: t('titleBookingDetails') }} />
       <Stack.Screen name="DriverBookingHistory" component={DriverBookingHistory} options={{ title: t('titleBookingHistory') }} />
+      <Stack.Screen name="DriverNotifications" component={DriverNotifications} options={{ title: t('notifications') }} />
       <Stack.Screen name="EditDriverProfile" component={EditDriverProfile} options={{ title: t('titleEditProfile') }} />
       <Stack.Screen name="ReputationXP" component={ReputationXP} options={{ title: t('titleReputationXP') }} />
       <Stack.Screen name="VerificationUI" component={VerificationUI} options={{ title: t('titleVerificationHub') }} />

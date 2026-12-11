@@ -98,8 +98,9 @@ import {
 import { doc, getFirestore, onSnapshot } from '@react-native-firebase/firestore';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { isBookingExpired, isBookingOverdueInProgress } from '../../utils/bookingLifecycleUtils';
 
-type Tone = 'primary' | 'success' | 'warning' | 'danger' | 'info';
+type Tone = 'primary' | 'success' | 'warning' | 'danger' | 'info' | 'neutral';
 
 export const DriverBookingDetails = ({ route, navigation }: any) => {
   const bookingId =
@@ -354,7 +355,9 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
           ? colors.dangerSoft
           : tone === 'info'
             ? colors.infoSoft
-            : colors.primarySoft;
+            : tone === 'neutral'
+              ? colors.neutralSoft
+              : colors.primarySoft;
 
   const softText = (tone: Tone) =>
     tone === 'success'
@@ -365,7 +368,9 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
           ? colors.dangerSoftText
           : tone === 'info'
             ? colors.infoSoftText
-            : colors.primarySoftText;
+            : tone === 'neutral'
+              ? colors.neutralSoftText
+              : colors.primarySoftText;
 
   const Banner = ({
     tone,
@@ -482,6 +487,8 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
 
   const currentOffer = booking.currentOffer;
   const isOfferPending = currentOffer && currentOffer.status === 'pending';
+  const isExpired = isBookingExpired(booking);
+  const isOverdue = isBookingOverdueInProgress(booking);
 
   const canView = canViewExactTripLocation(booking, 'driver');
 
@@ -805,7 +812,7 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
         ) : null}
 
         {/* Stage-aware navigation */}
-        {canView && (booking.status === 'accepted' || booking.status === 'in_progress') ? (
+        {canView && ((booking.status === 'accepted' && !isExpired) || booking.status === 'in_progress') ? (
           <AppCard variant="tinted" padding="md" style={styles.card}>
             <View style={styles.stageHintRow}>
               <Navigation size={18} color={colors.primary} />
@@ -921,7 +928,14 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
         <AppCard variant="elevated" padding="md" style={styles.card}>
           <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>{t('actions')}</Text>
 
-          {booking.status === 'awaiting_confirmation_payment'
+          {isExpired ? (
+            <Banner tone="neutral" icon={Clock} title={t('status_expired')} body={t('bookingExpiredNotice')} />
+          ) : null}
+          {isOverdue ? (
+            <Banner tone="warning" icon={Hourglass} title={t('status_overdue')} body={t('bookingOverdueNotice')} />
+          ) : null}
+
+          {booking.status === 'awaiting_confirmation_payment' && !isExpired
             ? (() => {
                 const terms = resolveEscrowTerms(booking.rateCardSnapshot);
                 const depositAmt =
@@ -937,7 +951,7 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
               })()
             : null}
 
-          {booking.status === 'accepted' ? (
+          {booking.status === 'accepted' && !isExpired ? (
             booking.startConfirmation?.status === 'pending' ? (
               <Banner
                 tone="primary"
@@ -1006,7 +1020,7 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
             )
           ) : null}
 
-          {booking.status === 'accepted' || booking.status === 'in_progress' ? (
+          {(booking.status === 'accepted' && !isExpired) || booking.status === 'in_progress' ? (
             <PrimaryButton
               title={actionLoading ? t('loading') : t('cancelTrip')}
               variant="danger"

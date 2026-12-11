@@ -1,220 +1,427 @@
-import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, StyleSheet, Pressable } from 'react-native';
+import {
+  BadgeCheck,
+  Briefcase,
+  ChevronDown,
+  ChevronUp,
+  MapPin,
+  ShieldCheck,
+  Sparkles,
+  Star,
+} from 'lucide-react-native';
 import { theme } from '../theme';
 import { DriverSummary } from '../types';
 import { Avatar } from './Avatar';
-import { BaseCard } from './BaseCard';
+import { AppCard } from './AppCard';
+import { PrimaryButton } from './PrimaryButton';
+import { FareBreakdownRows } from './FareBreakdownRows';
 import { formatRating } from '../utils/formatters';
+import { formatCurrency } from '../utils/pricingUtils';
+import { RateCardService } from '../services/rateCardService';
 import { useAppTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
+import { TripEstimate, estimateSubLabel } from '../utils/tripEstimate';
 
 interface DriverCardProps {
   driver: DriverSummary;
+  /** Live estimate for the customer's TripRequirements. Falls back to the per-day rate when absent. */
+  estimate?: TripEstimate;
+  /** Overtime rate from the active rate card, shown in the overtime row label. */
+  extraHourRate?: number;
+  /** Opens the driver's profile. Also used as the select action when onSelect is not given. */
   onPress?: () => void;
+  /** Selects this driver for booking. */
+  onSelect?: () => void;
 }
 
-export const DriverCard: React.FC<DriverCardProps> = ({ driver, onPress }) => {
-  const { colors, isDark } = useAppTheme();
-  const { t } = useLanguage();
+/** The lowest daily wage a driver card may ever display. */
+const MIN_DISPLAY_DAILY_RATE = 800;
 
-  const reasonChips = driver.recommendationReasonDescriptors?.length
-    ? driver.recommendationReasonDescriptors.slice(0, 3).map((d) => t(d.key as any, d.params))
+export const getDisplayDailyRate = (driver: DriverSummary): number => {
+  const cardRate = RateCardService.getCachedRateCard()?.dailyRateLocal || 0;
+  return Math.max(MIN_DISPLAY_DAILY_RATE, driver.dailyRateLocal || 0, cardRate);
+};
+
+export const DriverCard: React.FC<DriverCardProps> = ({
+  driver,
+  estimate,
+  extraHourRate,
+  onPress,
+  onSelect,
+}) => {
+  const { colors } = useAppTheme();
+  const { t } = useLanguage();
+  const [fareOpen, setFareOpen] = useState(false);
+
+  const isVerified = driver.verificationStatus === 'verified';
+  const dailyRate = getDisplayDailyRate(driver);
+  const subLabel = estimate ? estimateSubLabel(estimate) : null;
+  const priceValue = estimate ? estimate.total : dailyRate;
+  const priceUnit = subLabel ? t(subLabel.key as any, subLabel.params) : t('perDay');
+  const area = driver.baseLocation?.area || driver.serviceArea || '';
+
+  const reasonChips: string[] = driver.recommendationReasonDescriptors?.length
+    ? driver.recommendationReasonDescriptors.slice(0, 3).map(d => t(d.key as any, d.params))
     : (driver.recommendationReasons || []).slice(0, 3);
 
+  const selectAction = onSelect ?? onPress;
+
   return (
-    <TouchableOpacity onPress={onPress} activeOpacity={0.8} disabled={!onPress}>
-      <BaseCard style={styles.container}>
-        {driver.isRecommended && (
+    <AppCard variant="elevated" padding="md" style={styles.container}>
+      {/* Header */}
+      <View style={styles.headerRow}>
+        <View style={styles.avatarWrap}>
           <View
             style={[
-              styles.recommendationBadge,
-              { backgroundColor: isDark ? '#78350F' : '#FEF3C7' },
+              styles.avatarRing,
+              { borderColor: isVerified ? colors.success : colors.borderSubtle },
             ]}
           >
-            <Text
+            <Avatar initials={driver.initials} name={driver.name} photoUrl={driver.photoUrl} size={52} />
+          </View>
+          {isVerified && (
+            <View
               style={[
-                styles.recommendationText,
-                { color: isDark ? '#FDE68A' : '#D97706' },
+                styles.avatarBadge,
+                { backgroundColor: colors.success, borderColor: colors.surfaceElevated },
               ]}
             >
-              ★ {t('recommended')}
-            </Text>
-          </View>
-        )}
-        <View style={styles.row}>
-          <Avatar initials={driver.initials} photoUrl={driver.photoUrl} size={56} style={styles.avatar} />
-          
-          <View style={styles.info}>
-            <View style={styles.nameRow}>
-              <Text
-                style={[styles.name, { color: colors.textPrimary }]}
-                numberOfLines={1}
-                ellipsizeMode="tail"
-              >
-                {driver.name}
-              </Text>
-              {driver.verificationStatus === 'verified' && (
-                <Text style={[styles.verified, { color: isDark ? '#34D399' : '#059669' }]}>
-                  ✓ {t('verified')}
-                </Text>
-              )}
+              <BadgeCheck size={12} color={colors.textOnSuccess} strokeWidth={2.5} />
             </View>
-            
-            <View style={styles.statsRow}>
-              <Text style={styles.rating}>★ {formatRating(driver.avgRating)} ({driver.reviewCount})</Text>
-              <Text style={[styles.dot, { color: colors.border }]}>•</Text>
-              <Text style={[styles.experience, { color: colors.textSecondary }]}>
-                {driver.experienceYears} {t('yrsExp')}
-              </Text>
-            </View>
+          )}
+        </View>
 
-            {driver.distanceKm !== undefined && (
-              <View style={styles.distanceRow}>
-                <Text style={[styles.distanceText, { color: isDark ? '#60A5FA' : '#2563EB' }]}>
-                  {t('approxStraightLineDist', { km: driver.distanceKm })}
-                  {driver.baseLocation?.area ? ` • ${driver.baseLocation.area}` : driver.serviceArea ? ` • ${driver.serviceArea}` : ''}
+        <View style={styles.headerInfo}>
+          <Text
+            style={[styles.name, { color: colors.textPrimary }]}
+            numberOfLines={1}
+            ellipsizeMode="tail"
+          >
+            {driver.name}
+          </Text>
+          <View style={styles.pillRow}>
+            {isVerified && (
+              <View style={[styles.smallPill, { backgroundColor: colors.successSoft }]}>
+                <ShieldCheck size={12} color={colors.successSoftText} />
+                <Text style={[styles.smallPillText, { color: colors.successSoftText }]}>
+                  {t('verified')}
                 </Text>
               </View>
             )}
-
-            {reasonChips.length > 0 && (
-              <View style={styles.reasonsRow}>
-                {reasonChips.map((reason, idx) => (
-                  <View
-                    key={`${driver.id}-reason-${idx}`}
-                    style={[
-                      styles.reasonChip,
-                      {
-                        backgroundColor: isDark ? colors.surfaceVariant : '#EEF2FF',
-                        borderColor: isDark ? colors.border : '#C7D2FE',
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.reasonChipText,
-                        { color: isDark ? colors.primary : '#3730A3' },
-                      ]}
-                      numberOfLines={1}
-                    >
-                      {reason}
-                    </Text>
-                  </View>
-                ))}
-              </View>
-            )}
-
-            <View style={styles.bottomRow}>
-              <Text style={[styles.rate, { color: colors.textPrimary }]}>
-                ₹{driver.dailyRateLocal || 800}{t('perDay')}
-              </Text>
-              <Text style={[styles.availability, { color: isDark ? '#34D399' : '#059669' }]}>
+            <View style={[styles.smallPill, { backgroundColor: colors.surfaceSunken }]}>
+              <View style={[styles.availDot, { backgroundColor: colors.success }]} />
+              <Text style={[styles.smallPillText, { color: colors.textSecondary }]}>
                 {t('availableStatus')}
               </Text>
             </View>
           </View>
         </View>
-      </BaseCard>
-    </TouchableOpacity>
+
+        <View style={[styles.pricePill, { backgroundColor: colors.primarySoft }]}>
+          <Text style={[styles.priceValue, theme.tabularNums, { color: colors.primarySoftText }]}>
+            {formatCurrency(priceValue)}
+          </Text>
+          <Text style={[styles.priceUnit, { color: colors.primarySoftText }]} numberOfLines={1}>
+            {priceUnit}
+          </Text>
+        </View>
+      </View>
+
+      {/* Recommendation strip */}
+      {(driver.isRecommended || reasonChips.length > 0) && (
+        <View style={styles.reasonsRow}>
+          <View style={[styles.reasonChip, { backgroundColor: colors.primarySoft }]}>
+            <Sparkles size={12} color={colors.primarySoftText} />
+            {driver.isRecommended && (
+              <Text style={[styles.reasonChipText, { color: colors.primarySoftText }]}>
+                {t('recommended')}
+              </Text>
+            )}
+          </View>
+          {reasonChips.map((reason, idx) => (
+            <View
+              key={`${driver.id}-reason-${idx}`}
+              style={[styles.reasonChip, { backgroundColor: colors.primarySoft }]}
+            >
+              <Text
+                style={[styles.reasonChipText, { color: colors.primarySoftText }]}
+                numberOfLines={1}
+              >
+                {reason}
+              </Text>
+            </View>
+          ))}
+        </View>
+      )}
+
+      {/* Metric tiles */}
+      <View style={styles.metricsRow}>
+        <View style={[styles.metricTile, { backgroundColor: colors.surfaceSunken }]}>
+          <MapPin size={16} color={colors.primary} />
+          <Text style={[styles.metricValue, theme.tabularNums, { color: colors.textPrimary }]} numberOfLines={1}>
+            {driver.distanceKm !== undefined
+              ? t('drv4_kmValue', { km: driver.distanceKm })
+              : t('drv4_notAvailableShort')}
+          </Text>
+          <Text style={[styles.metricLabel, { color: colors.textSecondary }]} numberOfLines={1}>
+            {t('drv4_distance')}
+          </Text>
+        </View>
+        <View style={[styles.metricTile, { backgroundColor: colors.surfaceSunken }]}>
+          <Star size={16} color={colors.starActive} fill={colors.starActive} />
+          <Text style={[styles.metricValue, theme.tabularNums, { color: colors.textPrimary }]} numberOfLines={1}>
+            {formatRating(driver.avgRating)}
+            <Text style={[styles.metricSub, { color: colors.textSecondary }]}>
+              {` (${driver.reviewCount || 0})`}
+            </Text>
+          </Text>
+          <Text style={[styles.metricLabel, { color: colors.textSecondary }]} numberOfLines={1}>
+            {t('rating')}
+          </Text>
+        </View>
+        <View style={[styles.metricTile, { backgroundColor: colors.surfaceSunken }]}>
+          <Briefcase size={16} color={colors.primary} />
+          <Text style={[styles.metricValue, theme.tabularNums, { color: colors.textPrimary }]} numberOfLines={1}>
+            {t('drv4_yearsValue', { years: driver.experienceYears || 0 })}
+          </Text>
+          <Text style={[styles.metricLabel, { color: colors.textSecondary }]} numberOfLines={1}>
+            {t('drv4_experience')}
+          </Text>
+        </View>
+      </View>
+
+      {area ? (
+        <View style={styles.areaRow}>
+          <MapPin size={12} color={colors.textSecondary} />
+          <Text style={[styles.areaText, { color: colors.textSecondary }]} numberOfLines={1}>
+            {driver.distanceKm !== undefined
+              ? `${t('approxStraightLineDist', { km: driver.distanceKm })} · ${area}`
+              : area}
+          </Text>
+        </View>
+      ) : null}
+
+      {/* Fare accordion */}
+      <Pressable
+        onPress={() => setFareOpen(o => !o)}
+        hitSlop={theme.hitSlop}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: fareOpen }}
+        style={[styles.accordionHeader, { borderTopColor: colors.borderSubtle }]}
+      >
+        <Text style={[styles.accordionTitle, { color: colors.textPrimary }]}>
+          {t('fareBreakdownTitle')}
+        </Text>
+        {fareOpen ? (
+          <ChevronUp size={18} color={colors.textSecondary} />
+        ) : (
+          <ChevronDown size={18} color={colors.textSecondary} />
+        )}
+      </Pressable>
+      {fareOpen && (
+        <View style={styles.accordionBody}>
+          {estimate ? (
+            <FareBreakdownRows
+              t={t}
+              colors={colors}
+              baseDriverWage={estimate.breakdown.baseDriverWage}
+              vehicleType={estimate.vehicleType}
+              vehicleMultiplier={estimate.breakdown.vehicleMultiplier}
+              overtimeHours={estimate.breakdown.overtimeHours}
+              overtimeAmount={estimate.breakdown.overtimeAmount}
+              extraHourRate={extraHourRate}
+              returnTransitAmount={estimate.breakdown.returnTransitAmount}
+              distanceSurchargeAmount={estimate.breakdown.distanceSurchargeAmount}
+              foodArrangement={estimate.foodArrangement}
+              foodAllowanceAmount={estimate.breakdown.foodAllowanceAmount}
+              totalAmount={estimate.total}
+              totalLabel={priceUnit}
+              compact
+            />
+          ) : (
+            <FareBreakdownRows t={t} colors={colors} baseDriverWage={dailyRate} compact />
+          )}
+          <Text style={[styles.fareNote, { color: colors.textSecondary }]}>
+            {t('drv4_fareEstimateNote')}
+          </Text>
+        </View>
+      )}
+
+      {/* Actions */}
+      {(onPress || selectAction) && (
+        <View style={styles.actionsRow}>
+          {onPress && (
+            <PrimaryButton
+              title={t('drv4_viewProfile')}
+              onPress={onPress}
+              variant="outline"
+              size="sm"
+              style={styles.actionBtn}
+            />
+          )}
+          {selectAction && (
+            <PrimaryButton
+              title={t('drv4_selectDriver')}
+              onPress={selectAction}
+              variant="primary"
+              size="sm"
+              style={styles.actionBtn}
+            />
+          )}
+        </View>
+      )}
+    </AppCard>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     marginBottom: theme.spacing.md,
-    overflow: 'hidden',
   },
-  recommendationBadge: {
-    backgroundColor: '#FEF3C7', // Light Amber
-    paddingVertical: 4,
-    paddingHorizontal: theme.spacing.md,
-    marginBottom: theme.spacing.sm,
-    alignSelf: 'flex-start',
-    borderRadius: theme.radii.pill,
-  },
-  recommendationText: {
-    color: '#D97706',
-    fontSize: 10,
-    fontWeight: 'bold',
-  },
-  row: {
-    flexDirection: 'row',
-  },
-  avatar: {
-    marginRight: theme.spacing.md,
-  },
-  info: {
-    flex: 1,
-  },
-  nameRow: {
+  headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 2,
+    gap: theme.spacing.sm,
+  },
+  avatarWrap: {
+    position: 'relative',
+  },
+  avatarRing: {
+    borderWidth: 2,
+    borderRadius: 999,
+    padding: 2,
+  },
+  avatarBadge: {
+    position: 'absolute',
+    right: -2,
+    bottom: -2,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerInfo: {
+    flex: 1,
+    minWidth: 0,
   },
   name: {
-    fontSize: theme.typography.h2.fontSize as number,
-    fontWeight: theme.typography.h2.fontWeight as any,
-    color: theme.colors.textPrimary,
-    marginRight: theme.spacing.sm,
+    ...theme.typography.subheading,
   },
-  verified: {
-    fontSize: 10,
-    color: '#059669', // Green
-    fontWeight: 'bold',
+  pillRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: theme.spacing.xs,
+    marginTop: theme.spacing.xs,
   },
-  statsRow: {
+  smallPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: theme.spacing.sm,
+    gap: 4,
+    borderRadius: theme.radii.pill,
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: 2,
   },
-  rating: {
-    color: theme.colors.secondary,
-    fontWeight: 'bold',
-    fontSize: 12,
+  smallPillText: {
+    ...theme.typography.micro,
   },
-  dot: {
-    color: theme.colors.border,
-    marginHorizontal: theme.spacing.sm,
+  availDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
   },
-  experience: {
-    color: theme.colors.textSecondary,
-    fontSize: 12,
+  pricePill: {
+    flexShrink: 0,
+    alignItems: 'flex-end',
+    borderRadius: theme.radii.md,
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: theme.spacing.xs,
   },
-  bottomRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+  priceValue: {
+    ...theme.typography.subheading,
+    fontWeight: '700',
   },
-  rate: {
-    fontWeight: '600',
-    color: theme.colors.textPrimary,
-  },
-  availability: {
-    color: '#059669', // Available Green
-    fontSize: 12,
-    fontWeight: '500',
-  },
-  distanceRow: {
-    marginBottom: theme.spacing.xs,
-  },
-  distanceText: {
-    fontSize: 11,
-    fontWeight: '600',
+  priceUnit: {
+    ...theme.typography.micro,
   },
   reasonsRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 6,
-    marginBottom: theme.spacing.xs,
+    gap: theme.spacing.xs,
+    marginTop: theme.spacing.md,
   },
   reasonChip: {
-    borderWidth: 1,
-    borderRadius: 10,
-    paddingHorizontal: 7,
-    paddingVertical: 2,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    borderRadius: theme.radii.pill,
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: 4,
+    maxWidth: '100%',
   },
   reasonChipText: {
-    fontSize: 10,
-    fontWeight: '600',
+    ...theme.typography.micro,
+  },
+  metricsRow: {
+    flexDirection: 'row',
+    gap: theme.spacing.sm,
+    marginTop: theme.spacing.md,
+  },
+  metricTile: {
+    flex: 1,
+    borderRadius: theme.radii.md,
+    paddingVertical: theme.spacing.sm,
+    paddingHorizontal: theme.spacing.sm,
+    gap: 2,
+  },
+  metricValue: {
+    ...theme.typography.label,
+    marginTop: 2,
+  },
+  metricSub: {
+    ...theme.typography.small,
+  },
+  metricLabel: {
+    ...theme.typography.micro,
+    fontWeight: '500',
+  },
+  areaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: theme.spacing.sm,
+  },
+  areaText: {
+    ...theme.typography.small,
+    flex: 1,
+  },
+  accordionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: theme.spacing.md,
+    paddingTop: theme.spacing.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    minHeight: 32,
+  },
+  accordionTitle: {
+    ...theme.typography.label,
+  },
+  accordionBody: {
+    marginTop: theme.spacing.xs,
+  },
+  fareNote: {
+    ...theme.typography.small,
+    marginTop: theme.spacing.xs,
+  },
+  actionsRow: {
+    flexDirection: 'row',
+    gap: theme.spacing.sm,
+    marginTop: theme.spacing.md,
+  },
+  actionBtn: {
+    flex: 1,
   },
 });

@@ -1,12 +1,16 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Alert, Image, Modal, TextInput, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Alert, Image, TextInput, Pressable } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Camera, CreditCard, IdCard, ShieldCheck, XCircle, CheckCircle2, Info } from 'lucide-react-native';
 import { theme } from '../../theme';
 import { AdminService } from '../../services/adminService';
 import { DriverService } from '../../services/driverService';
 import { DriverSummary, DriverVerificationDocument } from '../../types';
-import { BaseCard } from '../../components/BaseCard';
+import { AppCard } from '../../components/AppCard';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { Avatar } from '../../components/Avatar';
+import { IconBadge, IconBadgeTone, resolveTone } from '../../components/IconBadge';
+import { BottomSheetModal } from '../../components/BottomSheetModal';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { validateDlExpiryDate } from '../../utils/verificationRules';
@@ -23,8 +27,9 @@ export const VerificationDetails = ({ route, navigation }: any) => {
   const [customReason, setCustomReason] = useState('');
   const [selectedPreset, setSelectedPreset] = useState<string | null>(null);
 
-  const { colors, isDark } = useAppTheme();
+  const { colors } = useAppTheme();
   const { t } = useLanguage();
+  const insets = useSafeAreaInsets();
 
   const fetchDriverData = async () => {
     setLoading(true);
@@ -119,256 +124,285 @@ export const VerificationDetails = ({ route, navigation }: any) => {
     t('presetRejectMismatch'),
   ];
 
+  const renderPill = (label: string, tone: IconBadgeTone, key?: string) => {
+    const tc = resolveTone(colors, tone, false);
+    return (
+      <View key={key} style={[styles.pill, { backgroundColor: tc.bg }]}>
+        <Text style={[styles.pillText, { color: tc.fg }]} numberOfLines={1}>
+          {label}
+        </Text>
+      </View>
+    );
+  };
+
+  const renderSectionHead = (icon: any, tone: IconBadgeTone, title: string, right?: React.ReactNode) => (
+    <View style={styles.sectionHead}>
+      <IconBadge icon={icon} tone={tone} size="sm" shape="rounded" />
+      <Text style={[styles.sectionTitle, { color: colors.textPrimary }]} numberOfLines={2}>
+        {title}
+      </Text>
+      {right}
+    </View>
+  );
+
+  const renderMissing = (text: string, tone: IconBadgeTone) => {
+    const tc = resolveTone(colors, tone, false);
+    return (
+      <View style={[styles.missingBox, { backgroundColor: tc.bg }]}>
+        <Text style={[styles.missingText, { color: tc.fg }]}>{text}</Text>
+      </View>
+    );
+  };
+
+  const renderDocFrame = (uri: string, contentType?: string) => (
+    <View style={styles.docImageContainer}>
+      <Text style={[styles.docImageLabel, { color: colors.textSecondary }]}>{t('docPhotoFrontLabel')}</Text>
+      <View style={[styles.docFrame, { backgroundColor: colors.surfaceSunken, borderColor: colors.border }]}>
+        <Image source={{ uri }} style={styles.docLargeImage} resizeMode="contain" />
+      </View>
+      <View style={styles.docStatusRow}>
+        <CheckCircle2 size={14} color={colors.success} />
+        <Text style={[styles.docStatusText, { color: colors.success }]} numberOfLines={1}>
+          {t('docImageUploaded', { type: contentType || 'image/jpeg' })}
+        </Text>
+      </View>
+    </View>
+  );
+
+  const isVerified = driver.verificationStatus === 'verified';
+  const expiryInfo = driver.dlExpiryDate ? validateDlExpiryDate(driver.dlExpiryDate) : null;
+  const digiVerified = driver.digiLockerStatus === 'verified_pending_admin';
+
   return (
-    <ScrollView style={[styles.container, { backgroundColor: colors.background }]} contentContainerStyle={styles.content}>
-      {/* 1. DRIVER PROFILE HEADER */}
-      <BaseCard style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-        <View style={styles.photoRow}>
-          <Avatar name={driver.name} initials={driver.initials} photoUrl={driver.photoUrl} size={64} style={styles.avatarStyle} />
-          <View style={styles.driverInfo}>
-            <Text style={[styles.name, { color: colors.textPrimary }]}>{driver.name}</Text>
-            <Text style={[styles.status, { color: driver.verificationStatus === 'verified' ? colors.success : '#D97706' }]}>
-              {(driver.verificationStatus || 'unverified').toUpperCase()}
-            </Text>
-            <Text style={[styles.subText, { color: colors.textSecondary }]}>
-              {t('adminDriverExpSummary', { years: driver.experienceYears, uid: driver.id.substring(0, 8) })}
-            </Text>
-          </View>
-        </View>
-      </BaseCard>
-
-      {/* 2. DRIVER PORTRAIT PHOTO AUDIT */}
-      <BaseCard style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>{t('sectionPortraitTitle')}</Text>
-        {driver.photoUrl ? (
-          <View style={styles.photoAuditBox}>
-            <Image source={{ uri: driver.photoUrl }} style={styles.portraitPreview} resizeMode="cover" />
-            <Text style={[styles.photoStatusText, { color: colors.success }]}>
-              {t('clearPortraitAvailable')}
-            </Text>
-            <Text style={[styles.photoUrlText, { color: colors.textSecondary }]} numberOfLines={1}>
-              {driver.photoUrl}
-            </Text>
-          </View>
-        ) : (
-          <View style={[styles.photoAuditBox, { backgroundColor: isDark ? colors.surfaceVariant : '#FEE2E2', padding: 14, borderRadius: 8 }]}>
-            <Text style={[styles.photoStatusText, { color: colors.danger }]}>
-              {t('noProfilePhotoUploaded')}
-            </Text>
-            <Text style={[styles.photoUrlText, { color: colors.textSecondary }]}>
-              {t('portraitMandatoryForVerif')}
-            </Text>
-          </View>
-        )}
-      </BaseCard>
-
-      {/* 3. COMMERCIAL DRIVING LICENCE AUDIT */}
-      <BaseCard style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>{t('sectionCommercialDlTitle')}</Text>
-        <View style={[styles.docMetaRow, { borderBottomColor: colors.border }]}>
-          <Text style={[styles.metaLabel, { color: colors.textSecondary }]}>{t('licenceNumberPrefix')}</Text>
-          <Text style={[styles.metaValue, { color: driver.drivingLicenceNumber ? colors.textPrimary : colors.danger }]}>
-            {driver.drivingLicenceNumber || t('notEntered')}
-          </Text>
-        </View>
-        {(() => {
-          const expiryInfo = driver.dlExpiryDate ? validateDlExpiryDate(driver.dlExpiryDate) : null;
-          return (
-            <View style={[styles.docMetaRow, { borderBottomColor: colors.border, alignItems: 'center' }]}>
-              <Text style={[styles.metaLabel, { color: colors.textSecondary }]}>{t('dlExpiryPrefix')}</Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-                <Text style={[styles.metaValue, { color: driver.dlExpiryDate ? (expiryInfo?.isExpired ? colors.danger : colors.textPrimary) : colors.textSecondary }]}>
-                  {driver.dlExpiryDate || t('notProvided')}
-                </Text>
-                {expiryInfo?.isExpired && (
-                  <View style={[styles.expiryBadge, { backgroundColor: '#FEE2E2' }]}>
-                    <Text style={[styles.expiryBadgeText, { color: '#B91C1C' }]}>{t('expiredBadge')}</Text>
-                  </View>
-                )}
-                {expiryInfo && !expiryInfo.isExpired && expiryInfo.isExpiringSoon && (
-                  <View style={[styles.expiryBadge, { backgroundColor: '#FEF3C7' }]}>
-                    <Text style={[styles.expiryBadgeText, { color: '#B45309' }]}>
-                      {t('expiringInDaysBadge', { days: expiryInfo.daysRemaining ?? 0 })}
-                    </Text>
-                  </View>
-                )}
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: theme.spacing.xl }]}>
+        {/* 1. DRIVER PROFILE HEADER */}
+        <AppCard variant="elevated" style={styles.card}>
+          <View style={styles.photoRow}>
+            <Avatar name={driver.name} initials={driver.initials} photoUrl={driver.photoUrl} size={64} />
+            <View style={styles.driverInfo}>
+              <Text style={[styles.name, { color: colors.textPrimary }]} numberOfLines={2}>
+                {driver.name}
+              </Text>
+              <View style={styles.pillRow}>
+                {renderPill((driver.verificationStatus || 'unverified').toUpperCase(), isVerified ? 'success' : 'warning')}
               </View>
+              <Text style={[styles.subText, theme.tabularNums, { color: colors.textSecondary }]}>
+                {t('adminDriverExpSummary', { years: driver.experienceYears, uid: driver.id.substring(0, 8) })}
+              </Text>
             </View>
-          );
-        })()}
-        <View style={[styles.docMetaRow, { borderBottomColor: colors.border, alignItems: 'center' }]}>
-          <Text style={[styles.metaLabel, { color: colors.textSecondary }]}>{t('vehicleClassesPrefix')}</Text>
-          <View style={styles.classChipRow}>
-            {driver.dlVehicleClasses && driver.dlVehicleClasses.length > 0 ? (
-              driver.dlVehicleClasses.map((cls) => (
-                <View key={cls} style={[styles.classChip, { backgroundColor: colors.primary + '18', borderColor: colors.primary }]}>
-                  <Text style={[styles.classChipText, { color: colors.primary }]}>{cls}</Text>
-                </View>
-              ))
-            ) : (
-              <Text style={[styles.metaValue, { color: colors.textSecondary }]}>{t('notSpecified')}</Text>
-            )}
           </View>
-        </View>
+        </AppCard>
 
-        {dlDoc?.fileUrl ? (
-          <View style={styles.docImageContainer}>
-            <Text style={[styles.docImageLabel, { color: colors.textSecondary }]}>{t('docPhotoFrontLabel')}</Text>
-            <Image source={{ uri: dlDoc.fileUrl }} style={styles.docLargeImage} resizeMode="contain" />
-            <Text style={[styles.docStatusBadge, { color: colors.success }]}>
-              {t('docImageUploaded', { type: dlDoc.contentType || 'image/jpeg' })}
+        {/* 2. DRIVER PORTRAIT PHOTO AUDIT */}
+        <AppCard variant="outlined" style={styles.card}>
+          {renderSectionHead(Camera, 'primary', t('sectionPortraitTitle'))}
+          {driver.photoUrl ? (
+            <View style={styles.photoAuditBox}>
+              <Image
+                source={{ uri: driver.photoUrl }}
+                style={[styles.portraitPreview, { borderColor: colors.success, backgroundColor: colors.surfaceSunken }]}
+                resizeMode="cover"
+              />
+              <Text style={[styles.photoStatusText, { color: colors.success }]}>{t('clearPortraitAvailable')}</Text>
+              <Text style={[styles.photoUrlText, { color: colors.textSecondary }]} numberOfLines={1}>
+                {driver.photoUrl}
+              </Text>
+            </View>
+          ) : (
+            <View style={[styles.missingBox, { backgroundColor: colors.dangerSoft }]}>
+              <Text style={[styles.missingText, { color: colors.dangerSoftText }]}>{t('noProfilePhotoUploaded')}</Text>
+              <Text style={[styles.photoUrlText, { color: colors.dangerSoftText }]}>{t('portraitMandatoryForVerif')}</Text>
+            </View>
+          )}
+        </AppCard>
+
+        {/* 3. COMMERCIAL DRIVING LICENCE AUDIT */}
+        <AppCard variant="outlined" style={styles.card}>
+          {renderSectionHead(CreditCard, 'primary', t('sectionCommercialDlTitle'))}
+          <View style={[styles.docMetaRow, { borderBottomColor: colors.borderSubtle }]}>
+            <Text style={[styles.metaLabel, { color: colors.textSecondary }]}>{t('licenceNumberPrefix')}</Text>
+            <Text
+              style={[styles.metaValue, theme.tabularNums, { color: driver.drivingLicenceNumber ? colors.textPrimary : colors.danger }]}
+              numberOfLines={1}
+            >
+              {driver.drivingLicenceNumber || t('notEntered')}
             </Text>
           </View>
-        ) : (
-          <View style={[styles.docMissingBox, { backgroundColor: isDark ? colors.surfaceVariant : '#FFFBEB' }]}>
-            <Text style={{ color: '#D97706', fontSize: 13, fontWeight: 'bold' }}>
-              {t('dlPhotoMissingWarning')}
+          <View style={[styles.docMetaRow, { borderBottomColor: colors.borderSubtle }]}>
+            <Text style={[styles.metaLabel, { color: colors.textSecondary }]}>{t('dlExpiryPrefix')}</Text>
+            <View style={styles.metaRight}>
+              <Text
+                style={[
+                  styles.metaValueInline,
+                  theme.tabularNums,
+                  { color: driver.dlExpiryDate ? (expiryInfo?.isExpired ? colors.danger : colors.textPrimary) : colors.textSecondary },
+                ]}
+              >
+                {driver.dlExpiryDate || t('notProvided')}
+              </Text>
+              {expiryInfo?.isExpired && renderPill(t('expiredBadge'), 'danger')}
+              {expiryInfo && !expiryInfo.isExpired && expiryInfo.isExpiringSoon &&
+                renderPill(t('expiringInDaysBadge', { days: expiryInfo.daysRemaining ?? 0 }), 'warning')}
+            </View>
+          </View>
+          <View style={[styles.docMetaRow, { borderBottomColor: colors.borderSubtle }]}>
+            <Text style={[styles.metaLabel, { color: colors.textSecondary }]}>{t('vehicleClassesPrefix')}</Text>
+            <View style={styles.metaRight}>
+              {driver.dlVehicleClasses && driver.dlVehicleClasses.length > 0 ? (
+                driver.dlVehicleClasses.map((cls) => renderPill(cls, 'primary', cls))
+              ) : (
+                <Text style={[styles.metaValueInline, { color: colors.textSecondary }]}>{t('notSpecified')}</Text>
+              )}
+            </View>
+          </View>
+
+          {dlDoc?.fileUrl
+            ? renderDocFrame(dlDoc.fileUrl, dlDoc.contentType)
+            : renderMissing(t('dlPhotoMissingWarning'), 'warning')}
+        </AppCard>
+
+        {/* 4. ALTERNATIVE GOVERNMENT PHOTO ID AUDIT */}
+        <AppCard variant="outlined" style={styles.card}>
+          {renderSectionHead(
+            IdCard,
+            'primary',
+            t('govtPhotoIdHeader', { type: driver.governmentIdType ? driver.governmentIdType.toUpperCase() : t('noneSelected') })
+          )}
+          <View style={[styles.docMetaRow, { borderBottomColor: colors.borderSubtle }]}>
+            <Text style={[styles.metaLabel, { color: colors.textSecondary }]}>{t('documentNumberPrefix')}</Text>
+            <Text
+              style={[styles.metaValue, theme.tabularNums, { color: driver.governmentIdNumber ? colors.textPrimary : colors.danger }]}
+              numberOfLines={1}
+            >
+              {driver.governmentIdNumber || t('notEntered')}
             </Text>
           </View>
-        )}
-      </BaseCard>
 
-      {/* 4. ALTERNATIVE GOVERNMENT PHOTO ID AUDIT */}
-      <BaseCard style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
-          {t('govtPhotoIdHeader', { type: driver.governmentIdType ? driver.governmentIdType.toUpperCase() : t('noneSelected') })}
-        </Text>
-        <View style={[styles.docMetaRow, { borderBottomColor: colors.border }]}>
-          <Text style={[styles.metaLabel, { color: colors.textSecondary }]}>{t('documentNumberPrefix')}</Text>
-          <Text style={[styles.metaValue, { color: driver.governmentIdNumber ? colors.textPrimary : colors.danger }]}>
-            {driver.governmentIdNumber || t('notEntered')}
+          {govIdDoc?.fileUrl
+            ? renderDocFrame(govIdDoc.fileUrl, govIdDoc.contentType)
+            : renderMissing(t('govIdPhotoMissingWarning'), 'warning')}
+
+          <Text style={[styles.auditDisclaimer, { color: colors.textSecondary }]}>{t('adminAuditDisclaimer')}</Text>
+        </AppCard>
+
+        {/* 5. DIGILOCKER VERIFICATION AUDIT */}
+        <AppCard variant="outlined" style={styles.card}>
+          {renderSectionHead(ShieldCheck, digiVerified ? 'success' : 'warning', t('digiLockerAuditHeader'))}
+          <View style={styles.pillRow}>
+            {renderPill((driver.digiLockerStatus || t('notInitiated')).replace(/_/g, ' ').toUpperCase(), digiVerified ? 'success' : 'warning')}
+            {renderPill(t('d6b_zeroAadhaarPill'), 'info')}
+          </View>
+
+          <Text style={[styles.gatewayText, { color: colors.textSecondary }]}>
+            {t('gatewayStatusPrefix', {
+              status: driver.digiLockerStatus
+                ? driver.digiLockerStatus.replace(/_/g, ' ')
+                : t('manualDocUploadUsed'),
+            })}
           </Text>
-        </View>
 
-        {govIdDoc?.fileUrl ? (
-          <View style={styles.docImageContainer}>
-            <Text style={[styles.docImageLabel, { color: colors.textSecondary }]}>{t('docPhotoFrontLabel')}</Text>
-            <Image source={{ uri: govIdDoc.fileUrl }} style={styles.docLargeImage} resizeMode="contain" />
-            <Text style={[styles.docStatusBadge, { color: colors.success }]}>
-              {t('docImageUploaded', { type: govIdDoc.contentType || 'image/jpeg' })}
-            </Text>
+          <View style={[styles.notice, { backgroundColor: colors.infoSoft }]}>
+            <Info size={16} color={colors.infoSoftText} />
+            <View style={styles.noticeBody}>
+              <Text style={[styles.noticeTitle, { color: colors.infoSoftText }]}>{t('humanReviewPolicyTitle')}</Text>
+              <Text style={[styles.noticeText, { color: colors.infoSoftText }]}>{t('humanReviewPolicyDesc')}</Text>
+            </View>
           </View>
-        ) : (
-          <View style={[styles.docMissingBox, { backgroundColor: isDark ? colors.surfaceVariant : '#FFFBEB' }]}>
-            <Text style={{ color: '#D97706', fontSize: 13, fontWeight: 'bold' }}>
-              {t('govIdPhotoMissingWarning')}
-            </Text>
-          </View>
-        )}
+        </AppCard>
+      </ScrollView>
 
-        <Text style={[styles.auditDisclaimer, { color: colors.textSecondary }]}>
-          {t('adminAuditDisclaimer')}
-        </Text>
-      </BaseCard>
-
-      {/* 4. DIGILOCKER VERIFICATION AUDIT */}
-      <BaseCard style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-          <Text style={[styles.sectionTitle, { color: colors.textPrimary, marginBottom: 0 }]}>
-            {t('digiLockerAuditHeader')}
-          </Text>
-          <View style={[styles.digiBadge, { backgroundColor: driver.digiLockerStatus === 'verified_pending_admin' ? '#D1FAE5' : '#FEF3C7' }]}>
-            <Text style={{ fontSize: 10, fontWeight: 'bold', color: driver.digiLockerStatus === 'verified_pending_admin' ? '#065F46' : '#92400E' }}>
-              {(driver.digiLockerStatus || t('notInitiated')).replace(/_/g, ' ').toUpperCase()}
-            </Text>
-          </View>
-        </View>
-
-        <Text style={[styles.metaLabel, { color: colors.textSecondary, marginBottom: 4 }]}>
-          {t('gatewayStatusPrefix', {
-            status: driver.digiLockerStatus
-              ? driver.digiLockerStatus.replace(/_/g, ' ')
-              : t('manualDocUploadUsed'),
-          })}
-        </Text>
-
-        <View style={[styles.adminReviewNotice, { backgroundColor: isDark ? colors.surfaceVariant : '#EFF6FF', borderColor: '#BFDBFE' }]}>
-          <Text style={{ fontSize: 12, fontWeight: 'bold', color: colors.primary, marginBottom: 2 }}>
-            {t('humanReviewPolicyTitle')}
-          </Text>
-          <Text style={{ fontSize: 11, color: colors.textSecondary, lineHeight: 16 }}>
-            {t('humanReviewPolicyDesc')}
-          </Text>
-        </View>
-      </BaseCard>
-
-      {/* 5. APPROVE / REJECT ACTIONS */}
-      <View style={styles.actionRow}>
+      {/* 6. APPROVE / REJECT ACTIONS — pinned above the safe-area inset */}
+      <View
+        style={[
+          styles.actionBar,
+          { backgroundColor: colors.surface, borderTopColor: colors.border, paddingBottom: Math.max(insets.bottom, theme.spacing.md) },
+        ]}
+      >
         <PrimaryButton
           title={t('rejectDriverBtn')}
           onPress={handleOpenRejectModal}
           disabled={actionLoading}
-          style={[styles.rejectBtn, { borderColor: colors.danger }]}
-          textStyle={{ color: colors.danger }}
+          variant="danger"
+          icon={XCircle}
+          style={styles.rejectBtn}
         />
         <PrimaryButton
           title={actionLoading ? t('loading') : t('approveDriverBtn')}
           onPress={handleApprove}
           disabled={actionLoading}
-          style={styles.approveBtn}
+          icon={CheckCircle2}
+          style={[styles.approveBtn, { backgroundColor: colors.success }]}
+          textStyle={{ color: colors.textOnSuccess }}
         />
       </View>
 
-      {/* REJECTION REASON MODAL */}
-      <Modal visible={showRejectModal} transparent animationType="slide">
-        <View style={styles.modalOverlay}>
-          <View style={[styles.modalContent, { backgroundColor: colors.surface }]}>
-            <Text style={[styles.modalTitle, { color: colors.textPrimary }]}>{t('rejectDriverModalTitle')}</Text>
-            <Text style={[styles.modalSubtitle, { color: colors.textSecondary }]}>
-              {t('rejectDriverModalSub')}
-            </Text>
-
-            {presetReasons.map((reason, idx) => (
-              <TouchableOpacity
+      {/* REJECTION REASON SHEET (BottomSheetModal pads itself above insets.bottom) */}
+      <BottomSheetModal
+        visible={showRejectModal}
+        onClose={() => setShowRejectModal(false)}
+        title={t('rejectDriverModalTitle')}
+        subtitle={t('rejectDriverModalSub')}
+      >
+        <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          {presetReasons.map((reason, idx) => {
+            const selected = selectedPreset === reason;
+            return (
+              <Pressable
                 key={idx}
+                accessibilityRole="radio"
+                accessibilityState={{ selected }}
                 style={[
                   styles.presetBtn,
-                  { borderColor: colors.border },
-                  selectedPreset === reason && { borderColor: colors.danger, backgroundColor: colors.danger + '15' },
+                  {
+                    borderColor: selected ? colors.danger : colors.border,
+                    backgroundColor: selected ? colors.dangerSoft : colors.surfaceSunken,
+                  },
                 ]}
                 onPress={() => {
                   setSelectedPreset(reason);
                   setCustomReason(reason);
                 }}
               >
-                <Text style={[styles.presetText, { color: selectedPreset === reason ? colors.danger : colors.textPrimary }]}>
+                <Text style={[styles.presetText, { color: selected ? colors.dangerSoftText : colors.textOnSurface }]}>
                   {reason}
                 </Text>
-              </TouchableOpacity>
-            ))}
+              </Pressable>
+            );
+          })}
 
-            <TextInput
-              style={[styles.reasonInput, { color: colors.textPrimary, borderColor: colors.border }]}
-              placeholder={t('rejectFeedbackPlaceholder')}
-              placeholderTextColor={colors.textSecondary}
-              value={customReason}
-              onChangeText={(txt) => {
-                setCustomReason(txt);
-                setSelectedPreset(null);
-              }}
-              multiline
-              numberOfLines={3}
+          <TextInput
+            style={[styles.reasonInput, { color: colors.textPrimary, backgroundColor: colors.inputBackground, borderColor: colors.border }]}
+            placeholder={t('rejectFeedbackPlaceholder')}
+            placeholderTextColor={colors.inputPlaceholder}
+            value={customReason}
+            onChangeText={(txt) => {
+              setCustomReason(txt);
+              setSelectedPreset(null);
+            }}
+            multiline
+            numberOfLines={3}
+          />
+
+          <View style={styles.modalBtnRow}>
+            <PrimaryButton
+              title={t('cancel')}
+              onPress={() => setShowRejectModal(false)}
+              variant="secondary"
+              style={styles.modalBtn}
             />
-
-            <View style={styles.modalBtnRow}>
-              <TouchableOpacity
-                style={[styles.modalCancelBtn, { borderColor: colors.border }]}
-                onPress={() => setShowRejectModal(false)}
-              >
-                <Text style={{ color: colors.textSecondary, fontWeight: 'bold' }}>{t('cancel')}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.modalConfirmBtn, { backgroundColor: colors.danger }]}
-                onPress={handleConfirmReject}
-                disabled={actionLoading}
-              >
-                <Text style={{ color: '#FFFFFF', fontWeight: 'bold' }}>{t('confirmRejectionBtn')}</Text>
-              </TouchableOpacity>
-            </View>
+            <PrimaryButton
+              title={t('confirmRejectionBtn')}
+              onPress={handleConfirmReject}
+              disabled={actionLoading}
+              loading={actionLoading}
+              variant="danger"
+              style={styles.modalBtn}
+            />
           </View>
-        </View>
-      </Modal>
-    </ScrollView>
+        </ScrollView>
+      </BottomSheetModal>
+    </View>
   );
 };
 
@@ -377,45 +411,86 @@ const styles = StyleSheet.create({
   content: { padding: theme.spacing.md },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: theme.spacing.lg },
   loadingText: { marginTop: 12, fontSize: 14 },
-  card: { borderWidth: 1, marginBottom: theme.spacing.md, padding: theme.spacing.md },
-  photoRow: { flexDirection: 'row', alignItems: 'center' },
-  avatarStyle: { marginRight: 14 },
+  card: { marginBottom: theme.spacing.md },
+  photoRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md },
   driverInfo: { flex: 1 },
-  name: { fontSize: 20, fontWeight: 'bold' },
-  status: { fontSize: 13, fontWeight: 'bold', marginTop: 2 },
-  subText: { fontSize: 12, marginTop: 4 },
-  sectionTitle: { fontSize: 16, fontWeight: 'bold', marginBottom: theme.spacing.sm },
-  photoAuditBox: { alignItems: 'center', paddingVertical: 8 },
-  portraitPreview: { width: 140, height: 140, borderRadius: 70, marginBottom: 8, borderWidth: 2, borderColor: '#10B981' },
-  photoStatusText: { fontSize: 13, fontWeight: 'bold' },
-  photoUrlText: { fontSize: 11, marginTop: 4 },
-  docMetaRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8, borderBottomWidth: 1, marginBottom: 8 },
-  metaLabel: { fontSize: 13, fontWeight: '500' },
-  metaValue: { fontSize: 13, fontWeight: 'bold' },
-  expiryBadge: { marginLeft: 8, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 4 },
-  expiryBadgeText: { fontSize: 10, fontWeight: 'bold' },
-  classChipRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', flex: 1, marginLeft: 8 },
-  classChip: { borderWidth: 1, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3, marginLeft: 4, marginBottom: 4 },
-  classChipText: { fontSize: 11, fontWeight: 'bold' },
-  docImageContainer: { alignItems: 'center', marginVertical: 8 },
-  docImageLabel: { fontSize: 12, alignSelf: 'flex-start', marginBottom: 6 },
-  docLargeImage: { width: '100%', height: 180, borderRadius: 8, borderWidth: 1, borderColor: '#CBD5E1', marginBottom: 6 },
-  docStatusBadge: { fontSize: 12, fontWeight: 'bold' },
-  docMissingBox: { padding: 12, borderRadius: 6, marginVertical: 6 },
-  auditDisclaimer: { fontSize: 11, lineHeight: 15, marginTop: 8 },
-  digiBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
-  adminReviewNotice: { padding: 10, borderRadius: 6, borderWidth: 1, marginTop: 8 },
-  actionRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: theme.spacing.md, marginBottom: theme.spacing.xl },
-  rejectBtn: { flex: 1, marginRight: 8, backgroundColor: 'transparent', borderWidth: 1 },
-  approveBtn: { flex: 1.5, marginLeft: 8, backgroundColor: '#059669' },
-  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: theme.spacing.md },
-  modalContent: { borderRadius: 12, padding: theme.spacing.lg },
-  modalTitle: { fontSize: 18, fontWeight: 'bold', marginBottom: 4 },
-  modalSubtitle: { fontSize: 13, marginBottom: 12, lineHeight: 18 },
-  presetBtn: { borderWidth: 1, borderRadius: 6, padding: 10, marginBottom: 8 },
-  presetText: { fontSize: 12, fontWeight: '500' },
-  reasonInput: { borderWidth: 1, borderRadius: 6, padding: 10, fontSize: 13, minHeight: 70, textAlignVertical: 'top', marginTop: 6, marginBottom: 16 },
-  modalBtnRow: { flexDirection: 'row', justifyContent: 'flex-end' },
-  modalCancelBtn: { paddingVertical: 10, paddingHorizontal: 16, borderRadius: 6, borderWidth: 1, marginRight: 10 },
-  modalConfirmBtn: { paddingVertical: 10, paddingHorizontal: 18, borderRadius: 6 },
+  name: { fontSize: 20, fontWeight: '800' },
+  pillRow: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.xs, marginTop: theme.spacing.xs },
+  pill: {
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: theme.spacing.xxs,
+    borderRadius: theme.radii.pill,
+    flexShrink: 0,
+  },
+  pillText: { fontSize: 11, fontWeight: '700' },
+  subText: { fontSize: 12, marginTop: theme.spacing.xs },
+  sectionHead: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, marginBottom: theme.spacing.sm },
+  sectionTitle: { flex: 1, fontSize: 16, fontWeight: '700' },
+  photoAuditBox: { alignItems: 'center', paddingVertical: theme.spacing.sm },
+  portraitPreview: { width: 140, height: 140, borderRadius: 70, marginBottom: theme.spacing.sm, borderWidth: 3 },
+  photoStatusText: { fontSize: 13, fontWeight: '700' },
+  photoUrlText: { fontSize: 11, marginTop: theme.spacing.xs },
+  docMetaRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: theme.spacing.sm,
+    paddingVertical: theme.spacing.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  metaLabel: { flex: 1, fontSize: 13, fontWeight: '500' },
+  metaValue: { flexShrink: 0, maxWidth: '60%', fontSize: 13, fontWeight: '700', textAlign: 'right' },
+  metaRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    justifyContent: 'flex-end',
+    gap: theme.spacing.xs,
+    flexShrink: 0,
+    maxWidth: '65%',
+  },
+  metaValueInline: { fontSize: 13, fontWeight: '700' },
+  docImageContainer: { marginTop: theme.spacing.md },
+  docImageLabel: { fontSize: 12, marginBottom: theme.spacing.xs },
+  docFrame: { borderWidth: 1, borderRadius: theme.radii.md, overflow: 'hidden' },
+  docLargeImage: { width: '100%', height: 180 },
+  docStatusRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs, marginTop: theme.spacing.xs },
+  docStatusText: { flex: 1, fontSize: 12, fontWeight: '700' },
+  missingBox: { padding: theme.spacing.md, borderRadius: theme.radii.md, marginTop: theme.spacing.sm },
+  missingText: { fontSize: 13, fontWeight: '700' },
+  auditDisclaimer: { fontSize: 11, lineHeight: 15, marginTop: theme.spacing.md },
+  gatewayText: { fontSize: 13, marginTop: theme.spacing.sm },
+  notice: {
+    flexDirection: 'row',
+    gap: theme.spacing.sm,
+    padding: theme.spacing.md,
+    borderRadius: theme.radii.md,
+    marginTop: theme.spacing.sm,
+  },
+  noticeBody: { flex: 1 },
+  noticeTitle: { fontSize: 12, fontWeight: '700', marginBottom: theme.spacing.xxs },
+  noticeText: { fontSize: 11, lineHeight: 16 },
+  actionBar: {
+    flexDirection: 'row',
+    gap: theme.spacing.sm,
+    paddingHorizontal: theme.spacing.md,
+    paddingTop: theme.spacing.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  rejectBtn: { flex: 1 },
+  approveBtn: { flex: 1.5 },
+  presetBtn: { borderWidth: 1, borderRadius: theme.radii.md, padding: theme.spacing.md, marginBottom: theme.spacing.sm },
+  presetText: { fontSize: 13, fontWeight: '500' },
+  reasonInput: {
+    borderWidth: 1,
+    borderRadius: theme.radii.md,
+    padding: theme.spacing.md,
+    fontSize: 14,
+    minHeight: 80,
+    textAlignVertical: 'top',
+    marginTop: theme.spacing.xs,
+    marginBottom: theme.spacing.md,
+  },
+  modalBtnRow: { flexDirection: 'row', gap: theme.spacing.sm },
+  modalBtn: { flex: 1 },
 });

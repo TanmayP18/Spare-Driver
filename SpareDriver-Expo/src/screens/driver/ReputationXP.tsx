@@ -1,57 +1,194 @@
 import React from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Award, Trophy, ShieldCheck, Zap, CircleCheck, Lock, Star, TrendingDown, TriangleAlert, Info } from 'lucide-react-native';
 import { theme } from '../../theme';
-import { BaseCard } from '../../components/BaseCard';
+import { AppCard } from '../../components/AppCard';
+import { IconBadge } from '../../components/IconBadge';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAppTheme } from '../../context/ThemeContext';
+
+const TAB_BAR_CLEARANCE = 96;
+
+// Static reputation values (unchanged from the original screen).
+const LEVEL = 4;
+const NEXT_LEVEL = 5;
+const SCORE = 98;
+const XP = 4250;
+const XP_TARGET = 5000;
+const XP_NEEDED = XP_TARGET - XP; // 750
 
 export const ReputationXP = () => {
   const { t } = useLanguage();
   const { colors } = useAppTheme();
+  const insets = useSafeAreaInsets();
+
+  const xpPct = Math.min(100, Math.round((XP / XP_TARGET) * 100));
+
+  const milestones = [
+    { key: 'first', label: t('d6b_milestoneFirstTrip'), unlocked: true },
+    { key: 'ten', label: t('d6b_milestoneTenTrips'), unlocked: true },
+    { key: 'top', label: t('d6b_milestoneTopRated'), unlocked: SCORE >= 95 },
+    { key: 'lvl5', label: t('d6b_milestoneLevelFive'), unlocked: LEVEL >= NEXT_LEVEL },
+  ];
+
+  const rules = [
+    { key: 'five', icon: Star, tone: 'success' as const, text: t('repRuleFiveStar') },
+    { key: 'cancel', icon: TrendingDown, tone: 'danger' as const, text: t('repRuleDriverCancel') },
+    { key: 'noshow', icon: TriangleAlert, tone: 'warning' as const, text: t('repRuleNoShow') },
+    { key: 'cust', icon: Info, tone: 'info' as const, text: t('repRuleCustCancel') },
+  ];
 
   return (
-    <ScrollView style={[styles.container, { backgroundColor: colors.background }]} contentContainerStyle={styles.content}>
-      <View style={styles.header}>
-        <Text style={styles.levelText}>{t('reputationLevelHeader', { level: 4 })}</Text>
-        <Text style={[styles.title, { color: colors.textPrimary }]}>{t('seniorDriverTitle')}</Text>
+    <ScrollView
+      style={[styles.container, { backgroundColor: colors.background }]}
+      contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + TAB_BAR_CLEARANCE }]}
+    >
+      {/* LEVEL HERO */}
+      <AppCard variant="elevated" padding="lg" style={styles.hero}>
+        <View style={[styles.levelBadge, { backgroundColor: colors.warningSoft }]}>
+          <Trophy size={36} color={colors.warningSoftText} />
+        </View>
+        <View style={[styles.levelPill, { backgroundColor: colors.primarySoft }]}>
+          <Award size={14} color={colors.primarySoftText} />
+          <Text style={[theme.typography.label, styles.levelPillText, { color: colors.primarySoftText }]}>
+            {t('reputationLevelHeader', { level: LEVEL })}
+          </Text>
+        </View>
+        <Text style={[theme.typography.title, styles.heroTitle, { color: colors.textPrimary }]}>
+          {t('seniorDriverTitle')}
+        </Text>
+      </AppCard>
+
+      {/* REPUTATION SCORE */}
+      <AppCard variant="elevated" padding="lg" style={styles.card}>
+        <View style={styles.cardHeader}>
+          <IconBadge icon={ShieldCheck} tone="success" size="sm" />
+          <Text style={[theme.typography.subheading, styles.cardLabel, { color: colors.textSecondary }]}>
+            {t('reputationScoreLabel')}
+          </Text>
+        </View>
+        <Text style={[theme.typography.display, theme.tabularNums, styles.value, { color: colors.textPrimary }]}>
+          {t('d6b_scoreOutOf', { score: SCORE })}
+        </Text>
+        <View style={[styles.track, { backgroundColor: colors.surfaceSunken }]}>
+          <View style={[styles.fill, { width: `${SCORE}%`, backgroundColor: colors.success }]} />
+        </View>
+        <Text style={[theme.typography.small, { color: colors.textSecondary }]}>
+          {t('reputationStandingGood')}
+        </Text>
+      </AppCard>
+
+      {/* EXPERIENCE POINTS */}
+      <AppCard variant="elevated" padding="lg" style={styles.card}>
+        <View style={styles.cardHeader}>
+          <IconBadge icon={Zap} tone="primary" size="sm" />
+          <Text style={[theme.typography.subheading, styles.cardLabel, { color: colors.textSecondary }]}>
+            {t('experiencePointsLabel')}
+          </Text>
+        </View>
+        <Text style={[theme.typography.display, theme.tabularNums, styles.value, { color: colors.textPrimary }]}>
+          {t('d6b_xpValue', { xp: XP.toLocaleString('en-US') })}
+        </Text>
+        <View style={[styles.track, { backgroundColor: colors.surfaceSunken }]}>
+          <View style={[styles.fill, { width: `${xpPct}%`, backgroundColor: colors.primary }]} />
+        </View>
+        <Text style={[theme.typography.small, theme.tabularNums, { color: colors.textSecondary }]}>
+          {t('xpLevelTargetDesc', { xpNeeded: XP_NEEDED, nextLevel: NEXT_LEVEL })}
+        </Text>
+      </AppCard>
+
+      {/* MILESTONES */}
+      <Text style={[theme.typography.heading, styles.sectionTitle, { color: colors.textPrimary }]}>
+        {t('d6b_milestonesTitle')}
+      </Text>
+      <View style={styles.milestoneGrid}>
+        {milestones.map(m => (
+          <AppCard key={m.key} variant={m.unlocked ? 'tinted' : 'outlined'} padding="md" style={styles.milestone}>
+            {m.unlocked ? (
+              <CircleCheck size={24} color={colors.success} />
+            ) : (
+              <Lock size={24} color={colors.textMuted} />
+            )}
+            <Text
+              style={[
+                theme.typography.subheading,
+                styles.milestoneLabel,
+                { color: m.unlocked ? colors.textPrimary : colors.textSecondary },
+              ]}
+            >
+              {m.label}
+            </Text>
+            <Text
+              style={[
+                theme.typography.micro,
+                { color: m.unlocked ? colors.successSoftText : colors.textSecondary },
+              ]}
+            >
+              {m.unlocked ? t('d6b_unlocked') : t('d6b_locked')}
+            </Text>
+          </AppCard>
+        ))}
       </View>
 
-      <BaseCard style={styles.card}>
-        <Text style={[styles.label, { color: colors.textSecondary }]}>{t('reputationScoreLabel')}</Text>
-        <Text style={[styles.score, { color: colors.primary }]}>98 / 100</Text>
-        <View style={[styles.barBg, { backgroundColor: colors.border }]}><View style={[styles.barFill, { width: '98%' }]} /></View>
-        <Text style={[styles.desc, { color: colors.textSecondary }]}>{t('reputationStandingGood')}</Text>
-      </BaseCard>
-
-      <BaseCard style={styles.card}>
-        <Text style={[styles.label, { color: colors.textSecondary }]}>{t('experiencePointsLabel')}</Text>
-        <Text style={[styles.score, { color: colors.primary }]}>4,250 XP</Text>
-        <Text style={[styles.desc, { color: colors.textSecondary }]}>{t('xpLevelTargetDesc', { xpNeeded: 750, nextLevel: 5 })}</Text>
-      </BaseCard>
-
-      <Text style={[styles.rulesTitle, { color: colors.textPrimary }]}>{t('howReputationWorks')}</Text>
-      <BaseCard>
-        <Text style={[styles.ruleItem, { color: colors.textSecondary }]}>{t('repRuleFiveStar')}</Text>
-        <Text style={[styles.ruleItem, { color: colors.textSecondary }]}>{t('repRuleDriverCancel')}</Text>
-        <Text style={[styles.ruleItem, { color: colors.textSecondary }]}>{t('repRuleNoShow')}</Text>
-        <Text style={[styles.ruleItem, { color: colors.textSecondary }]}>{t('repRuleCustCancel')}</Text>
-      </BaseCard>
+      {/* RULES */}
+      <Text style={[theme.typography.heading, styles.sectionTitle, { color: colors.textPrimary }]}>
+        {t('howReputationWorks')}
+      </Text>
+      <AppCard variant="outlined" padding="none">
+        {rules.map((r, i) => (
+          <View
+            key={r.key}
+            style={[
+              styles.ruleRow,
+              i < rules.length - 1 && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.borderSubtle },
+            ]}
+          >
+            <IconBadge icon={r.icon} tone={r.tone} size="sm" />
+            <Text style={[theme.typography.bodyMd, styles.ruleText, { color: colors.textSecondary }]}>{r.text}</Text>
+          </View>
+        ))}
+      </AppCard>
     </ScrollView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: theme.colors.background },
+  container: { flex: 1 },
   content: { padding: theme.spacing.md },
-  header: { alignItems: 'center', marginBottom: theme.spacing.xl, marginTop: theme.spacing.md },
-  levelText: { color: '#D97706', fontSize: 16, fontWeight: 'bold' },
-  title: { fontSize: 28, fontWeight: 'bold', color: theme.colors.textPrimary },
-  card: { marginBottom: theme.spacing.lg },
-  label: { color: theme.colors.textSecondary, fontWeight: '600', marginBottom: 4 },
-  score: { fontSize: 32, fontWeight: 'bold', color: theme.colors.primary, marginBottom: 12 },
-  barBg: { height: 8, backgroundColor: theme.colors.border, borderRadius: 4, marginBottom: 8 },
-  barFill: { height: 8, backgroundColor: '#059669', borderRadius: 4 },
-  desc: { color: theme.colors.textSecondary, fontSize: 12 },
-  rulesTitle: { fontSize: 18, fontWeight: 'bold', color: theme.colors.textPrimary, marginBottom: theme.spacing.sm, marginTop: theme.spacing.md },
-  ruleItem: { color: theme.colors.textSecondary, marginBottom: 8, fontSize: 14 }
+  hero: { alignItems: 'center', marginBottom: theme.spacing.md },
+  levelBadge: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  levelPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: theme.spacing.md,
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: theme.spacing.xs,
+    borderRadius: theme.radii.pill,
+  },
+  levelPillText: { marginLeft: theme.spacing.xs },
+  heroTitle: { marginTop: theme.spacing.sm, textAlign: 'center' },
+  card: { marginBottom: theme.spacing.md },
+  cardHeader: { flexDirection: 'row', alignItems: 'center' },
+  cardLabel: { marginLeft: theme.spacing.sm },
+  value: { marginTop: theme.spacing.sm, marginBottom: theme.spacing.sm },
+  track: { height: 8, borderRadius: 4, overflow: 'hidden', marginBottom: theme.spacing.sm },
+  fill: { height: 8, borderRadius: 4 },
+  sectionTitle: { marginTop: theme.spacing.sm, marginBottom: theme.spacing.sm },
+  milestoneGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    marginBottom: theme.spacing.md,
+  },
+  milestone: { width: '48.5%', marginBottom: theme.spacing.sm },
+  milestoneLabel: { marginTop: theme.spacing.sm, marginBottom: theme.spacing.xxs },
+  ruleRow: { flexDirection: 'row', alignItems: 'center', padding: theme.spacing.md },
+  ruleText: { flex: 1, marginLeft: theme.spacing.sm },
 });

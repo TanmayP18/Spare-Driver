@@ -86,8 +86,10 @@ describe('priceForRequest', () => {
     expect(priceForRequest(input({ tripType: 'local', daysCount: 1 }), card)).toBe(1000 + 500);
     expect(priceForRequest(input({ tripType: 'local', daysCount: 1, foodArrangement: 'provided_by_customer' }), card)).toBe(1000);
     expect(priceForRequest(input({ tripType: 'outstation', daysCount: 1 }), card)).toBe(1500 + 500);
-    expect(priceForRequest(input({ tripType: 'outstation', daysCount: 3 }), card)).toBe((3 * 1200) + (3 * 500) + (2 * card.nightAllowance));
-    expect(priceForRequest(input({ daysCount: 2 }), card)).toBe((2 * 1200) + (2 * 500) + (1 * card.nightAllowance));
+    // Night allowance is no longer charged, whatever the rate card says.
+    const withLegacyNight = { ...card, nightAllowance: 300 };
+    expect(priceForRequest(input({ tripType: 'outstation', daysCount: 3 }), withLegacyNight)).toBe((3 * 1200) + (3 * 500));
+    expect(priceForRequest(input({ daysCount: 2 }), withLegacyNight)).toBe((2 * 1200) + (2 * 500));
   });
 });
 

@@ -1,11 +1,24 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, Alert, TouchableOpacity } from 'react-native';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  Alert,
+  Pressable,
+  Image,
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
+import { Camera, MapPin, Car, IndianRupee, Lock } from 'lucide-react-native';
 import { theme } from '../../theme';
 import { FormInput } from '../../components/FormInput';
 import { PrimaryButton } from '../../components/PrimaryButton';
-import { BaseCard } from '../../components/BaseCard';
-import { Avatar } from '../../components/Avatar';
+import { AppCard } from '../../components/AppCard';
+import { IconBadge } from '../../components/IconBadge';
 import { DriverService } from '../../services/driverService';
 import { StorageService } from '../../services/storageService';
 import { RateCardService } from '../../services/rateCardService';
@@ -15,6 +28,8 @@ import { manualLocation } from '../../utils/locationUtils';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { formatCurrency } from '../../utils/pricingUtils';
+
+const TAB_BAR_CLEARANCE = 96;
 
 export const EditDriverProfile = ({ route, navigation }: any) => {
   const { profile } = route.params;
@@ -30,8 +45,9 @@ export const EditDriverProfile = ({ route, navigation }: any) => {
   const [rateCard, setRateCard] = useState<StandardRateCard>(RateCardService.getCachedRateCard());
   const [saving, setSaving] = useState(false);
 
-  const { colors, isDark } = useAppTheme();
+  const { colors } = useAppTheme();
   const { t } = useLanguage();
+  const insets = useSafeAreaInsets();
 
   useEffect(() => {
     RateCardService.getRateCard().then((card) => {
@@ -143,139 +159,235 @@ export const EditDriverProfile = ({ route, navigation }: any) => {
     }
   };
 
+  const vehicleClasses: string[] = Array.isArray(profile.dlVehicleClasses) ? profile.dlVehicleClasses : [];
+  const localityChips: string[] = Array.from(
+    new Set([baseLocation?.area, serviceArea.trim()].filter((v): v is string => !!v)),
+  );
+
+  const rateRows: { key: string; label: string; value: string }[] = [
+    { key: 'local', label: t('localWithinCity'), value: `${formatCurrency(rateCard.dailyRateLocal)}${t('perDay')}` },
+    { key: 'out', label: t('outstation'), value: `${formatCurrency(rateCard.dailyRateOutstation)}${t('perDay')}` },
+    ...(rateCard.multiDayDiscountDailyRate
+      ? [{ key: 'multi', label: t('multiDayRateLabel'), value: `${formatCurrency(rateCard.multiDayDiscountDailyRate)}${t('perDay')}` }]
+      : []),
+    { key: 'duty', label: t('standardDutyHoursLabel'), value: `${rateCard.standardDutyHours || 8} ${t('hrsPerDay')}` },
+    { key: 'ot', label: t('overtimeExtensionLabel'), value: `${formatCurrency(rateCard.extraHourRate || 100)} ${t('perHr')}` },
+  ];
+
+  const initials = (name || t('driverLabel')).trim().substring(0, 2).toUpperCase();
+
   return (
-    <ScrollView style={[styles.container, { backgroundColor: colors.background }]} contentContainerStyle={styles.content}>
-      {/* PROFILE PHOTO EDIT SECTION */}
-      <View style={{ alignItems: 'center', marginBottom: 20 }}>
-        <TouchableOpacity onPress={promptPhotoChoice} activeOpacity={0.8}>
-          <Avatar name={name || t('driverLabel')} photoUrl={photoUrl} size={90} />
-          <View style={{
-            position: 'absolute',
-            bottom: 0,
-            right: 0,
-            backgroundColor: colors.primary,
-            borderRadius: 16,
-            padding: 6,
-            borderWidth: 2,
-            borderColor: colors.surface,
-          }}>
-            <Text style={{ fontSize: 12 }}>📷</Text>
-          </View>
-        </TouchableOpacity>
-        <TouchableOpacity onPress={promptPhotoChoice} style={{ marginTop: 8 }}>
-          <Text style={{ color: colors.primary, fontWeight: '600', fontSize: 13 }}>
-            {uploadingPhoto ? t('uploadingLabel') : t('changeProfilePhoto')}
-          </Text>
-        </TouchableOpacity>
-      </View>
-
-      <FormInput label={t('fullName')} value={name} onChangeText={setName} />
-      <FormInput
-        label={t('yearsOfExp')}
-        value={experience}
-        onChangeText={setExperience}
-        keyboardType="numeric"
-      />
-      <LocationPicker
-        label={t('operatingBaseLocationLabel')}
-        value={baseLocation}
-        onChange={(loc) => {
-          setBaseLocation(loc);
-          if (loc?.area) setServiceArea(loc.area);
-        }}
-      />
-      <FormInput
-        label={t('aboutBioLabel')}
-        placeholder={t('aboutBioPlaceholder')}
-        value={about}
-        onChangeText={setAbout}
-        multiline
-      />
-
-      {/* PLATFORM STANDARD RATE SCHEDULE (READ-ONLY) */}
-      <View style={styles.sectionHeader}>
-        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>{t('standardPlatformPricing')}</Text>
-        <Text style={[styles.sectionSubtitle, { color: colors.textSecondary }]}>
-          {t('allDriversCentralRatesNote')}
-        </Text>
-      </View>
-
-      <BaseCard style={[styles.rateCardBox, { backgroundColor: isDark ? colors.surface : '#F8FAFC', borderColor: colors.border }]}>
-        <View style={styles.rateHeaderRow}>
-          <Text style={[styles.rateCardTitle, { color: colors.primary }]}>
-            {t('platformRateCardVersion', { version: rateCard.version })}
-          </Text>
-          <View style={styles.enforcedPill}>
-            <Text style={styles.enforcedPillText}>{t('centralizedBadge')}</Text>
-          </View>
-        </View>
-
-        <View style={styles.rateDetailRow}>
-          <Text style={[styles.rateDetailLabel, { color: colors.textSecondary }]}>{t('localWithinCity')}:</Text>
-          <Text style={[styles.rateDetailValue, { color: colors.textPrimary }]}>
-            {formatCurrency(rateCard.dailyRateLocal)}{t('perDay')}
-          </Text>
-        </View>
-
-        <View style={styles.rateDetailRow}>
-          <Text style={[styles.rateDetailLabel, { color: colors.textSecondary }]}>{t('outstation')}:</Text>
-          <Text style={[styles.rateDetailValue, { color: colors.textPrimary }]}>
-            {formatCurrency(rateCard.dailyRateOutstation)}{t('perDay')}
-          </Text>
-        </View>
-
-        {rateCard.multiDayDiscountDailyRate ? (
-          <View style={styles.rateDetailRow}>
-            <Text style={[styles.rateDetailLabel, { color: colors.textSecondary }]}>{t('multiDayRateLabel')}:</Text>
-            <Text style={[styles.rateDetailValue, { color: colors.textPrimary }]}>
-              {formatCurrency(rateCard.multiDayDiscountDailyRate)}{t('perDay')}
+    <KeyboardAvoidingView
+      style={[styles.container, { backgroundColor: colors.background }]}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+      <ScrollView
+        style={styles.container}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + TAB_BAR_CLEARANCE }]}
+      >
+        {/* PHOTO */}
+        <View style={styles.photoBlock}>
+          <Pressable
+            onPress={promptPhotoChoice}
+            disabled={uploadingPhoto}
+            accessibilityRole="button"
+            accessibilityLabel={t('changeProfilePhoto')}
+            style={({ pressed }) => [styles.avatarWrap, { opacity: pressed ? 0.85 : 1 }]}
+          >
+            <View style={[styles.avatar, { backgroundColor: colors.primarySoft }]}>
+              {photoUrl ? (
+                <Image source={{ uri: photoUrl }} style={styles.avatarImg} />
+              ) : (
+                <Text style={[styles.avatarText, { color: colors.primarySoftText }]}>{initials}</Text>
+              )}
+            </View>
+            <View style={[styles.cameraBadge, { backgroundColor: colors.primary, borderColor: colors.surface }]}>
+              {uploadingPhoto ? (
+                <ActivityIndicator size="small" color={colors.textOnPrimary} />
+              ) : (
+                <Camera size={16} color={colors.textOnPrimary} strokeWidth={2.25} />
+              )}
+            </View>
+          </Pressable>
+          <Pressable onPress={promptPhotoChoice} disabled={uploadingPhoto} hitSlop={theme.hitSlop}>
+            <Text style={[styles.photoLink, { color: colors.primary }]}>
+              {uploadingPhoto ? t('uploadingLabel') : t('changeProfilePhoto')}
             </Text>
+          </Pressable>
+        </View>
+
+        {/* PERSONAL DETAILS */}
+        <Text style={[styles.groupLabel, { color: colors.textSecondary }]}>{t('d6b_personalDetails')}</Text>
+        <AppCard variant="elevated" padding="md">
+          <FormInput label={t('fullName')} value={name} onChangeText={setName} />
+          <FormInput
+            label={t('yearsOfExp')}
+            value={experience}
+            onChangeText={setExperience}
+            keyboardType="numeric"
+          />
+          <FormInput
+            label={t('aboutBioLabel')}
+            placeholder={t('aboutBioPlaceholder')}
+            value={about}
+            onChangeText={setAbout}
+            multiline
+            containerStyle={styles.lastInput}
+          />
+        </AppCard>
+
+        {/* WORK AREA */}
+        <Text style={[styles.groupLabel, { color: colors.textSecondary }]}>{t('d6b_workArea')}</Text>
+        <AppCard variant="elevated" padding="md">
+          <LocationPicker
+            label={t('operatingBaseLocationLabel')}
+            value={baseLocation}
+            onChange={(loc) => {
+              setBaseLocation(loc);
+              if (loc?.area) setServiceArea(loc.area);
+            }}
+          />
+          {localityChips.length > 0 ? (
+            <View style={styles.chipRow}>
+              {localityChips.map(area => (
+                <View key={area} style={[styles.chip, { backgroundColor: colors.primarySoft }]}>
+                  <MapPin size={12} color={colors.primarySoftText} strokeWidth={2.5} />
+                  <Text style={[styles.chipText, { color: colors.primarySoftText }]}>{area}</Text>
+                </View>
+              ))}
+            </View>
+          ) : null}
+          {vehicleClasses.length > 0 ? (
+            <>
+              <View style={[styles.divider, { backgroundColor: colors.borderSubtle }]} />
+              <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>{t('dlVehicleClassesLabel')}</Text>
+              <View style={styles.chipRow}>
+                {vehicleClasses.map(vc => (
+                  <View key={vc} style={[styles.chip, { backgroundColor: colors.surfaceSunken }]}>
+                    <Car size={12} color={colors.textOnSurface} strokeWidth={2.5} />
+                    <Text style={[styles.chipText, { color: colors.textOnSurface }]}>{vc}</Text>
+                  </View>
+                ))}
+              </View>
+            </>
+          ) : null}
+        </AppCard>
+
+        {/* RATE CARD (READ-ONLY) */}
+        <Text style={[styles.groupLabel, { color: colors.textSecondary }]}>{t('standardPlatformPricing')}</Text>
+        <AppCard variant="outlined" padding="md">
+          <View style={styles.rateHeaderRow}>
+            <IconBadge icon={IndianRupee} tone="primary" size="sm" />
+            <Text style={[styles.rateCardTitle, { color: colors.textPrimary }]} numberOfLines={1}>
+              {t('platformRateCardVersion', { version: rateCard.version })}
+            </Text>
+            <View style={[styles.enforcedPill, { backgroundColor: colors.successSoft }]}>
+              <Lock size={10} color={colors.successSoftText} strokeWidth={2.5} />
+              <Text style={[styles.enforcedPillText, { color: colors.successSoftText }]}>{t('centralizedBadge')}</Text>
+            </View>
           </View>
-        ) : null}
+          <Text style={[styles.rateSubtitle, { color: colors.textSecondary }]}>{t('allDriversCentralRatesNote')}</Text>
+          <View style={[styles.rateTable, { backgroundColor: colors.surfaceSunken }]}>
+            {rateRows.map((r, i) => (
+              <React.Fragment key={r.key}>
+                {i > 0 ? <View style={[styles.rateDivider, { backgroundColor: colors.borderSubtle }]} /> : null}
+                <View style={styles.rateDetailRow}>
+                  <Text style={[styles.rateDetailLabel, { color: colors.textSecondary }]}>{r.label}</Text>
+                  <Text style={[styles.rateDetailValue, { color: colors.textPrimary }]}>{r.value}</Text>
+                </View>
+              </React.Fragment>
+            ))}
+          </View>
+          <Text style={[styles.rateNote, { color: colors.textSecondary }]}>{t('negotiateCustomPerBookingNote')}</Text>
+        </AppCard>
 
-        <View style={styles.rateDetailRow}>
-          <Text style={[styles.rateDetailLabel, { color: colors.textSecondary }]}>{t('standardDutyHoursLabel')}:</Text>
-          <Text style={[styles.rateDetailValue, { color: colors.textPrimary }]}>
-            {rateCard.standardDutyHours || 8} {t('hrsPerDay')}
-          </Text>
-        </View>
-
-        <View style={styles.rateDetailRow}>
-          <Text style={[styles.rateDetailLabel, { color: colors.textSecondary }]}>{t('overtimeExtensionLabel')}:</Text>
-          <Text style={[styles.rateDetailValue, { color: colors.textPrimary }]}>
-            {formatCurrency(rateCard.extraHourRate || 100)} {t('perHr')}
-          </Text>
-        </View>
-
-        <Text style={[styles.rateNote, { color: colors.textSecondary }]}>
-          {t('negotiateCustomPerBookingNote')}
-        </Text>
-      </BaseCard>
-
-      <PrimaryButton
-        title={saving ? t('saving') : t('saveChanges')}
-        onPress={handleSave}
-        disabled={saving}
-        style={styles.saveBtn}
-      />
-    </ScrollView>
+        <PrimaryButton
+          title={saving ? t('saving') : t('saveChanges')}
+          onPress={handleSave}
+          disabled={saving}
+          loading={saving}
+          fullWidth
+          style={styles.saveBtn}
+        />
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 };
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
   content: { padding: theme.spacing.md },
-  sectionHeader: { marginTop: theme.spacing.md, marginBottom: theme.spacing.sm },
-  sectionTitle: { fontSize: 16, fontWeight: 'bold' },
-  sectionSubtitle: { fontSize: 12, marginTop: 2 },
-  rateCardBox: { borderWidth: 1, padding: theme.spacing.md, marginBottom: theme.spacing.lg },
-  rateHeaderRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-  rateCardTitle: { fontSize: 14, fontWeight: 'bold' },
-  enforcedPill: { backgroundColor: '#10B981', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 10 },
-  enforcedPillText: { color: '#FFFFFF', fontSize: 9, fontWeight: 'bold' },
-  rateDetailRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 },
-  rateDetailLabel: { fontSize: 13 },
-  rateDetailValue: { fontSize: 13, fontWeight: 'bold' },
-  rateNote: { fontSize: 11, fontStyle: 'italic', marginTop: 10, lineHeight: 16 },
-  saveBtn: { marginTop: theme.spacing.md, marginBottom: theme.spacing.xl },
+  photoBlock: { alignItems: 'center', marginTop: theme.spacing.sm },
+  avatarWrap: { width: 96, height: 96 },
+  avatar: {
+    width: 96,
+    height: 96,
+    borderRadius: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  avatarImg: { width: 96, height: 96 },
+  avatarText: { ...theme.typography.title },
+  cameraBadge: {
+    position: 'absolute',
+    right: 0,
+    bottom: 0,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  photoLink: { ...theme.typography.label, marginTop: theme.spacing.sm },
+  groupLabel: {
+    ...theme.typography.label,
+    marginTop: theme.spacing.lg,
+    marginBottom: theme.spacing.sm,
+    marginLeft: theme.spacing.xs,
+  },
+  lastInput: { marginBottom: 0 },
+  fieldLabel: { ...theme.typography.label, marginBottom: theme.spacing.sm },
+  divider: { height: StyleSheet.hairlineWidth, marginVertical: theme.spacing.md },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm, marginTop: theme.spacing.sm },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.xs,
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: theme.spacing.xs,
+    borderRadius: theme.radii.pill,
+  },
+  chipText: { ...theme.typography.small },
+  rateHeaderRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm },
+  rateCardTitle: { ...theme.typography.subheading, flex: 1 },
+  enforcedPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.xxs,
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: theme.spacing.xxs,
+    borderRadius: theme.radii.pill,
+  },
+  enforcedPillText: { ...theme.typography.micro },
+  rateSubtitle: { ...theme.typography.small, marginTop: theme.spacing.sm },
+  rateTable: {
+    borderRadius: theme.radii.md,
+    paddingHorizontal: theme.spacing.md,
+    marginTop: theme.spacing.md,
+  },
+  rateDetailRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: theme.spacing.sm,
+    paddingVertical: theme.spacing.sm,
+  },
+  rateDivider: { height: StyleSheet.hairlineWidth },
+  rateDetailLabel: { ...theme.typography.bodyMd, flexShrink: 1 },
+  rateDetailValue: { ...theme.typography.label, ...theme.tabularNums },
+  rateNote: { ...theme.typography.small, fontStyle: 'italic', marginTop: theme.spacing.md },
+  saveBtn: { marginTop: theme.spacing.xl },
 });

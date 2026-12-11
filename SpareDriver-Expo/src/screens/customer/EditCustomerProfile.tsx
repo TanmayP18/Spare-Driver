@@ -1,8 +1,12 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, Alert, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Alert, KeyboardAvoidingView, Platform } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { UserRound } from 'lucide-react-native';
 import { theme } from '../../theme';
 import { FormInput } from '../../components/FormInput';
 import { PrimaryButton } from '../../components/PrimaryButton';
+import { AppCard } from '../../components/AppCard';
+import { IconBadge } from '../../components/IconBadge';
 import { CustomerService } from '../../services/customerService';
 import { getAuth } from '@react-native-firebase/auth';
 import { useAppTheme } from '../../context/ThemeContext';
@@ -16,6 +20,7 @@ export const EditCustomerProfile = ({ route, navigation }: any) => {
 
   const { colors } = useAppTheme();
   const { t } = useLanguage();
+  const insets = useSafeAreaInsets();
 
   const isFormValid = name.trim() !== '' && phone.trim() !== '';
 
@@ -43,46 +48,68 @@ export const EditCustomerProfile = ({ route, navigation }: any) => {
   };
 
   return (
-    <ScrollView style={[styles.container, { backgroundColor: colors.background }]} contentContainerStyle={styles.content}>
-      <Text style={[styles.title, { color: colors.textPrimary }]}>{t('editProfile')}</Text>
+    <KeyboardAvoidingView
+      style={[styles.container, { backgroundColor: colors.background }]}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+      <ScrollView
+        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + theme.spacing.xl }]}
+        keyboardShouldPersistTaps="handled"
+      >
+        <View style={styles.headerRow}>
+          <IconBadge icon={UserRound} tone="primary" size="lg" />
+          <Text style={[styles.title, { color: colors.textPrimary }]}>{t('editProfile')}</Text>
+        </View>
 
-      <FormInput 
-        label={t('fullName')} 
-        value={name} 
-        onChangeText={setName} 
-        placeholder={t('exampleNamePlaceholder')} 
-      />
+        <AppCard variant="elevated" padding="md">
+          <FormInput
+            label={t('fullName')}
+            value={name}
+            onChangeText={setName}
+            placeholder={t('exampleNamePlaceholder')}
+          />
 
-      <FormInput 
-        label={t('mobileNumber')}
-        prefix="+91"
-        placeholder="9876543210"
-        value={phone.replace(/^\+91/, '')} 
-        onChangeText={(text) => setPhone(text.replace(/[^0-9]/g, ''))} 
-        keyboardType="phone-pad"
-        maxLength={10}
-      />
+          <FormInput
+            label={t('mobileNumber')}
+            prefix="+91"
+            placeholder="9876543210"
+            value={phone.replace(/^\+91/, '')}
+            onChangeText={(text) => setPhone(text.replace(/[^0-9]/g, ''))}
+            keyboardType="phone-pad"
+            maxLength={10}
+          />
 
-      <FormInput 
-        label={t('emailReadOnly')} 
-        value={profile.email} 
-        onChangeText={() => {}} 
-        editable={false} 
-      />
+          <FormInput
+            label={t('emailReadOnly')}
+            value={profile.email}
+            onChangeText={() => {}}
+            editable={false}
+          />
+        </AppCard>
 
-      <PrimaryButton 
-        title={saving ? t('saving') : t('saveChanges')} 
-        onPress={handleSave} 
-        disabled={!isFormValid || saving} 
-        style={styles.saveBtn} 
-      />
-    </ScrollView>
+        <PrimaryButton
+          title={saving ? t('saving') : t('saveChanges')}
+          onPress={handleSave}
+          disabled={!isFormValid || saving}
+          loading={saving}
+          fullWidth
+          style={styles.saveBtn}
+        />
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 };
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { padding: theme.spacing.lg },
-  title: { fontSize: 24, fontWeight: 'bold', marginBottom: theme.spacing.xl },
-  saveBtn: { marginTop: theme.spacing.xl }
+  content: { padding: theme.spacing.md },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.md,
+    marginTop: theme.spacing.sm,
+    marginBottom: theme.spacing.lg,
+  },
+  title: { ...theme.typography.title, flex: 1 },
+  saveBtn: { marginTop: theme.spacing.xl },
 });

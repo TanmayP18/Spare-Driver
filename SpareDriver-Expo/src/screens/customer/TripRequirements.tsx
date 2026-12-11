@@ -1,10 +1,28 @@
 import React, { useEffect, useState } from 'react';
 import { View, StyleSheet, ScrollView, Text, TouchableOpacity, Platform } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
+import {
+  AlertTriangle,
+  ArrowDown,
+  ArrowRight,
+  ArrowUp,
+  Calendar,
+  ChevronDown,
+  ChevronUp,
+  CircleDot,
+  Clock,
+  MapPin,
+  Plus,
+  SlidersHorizontal,
+  Utensils,
+  X,
+} from 'lucide-react-native';
 import { theme } from '../../theme';
 import { FormInput } from '../../components/FormInput';
 import { LocationPicker } from '../../components/LocationPicker';
+import { AppCard } from '../../components/AppCard';
+import { IconBadge } from '../../components/IconBadge';
 import { StandardRateCard, TransmissionType, TripDirection, TripLocation, VehicleType } from '../../types';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { calculateDaysCount } from '../../utils/pricingUtils';
@@ -29,6 +47,9 @@ const formatTimeDisplay = (d: Date) => {
   return `${hours}:${minutesStr} ${ampm}`;
 };
 
+const START_SOON_THRESHOLD_MS = 30 * 60 * 1000;
+const DEFAULT_DUTY_HOURS = 8;
+
 export const TripRequirements = ({ route, navigation }: any) => {
   const [tripType, setTripType] = useState<'local' | 'outstation'>('local');
   const [pickup, setPickup] = useState<TripLocation | undefined>(undefined);
@@ -44,7 +65,8 @@ export const TripRequirements = ({ route, navigation }: any) => {
   const [tripDirection, setTripDirection] = useState<TripDirection>('round_trip');
   const [vehicleType, setVehicleType] = useState<VehicleType>('sedan');
   const [transmission, setTransmission] = useState<TransmissionType>('manual');
-  const [dutyHours, setDutyHours] = useState<number>(8);
+  const [dutyHours, setDutyHours] = useState<number>(DEFAULT_DUTY_HOURS);
+  const dutyHoursCustomized = dutyHours !== DEFAULT_DUTY_HOURS;
   const [foodArrangement, setFoodArrangement] = useState<'allowance' | 'provided_by_customer'>('allowance');
   const [rateCard, setRateCard] = useState<StandardRateCard>(RateCardService.getCachedRateCard());
   const foodAllowancePerDay = rateCard.foodAllowancePerDay ?? 500;
@@ -68,9 +90,11 @@ export const TripRequirements = ({ route, navigation }: any) => {
   const [showOptionalFields, setShowOptionalFields] = useState(false);
 
   const [errors, setErrors] = useState<any>({});
+  const [bottomBarHeight, setBottomBarHeight] = useState(120);
 
-  const { colors, isDark } = useAppTheme();
+  const { colors } = useAppTheme();
   const { t } = useLanguage();
+  const insets = useSafeAreaInsets();
 
   const onDateChange = (event: DateTimePickerEvent, selectedDate?: Date) => {
     const currentDate = selectedDate || date;
@@ -237,573 +261,559 @@ export const TripRequirements = ({ route, navigation }: any) => {
     }
   };
 
+  // ── Presentation-only derived values ─────────────────────────────────────
+  const startsSoon = (() => {
+    if (!date) return false;
+    const now = new Date();
+    if (date.toDateString() !== now.toDateString()) return false;
+    const start = new Date(date);
+    if (time) {
+      start.setHours(time.getHours(), time.getMinutes(), 0, 0);
+    } else {
+      start.setHours(9, 0, 0, 0);
+    }
+    return start.getTime() - now.getTime() < START_SOON_THRESHOLD_MS;
+  })();
+
+  const foodTotal =
+    foodAllowancePerDay *
+    (isMultiDay && endDate && date ? calculateDaysCount(formatDateDisplay(date), formatDateDisplay(endDate)) : 1);
+
+  const vehicleOptions = [
+    { key: 'hatchback' as VehicleType, label: t('vehicleHatchback') },
+    { key: 'sedan' as VehicleType, label: t('vehicleSedan') },
+    { key: 'suv_muv' as VehicleType, label: t('vehicleSuvMuv') },
+    { key: 'luxury' as VehicleType, label: t('vehicleLuxury') },
+  ];
+  const transmissionOptions = [
+    { key: 'manual' as TransmissionType, label: t('manualTransmission') },
+    { key: 'automatic' as TransmissionType, label: t('autoTransmission') },
+  ];
+  const selectedVehicleLabel = vehicleOptions.find((v) => v.key === vehicleType)?.label ?? '';
+  const selectedTransmissionLabel = transmissionOptions.find((o) => o.key === transmission)?.label ?? '';
+  const stopsFull = stops.length >= MAX_INTERMEDIATE_STOPS;
+
+  // Selectable pill: primary + textOnPrimary when selected, sunken surface otherwise.
+  const renderPill = (key: string, label: string, selected: boolean, onPress: () => void) => (
+    <TouchableOpacity
+      key={key}
+      onPress={onPress}
+      activeOpacity={0.8}
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      style={[
+        styles.pill,
+        selected
+          ? { backgroundColor: colors.primary, borderColor: colors.primary }
+          : { backgroundColor: colors.surfaceSunken, borderColor: colors.borderSubtle },
+      ]}
+    >
+      <Text
+        numberOfLines={1}
+        style={[styles.pillText, { color: selected ? colors.textOnPrimary : colors.textSecondary }]}
+      >
+        {label}
+      </Text>
+    </TouchableOpacity>
+  );
+
+  const renderRail = (marker: React.ReactNode, showLine: boolean) => (
+    <View style={styles.railCol}>
+      <View style={styles.railMarker}>{marker}</View>
+      {showLine ? <View style={[styles.railLine, { backgroundColor: colors.borderStrong }]} /> : null}
+    </View>
+  );
+
+  const renderPickerTile = (
+    icon: React.ReactNode,
+    label: string,
+    valueText: string | null,
+    placeholder: string,
+    onPress: () => void,
+    error?: string | null,
+  ) => (
+    <View style={styles.tileCol}>
+      <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>{label}</Text>
+      <TouchableOpacity
+        onPress={onPress}
+        activeOpacity={0.7}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        style={[
+          styles.tile,
+          { backgroundColor: colors.surfaceSunken, borderColor: error ? colors.danger : colors.borderSubtle },
+        ]}
+      >
+        {icon}
+        <Text
+          numberOfLines={1}
+          style={[styles.tileText, { color: valueText ? colors.inputText : colors.inputPlaceholder }]}
+        >
+          {valueText ?? placeholder}
+        </Text>
+      </TouchableOpacity>
+      {error ? <Text style={[styles.errorText, { color: colors.danger }]}>{error}</Text> : null}
+    </View>
+  );
+
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={['left', 'right']}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView
+        contentContainerStyle={[styles.content, { paddingBottom: bottomBarHeight + theme.spacing.md }]}
+        keyboardShouldPersistTaps="handled"
+      >
         <Text style={[styles.title, { color: colors.textPrimary }]}>{t('whereTo')}</Text>
         <Text style={[styles.subtitle, { color: colors.textSecondary }]}>{t('tripBookingSubtitle')}</Text>
 
-        {/* TRIP TYPE SELECTION */}
-        <Text style={[styles.sectionHeading, { color: colors.textPrimary }]}>{t('tripType')}</Text>
-        <View style={styles.toggleRow}>
-          <TouchableOpacity
-            style={[
-              styles.toggleBtn,
-              { borderColor: colors.border, backgroundColor: isDark ? colors.surface : '#F8FAFC' },
-              tripType === 'local' && [styles.toggleBtnActive, { backgroundColor: colors.primary, borderColor: colors.primary }],
-            ]}
-            onPress={() => setTripType('local')}
-            activeOpacity={0.8}
-          >
-            <Text
-              style={[
-                styles.toggleBtnText,
-                { color: colors.textSecondary },
-                tripType === 'local' && styles.toggleBtnTextActive,
-              ]}
-            >
-              {t('localWithinCity')}
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[
-              styles.toggleBtn,
-              { borderColor: colors.border, backgroundColor: isDark ? colors.surface : '#F8FAFC' },
-              tripType === 'outstation' && [styles.toggleBtnActive, { backgroundColor: colors.primary, borderColor: colors.primary }],
-            ]}
-            onPress={() => setTripType('outstation')}
-            activeOpacity={0.8}
-          >
-            <Text
-              style={[
-                styles.toggleBtnText,
-                { color: colors.textSecondary },
-                tripType === 'outstation' && styles.toggleBtnTextActive,
-              ]}
-            >
-              {t('outstation')}
-            </Text>
-          </TouchableOpacity>
-        </View>
+        {/* ROUTE CARD: pickup -> stops -> destination */}
+        <AppCard variant="elevated" padding="md" style={styles.cardGap}>
+          <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>{t('trip3_routeTitle')}</Text>
 
-        {/* TRIP DIRECTION SELECTION */}
-        <Text style={[styles.sectionHeading, { color: colors.textPrimary }]}>{t('tripDirectionLabel')}</Text>
-        <View style={styles.toggleRow}>
-          {[
-            { key: 'round_trip' as TripDirection, label: t('roundTripOption') },
-            { key: 'one_way' as TripDirection, label: t('oneWayOption') },
-          ].map((dirOpt) => (
-            <TouchableOpacity
-              key={dirOpt.key}
-              style={[
-                styles.toggleBtn,
-                { borderColor: colors.border, backgroundColor: isDark ? colors.surface : '#F8FAFC' },
-                tripDirection === dirOpt.key && [styles.toggleBtnActive, { backgroundColor: colors.primary, borderColor: colors.primary }],
-              ]}
-              onPress={() => setTripDirection(dirOpt.key)}
-              activeOpacity={0.8}
-            >
-              <Text
-                style={[
-                  styles.toggleBtnText,
-                  { color: colors.textSecondary },
-                  tripDirection === dirOpt.key && styles.toggleBtnTextActive,
-                ]}
-              >
-                {dirOpt.label}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-
-        {/* VEHICLE CLASS & TRANSMISSION */}
-        <Text style={[styles.sectionHeading, { color: colors.textPrimary }]}>{t('vehicleTypeLabel')}</Text>
-        <View style={styles.chipRow}>
-          {[
-            { key: 'hatchback' as VehicleType, label: t('vehicleHatchback') },
-            { key: 'sedan' as VehicleType, label: t('vehicleSedan') },
-            { key: 'suv_muv' as VehicleType, label: t('vehicleSuvMuv') },
-            { key: 'luxury' as VehicleType, label: t('vehicleLuxury') },
-          ].map((veh) => (
-            <TouchableOpacity
-              key={veh.key}
-              style={[
-                styles.chip,
-                { borderColor: colors.border, backgroundColor: isDark ? colors.surface : '#F8FAFC' },
-                vehicleType === veh.key && [styles.chipActive, { backgroundColor: colors.primary, borderColor: colors.primary }],
-              ]}
-              onPress={() => setVehicleType(veh.key)}
-              activeOpacity={0.8}
-            >
-              <Text
-                style={[
-                  styles.chipText,
-                  { color: colors.textSecondary },
-                  vehicleType === veh.key && styles.chipTextActive,
-                ]}
-              >
-                {veh.label}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-
-        <Text style={[styles.sectionHeading, { color: colors.textPrimary }]}>{t('transmissionLabel')}</Text>
-        <View style={styles.toggleRow}>
-          {[
-            { key: 'manual' as TransmissionType, label: t('manualTransmission') },
-            { key: 'automatic' as TransmissionType, label: t('autoTransmission') },
-          ].map((trOpt) => (
-            <TouchableOpacity
-              key={trOpt.key}
-              style={[
-                styles.toggleBtn,
-                { borderColor: colors.border, backgroundColor: isDark ? colors.surface : '#F8FAFC' },
-                transmission === trOpt.key && [styles.toggleBtnActive, { backgroundColor: colors.primary, borderColor: colors.primary }],
-              ]}
-              onPress={() => setTransmission(trOpt.key)}
-              activeOpacity={0.8}
-            >
-              <Text
-                style={[
-                  styles.toggleBtnText,
-                  { color: colors.textSecondary },
-                  transmission === trOpt.key && styles.toggleBtnTextActive,
-                ]}
-              >
-                {trOpt.label}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-
-        {/* SCHEDULE SELECTION */}
-        <Text style={[styles.sectionHeading, { color: colors.textPrimary }]}>{t('schedule')}</Text>
-        <View style={styles.toggleRow}>
-          <TouchableOpacity
-            style={[
-              styles.toggleBtn,
-              { borderColor: colors.border, backgroundColor: isDark ? colors.surface : '#F8FAFC' },
-              !isMultiDay && [styles.toggleBtnActive, { backgroundColor: colors.primary, borderColor: colors.primary }],
-            ]}
-            onPress={() => setIsMultiDay(false)}
-            activeOpacity={0.8}
-          >
-            <Text
-              style={[
-                styles.toggleBtnText,
-                { color: colors.textSecondary },
-                !isMultiDay && styles.toggleBtnTextActive,
-              ]}
-            >
-              {t('singleDay')}
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[
-              styles.toggleBtn,
-              { borderColor: colors.border, backgroundColor: isDark ? colors.surface : '#F8FAFC' },
-              isMultiDay && [styles.toggleBtnActive, { backgroundColor: colors.primary, borderColor: colors.primary }],
-            ]}
-            onPress={() => setIsMultiDay(true)}
-            activeOpacity={0.8}
-          >
-            <Text
-              style={[
-                styles.toggleBtnText,
-                { color: colors.textSecondary },
-                isMultiDay && styles.toggleBtnTextActive,
-              ]}
-            >
-              {t('multiDay')}
-            </Text>
-          </TouchableOpacity>
-        </View>
-
-        {/* START DATE */}
-        <View style={styles.inputContainer}>
-          <Text style={[styles.label, { color: colors.textPrimary }]}>{isMultiDay ? `${t('startDate')} *` : `${t('date')} *`}</Text>
-          <TouchableOpacity
-            style={[
-              styles.touchableInput,
-              { borderColor: colors.border, backgroundColor: isDark ? colors.surface : '#FFFFFF' },
-              errors.date && styles.inputError,
-            ]}
-            onPress={() => setShowDatePicker(true)}
-            activeOpacity={0.7}
-          >
-            <Text style={[styles.touchableText, { color: date ? colors.inputText : colors.inputPlaceholder }]}>
-              {date ? formatDateDisplay(date) : (isMultiDay ? t('startDate') : t('date'))}
-            </Text>
-          </TouchableOpacity>
-          {errors.date ? <Text style={[styles.errorText, { color: colors.danger }]}>{errors.date}</Text> : null}
-        </View>
-
-        {showDatePicker && (
-          <DateTimePicker
-            value={date || new Date()}
-            mode="date"
-            display="default"
-            onChange={onDateChange}
-            minimumDate={new Date()}
-          />
-        )}
-
-        {/* END DATE (MULTI-DAY ONLY) */}
-        {isMultiDay && (
-          <View style={styles.inputContainer}>
-            <Text style={[styles.label, { color: colors.textPrimary }]}>{t('endDate')} *</Text>
-            <TouchableOpacity
-              style={[
-                styles.touchableInput,
-                { borderColor: colors.border, backgroundColor: isDark ? colors.surface : '#FFFFFF' },
-                errors.endDate && styles.inputError,
-              ]}
-              onPress={() => setShowEndDatePicker(true)}
-              activeOpacity={0.7}
-            >
-              <Text style={[styles.touchableText, { color: endDate ? colors.inputText : colors.inputPlaceholder }]}>
-                {endDate ? formatDateDisplay(endDate) : t('endDate')}
-              </Text>
-            </TouchableOpacity>
-            {errors.endDate ? <Text style={[styles.errorText, { color: colors.danger }]}>{errors.endDate}</Text> : null}
-          </View>
-        )}
-
-        {isMultiDay && showEndDatePicker && (
-          <DateTimePicker
-            value={endDate || date || new Date()}
-            mode="date"
-            display="default"
-            onChange={onEndDateChange}
-            minimumDate={date || new Date()}
-          />
-        )}
-
-        {/* SUMMARY BADGE */}
-        {date && (
-          <View style={[styles.daysBadge, { backgroundColor: isDark ? colors.surfaceVariant : '#EFF6FF', borderColor: colors.border }]}>
-            <Text style={[styles.daysBadgeText, { color: colors.primary }]}>
-              📅 {computedDays} {computedDays === 1 ? (t('day') || 'Day') : (t('days') || 'Days')} ({t('basicRatePerDay')})
-            </Text>
-          </View>
-        )}
-
-        {/* PICKUP LOCATION */}
-        <LocationPicker
-          label={`${t('pickupLocation')} *`}
-          value={pickup}
-          onChange={(loc) => {
-            setPickup(loc);
-            if (errors.pickupLocation) setErrors({ ...errors, pickupLocation: null });
-          }}
-          error={errors.pickupLocation}
-        />
-
-        {/* INTERMEDIATE STOPS SECTION */}
-        <View style={[styles.stopsSection, { borderLeftColor: colors.primary + '55' }]}>
-          <View style={styles.stopsHeaderRow}>
-            <View style={{ flex: 1, paddingRight: 8 }}>
-              <Text style={[styles.label, { color: colors.textPrimary, marginBottom: 2 }]}>
-                {t('intermediateStopsSection')}
-              </Text>
-              <Text style={{ fontSize: 11, color: colors.textSecondary }}>
-                {stops.length >= MAX_INTERMEDIATE_STOPS
-                  ? t('maxStopsReachedHint', { count: stops.length })
-                  : t('intermediateStopsHint')}
-              </Text>
+          <View style={styles.routeRow}>
+            {renderRail(<CircleDot size={18} color={colors.primary} />, true)}
+            <View style={styles.routeBody}>
+              <LocationPicker
+                label={`${t('pickupLocation')} *`}
+                value={pickup}
+                onChange={(loc) => {
+                  setPickup(loc);
+                  if (errors.pickupLocation) setErrors({ ...errors, pickupLocation: null });
+                }}
+                error={errors.pickupLocation}
+                allowCurrentLocation
+                allowMapPicker
+                mapModalTitle={t('loc4_choosePickupOnMap')}
+              />
             </View>
-            <TouchableOpacity
-              onPress={handleAddStop}
-              disabled={stops.length >= MAX_INTERMEDIATE_STOPS}
-              style={[
-                styles.addStopBtn,
-                {
-                  borderColor: stops.length >= MAX_INTERMEDIATE_STOPS ? colors.border : colors.primary,
-                  backgroundColor: stops.length >= MAX_INTERMEDIATE_STOPS
-                    ? (isDark ? colors.surface : '#F1F5F9')
-                    : colors.primary + '14',
-                },
-              ]}
-              activeOpacity={0.75}
-            >
-              <Text
-                style={[
-                  styles.addStopBtnText,
-                  { color: stops.length >= MAX_INTERMEDIATE_STOPS ? colors.textSecondary : colors.primary },
-                ]}
-              >
-                {t('addStopBtn')}
-              </Text>
-            </TouchableOpacity>
           </View>
 
           {stops.map((stop, idx) => (
-            <View
-              key={stop.id}
-              style={[
-                styles.stopCard,
-                { backgroundColor: isDark ? colors.surface : '#F8FAFC', borderColor: colors.border },
-              ]}
-            >
-              <View style={styles.stopCardHeader}>
-                <View style={styles.stopBadgeRow}>
-                  <View style={[styles.stopIndexBadge, { backgroundColor: '#F59E0B' }]}>
-                    <Text style={styles.stopIndexBadgeText}>{idx + 1}</Text>
-                  </View>
-                  <Text style={[styles.stopTitleText, { color: colors.textPrimary }]}>
-                    {t('intermediateStopLabel', { index: idx + 1 })}
-                  </Text>
-                </View>
+            <View key={stop.id} style={styles.routeRow}>
+              {renderRail(
+                <View style={[styles.stopNumber, { backgroundColor: colors.primary }]}>
+                  <Text style={[styles.stopNumberText, { color: colors.textOnPrimary }]}>{idx + 1}</Text>
+                </View>,
+                true,
+              )}
+              <View style={styles.routeBody}>
                 <View style={styles.stopControls}>
                   <TouchableOpacity
                     onPress={() => handleMoveStop(idx, -1)}
                     disabled={idx === 0}
-                    style={[styles.stopActionBtn, { borderColor: colors.border, opacity: idx === 0 ? 0.35 : 1 }]}
+                    hitSlop={theme.hitSlop}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('moveStopUp')}
+                    style={[styles.stopIconBtn, { backgroundColor: colors.surfaceSunken, opacity: idx === 0 ? 0.35 : 1 }]}
                   >
-                    <Text style={[styles.stopActionText, { color: colors.textPrimary }]}>{t('moveStopUp')}</Text>
+                    <ArrowUp size={16} color={colors.textPrimary} />
                   </TouchableOpacity>
                   <TouchableOpacity
                     onPress={() => handleMoveStop(idx, 1)}
                     disabled={idx === stops.length - 1}
-                    style={[styles.stopActionBtn, { borderColor: colors.border, opacity: idx === stops.length - 1 ? 0.35 : 1 }]}
+                    hitSlop={theme.hitSlop}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('moveStopDown')}
+                    style={[
+                      styles.stopIconBtn,
+                      { backgroundColor: colors.surfaceSunken, opacity: idx === stops.length - 1 ? 0.35 : 1 },
+                    ]}
                   >
-                    <Text style={[styles.stopActionText, { color: colors.textPrimary }]}>{t('moveStopDown')}</Text>
+                    <ArrowDown size={16} color={colors.textPrimary} />
                   </TouchableOpacity>
                   <TouchableOpacity
                     onPress={() => handleRemoveStop(idx)}
-                    style={[styles.stopActionBtn, { borderColor: colors.danger + '66' }]}
+                    hitSlop={theme.hitSlop}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('removeStop')}
+                    style={[styles.stopIconBtn, { backgroundColor: colors.dangerSoft }]}
                   >
-                    <Text style={[styles.stopActionText, { color: colors.danger }]}>{t('removeStop')}</Text>
+                    <X size={16} color={colors.danger} />
                   </TouchableOpacity>
                 </View>
+                <LocationPicker
+                  label={t('intermediateStopLabel', { index: idx + 1 })}
+                  value={stop.location}
+                  onChange={(loc) => {
+                    setStops((prev) => prev.map((item, i) => (i === idx ? { ...item, location: loc } : item)));
+                    if (errors[`stop_${idx}`]) {
+                      setErrors((prev: any) => ({ ...prev, [`stop_${idx}`]: null }));
+                    }
+                  }}
+                  error={errors[`stop_${idx}`]}
+                  allowCurrentLocation={false}
+                  allowMapPicker
+                  mapModalTitle={t('loc4_chooseStopOnMap')}
+                />
               </View>
-
-              <LocationPicker
-                label={t('intermediateStopLabel', { index: idx + 1 })}
-                value={stop.location}
-                onChange={(loc) => {
-                  setStops((prev) => prev.map((item, i) => (i === idx ? { ...item, location: loc } : item)));
-                  if (errors[`stop_${idx}`]) {
-                    setErrors((prev: any) => ({ ...prev, [`stop_${idx}`]: null }));
-                  }
-                }}
-                error={errors[`stop_${idx}`]}
-              />
             </View>
           ))}
+
+          <View style={styles.routeRow}>
+            {renderRail(<MapPin size={18} color={colors.danger} />, false)}
+            <View style={styles.routeBody}>
+              <LocationPicker
+                label={`${tripType === 'local' ? t('localDestinationArea') : t('destinationLocation')} *`}
+                value={destinationPlace}
+                onChange={(loc) => {
+                  setDestinationPlace(loc);
+                  if (errors.destination) setErrors({ ...errors, destination: null });
+                }}
+                error={errors.destination}
+                allowCurrentLocation={false}
+                allowMapPicker
+                mapModalTitle={t('loc4_chooseDestinationOnMap')}
+              />
+            </View>
+          </View>
+
+          <View style={[styles.addStopRow, { borderTopColor: colors.borderSubtle }]}>
+            <PrimaryButton
+              title={t('addStopBtn').replace(/^\+\s*/, '')}
+              onPress={handleAddStop}
+              disabled={stopsFull}
+              variant="ghost"
+              size="sm"
+              icon={Plus}
+            />
+            <Text style={[styles.hintText, { color: colors.textSecondary }]} numberOfLines={2}>
+              {stopsFull ? t('maxStopsReachedHint', { count: stops.length }) : t('intermediateStopsHint')}
+            </Text>
+          </View>
+        </AppCard>
+
+        {/* TRIP TYPE + DIRECTION */}
+        <View style={styles.pairRow}>
+          <View style={styles.pairCol}>
+            <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>{t('tripType')}</Text>
+            <View style={styles.pillStack}>
+              {renderPill('local', t('localWithinCity'), tripType === 'local', () => setTripType('local'))}
+              {renderPill('outstation', t('outstation'), tripType === 'outstation', () => setTripType('outstation'))}
+            </View>
+          </View>
+          <View style={styles.pairCol}>
+            <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>{t('tripDirectionLabel')}</Text>
+            <View style={styles.pillStack}>
+              {[
+                { key: 'round_trip' as TripDirection, label: t('roundTripOption') },
+                { key: 'one_way' as TripDirection, label: t('oneWayOption') },
+              ].map((dirOpt) =>
+                renderPill(dirOpt.key, dirOpt.label, tripDirection === dirOpt.key, () => setTripDirection(dirOpt.key)),
+              )}
+            </View>
+          </View>
         </View>
 
-        {/* FINAL DESTINATION */}
-        <LocationPicker
-          label={`${tripType === 'local' ? t('localDestinationArea') : t('destinationLocation')} *`}
-          value={destinationPlace}
-          onChange={(loc) => {
-            setDestinationPlace(loc);
-            if (errors.destination) setErrors({ ...errors, destination: null });
-          }}
-          error={errors.destination}
-        />
-
-        {/* COLLAPSIBLE OPTIONAL DETAILS */}
-        <TouchableOpacity
-          style={[styles.optionalToggle, { borderBottomColor: colors.border }]}
-          onPress={() => setShowOptionalFields(!showOptionalFields)}
-          activeOpacity={0.7}
-        >
-          <Text style={[styles.optionalToggleText, { color: colors.primary }]}>
-            {showOptionalFields ? '▼ ' + t('optionalTripDetails') : '▶ ' + t('optionalTripDetails')}
-          </Text>
-        </TouchableOpacity>
-
-        {showOptionalFields && (
-          <View style={[styles.optionalBox, { backgroundColor: isDark ? colors.surface : '#F8FAFC', borderColor: colors.border }]}>
-            <View style={styles.inputContainer}>
-              <Text style={[styles.label, { color: colors.textPrimary }]}>{t('startTime')}</Text>
-              <TouchableOpacity
-                style={[styles.touchableInput, { borderColor: colors.border, backgroundColor: isDark ? colors.surfaceVariant : '#FFFFFF' }]}
-                onPress={() => setShowTimePicker(true)}
-                activeOpacity={0.7}
-              >
-                <Text style={[styles.touchableText, { color: time ? colors.inputText : colors.inputPlaceholder }]}>
-                  {time ? formatTimeDisplay(time) : '09:00 AM'}
-                </Text>
-              </TouchableOpacity>
-            </View>
-
-            {showTimePicker && (
-              <DateTimePicker
-                value={time || new Date()}
-                mode="time"
-                display="default"
-                onChange={onTimeChange}
-              />
-            )}
-
-            <View style={styles.inputContainer}>
-              <Text style={[styles.label, { color: colors.textPrimary }]}>{t('estimatedReturnTime')}</Text>
-              <TouchableOpacity
-                style={[styles.touchableInput, { borderColor: colors.border, backgroundColor: isDark ? colors.surfaceVariant : '#FFFFFF' }]}
-                onPress={() => setShowReturnTimePicker(true)}
-                activeOpacity={0.7}
-              >
-                <Text style={[styles.touchableText, { color: returnTime ? colors.inputText : colors.inputPlaceholder }]}>
-                  {returnTime ? formatTimeDisplay(returnTime) : '--:--'}
-                </Text>
-              </TouchableOpacity>
-            </View>
-
-            {showReturnTimePicker && (
-              <DateTimePicker
-                value={returnTime || new Date()}
-                mode="time"
-                display="default"
-                onChange={onReturnTimeChange}
-              />
-            )}
-
-            <FormInput
-              label={t('distanceKmOptional')}
-              placeholder={t('exampleDistancePlaceholder')}
-              keyboardType="numeric"
-              value={distanceKm}
-              onChangeText={setDistanceKm}
-            />
-
-            {!isMultiDay && (
-              <>
-                <Text style={[styles.label, { color: colors.textPrimary }]}>{t('dutyHoursLabel')}</Text>
-                <View style={styles.chipRow}>
-                  {[4, 8, 10, 12, 14].map((hrs) => (
-                    <TouchableOpacity
-                      key={hrs}
-                      style={[
-                        styles.chip,
-                        { borderColor: colors.border, backgroundColor: isDark ? colors.surfaceVariant : '#FFFFFF' },
-                        dutyHours === hrs && [styles.chipActive, { backgroundColor: colors.primary, borderColor: colors.primary }],
-                      ]}
-                      onPress={() => setDutyHours(hrs)}
-                    >
-                      <Text style={[styles.chipText, { color: colors.textSecondary }, dutyHours === hrs && styles.chipTextActive]}>
-                        {t('hoursShort', { hours: hrs })}
-                      </Text>
-                    </TouchableOpacity>
-                  ))}
+        {/* VEHICLE + TRANSMISSION */}
+        <View style={styles.pairRow}>
+          <View style={styles.pairCol}>
+            <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>{t('vehicleTypeLabel')}</Text>
+            <View style={styles.pillGrid}>
+              {vehicleOptions.map((veh) => (
+                <View key={veh.key} style={styles.pillGridCell}>
+                  {renderPill(veh.key, veh.label, vehicleType === veh.key, () => setVehicleType(veh.key))}
                 </View>
-              </>
-            )}
+              ))}
+            </View>
+          </View>
+          <View style={styles.pairCol}>
+            <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>{t('transmissionLabel')}</Text>
+            <View style={styles.pillStack}>
+              {transmissionOptions.map((trOpt) =>
+                renderPill(trOpt.key, trOpt.label, transmission === trOpt.key, () => setTransmission(trOpt.key)),
+              )}
+            </View>
+          </View>
+        </View>
 
-            {/* DRIVER FOOD ARRANGEMENT (2 ACTIVE CHOICES ONLY: ALLOWANCE vs PROVIDED BY CUSTOMER) */}
-            <Text style={[styles.label, { color: colors.textPrimary, marginTop: 4 }]}>{t('foodArrangementPolicy')}</Text>
-            <View style={styles.chipRow}>
+        {/* SCHEDULE CARD */}
+        <AppCard variant="elevated" padding="md" style={styles.cardGap}>
+          <View style={styles.cardHeaderRow}>
+            <Text style={[styles.cardTitle, styles.cardTitleInline, { color: colors.textPrimary }]}>{t('schedule')}</Text>
+            <View style={[styles.segment, { backgroundColor: colors.surfaceSunken }]}>
               {[
-                { key: 'allowance' as const, label: t('foodAllowanceChoice', { rate: foodAllowancePerDay }) },
-                { key: 'provided_by_customer' as const, label: t('foodProvidedChoice') },
-              ].map((opt) => (
+                { key: 'single', label: t('singleDay'), active: !isMultiDay, onPress: () => setIsMultiDay(false) },
+                { key: 'multi', label: t('multiDay'), active: isMultiDay, onPress: () => setIsMultiDay(true) },
+              ].map((seg) => (
                 <TouchableOpacity
-                  key={opt.key}
-                  style={[
-                    styles.chip,
-                    { borderColor: colors.border, backgroundColor: isDark ? colors.surfaceVariant : '#FFFFFF' },
-                    foodArrangement === opt.key && [styles.chipActive, { backgroundColor: colors.primary, borderColor: colors.primary }],
-                  ]}
-                  onPress={() => setFoodArrangement(opt.key)}
+                  key={seg.key}
+                  onPress={seg.onPress}
+                  activeOpacity={0.8}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: seg.active }}
+                  style={[styles.segmentBtn, seg.active && { backgroundColor: colors.primary }]}
                 >
-                  <Text style={[styles.chipText, { color: colors.textSecondary }, foodArrangement === opt.key && styles.chipTextActive]}>
-                    {opt.label}
+                  <Text
+                    numberOfLines={1}
+                    style={[styles.segmentText, { color: seg.active ? colors.textOnPrimary : colors.textSecondary }]}
+                  >
+                    {seg.label}
                   </Text>
                 </TouchableOpacity>
               ))}
             </View>
-            <View
-              style={[
-                styles.foodAllowanceCard,
-                {
-                  backgroundColor:
-                    foodArrangement === 'provided_by_customer'
-                      ? isDark ? colors.surfaceVariant : '#EFF6FF'
-                      : isDark ? colors.surfaceVariant : '#F0FDF4',
-                  borderColor:
-                    foodArrangement === 'provided_by_customer'
-                      ? isDark ? colors.border : '#BFDBFE'
-                      : isDark ? colors.border : '#BBF7D0',
-                },
-              ]}
-            >
-              <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4 }}>
-                <Text style={{ fontSize: 16, marginRight: 6 }}>🍽️</Text>
-                <Text
-                  style={[
-                    styles.foodAllowanceTitle,
-                    { color: isDark ? colors.textPrimary : foodArrangement === 'provided_by_customer' ? '#1E40AF' : '#166534' },
-                  ]}
-                >
-                  {foodArrangement === 'provided_by_customer' ? t('foodProvided') : t('foodAllowance')}
-                </Text>
-              </View>
-              <Text
-                style={[
-                  styles.foodAllowanceAmountText,
-                  { color: isDark ? colors.primary : foodArrangement === 'provided_by_customer' ? '#1D4ED8' : '#15803D' },
-                ]}
-              >
-                {foodArrangement === 'provided_by_customer'
-                  ? '₹0'
-                  : `₹${foodAllowancePerDay}${t('perDay')} (${t('total')}: ₹${foodAllowancePerDay * (isMultiDay && endDate && date ? calculateDaysCount(formatDateDisplay(date), formatDateDisplay(endDate)) : 1)})`}
-              </Text>
-              <Text
-                style={[
-                  styles.foodAllowanceDescription,
-                  { color: isDark ? colors.textSecondary : foodArrangement === 'provided_by_customer' ? '#1E3A8A' : '#166534' },
-                ]}
-              >
-                {foodArrangement === 'provided_by_customer'
-                  ? t('foodProvidedNote')
-                  : t('foodAllowanceNote', { rate: foodAllowancePerDay })}
+          </View>
+
+          <View style={styles.tileRow}>
+            {renderPickerTile(
+              <Calendar size={18} color={colors.primary} />,
+              isMultiDay ? `${t('startDate')} *` : `${t('date')} *`,
+              date ? formatDateDisplay(date) : null,
+              isMultiDay ? t('startDate') : t('date'),
+              () => setShowDatePicker(true),
+              errors.date,
+            )}
+            {isMultiDay
+              ? renderPickerTile(
+                  <Calendar size={18} color={colors.primary} />,
+                  `${t('endDate')} *`,
+                  endDate ? formatDateDisplay(endDate) : null,
+                  t('endDate'),
+                  () => setShowEndDatePicker(true),
+                  errors.endDate,
+                )
+              : renderPickerTile(
+                  <Clock size={18} color={colors.primary} />,
+                  t('startTime'),
+                  time ? formatTimeDisplay(time) : null,
+                  '09:00 AM',
+                  () => setShowTimePicker(true),
+                )}
+          </View>
+
+          {isMultiDay ? (
+            <View style={styles.tileRow}>
+              {renderPickerTile(
+                <Clock size={18} color={colors.primary} />,
+                t('startTime'),
+                time ? formatTimeDisplay(time) : null,
+                '09:00 AM',
+                () => setShowTimePicker(true),
+              )}
+              <View style={styles.tileCol} />
+            </View>
+          ) : null}
+
+          {showDatePicker && (
+            <DateTimePicker
+              value={date || new Date()}
+              mode="date"
+              display="default"
+              onChange={onDateChange}
+              minimumDate={new Date()}
+            />
+          )}
+
+          {isMultiDay && showEndDatePicker && (
+            <DateTimePicker
+              value={endDate || date || new Date()}
+              mode="date"
+              display="default"
+              onChange={onEndDateChange}
+              minimumDate={date || new Date()}
+            />
+          )}
+
+          {showTimePicker && (
+            <DateTimePicker
+              value={time || new Date()}
+              mode="time"
+              display="default"
+              onChange={onTimeChange}
+            />
+          )}
+
+          {date ? (
+            <View style={[styles.daysSummary, { backgroundColor: colors.primarySoft }]}>
+              <Calendar size={14} color={colors.primarySoftText} />
+              <Text style={[styles.daysSummaryText, { color: colors.primarySoftText }]}>
+                {computedDays} {computedDays === 1 ? (t('day') || 'Day') : (t('days') || 'Days')} ({t('basicRatePerDay')})
               </Text>
             </View>
+          ) : null}
 
-            {tripType === 'outstation' && (
-              <>
-                <Text style={[styles.label, { color: colors.textPrimary, marginTop: 8 }]}>{t('accommodation')}</Text>
-                <View style={styles.chipRow}>
-                  {[
-                    { key: 'not_required', label: t('notRequired') },
-                    { key: 'provided_by_customer', label: t('accommodationProvided') },
-                  ].map((opt) => (
-                    <TouchableOpacity
-                      key={opt.key}
-                      style={[
-                        styles.chip,
-                        { borderColor: colors.border, backgroundColor: isDark ? colors.surfaceVariant : '#FFFFFF' },
-                        accommodation === opt.key && [styles.chipActive, { backgroundColor: colors.primary, borderColor: colors.primary }],
-                      ]}
-                      onPress={() => setAccommodation(opt.key as any)}
-                    >
-                      <Text style={[styles.chipText, { color: colors.textSecondary }, accommodation === opt.key && styles.chipTextActive]}>
-                        {opt.label}
-                      </Text>
-                    </TouchableOpacity>
-                  ))}
-                </View>
-              </>
-            )}
+          {startsSoon ? (
+            <View style={[styles.warningBox, { backgroundColor: colors.warningSoft, borderColor: colors.warning }]}>
+              <AlertTriangle size={16} color={colors.warningSoftText} />
+              <Text style={[styles.warningText, { color: colors.warningSoftText }]}>{t('trip3_startSoonWarning')}</Text>
+            </View>
+          ) : null}
+        </AppCard>
 
-            <FormInput
-              label={t('notes')}
-              placeholder={t('notesPlaceholder')}
-              value={additionalRequirements}
-              onChangeText={setAdditionalRequirements}
-              multiline
-              style={{ height: 60, textAlignVertical: 'top' }}
-            />
-          </View>
-        )}
-
-        <View style={styles.footer}>
-          <PrimaryButton title={t('findAvailableDrivers')} onPress={handleSearch} />
+        {/* FOOD ARRANGEMENT */}
+        <Text style={[styles.sectionHeading, { color: colors.textPrimary }]}>{t('foodArrangementPolicy')}</Text>
+        <View style={styles.foodRow}>
+          {[
+            {
+              key: 'allowance' as const,
+              label: t('foodAllowanceChoice', { rate: foodAllowancePerDay }),
+              amount: `₹${foodAllowancePerDay}${t('perDay')}`,
+            },
+            { key: 'provided_by_customer' as const, label: t('foodProvidedChoice'), amount: '₹0' },
+          ].map((opt) => {
+            const selected = foodArrangement === opt.key;
+            return (
+              <AppCard
+                key={opt.key}
+                variant="outlined"
+                padding="md"
+                selected={selected}
+                onPress={() => setFoodArrangement(opt.key)}
+                accessibilityLabel={opt.label}
+                style={styles.foodCard}
+              >
+                <IconBadge icon={Utensils} tone={opt.key === 'allowance' ? 'success' : 'info'} size="sm" />
+                <Text style={[styles.foodLabel, { color: colors.textPrimary }]} numberOfLines={2}>
+                  {opt.label}
+                </Text>
+                <Text style={[styles.foodAmount, { color: selected ? colors.primary : colors.textSecondary }]}>
+                  {opt.amount}
+                </Text>
+              </AppCard>
+            );
+          })}
         </View>
+        <Text style={[styles.foodNote, { color: colors.textSecondary }]}>
+          {foodArrangement === 'provided_by_customer'
+            ? t('foodProvidedNote')
+            : `${t('foodAllowanceNote', { rate: foodAllowancePerDay })} ${t('total')}: ₹${foodTotal}`}
+        </Text>
+
+        {/* COLLAPSIBLE OPTIONAL DETAILS */}
+        <AppCard variant="outlined" padding="md" style={styles.cardGap}>
+          <TouchableOpacity
+            style={styles.optionalHeader}
+            onPress={() => setShowOptionalFields(!showOptionalFields)}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel={t('optionalTripDetails')}
+            accessibilityState={{ expanded: showOptionalFields }}
+          >
+            <IconBadge icon={SlidersHorizontal} tone="primary" size="sm" />
+            <Text style={[styles.optionalTitle, { color: colors.textPrimary }]} numberOfLines={1}>
+              {t('optionalTripDetails')}
+            </Text>
+            {!isMultiDay && !showOptionalFields ? (
+              <View
+                style={[
+                  styles.summaryPill,
+                  { backgroundColor: dutyHoursCustomized ? colors.primarySoft : colors.surfaceSunken },
+                ]}
+              >
+                <Clock size={12} color={dutyHoursCustomized ? colors.primarySoftText : colors.textSecondary} />
+                <Text
+                  style={[
+                    styles.summaryPillText,
+                    { color: dutyHoursCustomized ? colors.primarySoftText : colors.textSecondary },
+                  ]}
+                >
+                  {t('hoursShort', { hours: dutyHours })}
+                </Text>
+              </View>
+            ) : null}
+            {showOptionalFields ? (
+              <ChevronUp size={18} color={colors.textSecondary} />
+            ) : (
+              <ChevronDown size={18} color={colors.textSecondary} />
+            )}
+          </TouchableOpacity>
+
+          {showOptionalFields && (
+            <View style={[styles.optionalBody, { borderTopColor: colors.borderSubtle }]}>
+              {!isMultiDay && (
+                <>
+                  <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>{t('dutyHoursLabel')}</Text>
+                  <View style={styles.dutyRow}>
+                    {[4, 8, 10, 12, 14].map((hrs) =>
+                      renderPill(String(hrs), t('hoursShort', { hours: hrs }), dutyHours === hrs, () =>
+                        setDutyHours(hrs),
+                      ),
+                    )}
+                  </View>
+                </>
+              )}
+
+              <View style={styles.tileRow}>
+                {renderPickerTile(
+                  <Clock size={18} color={colors.primary} />,
+                  t('estimatedReturnTime'),
+                  returnTime ? formatTimeDisplay(returnTime) : null,
+                  '--:--',
+                  () => setShowReturnTimePicker(true),
+                )}
+                <View style={styles.tileCol} />
+              </View>
+
+              {showReturnTimePicker && (
+                <DateTimePicker
+                  value={returnTime || new Date()}
+                  mode="time"
+                  display="default"
+                  onChange={onReturnTimeChange}
+                />
+              )}
+
+              <FormInput
+                label={t('distanceKmOptional')}
+                placeholder={t('exampleDistancePlaceholder')}
+                keyboardType="numeric"
+                value={distanceKm}
+                onChangeText={setDistanceKm}
+              />
+
+              {tripType === 'outstation' && (
+                <>
+                  <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>{t('accommodation')}</Text>
+                  <View style={styles.dutyRow}>
+                    {[
+                      { key: 'not_required', label: t('notRequired') },
+                      { key: 'provided_by_customer', label: t('accommodationProvided') },
+                    ].map((opt) =>
+                      renderPill(opt.key, opt.label, accommodation === opt.key, () => setAccommodation(opt.key as any)),
+                    )}
+                  </View>
+                </>
+              )}
+
+              <FormInput
+                label={t('notes')}
+                placeholder={t('notesPlaceholder')}
+                value={additionalRequirements}
+                onChangeText={setAdditionalRequirements}
+                multiline
+                style={{ height: 60, textAlignVertical: 'top' }}
+              />
+            </View>
+          )}
+        </AppCard>
       </ScrollView>
+
+      {/* PINNED BOTTOM CTA */}
+      <View
+        onLayout={(e) => setBottomBarHeight(e.nativeEvent.layout.height)}
+        style={[
+          styles.bottomBar,
+          {
+            backgroundColor: colors.surfaceElevated,
+            borderTopColor: colors.borderSubtle,
+            paddingBottom: insets.bottom + theme.spacing.sm,
+          },
+        ]}
+      >
+        <Text style={[styles.bottomSummary, { color: colors.textSecondary }]} numberOfLines={1}>
+          {computedDays} {computedDays === 1 ? (t('day') || 'Day') : (t('days') || 'Days')}
+          {'  ·  '}
+          {selectedVehicleLabel}
+          {'  ·  '}
+          {selectedTransmissionLabel}
+        </Text>
+        <PrimaryButton
+          title={t('findAvailableDrivers')}
+          onPress={handleSearch}
+          size="lg"
+          fullWidth
+          icon={ArrowRight}
+        />
+      </View>
     </SafeAreaView>
   );
 };
@@ -811,152 +821,150 @@ export const TripRequirements = ({ route, navigation }: any) => {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   content: { padding: theme.spacing.md },
-  title: { fontSize: 24, fontWeight: 'bold' },
-  subtitle: { fontSize: 13, marginBottom: theme.spacing.md },
-  sectionHeading: { fontSize: 14, fontWeight: '700', marginTop: theme.spacing.sm, marginBottom: 8 },
-  toggleRow: { flexDirection: 'row', gap: 10, marginBottom: theme.spacing.md },
-  toggleBtn: {
-    flex: 1,
-    paddingVertical: 12,
-    alignItems: 'center',
-    borderRadius: theme.radii.standard,
-    borderWidth: 1,
-  },
-  toggleBtnActive: {},
-  toggleBtnText: { fontSize: 13, fontWeight: '600' },
-  toggleBtnTextActive: { color: '#FFFFFF', fontWeight: 'bold' },
-  inputContainer: { marginBottom: theme.spacing.md },
-  label: { fontSize: 13, fontWeight: '600', marginBottom: 6 },
-  touchableInput: {
-    borderWidth: 1,
-    borderRadius: theme.radii.standard,
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-    justifyContent: 'center',
-  },
-  touchableText: { fontSize: 15 },
-  placeholderText: {},
-  inputError: { borderColor: '#EF4444' },
-  errorText: { fontSize: 11, marginTop: 4 },
-  daysBadge: {
-    padding: 10,
-    borderRadius: 8,
-    borderWidth: 1,
-    marginBottom: theme.spacing.md,
-    alignItems: 'center',
-  },
-  daysBadgeText: { fontWeight: 'bold', fontSize: 13 },
-  optionalToggle: {
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    marginBottom: theme.spacing.md,
-  },
-  optionalToggleText: { fontWeight: 'bold', fontSize: 13 },
-  optionalBox: {
-    padding: theme.spacing.md,
-    borderRadius: theme.radii.standard,
-    borderWidth: 1,
-    marginBottom: theme.spacing.md,
-  },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: theme.spacing.md },
-  chip: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 16,
-    borderWidth: 1,
-  },
-  chipActive: {},
-  chipText: { fontSize: 12, fontWeight: '500' },
-  chipTextActive: { color: '#FFFFFF', fontWeight: 'bold' },
-  foodAllowanceCard: {
-    padding: 12,
-    borderRadius: 8,
-    borderWidth: 1,
-    marginBottom: theme.spacing.md,
-  },
-  foodAllowanceTitle: {
-    fontSize: 13,
-    fontWeight: 'bold',
-  },
-  foodAllowanceAmountText: {
-    fontSize: 14,
-    fontWeight: 'bold',
-    marginBottom: 4,
-  },
-  foodAllowanceDescription: {
-    fontSize: 11,
-    lineHeight: 16,
-  },
-  stopsSection: {
-    borderLeftWidth: 2,
-    paddingLeft: 12,
-    marginBottom: theme.spacing.md,
-  },
-  stopsHeaderRow: {
+  title: { ...theme.typography.title },
+  subtitle: { ...theme.typography.bodyMd, marginBottom: theme.spacing.md },
+  cardGap: { marginBottom: theme.spacing.md },
+  cardTitle: { ...theme.typography.subheading, marginBottom: theme.spacing.sm },
+  cardTitleInline: { marginBottom: 0, flexShrink: 1, marginRight: theme.spacing.sm },
+  cardHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 8,
+    marginBottom: theme.spacing.md,
   },
-  addStopBtn: {
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 16,
-    borderWidth: 1,
-  },
-  addStopBtnText: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  stopCard: {
-    borderWidth: 1,
-    borderRadius: theme.radii.standard,
-    padding: 10,
-    marginBottom: 10,
-  },
-  stopCardHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 8,
-    flexWrap: 'wrap',
-    gap: 6,
-  },
-  stopBadgeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  stopIndexBadge: {
+  sectionHeading: { ...theme.typography.subheading, marginBottom: theme.spacing.sm },
+  fieldLabel: { ...theme.typography.small, marginBottom: 6 },
+
+  // Route rail
+  routeRow: { flexDirection: 'row' },
+  railCol: { width: 28, alignItems: 'center' },
+  railMarker: { height: 28, justifyContent: 'center', alignItems: 'center' },
+  railLine: { width: 2, flex: 1, borderRadius: 1, marginBottom: 2 },
+  routeBody: { flex: 1, marginLeft: theme.spacing.sm, position: 'relative' },
+  stopNumber: {
     width: 22,
     height: 22,
     borderRadius: 11,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  stopIndexBadgeText: {
-    color: '#FFFFFF',
-    fontSize: 11,
-    fontWeight: 'bold',
-  },
-  stopTitleText: {
-    fontSize: 13,
-    fontWeight: '700',
-  },
+  stopNumberText: { ...theme.typography.micro, ...theme.tabularNums },
   stopControls: {
+    position: 'absolute',
+    top: -4,
+    right: 0,
+    flexDirection: 'row',
+    gap: 6,
+    zIndex: 2,
+  },
+  stopIconBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: theme.radii.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  addStopRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingTop: theme.spacing.sm,
+    marginTop: theme.spacing.xs,
+    gap: theme.spacing.sm,
   },
-  stopActionBtn: {
+  hintText: { ...theme.typography.small, flex: 1 },
+
+  // Paired selectors
+  pairRow: { flexDirection: 'row', gap: theme.spacing.sm, marginBottom: theme.spacing.md },
+  pairCol: { flex: 1 },
+  pillStack: { gap: theme.spacing.xs },
+  pillGrid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -2 },
+  pillGridCell: { width: '50%', paddingHorizontal: 2, paddingBottom: theme.spacing.xs },
+  pill: {
+    minHeight: 40,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderRadius: theme.radii.pill,
     borderWidth: 1,
-    borderRadius: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pillText: { ...theme.typography.label, fontSize: 13 },
+
+  // Schedule
+  segment: { flexDirection: 'row', borderRadius: theme.radii.pill, padding: 3 },
+  segmentBtn: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: theme.radii.pill },
+  segmentText: { ...theme.typography.small, fontWeight: '600' },
+  tileRow: { flexDirection: 'row', gap: theme.spacing.sm, marginBottom: theme.spacing.sm },
+  tileCol: { flex: 1 },
+  tile: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 48,
+    paddingHorizontal: 12,
+    borderRadius: theme.radii.md,
+    borderWidth: 1,
+    gap: theme.spacing.sm,
+  },
+  tileText: { ...theme.typography.bodyMd, ...theme.tabularNums, flex: 1 },
+  errorText: { ...theme.typography.small, marginTop: 4 },
+  daysSummary: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: theme.radii.pill,
+    marginBottom: theme.spacing.sm,
+  },
+  daysSummaryText: { ...theme.typography.small, ...theme.tabularNums, fontWeight: '600' },
+  dutyRow: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.xs, marginBottom: theme.spacing.sm },
+  warningBox: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: theme.spacing.sm,
+    padding: 10,
+    borderRadius: theme.radii.md,
+    borderWidth: 1,
+    marginTop: theme.spacing.xs,
+  },
+  warningText: { ...theme.typography.small, flex: 1 },
+
+  // Food
+  foodRow: { flexDirection: 'row', gap: theme.spacing.sm, marginBottom: theme.spacing.sm },
+  foodCard: { flex: 1, gap: 6 },
+  foodLabel: { ...theme.typography.label, fontSize: 13 },
+  foodAmount: { ...theme.typography.subheading, ...theme.tabularNums },
+  foodNote: { ...theme.typography.small, marginBottom: theme.spacing.md },
+
+  // Optional
+  optionalHeader: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, minHeight: 40 },
+  optionalTitle: { ...theme.typography.label, flex: 1 },
+  summaryPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     paddingHorizontal: 8,
     paddingVertical: 4,
+    borderRadius: theme.radii.pill,
   },
-  stopActionText: {
-    fontSize: 11,
-    fontWeight: '600',
+  summaryPillText: { ...theme.typography.small, ...theme.tabularNums, fontWeight: '600' },
+  optionalBody: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    marginTop: theme.spacing.sm,
+    paddingTop: theme.spacing.md,
   },
-  footer: { marginTop: theme.spacing.sm, marginBottom: theme.spacing.xxl },
+
+  // Bottom bar
+  bottomBar: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    paddingHorizontal: theme.spacing.md,
+    paddingTop: theme.spacing.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  bottomSummary: { ...theme.typography.small, ...theme.tabularNums, marginBottom: theme.spacing.sm, textAlign: 'center' },
 });

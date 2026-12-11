@@ -91,7 +91,7 @@ describe('End-to-End Booking Lifecycle & Pricing Verification', () => {
       expect(advance).toBe(300); // 20% of 1500
     });
 
-    test('Outstation Multi-Day (3 Days): 3×₹900 (discounted) + 3×₹500 food + 2 nights + 2 hrs overtime', () => {
+    test('Outstation Multi-Day (3 Days): 3×₹900 (discounted) + 3×₹500 food + 2 nights (₹0) + 2 hrs overtime', () => {
       const days = calculateDaysCount('2026-10-25', '2026-10-27');
       expect(days).toBe(3);
 
@@ -99,7 +99,7 @@ describe('End-to-End Booking Lifecycle & Pricing Verification', () => {
       expect(food).toBe(1500); // 3 * 500
 
       const nights = calculateNightAllowance(2);
-      expect(nights).toBe(600); // 2 * 300
+      expect(nights).toBe(0); // night allowance no longer charged
 
       const overtime = calculateOvertimeCost(2);
       expect(overtime).toBe(200); // 2 * 100
@@ -112,11 +112,11 @@ describe('End-to-End Booking Lifecycle & Pricing Verification', () => {
         nightCount: 2,
         extraHours: 2,
       });
-      // 3 * 900 = 2700 + 1500 food + 600 night + 200 overtime = 5000
-      expect(total).toBe(5000);
+      // 3 * 900 = 2700 + 1500 food + 0 night + 200 overtime = 4400
+      expect(total).toBe(4400);
 
       const advance = calculateAdvanceDeposit(total, undefined, DEFAULT_STANDARD_RATE_CARD);
-      expect(advance).toBe(1000); // 20% of 5000
+      expect(advance).toBe(880); // 20% of 4400
     });
 
     test('Zero Double-Counting: Ensuring food allowance is added exactly once', () => {

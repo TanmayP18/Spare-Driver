@@ -1,12 +1,16 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, KeyboardAvoidingView, Platform, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, KeyboardAvoidingView, Platform, Pressable, ScrollView } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { ArrowLeft, KeyRound, Mail, MailCheck } from 'lucide-react-native';
 import { theme } from '../../theme';
-import { FormInput } from '../../components/FormInput';
 import { PrimaryButton } from '../../components/PrimaryButton';
+import { AppCard } from '../../components/AppCard';
+import { IconBadge } from '../../components/IconBadge';
 import { AuthService } from '../../services/authService';
 import { LanguageSelector } from '../../components/LanguageSelector';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAppTheme } from '../../context/ThemeContext';
+import { AuthInput, AuthErrorBanner } from './LoginScreen';
 
 export const ForgotPasswordScreen = ({ navigation }: any) => {
   const [email, setEmail] = useState('');
@@ -35,54 +39,116 @@ export const ForgotPasswordScreen = ({ navigation }: any) => {
   };
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      style={[styles.container, { backgroundColor: colors.background }]}
-    >
-      <View style={styles.content}>
-        <View style={styles.topBar}>
+    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={['top', 'bottom']}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={styles.container}
+      >
+        <View style={styles.header}>
+          <Pressable
+            onPress={() => navigation.goBack()}
+            hitSlop={theme.hitSlop}
+            accessibilityRole="button"
+            accessibilityLabel={t('backToLogin')}
+            style={[styles.backIcon, { backgroundColor: colors.surfaceSunken }]}
+          >
+            <ArrowLeft size={22} color={colors.textPrimary} />
+          </Pressable>
           <LanguageSelector compact />
         </View>
 
-        <Text style={[styles.title, { color: colors.textPrimary }]}>{t('resetPassword')}</Text>
-        <Text style={[styles.subtitle, { color: colors.textSecondary }]}>{t('resetPasswordSub')}</Text>
-        
-        {error ? <Text style={styles.errorText}>{error}</Text> : null}
-        {success ? <Text style={styles.successText}>{t('passwordResetSent')}</Text> : null}
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.hero}>
+            <IconBadge icon={KeyRound} tone="primary" size="lg" />
+            <Text style={[styles.title, { color: colors.textPrimary }]}>{t('resetPassword')}</Text>
+            <Text style={[styles.subtitle, { color: colors.textSecondary }]}>{t('resetPasswordSub')}</Text>
+          </View>
 
-        <FormInput 
-          label={t('email')} 
-          placeholder={t('exampleEmailPlaceholder')} 
-          value={email} 
-          onChangeText={setEmail} 
-          keyboardType="email-address" 
-          autoCapitalize="none" 
-        />
+          <AuthErrorBanner message={error} />
 
-        <PrimaryButton 
-          title={loading ? t('loading') : t('sendResetLink')} 
-          onPress={handleReset} 
-          disabled={loading || success}
-          style={styles.submitBtn}
-        />
+          {success ? (
+            <AppCard variant="tinted" padding="md" style={styles.successCard}>
+              <View style={styles.successRow} accessibilityLiveRegion="polite">
+                <IconBadge icon={MailCheck} tone="success" size="md" />
+                <View style={styles.successTextWrap}>
+                  <Text style={[styles.successTitle, { color: colors.textPrimary }]}>{t('authV2_checkInbox')}</Text>
+                  <Text style={[styles.successBody, { color: colors.textSecondary }]}>{t('passwordResetSent')}</Text>
+                </View>
+              </View>
+            </AppCard>
+          ) : null}
 
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Text style={[styles.backText, { color: colors.primary }]}>{t('backToLogin')}</Text>
-        </TouchableOpacity>
-      </View>
-    </KeyboardAvoidingView>
+          <AuthInput
+            label={t('email')}
+            icon={Mail}
+            placeholder={t('exampleEmailPlaceholder')}
+            value={email}
+            onChangeText={setEmail}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoComplete="email"
+            textContentType="emailAddress"
+          />
+
+          <PrimaryButton
+            title={loading ? t('loading') : t('sendResetLink')}
+            onPress={handleReset}
+            loading={loading}
+            disabled={success}
+            size="lg"
+            fullWidth
+            style={styles.submitBtn}
+          />
+
+          <Pressable
+            onPress={() => navigation.goBack()}
+            hitSlop={theme.hitSlop}
+            accessibilityRole="link"
+            style={styles.backLink}
+          >
+            <Text style={[styles.linkText, { color: colors.primarySoftText }]}>{t('backToLogin')}</Text>
+          </Pressable>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, justifyContent: 'center' },
-  content: { padding: theme.spacing.xl },
-  topBar: { alignItems: 'flex-end', marginBottom: 12 },
-  title: { fontSize: 24, fontWeight: 'bold', marginBottom: theme.spacing.xs },
-  subtitle: { fontSize: 14, marginBottom: theme.spacing.xl, lineHeight: 20 },
-  errorText: { color: theme.colors.danger, marginBottom: theme.spacing.md },
-  successText: { color: '#059669', marginBottom: theme.spacing.md, fontWeight: 'bold' },
-  submitBtn: { marginTop: theme.spacing.sm, marginBottom: theme.spacing.lg },
-  backBtn: { alignItems: 'center' },
-  backText: { fontWeight: '600', fontSize: 14 }
+  container: { flex: 1 },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: theme.spacing.md,
+    paddingTop: theme.spacing.sm,
+  },
+  backIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  scroll: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    paddingHorizontal: theme.spacing.lg,
+    paddingVertical: theme.spacing.xl,
+  },
+  hero: { alignItems: 'center', marginBottom: theme.spacing.lg },
+  title: { ...theme.typography.title, textAlign: 'center', marginTop: theme.spacing.md },
+  subtitle: { ...theme.typography.bodyMd, textAlign: 'center', marginTop: theme.spacing.xs },
+  successCard: { marginBottom: theme.spacing.md },
+  successRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md },
+  successTextWrap: { flex: 1 },
+  successTitle: { ...theme.typography.subheading },
+  successBody: { ...theme.typography.bodyMd, marginTop: theme.spacing.xxs },
+  submitBtn: { marginTop: theme.spacing.sm },
+  backLink: { alignSelf: 'center', marginTop: theme.spacing.lg, paddingVertical: theme.spacing.xs },
+  linkText: { ...theme.typography.label },
 });

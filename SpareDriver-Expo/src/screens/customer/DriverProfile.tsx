@@ -1,5 +1,29 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, ActivityIndicator, TouchableOpacity, Alert } from 'react-native';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  ActivityIndicator,
+  Pressable,
+  Alert,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+  BadgeCheck,
+  BarChart3,
+  Briefcase,
+  CheckCircle2,
+  FileCheck2,
+  Lock,
+  MapPin,
+  MessageSquareQuote,
+  Route,
+  ShieldCheck,
+  Sparkles,
+  Star,
+  UserRound,
+} from 'lucide-react-native';
 import { theme } from '../../theme';
 import { DriverService } from '../../services/driverService';
 import { ReviewService } from '../../services/reviewService';
@@ -11,12 +35,19 @@ import {
   getOrRefreshDriverReviewSummary,
 } from '../../services/aiSummaryService';
 import { CustomerReference, DriverSummary, Review, StandardRateCard } from '../../types';
+import { formatCurrency } from '../../utils/pricingUtils';
+import { formatRating } from '../../utils/formatters';
 import { Avatar } from '../../components/Avatar';
 import { PrimaryButton } from '../../components/PrimaryButton';
-import { BaseCard } from '../../components/BaseCard';
+import { AppCard } from '../../components/AppCard';
+import { IconBadge } from '../../components/IconBadge';
+import { SectionHeader } from '../../components/SectionHeader';
+import { estimateSubLabel, estimateTripFromSearchParams } from '../../utils/tripEstimate';
 import { getAuth } from '@react-native-firebase/auth';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
+
+const STAR_COUNT = 5;
 
 export const DriverProfile = ({ route, navigation }: any) => {
   const { driverId, searchParams } = route.params;
@@ -28,8 +59,9 @@ export const DriverProfile = ({ route, navigation }: any) => {
   const [summaryLoading, setSummaryLoading] = useState(false);
   const [contactRequested, setContactRequested] = useState<Record<string, boolean>>({});
 
-  const { colors, isDark } = useAppTheme();
+  const { colors } = useAppTheme();
   const { t, language } = useLanguage();
+  const insets = useSafeAreaInsets();
 
   useEffect(() => {
     let active = true;
@@ -104,331 +136,594 @@ export const DriverProfile = ({ route, navigation }: any) => {
     );
   }
 
+  const isVerified = driver.verificationStatus === 'verified';
+  const locality = driver.baseLocation?.area || driver.serviceArea || '';
+  const vehicleClasses = driver.dlVehicleClasses || [];
+  const reviewTotal = reviews.length || driver.reviewCount || 0;
+  // Same live estimate as DriverCard and BookingReview (customer's TripRequirements + rate card).
+  const estimate = estimateTripFromSearchParams(searchParams, rateCard);
+  const estimateLabelKey = estimateSubLabel(estimate);
+  const estimateLabel = t(estimateLabelKey.key as any, estimateLabelKey.params);
+
+  const renderStars = (rating: number, size = 14) => (
+    <View style={styles.starRow}>
+      {Array.from({ length: STAR_COUNT }).map((_, i) => {
+        const filled = i < Math.round(rating);
+        const tint = filled ? colors.starActive : colors.border;
+        return <Star key={i} size={size} color={tint} fill={filled ? tint : 'transparent'} />;
+      })}
+    </View>
+  );
+
+  const rateRows: { key: string; label: string; value: string; highlight?: boolean; note?: string }[] = [
+    {
+      key: 'local',
+      label: t('localDayRate'),
+      value: `${formatCurrency(driver.dailyRateLocal || rateCard.dailyRateLocal)}${t('perDay')}`,
+    },
+    {
+      key: 'outstation',
+      label: t('outstationDayRate'),
+      value: `${formatCurrency(driver.dailyRateOutstation || rateCard.dailyRateOutstation)}${t('perDay')}`,
+    },
+    {
+      key: 'food',
+      label: t('mandatoryFoodAllowanceTitle'),
+      value: `${formatCurrency(rateCard.foodAllowancePerDay)}${t('perDay')}`,
+    },
+  ];
+  const multiDay = driver.multiDayDailyRate || rateCard.multiDayDiscountDailyRate;
+  if (multiDay) {
+    rateRows.push({
+      key: 'multiDay',
+      label: t('multiDayDailyRateLabel'),
+      value: `${formatCurrency(multiDay)}${t('perDay')}`,
+      highlight: true,
+    });
+  }
+  const extraHour = driver.extraHourRate || rateCard.extraHourRate;
+  if (extraHour) {
+    rateRows.push({
+      key: 'extraHour',
+      label: t('extraHourRate'),
+      value: `${formatCurrency(extraHour)}${t('perHr')}`,
+      note: t('extraHourMutuallyAgreed'),
+    });
+  }
+  if (driver.advanceDepositRequired) {
+    rateRows.push({
+      key: 'advance',
+      label: t('advanceRequiredLabel'),
+      value: formatCurrency(driver.advanceDepositRequired),
+    });
+  }
+
+  const showBeFirst = driver.reviewCount === 0 && reviews.length === 0;
+  const isGemini = reviewSummary?.source === 'gemini';
+
   return (
-    <ScrollView style={[styles.container, { backgroundColor: colors.background }]} contentContainerStyle={styles.content}>
-      <BaseCard style={styles.headerCard}>
-        <Avatar initials={driver.initials} photoUrl={driver.photoUrl} size={80} style={styles.avatar} />
-        <Text style={[styles.name, { color: colors.textPrimary }]}>{driver.name}</Text>
-        {driver.verificationStatus === 'verified' && (
-          <Text style={[styles.verified, { color: colors.success }]}>✓ {t('verified')}</Text>
-        )}
-        
-        <View style={[styles.statsRow, { borderTopColor: colors.border }]}>
-          <View style={styles.statBox}>
-            <Text style={[styles.statValue, { color: colors.textPrimary }]}>★ {driver.avgRating || '5.0'}</Text>
-            <Text style={[styles.statLabel, { color: colors.textSecondary }]}>
-              {t('reviewsCountBadge', { count: reviews.length || driver.reviewCount || 0 })}
-            </Text>
-          </View>
-          <View style={styles.statBox}>
-            <Text style={[styles.statValue, { color: colors.textPrimary }]}>
-              {t('yearsShortVal', { years: driver.experienceYears })}
-            </Text>
-            <Text style={[styles.statLabel, { color: colors.textSecondary }]}>{t('yearsOfExp')}</Text>
-          </View>
-          <View style={styles.statBox}>
-            <Text style={[styles.statValue, { color: colors.primary }]}>₹{driver.dailyRateLocal || 800}{t('perDay')}</Text>
-            <Text style={[styles.statLabel, { color: colors.textSecondary }]}>{t('basicRatePerDay')}</Text>
-          </View>
-        </View>
-      </BaseCard>
-
-      <BaseCard>
-        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>{t('rateCardAndTerms')}</Text>
-        <View style={{ marginTop: 4 }}>
-          <Text style={[styles.bodyText, { color: colors.textPrimary }]}>
-            • {t('localDayRate')}: ₹{driver.dailyRateLocal || rateCard.dailyRateLocal}{t('perDay')}
-          </Text>
-          <Text style={[styles.bodyText, { color: colors.textPrimary }]}>
-            • {t('outstationDayRate')}: ₹{driver.dailyRateOutstation || rateCard.dailyRateOutstation}{t('perDay')}
-          </Text>
-          <Text style={[styles.bodyText, { color: colors.textPrimary }]}>
-            • {t('mandatoryFoodAllowanceTitle')}: ₹{rateCard.foodAllowancePerDay}{t('perDay')}
-          </Text>
-          {(driver.multiDayDailyRate || rateCard.multiDayDiscountDailyRate) ? (
-            <Text style={[styles.bodyText, { color: colors.primary, fontWeight: '600' }]}>
-              • {t('multiDayDailyRateLabel')}: ₹{driver.multiDayDailyRate || rateCard.multiDayDiscountDailyRate}{t('perDay')}
-            </Text>
-          ) : null}
-          {(driver.extraHourRate || rateCard.extraHourRate) ? (
-            <Text style={[styles.bodyText, { color: colors.textPrimary }]}>
-              • {t('extraHourRate')}: ₹{driver.extraHourRate || rateCard.extraHourRate}{t('perHr')} {t('extraHourMutuallyAgreed')}
-            </Text>
-          ) : null}
-          {driver.advanceDepositRequired ? (
-            <Text style={[styles.bodyText, { color: colors.textSecondary }]}>
-              • {t('advanceRequiredLabel')}: ₹{driver.advanceDepositRequired}
-            </Text>
-          ) : null}
-          {driver.customTerms ? (
-            <Text style={[styles.bodyText, { color: colors.textSecondary, fontStyle: 'italic', marginTop: 4 }]}>
-              📝 "{driver.customTerms}"
-            </Text>
-          ) : null}
-        </View>
-        <Text style={[styles.disclaimer, { color: colors.textSecondary }]}>
-          ({t('negotiateDisclaimer')})
-        </Text>
-      </BaseCard>
-
-      <BaseCard>
-        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>{t('aboutSection')}</Text>
-        <Text style={[styles.bodyText, { color: colors.textPrimary }]}>{driver.about || t('defaultDriverBio')}</Text>
-      </BaseCard>
-
-      {/* PREVIOUS CUSTOMER REFERENCES (UP TO 2) */}
-      <BaseCard>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-          <Text style={[styles.sectionTitle, { color: colors.textPrimary, marginBottom: 0 }]}>
-            {t('previousCustomerReferences')}
-          </Text>
-          <Text style={{ fontSize: 11, color: colors.textSecondary }}>{t('maxTwoRefs')}</Text>
-        </View>
-
-        {references.length > 0 ? (
-          references.map((ref) => (
-            <View key={ref.id} style={[styles.referenceCard, { borderColor: colors.border, backgroundColor: isDark ? colors.surfaceVariant : '#F8FAFC' }]}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                <Text style={[styles.refCustomerName, { color: colors.textPrimary }]}>
-                  👤 {ref.customerDisplayName}
-                </Text>
-                <Text style={{ fontSize: 12, color: colors.primary, fontWeight: 'bold' }}>
-                  ★ {ref.rating}.0
-                </Text>
-              </View>
-              <Text style={{ fontSize: 11, color: colors.textSecondary, marginBottom: 6 }}>
-                {t('tripCompletedMonthLabel', {
-                  month:
-                    ref.tripDateMonth && ref.tripDateMonth !== 'Invalid Date'
-                      ? ref.tripDateMonth
-                      : t('verifiedTrip'),
-                })}
-              </Text>
-              <Text style={[styles.refQuote, { color: colors.textPrimary }]}>
-                "{ref.quote}"
-              </Text>
-              <TouchableOpacity
-                style={[
-                  styles.contactRequestBtn,
-                  { borderColor: colors.primary, backgroundColor: contactRequested[ref.id] ? colors.primary : 'transparent' },
-                ]}
-                onPress={() => handleRequestContact(ref)}
-                disabled={contactRequested[ref.id]}
-                activeOpacity={0.8}
-              >
-                <Text style={[styles.contactRequestBtnText, { color: contactRequested[ref.id] ? '#FFFFFF' : colors.primary }]}>
-                  {contactRequested[ref.id] ? t('requestSentCheck') : t('requestInAppContact')}
-                </Text>
-              </TouchableOpacity>
-            </View>
-          ))
-        ) : (
-          <View style={[styles.newDriverCard, { backgroundColor: isDark ? colors.surfaceVariant : '#F0FDF4', borderColor: isDark ? colors.border : '#BBF7D0' }]}>
-            <Text style={{ fontSize: 18, marginBottom: 4 }}>🌟</Text>
-            <Text style={[styles.newDriverTitle, { color: isDark ? colors.textPrimary : '#166534' }]}>
-              {t('newDriverWelcomeTitle') || 'Verified Driver — Ready for First Trips!'}
-            </Text>
-            <Text style={[styles.newDriverDesc, { color: isDark ? colors.textSecondary : '#166534' }]}>
-              {t('newDriverWelcomeDesc') || 'This driver is verified and available for local and outstation trips. Previous customer references will appear here as trips are completed.'}
-            </Text>
-          </View>
-        )}
-      </BaseCard>
-
-      {/* VERIFIED CUSTOMER REVIEWS */}
-      <BaseCard>
-        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
-          {t('customerReviews') || 'Customer Reviews'} ({reviews.length})
-        </Text>
-
-        {summaryLoading ? (
-          <View
-            style={[
-              styles.aiSummaryCard,
-              {
-                backgroundColor: isDark ? colors.surfaceVariant : '#EEF2FF',
-                borderColor: isDark ? colors.border : '#C7D2FE',
-                flexDirection: 'row',
-                alignItems: 'center',
-              },
-            ]}
-          >
-            <ActivityIndicator size="small" color={colors.primary} style={{ marginRight: 8 }} />
-            <Text style={{ fontSize: 12, color: colors.textSecondary }}>
-              {t('loadingReviewSummary')}
-            </Text>
-          </View>
-        ) : reviewSummary ? (
-          <View
-            style={[
-              styles.aiSummaryCard,
-              {
-                backgroundColor: isDark
-                  ? colors.surfaceVariant
-                  : reviewSummary.source === 'gemini'
-                    ? '#EEF2FF'
-                    : '#F8FAFC',
-                borderColor:
-                  reviewSummary.source === 'gemini'
-                    ? isDark ? colors.border : '#C7D2FE'
-                    : colors.border,
-              },
-            ]}
-          >
-            <Text
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* HERO */}
+        <AppCard variant="elevated" padding="lg" style={styles.heroCard}>
+          <View style={styles.avatarWrap}>
+            <View
               style={[
-                styles.aiSummaryTitle,
-                {
-                  color:
-                    reviewSummary.source === 'gemini'
-                      ? isDark ? colors.primary : '#3730A3'
-                      : colors.textPrimary,
-                },
+                styles.avatarRing,
+                { borderColor: isVerified ? colors.success : colors.borderSubtle },
               ]}
             >
-              {reviewSummary.source === 'gemini'
-                ? t('aiReviewSummaryTitle')
-                : t('verifiedReviewHighlightsTitle')}
+              <Avatar initials={driver.initials} name={driver.name} photoUrl={driver.photoUrl} size={88} />
+            </View>
+            {isVerified && (
+              <View
+                style={[
+                  styles.verifiedBadge,
+                  { backgroundColor: colors.success, borderColor: colors.surface },
+                ]}
+                accessibilityLabel={t('verified')}
+              >
+                <ShieldCheck size={14} color={colors.textOnPrimary} />
+              </View>
+            )}
+          </View>
+
+          <Text style={[styles.heroName, { color: colors.textPrimary }]} numberOfLines={2}>
+            {driver.name}
+          </Text>
+
+          {isVerified && (
+            <View style={[styles.verifiedPill, { backgroundColor: colors.successSoft }]}>
+              <BadgeCheck size={14} color={colors.successSoftText} />
+              <Text style={[styles.verifiedPillText, { color: colors.successSoftText }]}>
+                {t('verified')}
+              </Text>
+            </View>
+          )}
+
+          {locality ? (
+            <View style={styles.localityRow}>
+              <MapPin size={14} color={colors.textSecondary} />
+              <Text style={[styles.localityText, { color: colors.textSecondary }]} numberOfLines={1}>
+                {locality}
+              </Text>
+            </View>
+          ) : null}
+
+          {vehicleClasses.length > 0 && (
+            <View style={styles.chipWrap}>
+              {vehicleClasses.map((cls) => (
+                <View
+                  key={cls}
+                  style={[
+                    styles.chip,
+                    { backgroundColor: colors.surfaceSunken, borderColor: colors.borderSubtle },
+                  ]}
+                >
+                  <Text style={[styles.chipText, { color: colors.textPrimary }]}>{cls}</Text>
+                </View>
+              ))}
+            </View>
+          )}
+
+          <View style={[styles.heroDivider, { backgroundColor: colors.borderSubtle }]} />
+
+          <Text style={[styles.bioLabel, { color: colors.textSecondary }]}>{t('aboutSection')}</Text>
+          <Text style={[styles.bioText, { color: colors.textPrimary }]}>
+            {driver.about || t('defaultDriverBio')}
+          </Text>
+        </AppCard>
+
+        {/* KPI TILES */}
+        <View style={styles.kpiRow}>
+          <AppCard variant="outlined" padding="md" style={styles.kpiTile}>
+            <IconBadge icon={Route} tone="primary" size="sm" />
+            <Text style={[styles.kpiValue, theme.tabularNums, { color: colors.textPrimary }]} numberOfLines={1}>
+              {driver.completedTrips ?? 0}
             </Text>
-            <Text style={[styles.aiSummaryBody, { color: colors.textPrimary }]}>
+            <Text style={[styles.kpiLabel, { color: colors.textSecondary }]} numberOfLines={2}>
+              {t('completedTrips')}
+            </Text>
+          </AppCard>
+          <AppCard variant="outlined" padding="md" style={styles.kpiTile}>
+            <IconBadge icon={Star} tone="warning" size="sm" />
+            <View style={styles.kpiValueRow}>
+              <Star size={14} color={colors.starActive} fill={colors.starActive} />
+              <Text style={[styles.kpiValue, theme.tabularNums, { color: colors.textPrimary }]} numberOfLines={1}>
+                {formatRating(driver.avgRating)}
+              </Text>
+            </View>
+            <Text style={[styles.kpiLabel, { color: colors.textSecondary }]} numberOfLines={2}>
+              {t('drv4_avgRating')}
+            </Text>
+            <Text style={[styles.kpiMeta, theme.tabularNums, { color: colors.textSecondary }]} numberOfLines={1}>
+              {t('reviewsCountBadge', { count: reviewTotal })}
+            </Text>
+          </AppCard>
+          <AppCard variant="outlined" padding="md" style={styles.kpiTile}>
+            <IconBadge icon={Briefcase} tone="info" size="sm" />
+            <Text style={[styles.kpiValue, theme.tabularNums, { color: colors.textPrimary }]} numberOfLines={1}>
+              {t('yearsShortVal', { years: driver.experienceYears })}
+            </Text>
+            <Text style={[styles.kpiLabel, { color: colors.textSecondary }]} numberOfLines={2}>
+              {t('yearsOfExp')}
+            </Text>
+          </AppCard>
+        </View>
+
+        {/* AI REVIEW SUMMARY */}
+        {summaryLoading ? (
+          <AppCard variant="tinted" padding="md" style={[styles.section, { backgroundColor: colors.primarySoft }]}>
+            <View style={styles.inlineRow}>
+              <ActivityIndicator size="small" color={colors.primarySoftText} />
+              <Text style={[styles.summaryMeta, { color: colors.primarySoftText }]}>
+                {t('loadingReviewSummary')}
+              </Text>
+            </View>
+          </AppCard>
+        ) : reviewSummary ? (
+          <AppCard variant="tinted" padding="md" style={[styles.section, { backgroundColor: colors.primarySoft }]}>
+            <View style={styles.inlineRow}>
+              {isGemini ? (
+                <Sparkles size={18} color={colors.primarySoftText} />
+              ) : (
+                <BarChart3 size={18} color={colors.primarySoftText} />
+              )}
+              <Text style={[styles.summaryTitle, { color: colors.primarySoftText }]}>
+                {isGemini ? t('aiReviewSummaryTitle') : t('verifiedReviewHighlightsTitle')}
+              </Text>
+            </View>
+            <Text style={[styles.summaryBody, { color: colors.primarySoftText }]}>
               {reviewSummary.summary}
             </Text>
-            <Text style={[styles.aiSummaryFooter, { color: colors.textSecondary }]}>
-              {t('basedOnVerifiedTrips', { count: reviewSummary.reviewCount })}
+            <View style={[styles.summaryFooter, { borderTopColor: colors.borderSubtle }]}>
+              <CheckCircle2 size={14} color={colors.primarySoftText} />
+              <Text style={[styles.summaryMeta, theme.tabularNums, { color: colors.primarySoftText }]}>
+                {t('basedOnVerifiedTrips', { count: reviewSummary.reviewCount })}
+              </Text>
+            </View>
+          </AppCard>
+        ) : reviews.length > 0 && reviews.length < MIN_REVIEWS_FOR_SUMMARY ? (
+          <View style={[styles.section, styles.inlineRow]}>
+            <Sparkles size={14} color={colors.textSecondary} />
+            <Text style={[styles.summaryMeta, { color: colors.textSecondary }]}>
+              {t('summaryUnlocksAfterReviews', { min: MIN_REVIEWS_FOR_SUMMARY })}
             </Text>
           </View>
-        ) : reviews.length > 0 && reviews.length < MIN_REVIEWS_FOR_SUMMARY ? (
-          <Text style={{ fontSize: 11, color: colors.textSecondary, marginBottom: 8 }}>
-            {t('summaryUnlocksAfterReviews', { min: MIN_REVIEWS_FOR_SUMMARY })}
-          </Text>
         ) : null}
 
+        {/* RATE CARD */}
+        <SectionHeader title={t('rateCardAndTerms')} style={styles.sectionHeader} />
+        <AppCard variant="outlined" padding="md" style={styles.section}>
+          {rateRows.map((row, idx) => (
+            <View
+              key={row.key}
+              style={[
+                styles.rateRow,
+                idx > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.borderSubtle },
+              ]}
+            >
+              <View style={styles.rateLabelCol}>
+                <Text
+                  style={[
+                    styles.rateLabel,
+                    { color: row.highlight ? colors.primary : colors.textSecondary },
+                  ]}
+                >
+                  {row.label}
+                </Text>
+                {row.note ? (
+                  <Text style={[styles.rateNote, { color: colors.textSecondary }]}>{row.note}</Text>
+                ) : null}
+              </View>
+              <Text
+                style={[
+                  styles.rateValue,
+                  theme.tabularNums,
+                  { color: row.highlight ? colors.primary : colors.textPrimary },
+                ]}
+              >
+                {row.value}
+              </Text>
+            </View>
+          ))}
+          {driver.customTerms ? (
+            <View style={[styles.termsBox, { backgroundColor: colors.surfaceSunken }]}>
+              <MessageSquareQuote size={16} color={colors.textSecondary} />
+              <Text style={[styles.termsText, { color: colors.textPrimary }]}>
+                {`"${driver.customTerms}"`}
+              </Text>
+            </View>
+          ) : null}
+          <Text style={[styles.disclaimer, { color: colors.textSecondary }]}>
+            {t('negotiateDisclaimer')}
+          </Text>
+        </AppCard>
+
+        {/* TRUST STRIP */}
+        <AppCard variant="outlined" padding="md" style={styles.section}>
+          <View style={styles.trustRow}>
+            <View style={styles.trustItem}>
+              <IconBadge icon={Lock} tone="success" size="sm" />
+              <Text style={[styles.trustText, { color: colors.textPrimary }]}>
+                {t('drv4_zeroAadhaar')}
+              </Text>
+            </View>
+            <View style={[styles.trustDivider, { backgroundColor: colors.borderSubtle }]} />
+            <View style={styles.trustItem}>
+              <IconBadge icon={FileCheck2} tone={isVerified ? 'success' : 'neutral'} size="sm" />
+              <Text style={[styles.trustText, { color: colors.textPrimary }]}>
+                {isVerified ? t('drv4_dlVerified') : t('drv4_dlPending')}
+              </Text>
+            </View>
+          </View>
+        </AppCard>
+
+        {/* REFERENCES */}
+        <SectionHeader
+          title={t('previousCustomerReferences')}
+          subtitle={t('maxTwoRefs')}
+          style={styles.sectionHeader}
+        />
+        {references.length > 0 ? (
+          references.map((ref) => {
+            const requested = !!contactRequested[ref.id];
+            return (
+              <AppCard key={ref.id} variant="outlined" padding="md" style={styles.listCard}>
+                <View style={styles.cardHeaderRow}>
+                  <IconBadge icon={UserRound} tone="neutral" size="sm" />
+                  <View style={styles.cardHeaderText}>
+                    <Text style={[styles.cardName, { color: colors.textPrimary }]} numberOfLines={1}>
+                      {ref.customerDisplayName}
+                    </Text>
+                    <Text style={[styles.cardMeta, { color: colors.textSecondary }]} numberOfLines={1}>
+                      {t('tripCompletedMonthLabel', {
+                        month:
+                          ref.tripDateMonth && ref.tripDateMonth !== 'Invalid Date'
+                            ? ref.tripDateMonth
+                            : t('verifiedTrip'),
+                      })}
+                    </Text>
+                  </View>
+                  {renderStars(ref.rating)}
+                </View>
+                <Text style={[styles.quoteText, { color: colors.textPrimary }]}>{`"${ref.quote}"`}</Text>
+                <Pressable
+                  onPress={() => handleRequestContact(ref)}
+                  disabled={requested}
+                  hitSlop={theme.hitSlop}
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: requested }}
+                  style={({ pressed }) => [
+                    styles.contactBtn,
+                    {
+                      borderColor: requested ? colors.successSoft : colors.primary,
+                      backgroundColor: requested ? colors.successSoft : 'transparent',
+                      opacity: pressed ? 0.7 : 1,
+                    },
+                  ]}
+                >
+                  {requested && <CheckCircle2 size={14} color={colors.successSoftText} />}
+                  <Text
+                    style={[
+                      styles.contactBtnText,
+                      { color: requested ? colors.successSoftText : colors.primary },
+                    ]}
+                  >
+                    {requested ? t('requestSentCheck') : t('requestInAppContact')}
+                  </Text>
+                </Pressable>
+              </AppCard>
+            );
+          })
+        ) : (
+          <AppCard variant="tinted" padding="md" style={[styles.section, { backgroundColor: colors.successSoft }]}>
+            <View style={styles.emptyRow}>
+              <IconBadge icon={ShieldCheck} tone="success" size="md" />
+              <View style={styles.emptyText}>
+                <Text style={[styles.emptyTitle, { color: colors.successSoftText }]}>
+                  {t('newDriverWelcomeTitle')}
+                </Text>
+                <Text style={[styles.emptyDesc, { color: colors.successSoftText }]}>
+                  {t('newDriverWelcomeDesc')}
+                </Text>
+              </View>
+            </View>
+          </AppCard>
+        )}
+
+        {/* REVIEWS */}
+        <SectionHeader
+          title={`${t('customerReviews')} (${reviews.length})`}
+          style={styles.sectionHeader}
+        />
         {reviews.length > 0 ? (
           reviews.map((r) => (
-            <View key={r.id} style={[styles.reviewRow, { borderBottomColor: colors.border }]}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                <Text style={{ fontWeight: '600', color: colors.textPrimary }}>
-                  {r.reviewerName || t('customerLabel')}
-                </Text>
-                <Text style={{ color: colors.primary, fontWeight: 'bold' }}>★ {r.rating}</Text>
+            <AppCard key={r.id} variant="outlined" padding="md" style={styles.listCard}>
+              <View style={styles.cardHeaderRow}>
+                <Avatar name={r.reviewerName || t('customerLabel')} size={36} />
+                <View style={styles.cardHeaderText}>
+                  <Text style={[styles.cardName, { color: colors.textPrimary }]} numberOfLines={1}>
+                    {r.reviewerName || t('customerLabel')}
+                  </Text>
+                  {r.createdAt ? (
+                    <Text style={[styles.cardMeta, theme.tabularNums, { color: colors.textSecondary }]}>
+                      {new Date(r.createdAt).toLocaleDateString()}
+                    </Text>
+                  ) : null}
+                </View>
+                {renderStars(r.rating)}
               </View>
-              <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 2, marginBottom: 4 }}>
-                <Text style={{ fontSize: 11, color: colors.success, fontWeight: '600' }}>
-                  ✓ {t('verifiedTrip') || 'Verified Trip'}
-                </Text>
-                <Text style={{ fontSize: 11, color: colors.textSecondary, marginLeft: 8 }}>
-                  {r.createdAt ? new Date(r.createdAt).toLocaleDateString() : ''}
+              <View style={[styles.verifiedTripBadge, { backgroundColor: colors.successSoft }]}>
+                <CheckCircle2 size={12} color={colors.successSoftText} />
+                <Text style={[styles.verifiedTripText, { color: colors.successSoftText }]}>
+                  {t('verifiedTrip')}
                 </Text>
               </View>
               {r.reviewText ? (
                 <Text style={[styles.reviewText, { color: colors.textPrimary }]}>{r.reviewText}</Text>
               ) : null}
-            </View>
+            </AppCard>
           ))
         ) : (
-          <Text style={[styles.bodyText, { color: colors.textSecondary, fontStyle: 'italic' }]}>
-            {t('noReviewsYet') || 'No reviews yet for this driver.'}
-          </Text>
+          <AppCard variant="outlined" padding="md" style={styles.section}>
+            <View style={styles.emptyRow}>
+              <IconBadge icon={Star} tone="warning" size="md" />
+              <Text style={[styles.emptyDesc, styles.emptyText, { color: colors.textSecondary }]}>
+                {showBeFirst ? t('drv4_beFirstReview') : t('noReviewsYet')}
+              </Text>
+            </View>
+          </AppCard>
         )}
-      </BaseCard>
+      </ScrollView>
 
-      <View style={styles.footer}>
-        <PrimaryButton 
-          title={t('bookThisDriver')} 
+      {/* PINNED CTA */}
+      <View
+        style={[
+          styles.ctaBar,
+          {
+            backgroundColor: colors.surface,
+            borderTopColor: colors.border,
+            paddingBottom: insets.bottom + theme.spacing.sm,
+          },
+        ]}
+      >
+        <View style={styles.ctaPriceCol}>
+          <Text style={[styles.ctaLabel, { color: colors.textSecondary }]} numberOfLines={1}>
+            {estimateLabel}
+          </Text>
+          <View style={styles.ctaPriceRow}>
+            <Text style={[styles.ctaPrice, theme.tabularNums, { color: colors.textPrimary }]} numberOfLines={1}>
+              {formatCurrency(estimate.total)}
+            </Text>
+          </View>
+        </View>
+        <PrimaryButton
+          title={t('bookThisDriver')}
           onPress={() => navigation.navigate('BookingReview', { driver, searchParams })}
+          style={styles.ctaButton}
         />
       </View>
-    </ScrollView>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { padding: theme.spacing.md },
+  content: { padding: theme.spacing.md, paddingBottom: theme.spacing.xl },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  headerCard: { alignItems: 'center', paddingTop: theme.spacing.xl },
-  avatar: { marginBottom: theme.spacing.md },
-  name: { fontSize: 24, fontWeight: '700' },
-  verified: { fontWeight: 'bold', marginTop: theme.spacing.xs, marginBottom: theme.spacing.lg },
-  statsRow: { flexDirection: 'row', width: '100%', borderTopWidth: 1, paddingTop: theme.spacing.md },
-  statBox: { flex: 1, alignItems: 'center' },
-  statValue: { fontSize: 16, fontWeight: 'bold' },
-  statLabel: { fontSize: 12, marginTop: 4 },
-  sectionTitle: { fontSize: 18, fontWeight: '600', marginBottom: theme.spacing.sm },
-  bodyText: { lineHeight: 22, fontSize: 14 },
-  disclaimer: { fontSize: 11, fontStyle: 'italic', marginTop: theme.spacing.sm },
-  referenceCard: {
-    padding: 12,
-    borderRadius: 8,
-    borderWidth: 1,
-    marginBottom: 10,
-  },
-  refCustomerName: {
-    fontSize: 13,
-    fontWeight: 'bold',
-  },
-  refQuote: {
-    fontSize: 13,
-    fontStyle: 'italic',
-    lineHeight: 18,
-    marginBottom: 8,
-  },
-  contactRequestBtn: {
-    borderWidth: 1,
-    borderRadius: 6,
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    alignSelf: 'flex-start',
-  },
-  contactRequestBtnText: {
-    fontSize: 11,
-    fontWeight: 'bold',
-  },
-  newDriverCard: {
-    padding: 12,
-    borderRadius: 8,
-    borderWidth: 1,
+  section: { marginBottom: theme.spacing.md },
+  sectionHeader: { marginTop: theme.spacing.sm, marginBottom: theme.spacing.sm },
+
+  heroCard: { alignItems: 'center', marginBottom: theme.spacing.md },
+  avatarWrap: { marginBottom: theme.spacing.md },
+  avatarRing: { borderWidth: 3, borderRadius: 999, padding: 3 },
+  verifiedBadge: {
+    position: 'absolute',
+    right: 0,
+    bottom: 0,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    borderWidth: 2,
     alignItems: 'center',
-    marginVertical: 4,
+    justifyContent: 'center',
   },
-  newDriverTitle: {
-    fontSize: 13,
-    fontWeight: 'bold',
-    marginBottom: 4,
+  heroName: { ...theme.typography.title, textAlign: 'center' },
+  verifiedPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.xs,
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: theme.spacing.xxs,
+    borderRadius: theme.radii.pill,
+    marginTop: theme.spacing.sm,
   },
-  newDriverDesc: {
-    fontSize: 11,
-    lineHeight: 16,
-    textAlign: 'center',
+  verifiedPillText: { ...theme.typography.label },
+  localityRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.xs,
+    marginTop: theme.spacing.sm,
+    maxWidth: '100%',
   },
-  reviewRow: {
-    paddingVertical: 8,
-    borderBottomWidth: 1,
+  localityText: { ...theme.typography.bodyMd, flexShrink: 1 },
+  chipWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: theme.spacing.xs,
+    marginTop: theme.spacing.md,
   },
-  reviewText: {
-    fontSize: 13,
-    lineHeight: 18,
-    marginTop: 2,
-  },
-  aiSummaryCard: {
-    padding: 12,
-    borderRadius: 8,
+  chip: {
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: theme.spacing.xxs,
+    borderRadius: theme.radii.pill,
     borderWidth: 1,
-    marginBottom: 12,
   },
-  aiSummaryTitle: {
-    fontSize: 13,
-    fontWeight: 'bold',
-    marginBottom: 4,
+  chipText: { ...theme.typography.micro },
+  heroDivider: { alignSelf: 'stretch', height: 1, marginVertical: theme.spacing.md },
+  bioLabel: { ...theme.typography.label, alignSelf: 'flex-start', marginBottom: theme.spacing.xs },
+  bioText: { ...theme.typography.bodyMd, alignSelf: 'stretch' },
+
+  kpiRow: { flexDirection: 'row', gap: theme.spacing.sm, marginBottom: theme.spacing.md },
+  kpiTile: { flex: 1, alignItems: 'flex-start', gap: theme.spacing.xs },
+  kpiValueRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs },
+  kpiValue: { ...theme.typography.heading },
+  kpiLabel: { ...theme.typography.small },
+  kpiMeta: { ...theme.typography.micro },
+
+  inlineRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm },
+  summaryTitle: { ...theme.typography.subheading, flex: 1 },
+  summaryBody: { ...theme.typography.bodyMd, marginTop: theme.spacing.sm },
+  summaryFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.xs,
+    marginTop: theme.spacing.md,
+    paddingTop: theme.spacing.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
-  aiSummaryBody: {
-    fontSize: 13,
-    lineHeight: 19,
-    marginBottom: 6,
+  summaryMeta: { ...theme.typography.small, flexShrink: 1 },
+
+  rateRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: theme.spacing.sm,
+    paddingVertical: theme.spacing.sm,
   },
-  aiSummaryFooter: {
-    fontSize: 11,
-    fontWeight: '600',
+  rateLabelCol: { flex: 1 },
+  rateLabel: { ...theme.typography.bodyMd },
+  rateNote: { ...theme.typography.micro, marginTop: theme.spacing.xxs },
+  rateValue: { ...theme.typography.subheading, flexShrink: 0 },
+  termsBox: {
+    flexDirection: 'row',
+    gap: theme.spacing.sm,
+    padding: theme.spacing.sm,
+    borderRadius: theme.radii.md,
+    marginTop: theme.spacing.sm,
   },
-  footer: { marginTop: theme.spacing.md, marginBottom: theme.spacing.xxl },
+  termsText: { ...theme.typography.bodyMd, fontStyle: 'italic', flex: 1 },
+  disclaimer: { ...theme.typography.small, marginTop: theme.spacing.sm },
+
+  trustRow: { flexDirection: 'row', alignItems: 'center' },
+  trustItem: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm },
+  trustDivider: { width: 1, alignSelf: 'stretch', marginHorizontal: theme.spacing.sm },
+  trustText: { ...theme.typography.small, flex: 1 },
+
+  listCard: { marginBottom: theme.spacing.sm },
+  cardHeaderRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm },
+  cardHeaderText: { flex: 1 },
+  cardName: { ...theme.typography.subheading },
+  cardMeta: { ...theme.typography.small, marginTop: theme.spacing.xxs },
+  starRow: { flexDirection: 'row', gap: theme.spacing.xxs, flexShrink: 0 },
+  quoteText: { ...theme.typography.bodyMd, fontStyle: 'italic', marginTop: theme.spacing.sm },
+  contactBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: theme.spacing.xs,
+    borderWidth: 1,
+    borderRadius: theme.radii.pill,
+    paddingVertical: theme.spacing.xs,
+    paddingHorizontal: theme.spacing.md,
+    marginTop: theme.spacing.md,
+    minHeight: 36,
+  },
+  contactBtnText: { ...theme.typography.label },
+  verifiedTripBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: theme.spacing.xs,
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: theme.spacing.xxs,
+    borderRadius: theme.radii.pill,
+    marginTop: theme.spacing.sm,
+  },
+  verifiedTripText: { ...theme.typography.micro },
+  reviewText: { ...theme.typography.bodyMd, marginTop: theme.spacing.sm },
+
+  emptyRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md },
+  emptyText: { flex: 1 },
+  emptyTitle: { ...theme.typography.subheading },
+  emptyDesc: { ...theme.typography.small, marginTop: theme.spacing.xxs },
+
+  ctaBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.md,
+    paddingHorizontal: theme.spacing.md,
+    paddingTop: theme.spacing.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  ctaPriceCol: { flexShrink: 1 },
+  ctaLabel: { ...theme.typography.micro },
+  ctaPriceRow: { flexDirection: 'row', alignItems: 'baseline', gap: theme.spacing.xxs },
+  ctaPrice: { ...theme.typography.heading, flexShrink: 0 },
+  ctaButton: { flex: 1 },
 });

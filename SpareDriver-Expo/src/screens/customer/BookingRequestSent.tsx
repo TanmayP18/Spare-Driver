@@ -1,54 +1,169 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, ScrollView } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+  CalendarDays,
+  CheckCircle2,
+  Clock,
+  Home,
+  LockOpen,
+  MapPin,
+  UserCheck,
+  Wallet,
+} from 'lucide-react-native';
 import { theme } from '../../theme';
 import { PrimaryButton } from '../../components/PrimaryButton';
-import { BaseCard } from '../../components/BaseCard';
+import { AppCard } from '../../components/AppCard';
+import { IconBadge } from '../../components/IconBadge';
 import { StatusBadge } from '../../components/StatusBadge';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 
 export const BookingRequestSent = ({ route, navigation }: any) => {
   const { booking } = route.params;
-  const { colors, isDark } = useAppTheme();
+  const { colors } = useAppTheme();
   const { t } = useLanguage();
+  const insets = useSafeAreaInsets();
+
+  const steps = [
+    { icon: UserCheck, title: t('bk5_stepDriverReviews'), body: t('bk5_stepDriverReviewsBody') },
+    { icon: Wallet, title: t('bk5_stepPayEscrow'), body: t('bk5_stepPayEscrowBody') },
+    { icon: LockOpen, title: t('bk5_stepAddressUnlocks'), body: t('bk5_stepAddressUnlocksBody') },
+  ];
+
+  const goToDetails = () =>
+    navigation.reset({
+      index: 1,
+      routes: [
+        { name: 'MainTabs' },
+        { name: 'BookingDetails', params: { bookingId: booking.id } },
+      ],
+    });
+
+  const goHome = () =>
+    navigation.reset({
+      index: 0,
+      routes: [{ name: 'MainTabs' }],
+    });
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <View style={styles.center}>
-        <View style={[styles.successCircle, { backgroundColor: isDark ? colors.surfaceVariant : '#D1FAE5' }]}>
-          <Text style={[styles.check, { color: isDark ? colors.success : '#059669' }]}>✓</Text>
+    <View style={[styles.root, { backgroundColor: colors.background }]}>
+      <ScrollView
+        style={styles.flex}
+        contentContainerStyle={[styles.content, { paddingTop: insets.top + theme.spacing.xl }]}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.hero}>
+          <IconBadge icon={CheckCircle2} tone="success" size="lg" />
+          <Text style={[styles.title, { color: colors.textPrimary }]}>{t('requestSentTitle')}</Text>
+          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>{t('waitingDriverAccept')}</Text>
         </View>
-        <Text style={[styles.title, { color: colors.textPrimary }]}>{t('requestSentTitle')}</Text>
-        <Text style={[styles.subtitle, { color: colors.textSecondary }]}>{t('waitingDriverAccept')}</Text>
+
+        <AppCard variant="elevated" padding="md" style={styles.cardGap}>
+          <View style={styles.summaryHead}>
+            <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>{t('tripSummary')}</Text>
+            <StatusBadge status={booking.status} booking={booking} size="sm" />
+          </View>
+          <View style={styles.summaryRow}>
+            <CalendarDays size={16} color={colors.textSecondary} />
+            <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>{t('date')}</Text>
+            <Text style={[styles.summaryValue, { color: colors.textPrimary }]}>{booking.date}</Text>
+          </View>
+          <View style={styles.summaryRow}>
+            <Clock size={16} color={colors.textSecondary} />
+            <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>{t('startTime')}</Text>
+            <Text style={[styles.summaryValue, { color: colors.textPrimary }]}>{booking.startTime}</Text>
+          </View>
+          {booking.pickupLocation ? (
+            <View style={styles.summaryRow}>
+              <MapPin size={16} color={colors.textSecondary} />
+              <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>{t('pickupLocation')}</Text>
+              <Text style={[styles.summaryValue, { color: colors.textPrimary }]} numberOfLines={2}>
+                {booking.pickupLocation}
+              </Text>
+            </View>
+          ) : null}
+        </AppCard>
+
+        <AppCard variant="outlined" padding="md">
+          <Text style={[styles.cardTitle, styles.stepsTitle, { color: colors.textPrimary }]}>
+            {t('bk5_nextSteps')}
+          </Text>
+          {steps.map((step, idx) => {
+            const isLast = idx === steps.length - 1;
+            return (
+              <View key={step.title} style={styles.stepRow}>
+                <View style={styles.stepRail}>
+                  <IconBadge icon={step.icon} tone={idx === 0 ? 'primary' : 'neutral'} size="sm" />
+                  {!isLast ? <View style={[styles.stepLine, { backgroundColor: colors.borderStrong }]} /> : null}
+                </View>
+                <View style={[styles.stepText, !isLast && styles.stepTextGap]}>
+                  <Text style={[styles.stepTitle, { color: colors.textPrimary }]}>{step.title}</Text>
+                  <Text style={[styles.stepBody, { color: colors.textSecondary }]}>{step.body}</Text>
+                </View>
+              </View>
+            );
+          })}
+        </AppCard>
+      </ScrollView>
+
+      <View
+        style={[
+          styles.footer,
+          {
+            backgroundColor: colors.background,
+            paddingBottom: insets.bottom + theme.spacing.md,
+          },
+        ]}
+      >
+        <PrimaryButton title={t('viewBookingDetails')} onPress={goToDetails} fullWidth />
+        <PrimaryButton
+          title={t('bk5_backToHome')}
+          onPress={goHome}
+          variant="secondary"
+          icon={Home}
+          fullWidth
+        />
       </View>
-
-      <BaseCard style={styles.card}>
-        <StatusBadge status={booking.status} />
-        <Text style={[styles.detail, { color: colors.textPrimary }]}>{t('date')}: {booking.date}</Text>
-        <Text style={[styles.detail, { color: colors.textPrimary }]}>{t('startTime')}: {booking.startTime}</Text>
-      </BaseCard>
-
-      <PrimaryButton 
-        title={t('viewBookingDetails')} 
-        onPress={() => navigation.reset({
-          index: 1,
-          routes: [
-            { name: 'MainTabs' },
-            { name: 'BookingDetails', params: { bookingId: booking.id } }
-          ],
-        })} 
-      />
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: theme.spacing.lg, justifyContent: 'center' },
-  center: { alignItems: 'center', marginBottom: theme.spacing.xxl },
-  successCircle: { width: 80, height: 80, borderRadius: 40, justifyContent: 'center', alignItems: 'center', marginBottom: theme.spacing.md },
-  check: { fontSize: 40, fontWeight: 'bold' },
-  title: { fontSize: 24, fontWeight: 'bold' },
-  subtitle: { marginTop: 8 },
-  card: { marginBottom: theme.spacing.xl },
-  detail: { marginTop: 8 }
+  root: { flex: 1 },
+  flex: { flex: 1 },
+  content: { paddingHorizontal: theme.spacing.lg, paddingBottom: theme.spacing.lg },
+  hero: { alignItems: 'center', marginBottom: theme.spacing.xl, gap: theme.spacing.sm },
+  title: { ...theme.typography.title, textAlign: 'center', marginTop: theme.spacing.sm },
+  subtitle: { ...theme.typography.bodyMd, textAlign: 'center' },
+  cardGap: { marginBottom: theme.spacing.md },
+  summaryHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: theme.spacing.sm,
+    gap: theme.spacing.sm,
+  },
+  cardTitle: { ...theme.typography.subheading, flexShrink: 1 },
+  summaryRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.sm,
+    paddingVertical: theme.spacing.xs,
+  },
+  summaryLabel: { ...theme.typography.small, flexShrink: 0 },
+  summaryValue: { ...theme.typography.label, ...theme.tabularNums, flex: 1, textAlign: 'right' },
+  stepsTitle: { marginBottom: theme.spacing.md },
+  stepRow: { flexDirection: 'row', alignItems: 'stretch' },
+  stepRail: { alignItems: 'center', marginRight: theme.spacing.md },
+  stepLine: { width: 2, flex: 1, minHeight: 16, marginVertical: theme.spacing.xs, borderRadius: 1 },
+  stepText: { flex: 1, paddingTop: theme.spacing.xs },
+  stepTextGap: { paddingBottom: theme.spacing.md },
+  stepTitle: { ...theme.typography.label },
+  stepBody: { ...theme.typography.small, marginTop: theme.spacing.xxs },
+  footer: {
+    paddingHorizontal: theme.spacing.lg,
+    paddingTop: theme.spacing.sm,
+    gap: theme.spacing.sm,
+  },
 });

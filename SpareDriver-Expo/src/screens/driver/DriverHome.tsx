@@ -1,14 +1,31 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, RefreshControl, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, RefreshControl, TouchableOpacity, Image } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+  ShieldCheck,
+  Clock,
+  Star,
+  CheckCircle2,
+  Inbox,
+  Car,
+  FileSpreadsheet,
+  IndianRupee,
+  ChevronRight,
+  CalendarDays,
+  MapPin,
+  CalendarCheck,
+} from 'lucide-react-native';
 import { theme } from '../../theme';
 import { BookingService } from '../../services/bookingService';
 import { DriverService } from '../../services/driverService';
 import { formatRating } from '../../utils/formatters';
 import { formatCurrency } from '../../utils/pricingUtils';
 import { Booking, DriverSummary } from '../../types';
-import { BaseCard } from '../../components/BaseCard';
-import { Avatar } from '../../components/Avatar';
+import { AppCard } from '../../components/AppCard';
+import { IconBadge } from '../../components/IconBadge';
+import { SectionHeader } from '../../components/SectionHeader';
 import { StatusBadge } from '../../components/StatusBadge';
+import { PrimaryButton } from '../../components/PrimaryButton';
 import { getAuth } from '@react-native-firebase/auth';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -29,6 +46,7 @@ export const DriverHome = ({ navigation }: any) => {
 
   const { colors, isDark } = useAppTheme();
   const { t } = useLanguage();
+  const insets = useSafeAreaInsets();
 
   const loadData = async () => {
     const uid = getAuth().currentUser?.uid;
@@ -38,13 +56,11 @@ export const DriverHome = ({ navigation }: any) => {
     setProfile(activeProfile || null);
 
     if (activeProfile) {
-      // Fetch requests and active bookings
       const [pendingReqs, allBookings, liveMetrics] = await Promise.all([
         BookingService.getDriverRequests(activeProfile.id),
         BookingService.getDriverBookings(activeProfile.id),
         BookingService.getDriverLiveMetrics(activeProfile.id),
       ]);
-
       setPendingItems(pendingReqs);
       setMetrics(liveMetrics);
 
@@ -69,284 +85,336 @@ export const DriverHome = ({ navigation }: any) => {
 
   const newRequests = pendingItems.filter((b) => b.status === 'requested');
   const activeNegotiations = pendingItems.filter((b) => b.status === 'negotiating');
+  const isVerified = profile.verificationStatus === 'verified';
+  const navyBg = isDark ? '#0F1A33' : '#1E3A8A';
+  const navyText = '#FFFFFF';
+  const navySubText = 'rgba(255,255,255,0.82)';
+
+  const kpis = [
+    {
+      key: 'rating',
+      icon: Star,
+      tone: 'warning' as const,
+      value: formatRating(profile.avgRating),
+      label: t('rating'),
+      valueColor: colors.starActive,
+    },
+    {
+      key: 'completed',
+      icon: CheckCircle2,
+      tone: 'success' as const,
+      value: String(metrics.completedTrips),
+      label: t('tripsCompleted'),
+      valueColor: colors.textPrimary,
+    },
+    {
+      key: 'pending',
+      icon: Inbox,
+      tone: 'info' as const,
+      value: String(pendingItems.length),
+      label: t('pendingRequestsSection'),
+      valueColor: colors.textPrimary,
+    },
+    {
+      key: 'active',
+      icon: Car,
+      tone: 'primary' as const,
+      value: String(metrics.activeTrips),
+      label: t('activeTrips'),
+      valueColor: colors.textPrimary,
+    },
+  ];
+
+  const openPendingItem = (item: Booking) => {
+    const isNegotiating = item.status === 'negotiating';
+    const isAcceptedOrActive =
+      item.status === 'accepted' || item.status === 'in_progress' || item.status === 'completed' || isNegotiating;
+    if (isAcceptedOrActive) {
+      navigation.navigate('DriverBookingDetails', { bookingId: item.id });
+    } else {
+      navigation.navigate('RequestDetails', { requestId: item.id });
+    }
+  };
+
+  const renderEmpty = (icon: any, text: string) => (
+    <AppCard variant="outlined" padding="lg" style={styles.emptyCard}>
+      <IconBadge icon={icon} tone="neutral" size="lg" />
+      <Text style={[styles.emptyText, { color: colors.textSecondary }]}>{text}</Text>
+    </AppCard>
+  );
 
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
-      contentContainerStyle={styles.content}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+      contentContainerStyle={[styles.content, { paddingTop: insets.top + theme.spacing.md }]}
+      refreshControl={
+        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} colors={[colors.primary]} />
+      }
     >
       {/* HEADER */}
       <View style={styles.header}>
-        <Avatar initials={profile.initials} photoUrl={profile.photoUrl} size={60} />
-        <View style={styles.headerInfo}>
-          <Text style={[styles.greeting, { color: colors.textPrimary }]}>
+        <View style={[styles.avatar, { backgroundColor: colors.primarySoft }]}>
+          {profile.photoUrl ? (
+            <Image source={{ uri: profile.photoUrl }} style={styles.avatarImg} />
+          ) : (
+            <Text style={[styles.avatarText, { color: colors.primarySoftText }]}>{profile.initials}</Text>
+          )}
+        </View>
+        <View style={styles.headerText}>
+          <Text style={[styles.greeting, { color: colors.textPrimary }]} numberOfLines={2}>
             {t('driverGreeting', { name: profile.name })}
           </Text>
-          <Text
-            style={[
-              styles.verification,
-              profile.verificationStatus === 'verified' ? styles.verified : styles.pending,
-            ]}
-          >
-            {profile.verificationStatus === 'verified'
-              ? `✓ ${t('verified')}`
-              : t('pendingVerification')}
-          </Text>
+          <View style={styles.pillRow}>
+            <View
+              style={[styles.pill, { backgroundColor: isVerified ? colors.successSoft : colors.warningSoft }]}
+            >
+              {isVerified ? (
+                <ShieldCheck size={14} color={colors.successSoftText} />
+              ) : (
+                <Clock size={14} color={colors.warningSoftText} />
+              )}
+              <Text
+                style={[styles.pillText, { color: isVerified ? colors.successSoftText : colors.warningSoftText }]}
+              >
+                {isVerified ? t('verified') : t('pendingVerification')}
+              </Text>
+            </View>
+            <View style={[styles.pill, { backgroundColor: colors.neutralSoft }]}>
+              <View style={[styles.dot, { backgroundColor: colors.success }]} />
+              <Text style={[styles.pillText, { color: colors.neutralSoftText }]}>{t('availableStatus')}</Text>
+            </View>
+          </View>
         </View>
       </View>
 
-      {/* LIVE DERIVED METRICS ROW */}
-      <View style={styles.statsRow}>
-        <BaseCard style={styles.statBox}>
-          <Text style={[styles.statValue, { color: colors.primary }]}>
-            {formatRating(profile.avgRating)} ★
-          </Text>
-          <Text style={[styles.statLabel, { color: colors.textSecondary }]}>{t('rating')}</Text>
-        </BaseCard>
-        <BaseCard style={styles.statBox}>
-          <Text style={[styles.statValue, { color: colors.primary }]}>
-            {metrics.completedTrips}
-          </Text>
-          <Text style={[styles.statLabel, { color: colors.textSecondary }]}>
-            {t('tripsCompleted') || 'Completed'}
-          </Text>
-        </BaseCard>
-        <BaseCard style={styles.statBox}>
-          <Text style={[styles.statValue, { color: colors.primary }]}>
-            {metrics.activeTrips}
-          </Text>
-          <Text style={[styles.statLabel, { color: colors.textSecondary }]}>
-            {t('activeTrips') || 'Active'}
-          </Text>
-        </BaseCard>
-        <BaseCard style={styles.statBox}>
-          <Text style={[styles.statValue, { color: colors.primary }]}>
-            {metrics.completionRate}%
-          </Text>
-          <Text style={[styles.statLabel, { color: colors.textSecondary }]}>
-            {t('reliability') || 'Reliability'}
-          </Text>
-        </BaseCard>
+      {/* KPI GRID */}
+      <View style={styles.kpiGrid}>
+        {kpis.map((kpi) => (
+          <AppCard key={kpi.key} variant="elevated" padding="md" style={styles.kpiCard}>
+            <IconBadge icon={kpi.icon} tone={kpi.tone} size="sm" />
+            <Text style={[styles.kpiValue, { color: kpi.valueColor }]} numberOfLines={1}>
+              {kpi.value}
+            </Text>
+            <Text style={[styles.kpiLabel, { color: colors.textSecondary }]} numberOfLines={2}>
+              {kpi.label}
+            </Text>
+          </AppCard>
+        ))}
       </View>
+      <Text style={[styles.reliabilityText, { color: colors.textSecondary }]}>
+        {t('reliability')}: <Text style={styles.tabular}>{metrics.completionRate}%</Text>
+      </Text>
 
-      {/* MONTHLY REVENUE STATEMENT ENTRY CARD */}
+      {/* MONTHLY EARNINGS CARD */}
       <TouchableOpacity
         activeOpacity={0.85}
         onPress={() => navigation.navigate('MonthlyEarningsReport')}
-        style={{ marginBottom: theme.spacing.md }}
+        style={[styles.navyCard, { backgroundColor: navyBg }]}
+        accessibilityRole="button"
+        accessibilityLabel={t('monthlyEarningsReport')}
       >
-        <BaseCard
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            paddingVertical: 14,
-            paddingHorizontal: 16,
-            backgroundColor: isDark ? colors.surface : '#EFF6FF',
-            borderColor: colors.primary,
-          }}
-        >
-          <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
-            <Text style={{ fontSize: 24, marginRight: 12 }}>📊</Text>
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: 15, fontWeight: '700', color: colors.textPrimary }}>
-                {t('monthlyEarningsReport')}
-              </Text>
-              <Text style={{ fontSize: 12, color: colors.textSecondary, marginTop: 2 }}>
-                {t('monthlyReportCardSub')}
-              </Text>
-            </View>
+        <View style={[styles.navyIcon, { backgroundColor: 'rgba(255,255,255,0.14)' }]}>
+          <FileSpreadsheet size={22} color={navyText} />
+        </View>
+        <View style={styles.navyTextWrap}>
+          <View style={styles.navyTitleRow}>
+            <IndianRupee size={14} color={navyText} />
+            <Text style={[styles.navyTitle, { color: navyText }]} numberOfLines={1}>
+              {t('monthlyEarningsReport')}
+            </Text>
           </View>
-          <Text style={{ fontSize: 18, color: colors.primary, fontWeight: 'bold' }}>→</Text>
-        </BaseCard>
+          <Text style={[styles.navySub, { color: navySubText }]} numberOfLines={2}>
+            {t('monthlyReportCardSub')}
+          </Text>
+        </View>
+        <ChevronRight size={20} color={navyText} />
       </TouchableOpacity>
 
-      {/* PENDING REQUESTS & NEGOTIATIONS SECTION */}
-      <View style={styles.section}>
-        <View style={styles.sectionHeaderRow}>
-          <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
-            {t('pendingRequestsSection')}
-          </Text>
-          <View style={styles.badgeRow}>
-            {newRequests.length > 0 && (
-              <View style={[styles.countBadge, { backgroundColor: isDark ? colors.surfaceVariant : '#FEF3C7' }]}>
-                <Text style={{ color: isDark ? '#FDE68A' : '#B45309', fontWeight: 'bold', fontSize: 11 }}>
-                  {t('newRequestsBadge', { count: newRequests.length })}
-                </Text>
-              </View>
-            )}
-            {activeNegotiations.length > 0 && (
-              <View style={[styles.countBadge, { backgroundColor: isDark ? colors.surfaceVariant : '#EDE9FE' }]}>
-                <Text style={{ color: isDark ? '#DDD6FE' : '#6D28D9', fontWeight: 'bold', fontSize: 11 }}>
-                  {t('negotiationsBadge', { count: activeNegotiations.length })}
-                </Text>
-              </View>
-            )}
-          </View>
-        </View>
-
-        {pendingItems.length === 0 ? (
-          <BaseCard style={styles.emptyCard}>
-            <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-              {t('noPendingRequests')}
+      {/* ACTIVE TRIP */}
+      <SectionHeader title={t('confirmedNextTrip')} style={styles.sectionHeader} />
+      {nextBooking ? (
+        <AppCard
+          variant="elevated"
+          padding="md"
+          onPress={() => navigation.navigate('DriverBookingDetails', { bookingId: nextBooking.id })}
+          accessibilityLabel={t('confirmedNextTrip')}
+        >
+          <View style={styles.cardTopRow}>
+            <Text style={[styles.cardName, { color: colors.textPrimary }]} numberOfLines={1}>
+              {nextBooking.customerSummary?.name || nextBooking.customerName || t('customerLabel')}
             </Text>
-          </BaseCard>
-        ) : (
-          pendingItems.map((item) => {
+            <Text style={[styles.cardPrice, { color: colors.textPrimary }]}>
+              {formatCurrency(nextBooking.agreedPrice || nextBooking.estimatedRate || 0)}
+            </Text>
+          </View>
+          <View style={styles.badgeRow}>
+            <StatusBadge status={nextBooking.status} booking={nextBooking} size="sm" />
+          </View>
+          <View style={styles.metaRow}>
+            <CalendarDays size={14} color={colors.textSecondary} />
+            <Text style={[styles.metaText, { color: colors.textSecondary }]} numberOfLines={1}>
+              {t('dateAtTime', { date: nextBooking.date, time: nextBooking.startTime })} ·{' '}
+              {t('durationHoursShort', { hours: nextBooking.durationHours })}
+            </Text>
+          </View>
+          <View style={styles.metaRow}>
+            <MapPin size={14} color={colors.textSecondary} />
+            <Text style={[styles.metaText, { color: colors.textSecondary }]} numberOfLines={1}>
+              {nextBooking.pickupArea || nextBooking.pickupLocation}
+            </Text>
+          </View>
+          <PrimaryButton
+            title={t('viewDetailsAndChat')}
+            size="sm"
+            fullWidth
+            style={styles.cardBtn}
+            onPress={() => navigation.navigate('DriverBookingDetails', { bookingId: nextBooking.id })}
+          />
+        </AppCard>
+      ) : (
+        renderEmpty(CalendarCheck, t('noUpcomingTrips'))
+      )}
+
+      {/* PENDING REQUESTS */}
+      <SectionHeader title={t('pendingRequestsSection')} style={styles.sectionHeader} />
+      {(newRequests.length > 0 || activeNegotiations.length > 0) && (
+        <View style={styles.pillRow}>
+          {newRequests.length > 0 && (
+            <View style={[styles.pill, { backgroundColor: colors.infoSoft }]}>
+              <Text style={[styles.pillText, { color: colors.infoSoftText }]}>
+                {t('newRequestsBadge', { count: newRequests.length })}
+              </Text>
+            </View>
+          )}
+          {activeNegotiations.length > 0 && (
+            <View style={[styles.pill, { backgroundColor: colors.warningSoft }]}>
+              <Text style={[styles.pillText, { color: colors.warningSoftText }]}>
+                {t('negotiationsBadge', { count: activeNegotiations.length })}
+              </Text>
+            </View>
+          )}
+        </View>
+      )}
+
+      {pendingItems.length === 0
+        ? renderEmpty(Inbox, t('noPendingRequests'))
+        : pendingItems.map((item) => {
             const isNegotiating = item.status === 'negotiating';
             const price = item.agreedPrice
               ? formatCurrency(item.agreedPrice)
               : item.currentOffer
               ? formatCurrency(item.currentOffer.amount)
               : formatCurrency(item.estimatedRate || item.indicativePrice || 0);
-
-            const isAcceptedOrActive = item.status === 'accepted' || item.status === 'in_progress' || item.status === 'completed' || isNegotiating;
+            const btnLabel =
+              item.status === 'accepted'
+                ? t('viewTripActionsBtn')
+                : item.status === 'in_progress'
+                ? t('completeTripBtn')
+                : isNegotiating
+                ? t('viewDetailsAndChat')
+                : t('reviewBooking');
 
             return (
-              <TouchableOpacity
+              <AppCard
                 key={item.id}
-                activeOpacity={0.8}
-                onPress={() => {
-                  if (isAcceptedOrActive) {
-                    navigation.navigate('DriverBookingDetails', { bookingId: item.id });
-                  } else {
-                    navigation.navigate('RequestDetails', { requestId: item.id });
-                  }
-                }}
+                variant="elevated"
+                padding="md"
+                style={styles.listCard}
+                onPress={() => openPendingItem(item)}
               >
-                <BaseCard style={styles.pendingCard}>
-                  <View style={styles.pendingHeader}>
-                    <StatusBadge status={item.status} booking={item} />
-                    <Text style={[styles.pendingPrice, { color: colors.primary }]}>{price}</Text>
-                  </View>
-                  <Text style={[styles.customerName, { color: colors.textPrimary }]}>
+                <View style={styles.cardTopRow}>
+                  <Text style={[styles.cardName, { color: colors.textPrimary }]} numberOfLines={1}>
                     {item.customerSummary?.name || item.customerName || t('customerLabel')}
                   </Text>
-                  <Text style={[styles.pendingDetails, { color: colors.textSecondary }]}>
-                    📅 {t('dateAtTime', { date: item.date, time: item.startTime })} ({t('durationHoursShort', { hours: item.durationHours })})
+                  <Text style={[styles.cardPrice, { color: colors.textPrimary }]}>{price}</Text>
+                </View>
+                <View style={styles.badgeRow}>
+                  <StatusBadge status={item.status} booking={item} size="sm" />
+                </View>
+                <View style={styles.metaRow}>
+                  <CalendarDays size={14} color={colors.textSecondary} />
+                  <Text style={[styles.metaText, { color: colors.textSecondary }]} numberOfLines={1}>
+                    {t('dateAtTime', { date: item.date, time: item.startTime })} ·{' '}
+                    {t('durationHoursShort', { hours: item.durationHours })}
                   </Text>
-                  <Text style={[styles.pendingDetails, { color: colors.textSecondary }]}>
-                    📍 {item.pickupLocation}
+                </View>
+                <View style={styles.metaRow}>
+                  <MapPin size={14} color={colors.textSecondary} />
+                  <Text style={[styles.metaText, { color: colors.textSecondary }]} numberOfLines={1}>
+                    {item.pickupArea || item.pickupLocation}
                   </Text>
-                  <TouchableOpacity
-                    style={[styles.actionBtn, { backgroundColor: colors.primary }]}
-                    onPress={() => {
-                      if (isAcceptedOrActive) {
-                        navigation.navigate('DriverBookingDetails', { bookingId: item.id });
-                      } else {
-                        navigation.navigate('RequestDetails', { requestId: item.id });
-                      }
-                    }}
-                  >
-                    <Text style={styles.actionBtnText}>
-                      {item.status === 'accepted'
-                        ? t('viewTripActionsBtn')
-                        : item.status === 'in_progress'
-                        ? t('completeTripBtn')
-                        : isNegotiating
-                        ? t('viewDetailsAndChat')
-                        : t('reviewBooking')}
-                    </Text>
-                  </TouchableOpacity>
-                </BaseCard>
-              </TouchableOpacity>
+                </View>
+                <PrimaryButton
+                  title={btnLabel}
+                  size="sm"
+                  variant={isNegotiating ? 'secondary' : 'primary'}
+                  fullWidth
+                  style={styles.cardBtn}
+                  onPress={() => openPendingItem(item)}
+                />
+              </AppCard>
             );
-          })
-        )}
-      </View>
-
-      {/* CONFIRMED NEXT TRIP */}
-      <View style={styles.section}>
-        <Text style={[styles.sectionTitle, { color: colors.textPrimary, marginBottom: theme.spacing.sm }]}>
-          {t('confirmedNextTrip')}
-        </Text>
-        {nextBooking ? (
-          <TouchableOpacity
-            activeOpacity={0.8}
-            onPress={() =>
-              navigation.navigate('DriverBookingDetails', { bookingId: nextBooking.id })
-            }
-          >
-            <BaseCard style={styles.confirmedTripCard}>
-              <View style={styles.pendingHeader}>
-                <StatusBadge status={nextBooking.status} booking={nextBooking} />
-                <Text style={[styles.pendingPrice, { color: colors.primary }]}>
-                  {nextBooking.agreedPrice
-                    ? formatCurrency(nextBooking.agreedPrice)
-                    : formatCurrency(nextBooking.estimatedRate || 0)}
-                </Text>
-              </View>
-              <Text style={[styles.customerName, { color: colors.textPrimary }]}>
-                {nextBooking.customerSummary?.name || nextBooking.customerName || t('customerLabel')}
-              </Text>
-              <Text style={[styles.pendingDetails, { color: colors.textSecondary }]}>
-                📅 {t('dateAtTime', { date: nextBooking.date, time: nextBooking.startTime })} ({t('durationHoursShort', { hours: nextBooking.durationHours })})
-              </Text>
-              <Text style={[styles.pendingDetails, { color: colors.textSecondary }]}>
-                📍 {nextBooking.pickupLocation}
-              </Text>
-              <TouchableOpacity
-                style={[styles.actionBtn, { backgroundColor: '#059669', marginTop: 10 }]}
-                onPress={() =>
-                  navigation.navigate('DriverBookingDetails', { bookingId: nextBooking.id })
-                }
-              >
-                <Text style={styles.actionBtnText}>💬 {t('viewDetailsAndChat')}</Text>
-              </TouchableOpacity>
-            </BaseCard>
-          </TouchableOpacity>
-        ) : (
-          <BaseCard style={styles.emptyCard}>
-            <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-              {t('noUpcomingTrips')}
-            </Text>
-          </BaseCard>
-        )}
-      </View>
+          })}
     </ScrollView>
   );
 };
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { padding: theme.spacing.md },
-  header: { flexDirection: 'row', alignItems: 'center', marginBottom: theme.spacing.md },
-  headerInfo: { marginLeft: theme.spacing.md, flex: 1 },
-  greeting: { fontSize: 20, fontWeight: 'bold' },
-  verification: { fontSize: 12, fontWeight: 'bold', marginTop: 4 },
-  verified: { color: '#059669' },
-  pending: { color: '#D97706' },
-  statsRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: theme.spacing.md },
-  statBox: { flex: 1, marginHorizontal: 2, alignItems: 'center', paddingVertical: theme.spacing.sm, paddingHorizontal: 2 },
-  statValue: { fontSize: 16, fontWeight: 'bold' },
-  statLabel: { fontSize: 10, marginTop: 4, textAlign: 'center' },
-  section: { marginBottom: theme.spacing.lg },
-  sectionHeaderRow: {
+  content: { paddingHorizontal: theme.spacing.md, paddingBottom: 96 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md, marginBottom: theme.spacing.lg },
+  avatar: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  avatarImg: { width: 56, height: 56 },
+  avatarText: { ...theme.typography.heading },
+  headerText: { flex: 1 },
+  greeting: { ...theme.typography.title },
+  pillRow: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.xs, marginTop: theme.spacing.xs },
+  pill: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginBottom: theme.spacing.sm,
+    gap: theme.spacing.xs,
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: theme.spacing.xxs + 1,
+    borderRadius: theme.radii.pill,
   },
-  sectionTitle: { fontSize: 16, fontWeight: '700', flexShrink: 1 },
-  badgeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  countBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 12 },
-  emptyCard: { padding: theme.spacing.lg, alignItems: 'center' },
-  emptyText: { fontSize: 13, fontStyle: 'italic' },
-  pendingCard: { marginBottom: theme.spacing.sm, padding: theme.spacing.md },
-  confirmedTripCard: { marginBottom: theme.spacing.sm, padding: theme.spacing.md },
-  pendingHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 },
-  pendingPrice: { fontSize: 15, fontWeight: 'bold' },
-  customerName: { fontSize: 16, fontWeight: 'bold', marginBottom: 4 },
-  pendingDetails: { fontSize: 13, marginBottom: 2 },
-  actionBtn: {
-    marginTop: 8,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 8,
+  pillText: { ...theme.typography.small },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  kpiGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: theme.spacing.sm },
+  kpiCard: { width: '48.5%', gap: theme.spacing.xs },
+  kpiValue: { ...theme.typography.title, fontVariant: ['tabular-nums'], marginTop: theme.spacing.xs },
+  kpiLabel: { ...theme.typography.small },
+  reliabilityText: { ...theme.typography.small, marginTop: theme.spacing.sm },
+  tabular: { fontVariant: ['tabular-nums'] },
+  navyCard: {
+    flexDirection: 'row',
     alignItems: 'center',
+    gap: theme.spacing.md,
+    padding: theme.spacing.md,
+    borderRadius: theme.radii.lg,
+    marginTop: theme.spacing.lg,
+    minHeight: theme.minTouch,
   },
-  actionBtnText: { color: '#FFFFFF', fontWeight: 'bold', fontSize: 13 },
+  navyIcon: { width: 44, height: 44, borderRadius: theme.radii.md, alignItems: 'center', justifyContent: 'center' },
+  navyTextWrap: { flex: 1 },
+  navyTitleRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xxs },
+  navyTitle: { ...theme.typography.subheading, flexShrink: 1 },
+  navySub: { ...theme.typography.small, marginTop: theme.spacing.xxs },
+  sectionHeader: { marginTop: theme.spacing.lg },
+  listCard: { marginTop: theme.spacing.sm },
+  cardTopRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm },
+  cardName: { ...theme.typography.subheading, flex: 1 },
+  cardPrice: { ...theme.typography.subheading, flexShrink: 0, fontVariant: ['tabular-nums'] },
+  badgeRow: { flexDirection: 'row', marginTop: theme.spacing.xs, marginBottom: theme.spacing.xs },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs, marginTop: theme.spacing.xxs },
+  metaText: { ...theme.typography.bodyMd, flex: 1 },
+  cardBtn: { marginTop: theme.spacing.sm },
+  emptyCard: { alignItems: 'center', gap: theme.spacing.sm },
+  emptyText: { ...theme.typography.bodyMd, textAlign: 'center' },
 });

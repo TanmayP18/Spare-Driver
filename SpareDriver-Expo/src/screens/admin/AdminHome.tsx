@@ -1,11 +1,28 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, RefreshControl, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, RefreshControl, Alert, ActivityIndicator } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+  Users,
+  Navigation,
+  ShieldCheck,
+  Flag,
+  IndianRupee,
+  ChevronRight,
+  LogOut,
+  Activity,
+  BarChart3,
+  LucideIcon,
+} from 'lucide-react-native';
 import { theme } from '../../theme';
 import { AdminService } from '../../services/adminService';
 import { RateCardService } from '../../services/rateCardService';
 import { AdminStats, StandardRateCard } from '../../types';
-import { BaseCard } from '../../components/BaseCard';
+import { AppCard } from '../../components/AppCard';
+import { IconBadge, IconBadgeTone } from '../../components/IconBadge';
 import { PrimaryButton } from '../../components/PrimaryButton';
+import { SectionHeader } from '../../components/SectionHeader';
+import { ThemeSelector } from '../../components/ThemeSelector';
+import { LanguageSelector } from '../../components/LanguageSelector';
 import { AuthService } from '../../services/authService';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -16,8 +33,9 @@ export const AdminHome = ({ navigation }: any) => {
   const [rateCard, setRateCard] = useState<StandardRateCard | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
-  const { colors, isDark } = useAppTheme();
+  const { colors } = useAppTheme();
   const { t } = useLanguage();
+  const insets = useSafeAreaInsets();
 
   const loadData = async () => {
     try {
@@ -47,13 +65,13 @@ export const AdminHome = ({ navigation }: any) => {
   const handleLogout = () => {
     Alert.alert(t('logout'), t('confirmLogout'), [
       { text: t('cancel'), style: 'cancel' },
-      { 
-        text: t('logout'), 
-        style: 'destructive', 
+      {
+        text: t('logout'),
+        style: 'destructive',
         onPress: async () => {
           await AuthService.logout();
-        }
-      }
+        },
+      },
     ]);
   };
 
@@ -66,93 +84,176 @@ export const AdminHome = ({ navigation }: any) => {
     );
   }
 
+  const navyBg = colors.primary;
+  const onNavy = colors.textOnPrimary;
+  const onNavySub = `${colors.textOnPrimary}D1`;
+  const navyChip = `${colors.textOnPrimary}24`;
+
+  const kpis: { key: string; value: number; label: string; icon: LucideIcon; tone: IconBadgeTone; alert: boolean }[] = [
+    { key: 'users', value: stats.totalUsers, label: t('totalUsersLabel'), icon: Users, tone: 'primary', alert: false },
+    { key: 'trips', value: stats.activeBookings, label: t('activeTripsLabel'), icon: Navigation, tone: 'info', alert: false },
+    {
+      key: 'verif',
+      value: stats.pendingVerifications,
+      label: t('pendingVerificationsLabel'),
+      icon: ShieldCheck,
+      tone: 'warning',
+      alert: stats.pendingVerifications > 0,
+    },
+    {
+      key: 'reports',
+      value: stats.openReports,
+      label: t('openReportsLabel'),
+      icon: Flag,
+      tone: 'danger',
+      alert: stats.openReports > 0,
+    },
+  ];
+
+  const actions: { key: string; title: string; icon: LucideIcon; tone: IconBadgeTone; route: string }[] = [
+    { key: 'rates', title: t('manageStandardRates'), icon: IndianRupee, tone: 'primary', route: 'AdminRateCard' },
+    { key: 'verif', title: t('reviewVerifications'), icon: ShieldCheck, tone: 'warning', route: 'VerificationQueue' },
+    { key: 'reports', title: t('reviewReports'), icon: Flag, tone: 'danger', route: 'ReportsList' },
+    { key: 'users', title: t('manageUsers'), icon: Users, tone: 'info', route: 'UserManagement' },
+  ];
+
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
-      contentContainerStyle={styles.content}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+      contentContainerStyle={[styles.content, { paddingBottom: 96 + insets.bottom }]}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
     >
-      <View style={styles.header}>
-        <Text style={[styles.title, { color: colors.textPrimary }]}>{t('adminDashboard')}</Text>
-        <TouchableOpacity onPress={handleLogout}>
-          <Text style={[styles.logoutText, { color: colors.danger }]}>{t('logout')}</Text>
-        </TouchableOpacity>
+      {/* NAVY OPS HEADER */}
+      <View style={[styles.hero, { backgroundColor: navyBg }]}>
+        <View style={styles.heroTop}>
+          <View style={[styles.heroIcon, { backgroundColor: navyChip }]}>
+            <BarChart3 size={22} color={onNavy} />
+          </View>
+          <View style={styles.heroTextWrap}>
+            <Text style={[styles.heroTitle, { color: onNavy }]} numberOfLines={2}>
+              {t('adminDashboard')}
+            </Text>
+            <Text style={[styles.heroSub, { color: onNavySub }]} numberOfLines={1}>
+              {t('overviewHeading')}
+            </Text>
+          </View>
+        </View>
+        <View style={styles.heroBottom}>
+          <View style={[styles.statusPill, { backgroundColor: navyChip }]}>
+            <Activity size={14} color={onNavy} />
+            <Text style={[styles.statusPillText, { color: onNavy }]}>{t('a7_systemLive')}</Text>
+          </View>
+          <LanguageSelector compact />
+        </View>
       </View>
 
-      {/* OVERVIEW STATS */}
-      <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>{t('overviewHeading')}</Text>
+      {/* KPI GRID */}
       <View style={styles.grid}>
-        <BaseCard style={styles.gridItem}>
-          <Text style={[styles.statValue, { color: colors.primary }]}>{stats.totalUsers}</Text>
-          <Text style={[styles.statLabel, { color: colors.textSecondary }]}>{t('totalUsersLabel')}</Text>
-        </BaseCard>
-        <BaseCard style={styles.gridItem}>
-          <Text style={[styles.statValue, { color: colors.primary }]}>{stats.activeBookings}</Text>
-          <Text style={[styles.statLabel, { color: colors.textSecondary }]}>{t('activeTripsLabel')}</Text>
-        </BaseCard>
-        <BaseCard style={[styles.gridItem, stats.pendingVerifications > 0 && styles.warningBox]}>
-          <Text style={[styles.statValue, stats.pendingVerifications > 0 ? styles.warningText : { color: colors.primary }]}>
-            {stats.pendingVerifications}
-          </Text>
-          <Text style={[styles.statLabel, { color: colors.textSecondary }]}>{t('pendingVerificationsLabel')}</Text>
-        </BaseCard>
-        <BaseCard style={[styles.gridItem, stats.openReports > 0 && styles.dangerBox]}>
-          <Text style={[styles.statValue, stats.openReports > 0 ? styles.dangerText : { color: colors.primary }]}>
-            {stats.openReports}
-          </Text>
-          <Text style={[styles.statLabel, { color: colors.textSecondary }]}>{t('openReportsLabel')}</Text>
-        </BaseCard>
+        {kpis.map(k => (
+          <AppCard
+            key={k.key}
+            variant={k.alert ? 'tinted' : 'elevated'}
+            padding="md"
+            style={styles.gridItem}
+            accessibilityLabel={`${k.label} ${k.value}`}
+          >
+            <IconBadge icon={k.icon} tone={k.tone} size="md" shape="rounded" solid={k.alert} />
+            <Text
+              style={[
+                styles.kpiValue,
+                theme.tabularNums,
+                { color: k.alert ? (k.tone === 'danger' ? colors.danger : colors.warningSoftText) : colors.textPrimary },
+              ]}
+            >
+              {k.value}
+            </Text>
+            <Text style={[styles.kpiLabel, { color: colors.textSecondary }]} numberOfLines={2}>
+              {k.label}
+            </Text>
+          </AppCard>
+        ))}
       </View>
 
-      {/* STANDARD RATE CARD PREVIEW */}
-      <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>{t('centralPlatformRates')}</Text>
-      <BaseCard style={[styles.rateCardPreview, { backgroundColor: isDark ? colors.surface : '#F8FAFC', borderColor: colors.border }]}>
+      {/* RATE SNAPSHOT */}
+      <SectionHeader
+        title={t('centralPlatformRates')}
+        actionLabel={t('editRatesLink')}
+        onAction={() => navigation.navigate('AdminRateCard')}
+      />
+      <AppCard variant="outlined" padding="md" style={styles.block}>
         <View style={styles.rateHeader}>
-          <Text style={[styles.rateVersion, { color: colors.primary }]}>
+          <IconBadge icon={IndianRupee} tone="primary" size="sm" />
+          <Text style={[styles.rateVersion, { color: colors.textPrimary }]} numberOfLines={1}>
             {t('standardRateCardVersion', { version: rateCard?.version || '1.0' })}
           </Text>
-          <TouchableOpacity onPress={() => navigation.navigate('AdminRateCard')}>
-            <Text style={[styles.editRatesLink, { color: colors.primary }]}>{t('editRatesLink')}</Text>
-          </TouchableOpacity>
         </View>
-        <View style={styles.rateRow}>
-          <Text style={[styles.rateItem, { color: colors.textSecondary }]}>
-            {t('localShort')}: <Text style={{ color: colors.textPrimary, fontWeight: 'bold' }}>{formatCurrency(rateCard?.dailyRateLocal || 800)}{t('perDay')}</Text>
+        <View style={[styles.rateRow, { borderTopColor: colors.borderSubtle }]}>
+          <Text style={[styles.rateLabel, { color: colors.textSecondary }]} numberOfLines={1}>
+            {t('localShort')}
           </Text>
-          <Text style={[styles.rateItem, { color: colors.textSecondary }]}>
-            {t('outstationShort')}: <Text style={{ color: colors.textPrimary, fontWeight: 'bold' }}>{formatCurrency(rateCard?.dailyRateOutstation || 1000)}{t('perDay')}</Text>
+          <Text style={[styles.rateValue, theme.tabularNums, { color: colors.textPrimary }]}>
+            {formatCurrency(rateCard?.dailyRateLocal || 800)}
+            {t('perDay')}
           </Text>
         </View>
-        <Text style={[styles.rateSub, { color: colors.textSecondary }]}>
+        <View style={[styles.rateRow, { borderTopColor: colors.borderSubtle }]}>
+          <Text style={[styles.rateLabel, { color: colors.textSecondary }]} numberOfLines={1}>
+            {t('outstationShort')}
+          </Text>
+          <Text style={[styles.rateValue, theme.tabularNums, { color: colors.textPrimary }]}>
+            {formatCurrency(rateCard?.dailyRateOutstation || 1000)}
+            {t('perDay')}
+          </Text>
+        </View>
+        <Text style={[styles.rateSub, theme.tabularNums, { color: colors.textSecondary }]}>
           {t('rateSubSummary', {
             hours: rateCard?.standardDutyHours || 8,
             extra: formatCurrency(rateCard?.extraHourRate || 100),
             food: formatCurrency(rateCard?.foodAllowancePerDay || 500),
           })}
         </Text>
-      </BaseCard>
+      </AppCard>
 
       {/* QUICK ACTIONS */}
-      <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>{t('quickActions')}</Text>
+      <SectionHeader title={t('quickActions')} />
+      <View style={styles.block}>
+        {actions.map(a => (
+          <AppCard
+            key={a.key}
+            variant="elevated"
+            padding="md"
+            onPress={() => navigation.navigate(a.route)}
+            style={styles.actionCard}
+            accessibilityLabel={a.title}
+          >
+            <View style={styles.actionRow}>
+              <IconBadge icon={a.icon} tone={a.tone} size="md" />
+              <Text style={[styles.actionTitle, { color: colors.textPrimary }]} numberOfLines={2}>
+                {a.title}
+              </Text>
+              <ChevronRight size={20} color={colors.textSecondary} />
+            </View>
+          </AppCard>
+        ))}
+      </View>
+
+      {/* PREFERENCES */}
+      <SectionHeader title={t('theme')} />
+      <View style={styles.block}>
+        <ThemeSelector />
+      </View>
+      <SectionHeader title={t('language')} />
+      <View style={styles.block}>
+        <LanguageSelector />
+      </View>
+
       <PrimaryButton
-        title={t('manageStandardRates')}
-        onPress={() => navigation.navigate('AdminRateCard')}
-        style={styles.btn}
-      />
-      <PrimaryButton
-        title={t('reviewVerifications')}
-        onPress={() => navigation.navigate('VerificationQueue')}
-        style={styles.btn}
-      />
-      <PrimaryButton
-        title={t('reviewReports')}
-        onPress={() => navigation.navigate('ReportsList')}
-        style={styles.btn}
-      />
-      <PrimaryButton
-        title={t('manageUsers')}
-        onPress={() => navigation.navigate('UserManagement')}
-        style={styles.btn}
+        title={t('logout')}
+        onPress={handleLogout}
+        variant="danger"
+        icon={LogOut}
+        fullWidth
+        style={styles.logout}
       />
     </ScrollView>
   );
@@ -163,24 +264,54 @@ const styles = StyleSheet.create({
   content: { padding: theme.spacing.md },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: theme.spacing.lg },
   loadingText: { marginTop: 12, fontSize: 14 },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: theme.spacing.lg },
-  title: { fontSize: 24, fontWeight: 'bold' },
-  logoutText: { fontWeight: 'bold' },
-  sectionTitle: { fontSize: 16, fontWeight: '600', marginBottom: theme.spacing.sm, marginTop: theme.spacing.md },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -4 },
-  gridItem: { width: '47%', margin: '1.5%', padding: theme.spacing.md, alignItems: 'center' },
-  statValue: { fontSize: 24, fontWeight: 'bold' },
-  statLabel: { fontSize: 12, marginTop: 4, textAlign: 'center' },
-  warningBox: { borderColor: '#D97706', borderWidth: 1 },
-  warningText: { color: '#D97706' },
-  dangerBox: { borderColor: '#EF4444', borderWidth: 1 },
-  dangerText: { color: '#EF4444' },
-  rateCardPreview: { borderWidth: 1, marginBottom: theme.spacing.md, padding: theme.spacing.md },
-  rateHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
-  rateVersion: { fontSize: 14, fontWeight: 'bold' },
-  editRatesLink: { fontSize: 13, fontWeight: '600' },
-  rateRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 },
-  rateItem: { fontSize: 13 },
-  rateSub: { fontSize: 11, marginTop: 4 },
-  btn: { marginBottom: theme.spacing.md }
+  hero: { borderRadius: theme.radii.xl, padding: theme.spacing.md, marginBottom: theme.spacing.md },
+  heroTop: { flexDirection: 'row', alignItems: 'center' },
+  heroIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: theme.radii.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
+  },
+  heroTextWrap: { flex: 1 },
+  heroTitle: { fontSize: 22, fontWeight: '800' },
+  heroSub: { fontSize: 13, marginTop: 2 },
+  heroBottom: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: theme.spacing.md,
+    gap: theme.spacing.sm,
+  },
+  statusPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: theme.radii.pill,
+  },
+  statusPillText: { fontSize: 12, fontWeight: '700' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', marginBottom: theme.spacing.sm },
+  gridItem: { width: '48%', marginBottom: 12 },
+  kpiValue: { fontSize: 26, fontWeight: '800', marginTop: theme.spacing.sm },
+  kpiLabel: { fontSize: 13, fontWeight: '500', marginTop: 2 },
+  block: { marginBottom: theme.spacing.lg },
+  rateHeader: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, marginBottom: theme.spacing.sm },
+  rateVersion: { flex: 1, fontSize: 15, fontWeight: '700' },
+  rateRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 10,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    gap: theme.spacing.sm,
+  },
+  rateLabel: { flex: 1, fontSize: 14 },
+  rateValue: { flexShrink: 0, fontSize: 16, fontWeight: '700' },
+  rateSub: { fontSize: 12, marginTop: theme.spacing.xs, lineHeight: 18 },
+  actionCard: { marginBottom: theme.spacing.sm },
+  actionRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  actionTitle: { flex: 1, fontSize: 15, fontWeight: '600' },
+  logout: { marginTop: theme.spacing.sm },
 });

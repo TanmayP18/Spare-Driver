@@ -94,7 +94,7 @@ describe('Stage 2: Daily Rate Calculations', () => {
       expect(DEFAULT_STANDARD_RATE_CARD.standardDutyHours).toBe(8);
       expect(DEFAULT_STANDARD_RATE_CARD.extraHourRate).toBe(100);
       expect(DEFAULT_STANDARD_RATE_CARD.multiDayDiscountDailyRate).toBe(900);
-      expect(DEFAULT_STANDARD_RATE_CARD.nightAllowance).toBe(300);
+      expect(DEFAULT_STANDARD_RATE_CARD.nightAllowance).toBe(0);
       expect(DEFAULT_STANDARD_RATE_CARD.foodAllowancePerDay).toBe(500);
       expect(DEFAULT_STANDARD_RATE_CARD.advanceDepositPercent).toBe(20);
     });
@@ -116,10 +116,10 @@ describe('Stage 2: Daily Rate Calculations', () => {
       expect(calculateOvertimeCost(2.5)).toBe(250);
     });
 
-    test('calculates night allowance at ₹300/night correctly', () => {
+    test('night allowance is no longer charged (always ₹0)', () => {
       expect(calculateNightAllowance(0)).toBe(0);
-      expect(calculateNightAllowance(1)).toBe(300);
-      expect(calculateNightAllowance(2)).toBe(600);
+      expect(calculateNightAllowance(1)).toBe(0);
+      expect(calculateNightAllowance(2)).toBe(0);
     });
 
     test('calculates mandatory food allowance at ₹500/day correctly', () => {
@@ -130,9 +130,9 @@ describe('Stage 2: Daily Rate Calculations', () => {
     test('calculates complete multi-day journey with rate card, allowances, and deposit', () => {
       // 3-day outstation trip using central rate card (₹900/day multi-day rate = ₹2,700)
       // + 3 days mandatory food allowance (₹500/day = ₹1,500)
-      // + 2 nights allowance (₹300/night = ₹600)
+      // + 2 nights (night allowance discontinued = ₹0)
       // + 2 hours overtime (₹100/hr = ₹200)
-      // Expected total = ₹5,000
+      // Expected total = ₹4,400
       const totalCost = calculateIndicativePrice({
         tripType: 'outstation',
         daysCount: 3,
@@ -141,11 +141,11 @@ describe('Stage 2: Daily Rate Calculations', () => {
         nightCount: 2,
         extraHours: 2,
       });
-      expect(totalCost).toBe(5000);
+      expect(totalCost).toBe(4400);
 
-      // Advance deposit for this booking (20% of ₹5,000) = ₹1,000
+      // Advance deposit for this booking (20% of ₹4,400) = ₹880
       const deposit = calculateAdvanceDeposit(totalCost, undefined, DEFAULT_STANDARD_RATE_CARD);
-      expect(deposit).toBe(1000);
+      expect(deposit).toBe(880);
     });
   });
 });

@@ -1,11 +1,13 @@
 import React, { useRef, useEffect } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, StyleProp, ViewStyle, Platform } from 'react-native';
+import { View, Text, StyleSheet, StyleProp, ViewStyle, Platform } from 'react-native';
 import MapView, { Marker, Circle, Callout, Polyline, PROVIDER_GOOGLE, Region } from 'react-native-maps';
-import { theme } from '../theme';
+import { MapPin, Navigation, Clock, Route, Users } from 'lucide-react-native';
+import { theme, makeShadow } from '../theme';
 import { TripLocation, DriverSummary } from '../types';
 import { isValidCoordinate } from '../utils/locationUtils';
 import { useAppTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
+import { IconBadge } from './IconBadge';
 
 export interface TripMapViewProps {
   pickupLocation?: TripLocation;
@@ -19,10 +21,22 @@ export interface TripMapViewProps {
   height?: number;
   style?: StyleProp<ViewStyle>;
   interactive?: boolean;
+  /** Show the pickup / stops / drop legend pills. Defaults to route mode (no radius circle). */
+  showLegend?: boolean;
+  /** Optional duration text rendered as a Clock legend pill (e.g. "8h"). */
+  durationLabel?: string;
 }
 
 const DEFAULT_LATITUDE_DELTA = 0.22; // ~24 km view height, fits 10 km radius well
 const DEFAULT_LONGITUDE_DELTA = 0.22;
+
+/** Converts a #RRGGBB colour to rgba() with the given alpha; returns the input unchanged otherwise. */
+const withAlpha = (hex: string, alpha: number): string => {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex);
+  if (!m) return hex;
+  const n = parseInt(m[1], 16);
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+};
 
 export const TripMapView: React.FC<TripMapViewProps> = ({
   pickupLocation,
@@ -36,9 +50,11 @@ export const TripMapView: React.FC<TripMapViewProps> = ({
   height = 280,
   style,
   interactive = true,
+  showLegend,
+  durationLabel,
 }) => {
   const mapRef = useRef<MapView>(null);
-  const { colors, isDark } = useAppTheme();
+  const { colors } = useAppTheme();
   const { t } = useLanguage();
 
   const hasPickupCoords =
@@ -113,6 +129,7 @@ export const TripMapView: React.FC<TripMapViewProps> = ({
 
   useEffect(() => {
     fitMapCamera();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     pickupLocation?.lat,
     pickupLocation?.lng,
@@ -128,13 +145,13 @@ export const TripMapView: React.FC<TripMapViewProps> = ({
       <View
         style={[
           styles.fallbackContainer,
-          { height, backgroundColor: isDark ? colors.surface : '#F1F5F9', borderColor: colors.border },
+          { height, backgroundColor: colors.surfaceSunken, borderColor: colors.borderSubtle },
           style,
         ]}
       >
-        <Text style={styles.fallbackIcon}>🗺️</Text>
+        <IconBadge icon={MapPin} tone="primary" size="lg" />
         <Text style={[styles.fallbackTitle, { color: colors.textPrimary }]}>
-          {t('mapViewUnavailable') || 'Interactive Map'}
+          {t('mapViewUnavailable')}
         </Text>
         <Text style={[styles.fallbackMessage, { color: colors.textSecondary }]}>
           {pickupLocation?.address || pickupLocation?.area
@@ -146,9 +163,39 @@ export const TripMapView: React.FC<TripMapViewProps> = ({
   }
 
   const radiusMeters = radiusKm * 1000;
+  const legendVisible = showLegend ?? !showRadiusCircle;
+
+  const calloutBoxColors = { backgroundColor: colors.surfaceElevated };
+  const pinBorder = { borderColor: colors.surface };
+
+  const renderLegendPill = (
+    key: string,
+    Icon: typeof MapPin,
+    iconColor: string,
+    label: string,
+  ) => (
+    <View
+      key={key}
+      style={[
+        styles.legendPill,
+        { backgroundColor: colors.surfaceElevated, borderColor: colors.borderSubtle },
+      ]}
+    >
+      <Icon size={12} color={iconColor} strokeWidth={2.4} />
+      <Text style={[styles.legendText, { color: colors.textPrimary }]} numberOfLines={1}>
+        {label}
+      </Text>
+    </View>
+  );
 
   return (
-    <View style={[styles.wrapper, { height, borderColor: colors.border }, style]}>
+    <View
+      style={[
+        styles.wrapper,
+        { height, borderColor: colors.borderSubtle, backgroundColor: colors.surfaceSunken },
+        style,
+      ]}
+    >
       <MapView
         ref={mapRef}
         style={styles.map}
@@ -164,7 +211,7 @@ export const TripMapView: React.FC<TripMapViewProps> = ({
         {routeCoords.length >= 2 && (
           <Polyline
             coordinates={routeCoords}
-            strokeColor={isDark ? '#60A5FA' : colors.primary}
+            strokeColor={colors.primary}
             strokeWidth={4}
             lineCap="round"
             lineJoin="round"
@@ -176,8 +223,8 @@ export const TripMapView: React.FC<TripMapViewProps> = ({
           <Circle
             center={{ latitude: pickupLocation!.lat as number, longitude: pickupLocation!.lng as number }}
             radius={radiusMeters}
-            fillColor={isDark ? 'rgba(59, 130, 246, 0.15)' : 'rgba(37, 99, 235, 0.12)'}
-            strokeColor={isDark ? '#60A5FA' : '#2563EB'}
+            fillColor={withAlpha(colors.primary, 0.12)}
+            strokeColor={colors.primary}
             strokeWidth={2}
           />
         )}
@@ -190,15 +237,24 @@ export const TripMapView: React.FC<TripMapViewProps> = ({
             description={pickupLocation!.area || pickupLocation!.address}
             tracksViewChanges={false}
           >
-            <View collapsable={false} style={[styles.pinBadge, { backgroundColor: '#10B981' }]}>
-              <Text style={styles.pinBadgeText}>{t('pickupPinShort')}</Text>
+            <View
+              collapsable={false}
+              style={[styles.pinBadge, pinBorder, { backgroundColor: colors.success }]}
+            >
+              <Text style={[styles.pinBadgeText, { color: colors.textOnSuccess }]}>
+                {t('pickupPinShort')}
+              </Text>
             </View>
             <Callout>
-              <View style={styles.calloutBox}>
-                <Text style={styles.calloutTitle}>📍 {t('pickupLocation')}</Text>
-                <Text style={styles.calloutText}>{pickupLocation!.area || pickupLocation!.address}</Text>
+              <View style={[styles.calloutBox, calloutBoxColors]}>
+                <Text style={[styles.calloutTitle, { color: colors.textPrimary }]}>
+                  {t('pickupLocation')}
+                </Text>
+                <Text style={[styles.calloutText, { color: colors.textSecondary }]}>
+                  {pickupLocation!.area || pickupLocation!.address}
+                </Text>
                 {showRadiusCircle && (
-                  <Text style={styles.calloutRadiusNote}>
+                  <Text style={[styles.calloutRadiusNote, { color: colors.primary }]}>
                     {t('mapDiscoveryRadiusActive')}
                   </Text>
                 )}
@@ -216,13 +272,20 @@ export const TripMapView: React.FC<TripMapViewProps> = ({
             description={loc.address || loc.area}
             tracksViewChanges={false}
           >
-            <View collapsable={false} style={[styles.pinBadge, { backgroundColor: '#F59E0B' }]}>
-              <Text style={styles.pinBadgeText}>{index + 1}</Text>
+            <View
+              collapsable={false}
+              style={[styles.pinBadge, pinBorder, { backgroundColor: colors.warning }]}
+            >
+              <Text style={[styles.pinBadgeText, { color: colors.textOnWarning }]}>{index + 1}</Text>
             </View>
             <Callout>
-              <View style={styles.calloutBox}>
-                <Text style={styles.calloutTitle}>{t('stopPinTitle', { index: index + 1 })}</Text>
-                <Text style={styles.calloutText}>{loc.address || loc.area}</Text>
+              <View style={[styles.calloutBox, calloutBoxColors]}>
+                <Text style={[styles.calloutTitle, { color: colors.textPrimary }]}>
+                  {t('stopPinTitle', { index: index + 1 })}
+                </Text>
+                <Text style={[styles.calloutText, { color: colors.textSecondary }]}>
+                  {loc.address || loc.area}
+                </Text>
               </View>
             </Callout>
           </Marker>
@@ -239,13 +302,22 @@ export const TripMapView: React.FC<TripMapViewProps> = ({
             description={destinationLocation!.area || destinationLocation!.address}
             tracksViewChanges={false}
           >
-            <View collapsable={false} style={[styles.pinBadge, { backgroundColor: '#EF4444' }]}>
-              <Text style={styles.pinBadgeText}>{t('destinationPinShort')}</Text>
+            <View
+              collapsable={false}
+              style={[styles.pinBadge, pinBorder, { backgroundColor: colors.danger }]}
+            >
+              <Text style={[styles.pinBadgeText, { color: colors.textOnDanger }]}>
+                {t('destinationPinShort')}
+              </Text>
             </View>
             <Callout>
-              <View style={styles.calloutBox}>
-                <Text style={styles.calloutTitle}>🏁 {t('destinationLocation')}</Text>
-                <Text style={styles.calloutText}>{destinationLocation!.area || destinationLocation!.address}</Text>
+              <View style={[styles.calloutBox, calloutBoxColors]}>
+                <Text style={[styles.calloutTitle, { color: colors.textPrimary }]}>
+                  {t('destinationLocation')}
+                </Text>
+                <Text style={[styles.calloutText, { color: colors.textSecondary }]}>
+                  {destinationLocation!.area || destinationLocation!.address}
+                </Text>
               </View>
             </Callout>
           </Marker>
@@ -268,20 +340,22 @@ export const TripMapView: React.FC<TripMapViewProps> = ({
               onPress={() => onSelectDriver && onSelectDriver(driver)}
             >
               <Callout onPress={() => onSelectDriver && onSelectDriver(driver)}>
-                <View style={styles.calloutBox}>
-                  <Text style={styles.calloutTitle}>{driver.name}</Text>
-                  <Text style={styles.calloutSub}>
+                <View style={[styles.calloutBox, calloutBoxColors]}>
+                  <Text style={[styles.calloutTitle, { color: colors.textPrimary }]}>{driver.name}</Text>
+                  <Text style={[styles.calloutSub, { color: colors.textSecondary }]}>
                     ★ {driver.avgRating} ({t('reviewsCountLabel', { count: driver.reviewCount })}) • {t('yrsExpShort', { years: driver.experienceYears })}
                   </Text>
                   {driver.distanceKm !== undefined && (
-                    <Text style={styles.calloutDistance}>
+                    <Text style={[styles.calloutDistance, { color: colors.success }]}>
                       {t('approxStraightLineDist', { km: driver.distanceKm })}
                     </Text>
                   )}
-                  <Text style={styles.calloutRate}>
+                  <Text style={[styles.calloutRate, { color: colors.textPrimary }]}>
                     ₹{driver.dailyRateLocal || 800}{t('perDay')}
                   </Text>
-                  <Text style={styles.calloutAction}>{t('mapTapViewProfile')}</Text>
+                  <Text style={[styles.calloutAction, { color: colors.primary }]}>
+                    {t('mapTapViewProfile')}
+                  </Text>
                 </View>
               </Callout>
             </Marker>
@@ -291,10 +365,28 @@ export const TripMapView: React.FC<TripMapViewProps> = ({
 
       {/* RADIUS BADGE (ONLY IN DISCOVERY MODE) */}
       {showRadiusCircle && (
-        <View style={[styles.badge, { backgroundColor: isDark ? 'rgba(15, 23, 42, 0.88)' : 'rgba(255, 255, 255, 0.92)' }]}>
+        <View
+          style={[
+            styles.badge,
+            { backgroundColor: colors.surfaceElevated, borderColor: colors.borderSubtle },
+            makeShadow(1, colors.shadow),
+          ]}
+        >
+          <Users size={12} color={colors.primary} strokeWidth={2.4} />
           <Text style={[styles.badgeText, { color: colors.textPrimary }]}>
             {t('mapRadiusBadgeCount', { count: drivers.length })}
           </Text>
+        </View>
+      )}
+
+      {/* ROUTE LEGEND PILLS */}
+      {legendVisible && (
+        <View style={styles.legendRow} pointerEvents="none">
+          {hasPickupCoords && renderLegendPill('pickup', MapPin, colors.success, t('pickupPrefix'))}
+          {validStops.length > 0 &&
+            renderLegendPill('stops', Route, colors.warning, t('drv4_stopsCount', { count: validStops.length }))}
+          {hasDestCoords && renderLegendPill('drop', Navigation, colors.danger, t('bk5_legendDrop'))}
+          {!!durationLabel && renderLegendPill('duration', Clock, colors.primary, durationLabel)}
         </View>
       )}
     </View>
@@ -304,7 +396,7 @@ export const TripMapView: React.FC<TripMapViewProps> = ({
 const styles = StyleSheet.create({
   wrapper: {
     width: '100%',
-    borderRadius: theme.radii.standard,
+    borderRadius: theme.radii.lg,
     overflow: 'hidden',
     borderWidth: 1,
     marginBottom: theme.spacing.md,
@@ -315,44 +407,62 @@ const styles = StyleSheet.create({
   },
   fallbackContainer: {
     width: '100%',
-    borderRadius: theme.radii.standard,
+    borderRadius: theme.radii.lg,
     borderWidth: 1,
     justifyContent: 'center',
     alignItems: 'center',
     padding: theme.spacing.lg,
     marginBottom: theme.spacing.md,
-  },
-  fallbackIcon: {
-    fontSize: 32,
-    marginBottom: 8,
+    gap: theme.spacing.sm,
   },
   fallbackTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    marginBottom: 6,
+    ...theme.typography.subheading,
+    textAlign: 'center',
   },
   fallbackMessage: {
-    fontSize: 12,
+    ...theme.typography.small,
     textAlign: 'center',
-    lineHeight: 18,
     maxWidth: 280,
   },
   badge: {
     position: 'absolute',
-    top: 10,
-    right: 10,
+    top: theme.spacing.sm,
+    right: theme.spacing.sm,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.xs,
     paddingHorizontal: 10,
     paddingVertical: 5,
-    borderRadius: 14,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.15,
-    shadowRadius: 2,
-    elevation: 2,
+    borderRadius: theme.radii.pill,
+    borderWidth: 1,
   },
   badgeText: {
-    fontSize: 11,
+    ...theme.typography.micro,
     fontWeight: '600',
+  },
+  legendRow: {
+    position: 'absolute',
+    left: theme.spacing.sm,
+    right: theme.spacing.sm,
+    bottom: theme.spacing.sm,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: theme.spacing.xs,
+  },
+  legendPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.xs,
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: theme.spacing.xs,
+    borderRadius: theme.radii.pill,
+    borderWidth: 1,
+    maxWidth: '100%',
+  },
+  legendText: {
+    ...theme.typography.micro,
+    fontWeight: '600',
+    flexShrink: 1,
   },
   pinBadge: {
     width: 26,
@@ -361,17 +471,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2,
-    borderColor: '#FFFFFF',
     elevation: 3,
   },
   pinBadgeText: {
-    color: '#FFFFFF',
     fontSize: 11,
     fontWeight: 'bold',
   },
   calloutBox: {
     width: 200,
-    padding: 6,
+    padding: 8,
+    borderRadius: theme.radii.sm,
   },
   calloutTitle: {
     fontSize: 13,
@@ -380,34 +489,29 @@ const styles = StyleSheet.create({
   },
   calloutText: {
     fontSize: 11,
-    color: '#475569',
   },
   calloutRadiusNote: {
     fontSize: 10,
-    color: '#2563EB',
     marginTop: 4,
     fontWeight: '500',
   },
   calloutSub: {
     fontSize: 11,
-    color: '#475569',
     marginTop: 2,
   },
   calloutDistance: {
     fontSize: 11,
-    color: '#059669',
     fontWeight: '600',
     marginTop: 3,
   },
   calloutRate: {
     fontSize: 12,
     fontWeight: 'bold',
-    color: '#1E293B',
     marginTop: 2,
+    ...theme.tabularNums,
   },
   calloutAction: {
     fontSize: 11,
-    color: '#2563EB',
     fontWeight: '600',
     marginTop: 4,
   },

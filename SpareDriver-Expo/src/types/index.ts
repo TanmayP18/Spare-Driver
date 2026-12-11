@@ -328,12 +328,26 @@ export interface Report {
   reporterName: string;
   reportedUserId: string;
   reportedUserName: string;
-  category: 'misconduct' | 'incorrect_info' | 'unprofessional' | 'dangerous_behaviour' | 'harassment' | 'other';
+  category:
+    | 'misconduct'
+    | 'incorrect_info'
+    | 'unprofessional'
+    | 'dangerous_behaviour'
+    | 'harassment'
+    | 'sos_emergency'
+    | 'other';
   description?: string;
   status: ReportStatus;
   date: string;
   bookingId?: string;
   safetyEscalation?: boolean;
+  /** SOS panic reports only. */
+  severity?: 'critical';
+  reporterRole?: 'customer' | 'driver';
+  counterpartyName?: string;
+  lat?: number;
+  lng?: number;
+  mapsUrl?: string;
   penaltyFrozenPendingAdminReview?: boolean;
   escrowResolution?: 'refunded_to_customer' | 'released_to_driver';
   resolvedAt?: string;

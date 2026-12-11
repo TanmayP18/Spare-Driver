@@ -5529,6 +5529,1476 @@ export const translations: Translations = {
     mr: 'ग्राहकाने {date} साठी निश्चिती ठेव भरली आहे. पिकअप तपशील आता उघडले आहेत.',
     hi: 'ग्राहक ने {date} के लिए पुष्टिकरण जमा पूरा कर दिया है। पिकअप विवरण अब उपलब्ध हैं।',
   },
+
+  // Design system (Task 1): shared components
+  ds_chooseLanguageTitle: {
+    en: 'Choose your language',
+    mr: 'तुमची भाषा निवडा',
+    hi: 'अपनी भाषा चुनें',
+  },
+  ds_chooseLanguageSubtitle: {
+    en: 'The app switches right away. You can change this any time.',
+    mr: 'ॲप लगेच बदलते. तुम्ही हे कधीही बदलू शकता.',
+    hi: 'ऐप तुरंत बदल जाता है। आप इसे कभी भी बदल सकते हैं।',
+  },
+  ds_changeLanguageA11y: {
+    en: 'Change language, current: {language}',
+    mr: 'भाषा बदला, सध्याची: {language}',
+    hi: 'भाषा बदलें, वर्तमान: {language}',
+  },
+  ds_themeOptionA11y: {
+    en: '{mode} theme',
+    mr: '{mode} थीम',
+    hi: '{mode} थीम',
+  },
+  ds_closeSheetA11y: {
+    en: 'Close',
+    mr: 'बंद करा',
+    hi: 'बंद करें',
+  },
+  ds_selectedA11y: {
+    en: 'Selected',
+    mr: 'निवडलेले',
+    hi: 'चयनित',
+  },
+  // Language endonyms: each language is always shown in its own script,
+  // whatever the current UI language, so all three values are identical.
+  ds_langNameEn: {
+    en: 'English',
+    mr: 'English',
+    hi: 'English',
+  },
+  ds_langGreetingEn: {
+    en: 'Hello',
+    mr: 'Hello',
+    hi: 'Hello',
+  },
+  ds_langNameMr: {
+    en: 'मराठी',
+    mr: 'मराठी',
+    hi: 'मराठी',
+  },
+  ds_langGreetingMr: {
+    en: 'नमस्कार',
+    mr: 'नमस्कार',
+    hi: 'नमस्कार',
+  },
+  ds_langNameHi: {
+    en: 'हिंदी',
+    mr: 'हिंदी',
+    hi: 'हिंदी',
+  },
+  ds_langGreetingHi: {
+    en: 'नमस्ते',
+    mr: 'नमस्ते',
+    hi: 'नमस्ते',
+  },
+  authV2_trustVerified: {
+    en: 'Verified drivers',
+    mr: 'सत्यापित ड्रायव्हर',
+    hi: 'सत्यापित ड्राइवर',
+  },
+  authV2_trustSecure: {
+    en: 'Secure payments',
+    mr: 'सुरक्षित पेमेंट',
+    hi: 'सुरक्षित भुगतान',
+  },
+  authV2_showPassword: {
+    en: 'Show password',
+    mr: 'पासवर्ड दाखवा',
+    hi: 'पासवर्ड दिखाएं',
+  },
+  authV2_hidePassword: {
+    en: 'Hide password',
+    mr: 'पासवर्ड लपवा',
+    hi: 'पासवर्ड छिपाएं',
+  },
+  authV2_checkInbox: {
+    en: 'Check your inbox',
+    mr: 'तुमचा इनबॉक्स तपासा',
+    hi: 'अपना इनबॉक्स देखें',
+  },
+  authV2_zeroOnboardingFee: {
+    en: 'Zero onboarding fee',
+    mr: 'नोंदणी शुल्क नाही',
+    hi: 'कोई पंजीकरण शुल्क नहीं',
+  },
+  authV2_customerBenefit1: {
+    en: 'Book verified drivers for your own car',
+    mr: 'तुमच्या स्वतःच्या गाडीसाठी सत्यापित ड्रायव्हर बुक करा',
+    hi: 'अपनी कार के लिए सत्यापित ड्राइवर बुक करें',
+  },
+  authV2_customerBenefit2: {
+    en: 'Transparent standard rates',
+    mr: 'पारदर्शक मानक दर',
+    hi: 'पारदर्शी मानक दरें',
+  },
+  authV2_customerBenefit3: {
+    en: 'Hourly, daily or outstation trips',
+    mr: 'तासाभराच्या, दिवसभराच्या किंवा बाहेरगावच्या सफरी',
+    hi: 'घंटे, दिन या आउटस्टेशन यात्राएं',
+  },
+  authV2_driverBenefit1: {
+    en: 'Choose the trips you want',
+    mr: 'तुम्हाला हव्या त्या सफरी निवडा',
+    hi: 'अपनी पसंद की यात्राएं चुनें',
+  },
+  authV2_driverBenefit2: {
+    en: 'Set your own availability',
+    mr: 'तुमची उपलब्धता स्वतः ठरवा',
+    hi: 'अपनी उपलब्धता खुद तय करें',
+  },
+  authV2_driverBenefit3: {
+    en: 'Track your earnings every month',
+    mr: 'दर महिन्याची कमाई पाहा',
+    hi: 'हर महीने की कमाई देखें',
+  },
+  home3_greeting: {
+    en: 'Hello, {name}',
+    mr: 'नमस्कार, {name}',
+    hi: 'नमस्ते, {name}',
+  },
+  home3_trustVerified: {
+    en: 'Verified Drivers',
+    mr: 'सत्यापित ड्रायव्हर',
+    hi: 'सत्यापित ड्राइवर',
+  },
+  home3_trustRates: {
+    en: 'Transparent Rates',
+    mr: 'पारदर्शक दर',
+    hi: 'पारदर्शी दरें',
+  },
+  home3_trustMultiStop: {
+    en: 'Multi-Stop Ready',
+    mr: 'अनेक थांबे उपलब्ध',
+    hi: 'कई स्टॉप उपलब्ध',
+  },
+  trip3_startSoonWarning: {
+    en: 'Start time is less than 30 minutes away. Drivers may not reach you in time.',
+    mr: 'सुरू होण्याची वेळ ३० मिनिटांपेक्षा कमी आहे. ड्रायव्हर वेळेवर पोहोचू शकणार नाहीत.',
+    hi: 'शुरू होने का समय 30 मिनट से कम है। ड्राइवर समय पर नहीं पहुँच सकते।',
+  },
+  trip3_routeTitle: {
+    en: 'Route',
+    mr: 'मार्ग',
+    hi: 'मार्ग',
+  },
+  loc3_clearSearchA11y: {
+    en: 'Clear search',
+    mr: 'शोध साफ करा',
+    hi: 'खोज साफ़ करें',
+  },
+  drv4_kmValue: {
+    en: '{km} km',
+    mr: '{km} किमी',
+    hi: '{km} किमी',
+  },
+  drv4_notAvailableShort: {
+    en: 'N/A',
+    mr: 'उपलब्ध नाही',
+    hi: 'उपलब्ध नहीं',
+  },
+  drv4_distance: {
+    en: 'Distance',
+    mr: 'अंतर',
+    hi: 'दूरी',
+  },
+  drv4_yearsValue: {
+    en: '{years} yrs',
+    mr: '{years} वर्षे',
+    hi: '{years} वर्ष',
+  },
+  drv4_experience: {
+    en: 'Experience',
+    mr: 'अनुभव',
+    hi: 'अनुभव',
+  },
+  drv4_fareEstimateNote: {
+    en: 'Estimated fare. Final price is agreed before the trip.',
+    mr: 'अंदाजे भाडे. अंतिम किंमत प्रवासापूर्वी ठरवली जाते.',
+    hi: 'अनुमानित किराया। अंतिम कीमत यात्रा से पहले तय होती है।',
+  },
+  drv4_viewProfile: {
+    en: 'View Profile',
+    mr: 'प्रोफाइल पाहा',
+    hi: 'प्रोफ़ाइल देखें',
+  },
+  drv4_selectDriver: {
+    en: 'Select Driver',
+    mr: 'ड्रायव्हर निवडा',
+    hi: 'ड्राइवर चुनें',
+  },
+  drv4_stopsCount: {
+    en: '{count} stops',
+    mr: '{count} थांबे',
+    hi: '{count} स्टॉप',
+  },
+  drv4_radiusInfo: {
+    en: 'Showing drivers near {area}',
+    mr: '{area} जवळचे ड्रायव्हर दाखवत आहे',
+    hi: '{area} के पास के ड्राइवर दिखा रहे हैं',
+  },
+  drv4_gpsNeededInfo: {
+    en: 'Turn on location to see the nearest drivers first.',
+    mr: 'जवळचे ड्रायव्हर आधी पाहण्यासाठी लोकेशन सुरू करा.',
+    hi: 'नज़दीकी ड्राइवर पहले देखने के लिए लोकेशन चालू करें।',
+  },
+  drv4_listCount: {
+    en: 'List ({count})',
+    mr: 'यादी ({count})',
+    hi: 'सूची ({count})',
+  },
+  drv4_mapLabel: {
+    en: 'Map',
+    mr: 'नकाशा',
+    hi: 'नक्शा',
+  },
+  drv4_filters: {
+    en: 'Filters',
+    mr: 'फिल्टर',
+    hi: 'फ़िल्टर',
+  },
+  drv4_closeOverlay: {
+    en: 'Close',
+    mr: 'बंद करा',
+    hi: 'बंद करें',
+  },
+  drv4_rating4Plus: {
+    en: '4.0+',
+    mr: '४.०+',
+    hi: '4.0+',
+  },
+  drv4_rating45Plus: {
+    en: '4.5+',
+    mr: '४.५+',
+    hi: '4.5+',
+  },
+  drv4_minExperience: {
+    en: 'Minimum experience',
+    mr: 'किमान अनुभव',
+    hi: 'न्यूनतम अनुभव',
+  },
+  drv4_expAny: {
+    en: 'Any',
+    mr: 'कोणताही',
+    hi: 'कोई भी',
+  },
+  drv4_exp3Plus: {
+    en: '3+ yrs',
+    mr: '३+ वर्षे',
+    hi: '3+ वर्ष',
+  },
+  drv4_exp5Plus: {
+    en: '5+ yrs',
+    mr: '५+ वर्षे',
+    hi: '5+ वर्ष',
+  },
+  drv4_avgRating: {
+    en: 'Avg Rating',
+    mr: 'सरासरी रेटिंग',
+    hi: 'औसत रेटिंग',
+  },
+  drv4_zeroAadhaar: {
+    en: 'Zero Aadhaar data stored',
+    mr: 'आधार माहिती साठवली जात नाही',
+    hi: 'कोई आधार डेटा संग्रहीत नहीं',
+  },
+  drv4_dlVerified: {
+    en: 'Driving licence verified',
+    mr: 'वाहन परवाना सत्यापित',
+    hi: 'ड्राइविंग लाइसेंस सत्यापित',
+  },
+  drv4_dlPending: {
+    en: 'Licence verification pending',
+    mr: 'परवाना सत्यापन प्रलंबित',
+    hi: 'लाइसेंस सत्यापन लंबित',
+  },
+  drv4_beFirstReview: {
+    en: 'No reviews yet. Book this driver and be the first to review.',
+    mr: 'अद्याप पुनरावलोकने नाहीत. या ड्रायव्हरला बुक करा आणि पहिले पुनरावलोकन द्या.',
+    hi: 'अभी कोई समीक्षा नहीं। इस ड्राइवर को बुक करें और पहली समीक्षा दें।',
+  },
+  drv4_estimate: {
+    en: 'Estimate',
+    mr: 'अंदाज',
+    hi: 'अनुमान',
+  },
+  bk5_legendDrop: {
+    en: 'Drop',
+    mr: 'उतरण्याचे ठिकाण',
+    hi: 'ड्रॉप',
+  },
+  bk5_escrowSecured: {
+    en: 'Secured escrow payment',
+    mr: 'सुरक्षित एस्क्रो पेमेंट',
+    hi: 'सुरक्षित एस्क्रो भुगतान',
+  },
+  bk5_testModePill: {
+    en: 'Test mode',
+    mr: 'चाचणी मोड',
+    hi: 'टेस्ट मोड',
+  },
+  bk5_cancelPaymentTitle: {
+    en: 'Cancel payment?',
+    mr: 'पेमेंट रद्द करायचे?',
+    hi: 'भुगतान रद्द करें?',
+  },
+  bk5_cancelPaymentMsg: {
+    en: 'Your booking stays on hold until the escrow is paid.',
+    mr: 'एस्क्रो भरेपर्यंत तुमचे बुकिंग प्रलंबित राहील.',
+    hi: 'एस्क्रो भुगतान होने तक आपकी बुकिंग रुकी रहेगी।',
+  },
+  bk5_keepPaying: {
+    en: 'Continue payment',
+    mr: 'पेमेंट सुरू ठेवा',
+    hi: 'भुगतान जारी रखें',
+  },
+  bk5_routeTitle: {
+    en: 'Route',
+    mr: 'मार्ग',
+    hi: 'रूट',
+  },
+  bk5_escrowDriverShare: {
+    en: "₹190 counted toward the driver's settlement",
+    mr: '₹190 ड्रायव्हरच्या सेटलमेंटमध्ये जमा होतात',
+    hi: '₹190 ड्राइवर के सेटलमेंट में गिने जाते हैं',
+  },
+  bk5_escrowWhen: {
+    en: '₹200 escrow due once the driver accepts',
+    mr: 'ड्रायव्हरने स्वीकारल्यानंतर ₹200 एस्क्रो भरावे लागेल',
+    hi: 'ड्राइवर के स्वीकार करने पर ₹200 एस्क्रो देय है',
+  },
+  bk5_policyBody: {
+    en: 'Free cancellation up to 8 hours before the trip. Same-day bookings get a 15-minute grace window.',
+    mr: 'प्रवासाच्या 8 तास आधीपर्यंत मोफत रद्द करता येते. त्याच दिवशीच्या बुकिंगसाठी 15 मिनिटांची सवलत मिळते.',
+    hi: 'यात्रा से 8 घंटे पहले तक मुफ्त रद्दीकरण। उसी दिन की बुकिंग पर 15 मिनट की छूट मिलती है।',
+  },
+  bk5_stepDriverReviews: {
+    en: 'Driver reviews your request',
+    mr: 'ड्रायव्हर तुमची विनंती तपासतो',
+    hi: 'ड्राइवर आपका अनुरोध देखता है',
+  },
+  bk5_stepDriverReviewsBody: {
+    en: 'They can accept or propose a different wage.',
+    mr: 'ते स्वीकारू शकतात किंवा वेगळे वेतन सुचवू शकतात.',
+    hi: 'वे स्वीकार कर सकते हैं या अलग वेतन प्रस्तावित कर सकते हैं।',
+  },
+  bk5_stepPayEscrow: {
+    en: 'Pay the ₹200 escrow',
+    mr: '₹200 एस्क्रो भरा',
+    hi: '₹200 एस्क्रो का भुगतान करें',
+  },
+  bk5_stepPayEscrowBody: {
+    en: 'This confirms your booking once the driver accepts.',
+    mr: 'ड्रायव्हरने स्वीकारल्यानंतर यामुळे तुमचे बुकिंग निश्चित होते.',
+    hi: 'ड्राइवर के स्वीकार करने पर इससे आपकी बुकिंग पक्की होती है।',
+  },
+  bk5_stepAddressUnlocks: {
+    en: 'Exact address is shared',
+    mr: 'अचूक पत्ता शेअर केला जातो',
+    hi: 'सटीक पता साझा किया जाता है',
+  },
+  bk5_stepAddressUnlocksBody: {
+    en: 'The driver sees your exact pickup only after the booking is confirmed.',
+    mr: 'बुकिंग निश्चित झाल्यानंतरच ड्रायव्हरला अचूक पिकअप दिसतो.',
+    hi: 'बुकिंग पक्की होने के बाद ही ड्राइवर को सटीक पिकअप दिखता है।',
+  },
+  bk5_nextSteps: {
+    en: 'What happens next',
+    mr: 'पुढे काय होईल',
+    hi: 'आगे क्या होगा',
+  },
+  bk5_backToHome: {
+    en: 'Back to home',
+    mr: 'मुख्यपृष्ठावर परत',
+    hi: 'होम पर वापस',
+  },
+  bk5_tileChat: {
+    en: 'Chat',
+    mr: 'चॅट',
+    hi: 'चैट',
+  },
+  bk5_tileCall: {
+    en: 'Call',
+    mr: 'कॉल',
+    hi: 'कॉल',
+  },
+  bk5_tileMaps: {
+    en: 'Maps',
+    mr: 'नकाशा',
+    hi: 'मैप',
+  },
+  bk5_tileSafety: {
+    en: 'Safety',
+    mr: 'सुरक्षा',
+    hi: 'सुरक्षा',
+  },
+  c5b_bookingsEmptyHint: {
+    en: 'Your trips will appear here once you book a driver.',
+    mr: 'ड्रायव्हर बुक केल्यानंतर तुमच्या ट्रिप्स येथे दिसतील.',
+    hi: 'ड्राइवर बुक करने के बाद आपकी यात्राएँ यहाँ दिखेंगी।',
+  },
+  c5b_replacementSubtitle: {
+    en: 'Choose another available driver for your trip.',
+    mr: 'तुमच्या ट्रिपसाठी दुसरा उपलब्ध ड्रायव्हर निवडा.',
+    hi: 'अपनी यात्रा के लिए दूसरा उपलब्ध ड्राइवर चुनें।',
+  },
+  c5b_tapToRate: {
+    en: 'Tap a star to rate',
+    mr: 'रेटिंग देण्यासाठी तारा टॅप करा',
+    hi: 'रेटिंग देने के लिए स्टार पर टैप करें',
+  },
+  c5b_ratingPoor: {
+    en: 'Poor',
+    mr: 'वाईट',
+    hi: 'खराब',
+  },
+  c5b_ratingFair: {
+    en: 'Fair',
+    mr: 'ठीक',
+    hi: 'ठीक-ठाक',
+  },
+  c5b_ratingGood: {
+    en: 'Good',
+    mr: 'चांगले',
+    hi: 'अच्छा',
+  },
+  c5b_ratingGreat: {
+    en: 'Great',
+    mr: 'खूप छान',
+    hi: 'बहुत बढ़िया',
+  },
+  c5b_ratingExcellent: {
+    en: 'Excellent',
+    mr: 'उत्कृष्ट',
+    hi: 'उत्कृष्ट',
+  },
+  c5b_emptyNotificationsHint: {
+    en: 'Booking updates and alerts will show up here.',
+    mr: 'बुकिंग अपडेट्स आणि सूचना येथे दिसतील.',
+    hi: 'बुकिंग अपडेट और अलर्ट यहाँ दिखाई देंगे।',
+  },
+  c5b_reportReassurance: {
+    en: 'Reports are confidential and reviewed by our safety team.',
+    mr: 'तक्रारी गोपनीय असतात आणि आमची सुरक्षा टीम त्यांचे पुनरावलोकन करते.',
+    hi: 'रिपोर्ट गोपनीय रहती हैं और हमारी सुरक्षा टीम उनकी समीक्षा करती है।',
+  },
+  c5b_appearanceLanguage: {
+    en: 'Appearance & Language',
+    mr: 'स्वरूप आणि भाषा',
+    hi: 'रूप और भाषा',
+  },
+  c5b_account: {
+    en: 'Account',
+    mr: 'खाते',
+    hi: 'खाता',
+  },
+  d6b_sandboxPill: {
+    en: 'Sandbox mode',
+    mr: 'सँडबॉक्स मोड',
+    hi: 'सैंडबॉक्स मोड',
+  },
+  d6b_oauthUrlLabel: {
+    en: 'OAuth2 authorize URL (sandbox)',
+    mr: 'OAuth2 अधिकृत URL (सँडबॉक्स)',
+    hi: 'OAuth2 अधिकृत URL (सैंडबॉक्स)',
+  },
+  d6b_scopesLabel: {
+    en: 'Scopes',
+    mr: 'परवानग्या',
+    hi: 'अनुमतियाँ',
+  },
+  d6b_pkceNoAadhaar: {
+    en: 'PKCE secured • No Aadhaar collected',
+    mr: 'PKCE सुरक्षित • आधार गोळा केला जात नाही',
+    hi: 'PKCE सुरक्षित • आधार एकत्र नहीं किया जाता',
+  },
+  d6b_statusPendingAdmin: {
+    en: 'Status: verified, pending admin review',
+    mr: 'स्थिती: सत्यापित, प्रशासक पुनरावलोकन प्रलंबित',
+    hi: 'स्थिति: सत्यापित, एडमिन समीक्षा लंबित',
+  },
+  d6b_zeroAadhaarPill: {
+    en: 'Zero Aadhaar storage',
+    mr: 'आधार साठवला जात नाही',
+    hi: 'आधार संग्रहीत नहीं',
+  },
+  d6b_fastTrackTitle: {
+    en: 'DigiLocker fast-track',
+    mr: 'डिजीलॉकर जलद पडताळणी',
+    hi: 'डिजीलॉकर फास्ट-ट्रैक',
+  },
+  d6b_fastTrackDesc: {
+    en: 'Fetch your driving licence securely from DigiLocker in under a minute.',
+    mr: 'एका मिनिटात डिजीलॉकरमधून तुमचा वाहन परवाना सुरक्षितपणे मिळवा.',
+    hi: 'एक मिनट में डिजीलॉकर से अपना ड्राइविंग लाइसेंस सुरक्षित रूप से प्राप्त करें।',
+  },
+  d6b_benefitInstant: {
+    en: 'Instant licence fetch',
+    mr: 'त्वरित परवाना प्राप्ती',
+    hi: 'तुरंत लाइसेंस प्राप्ति',
+  },
+  d6b_benefitSecure: {
+    en: 'Government-issued documents',
+    mr: 'सरकारी कागदपत्रे',
+    hi: 'सरकारी दस्तावेज़',
+  },
+  d6b_benefitFree: {
+    en: 'Free for every driver',
+    mr: 'प्रत्येक चालकासाठी मोफत',
+    hi: 'हर ड्राइवर के लिए मुफ़्त',
+  },
+  d6b_verifyWithDigiLocker: {
+    en: 'Verify with DigiLocker',
+    mr: 'डिजीलॉकरने पडताळणी करा',
+    hi: 'डिजीलॉकर से सत्यापित करें',
+  },
+  d6b_manualUploadTitle: {
+    en: 'Manual document upload',
+    mr: 'कागदपत्रे स्वतः अपलोड करा',
+    hi: 'दस्तावेज़ मैन्युअल रूप से अपलोड करें',
+  },
+  d6b_uploaded: {
+    en: 'Uploaded',
+    mr: 'अपलोड झाले',
+    hi: 'अपलोड हुआ',
+  },
+  d6b_notUploaded: {
+    en: 'Not uploaded',
+    mr: 'अपलोड केलेले नाही',
+    hi: 'अपलोड नहीं हुआ',
+  },
+  d6b_cameraBtn: {
+    en: 'Camera',
+    mr: 'कॅमेरा',
+    hi: 'कैमरा',
+  },
+  d6b_galleryBtn: {
+    en: 'Gallery',
+    mr: 'गॅलरी',
+    hi: 'गैलरी',
+  },
+  d6b_ratingOutOf: {
+    en: 'out of 5',
+    mr: '५ पैकी',
+    hi: '५ में से',
+  },
+  d6b_xpValue: {
+    en: '{xp} XP',
+    mr: '{xp} XP',
+    hi: '{xp} XP',
+  },
+  d6b_scoreOutOf: {
+    en: '{score} / 100',
+    mr: '{score} / १००',
+    hi: '{score} / 100',
+  },
+  d6b_milestonesTitle: {
+    en: 'Milestones',
+    mr: 'टप्पे',
+    hi: 'उपलब्धियाँ',
+  },
+  d6b_milestoneFirstTrip: {
+    en: 'First trip completed',
+    mr: 'पहिली सफर पूर्ण',
+    hi: 'पहली यात्रा पूरी',
+  },
+  d6b_milestoneTenTrips: {
+    en: '10 trips completed',
+    mr: '१० सफरी पूर्ण',
+    hi: '10 यात्राएँ पूरी',
+  },
+  d6b_milestoneTopRated: {
+    en: 'Top-rated driver',
+    mr: 'सर्वोच्च रेटिंग असलेला चालक',
+    hi: 'टॉप-रेटेड ड्राइवर',
+  },
+  d6b_milestoneLevelFive: {
+    en: 'Reach level 5',
+    mr: 'स्तर ५ गाठा',
+    hi: 'स्तर 5 तक पहुँचें',
+  },
+  d6b_unlocked: {
+    en: 'Unlocked',
+    mr: 'मिळवले',
+    hi: 'अनलॉक',
+  },
+  d6b_locked: {
+    en: 'Locked',
+    mr: 'बंद',
+    hi: 'लॉक',
+  },
+  d6b_availabilityStatusTitle: {
+    en: 'Your availability',
+    mr: 'तुमची उपलब्धता',
+    hi: 'आपकी उपलब्धता',
+  },
+  d6b_blockedSlotsCount: {
+    en: '{count} scheduled blocks',
+    mr: '{count} नियोजित वेळा',
+    hi: '{count} निर्धारित समय-खंड',
+  },
+  d6b_upcomingBlocks: {
+    en: 'Upcoming blocks',
+    mr: 'आगामी वेळा',
+    hi: 'आगामी समय-खंड',
+  },
+  d6b_filterAll: {
+    en: 'All',
+    mr: 'सर्व',
+    hi: 'सभी',
+  },
+  d6b_filterBooked: {
+    en: 'Booked',
+    mr: 'बुक केलेले',
+    hi: 'बुक किए गए',
+  },
+  d6b_filterUnavailable: {
+    en: 'Unavailable',
+    mr: 'अनुपलब्ध',
+    hi: 'अनुपलब्ध',
+  },
+  d6b_statusOpen: {
+    en: 'Open for bookings',
+    mr: 'बुकिंगसाठी उपलब्ध',
+    hi: 'बुकिंग के लिए उपलब्ध',
+  },
+  d6b_driverTools: {
+    en: 'Driver tools',
+    mr: 'चालक साधने',
+    hi: 'ड्राइवर टूल्स',
+  },
+  d6b_personalDetails: {
+    en: 'Personal details',
+    mr: 'वैयक्तिक तपशील',
+    hi: 'व्यक्तिगत विवरण',
+  },
+  d6b_workArea: {
+    en: 'Work area',
+    mr: 'कामाचे क्षेत्र',
+    hi: 'कार्य क्षेत्र',
+  },
+  d6b_statusRejected: {
+    en: 'Rejected',
+    mr: 'नाकारले',
+    hi: 'अस्वीकृत',
+  },
+  d6b_statusNotStarted: {
+    en: 'Not started',
+    mr: 'सुरू झाले नाही',
+    hi: 'शुरू नहीं हुआ',
+  },
+  a7_systemLive: {
+    en: 'Live',
+    mr: 'सक्रिय',
+    hi: 'सक्रिय',
+  },
+  a7_filterPhotoReady: {
+    en: 'Photo ready',
+    mr: 'फोटो तयार',
+    hi: 'फ़ोटो तैयार',
+  },
+  a7_filterPhotoMissing: {
+    en: 'Photo missing',
+    mr: 'फोटो नाही',
+    hi: 'फ़ोटो नहीं',
+  },
+  a7_userIdLabel: {
+    en: 'User ID',
+    mr: 'वापरकर्ता आयडी',
+    hi: 'यूज़र आईडी',
+  },
+  a7_statusOpen: {
+    en: 'Open',
+    mr: 'उघडे',
+    hi: 'खुला',
+  },
+  a7_statusUnderReview: {
+    en: 'Under review',
+    mr: 'पुनरावलोकनाधीन',
+    hi: 'समीक्षा में',
+  },
+  a7_statusResolved: {
+    en: 'Resolved',
+    mr: 'निकाली',
+    hi: 'हल किया गया',
+  },
+  a7_statusDismissed: {
+    en: 'Dismissed',
+    mr: 'फेटाळले',
+    hi: 'ख़ारिज',
+  },
+  a7_severityHigh: {
+    en: 'High',
+    mr: 'उच्च',
+    hi: 'उच्च',
+  },
+  a7_severityMedium: {
+    en: 'Medium',
+    mr: 'मध्यम',
+    hi: 'मध्यम',
+  },
+  a7_severityLow: {
+    en: 'Low',
+    mr: 'कमी',
+    hi: 'कम',
+  },
+  a7_active: {
+    en: 'Active',
+    mr: 'सक्रिय',
+    hi: 'सक्रिय',
+  },
+  a7_suspended: {
+    en: 'Suspended',
+    mr: 'निलंबित',
+    hi: 'निलंबित',
+  },
+  estTotalLocal: {
+    en: 'Est. total • Local',
+    mr: 'अंदाजे एकूण • स्थानिक',
+    hi: 'अनुमानित कुल • लोकल',
+  },
+  estTotalOutstation: {
+    en: 'Est. total • Outstation',
+    mr: 'अंदाजे एकूण • आउटस्टेशन',
+    hi: 'अनुमानित कुल • आउटस्टेशन',
+  },
+  estTotalDays: {
+    en: 'Est. total • {count} days',
+    mr: 'अंदाजे एकूण • {count} दिवस',
+    hi: 'अनुमानित कुल • {count} दिन',
+  },
+  loc4_chooseOnMap: {
+    en: 'Choose on Map',
+    mr: 'नकाशावर निवडा',
+    hi: 'मैप पर चुनें',
+  },
+  loc4_choosePickupOnMap: {
+    en: 'Choose Pickup on Map',
+    mr: 'पिकअप नकाशावर निवडा',
+    hi: 'पिकअप मैप पर चुनें',
+  },
+  loc4_chooseStopOnMap: {
+    en: 'Choose Stop on Map',
+    mr: 'थांबा नकाशावर निवडा',
+    hi: 'स्टॉप मैप पर चुनें',
+  },
+  loc4_chooseDestinationOnMap: {
+    en: 'Choose Destination on Map',
+    mr: 'गंतव्य नकाशावर निवडा',
+    hi: 'गंतव्य मैप पर चुनें',
+  },
+  loc4_moveMapHint: {
+    en: 'Move the map to place the pin',
+    mr: 'पिन ठेवण्यासाठी नकाशा हलवा',
+    hi: 'पिन रखने के लिए मैप खिसकाएँ',
+  },
+  loc4_confirmLocation: {
+    en: 'Confirm Location',
+    mr: 'स्थान निश्चित करा',
+    hi: 'स्थान की पुष्टि करें',
+  },
+  loc4_resolvingAddress: {
+    en: 'Finding address…',
+    mr: 'पत्ता शोधत आहे…',
+    hi: 'पता खोजा जा रहा है…',
+  },
+  loc4_pinnedLocation: {
+    en: 'Pinned location',
+    mr: 'निवडलेले स्थान',
+    hi: 'चुना गया स्थान',
+  },
+  loc4_pinnedCoords: {
+    en: 'Pinned location ({coords})',
+    mr: 'निवडलेले स्थान ({coords})',
+    hi: 'चुना गया स्थान ({coords})',
+  },
+  loc4_closeMapA11y: {
+    en: 'Close map',
+    mr: 'नकाशा बंद करा',
+    hi: 'मैप बंद करें',
+  },
+  loc4_recenterA11y: {
+    en: 'Go to my current location',
+    mr: 'माझ्या सध्याच्या स्थानावर जा',
+    hi: 'मेरे वर्तमान स्थान पर जाएँ',
+  },
+  safety_trustedContactsTitle: {
+    en: 'Trusted Safety Contacts',
+    mr: 'विश्वासू सुरक्षा संपर्क',
+    hi: 'भरोसेमंद सुरक्षा संपर्क',
+  },
+  safety_trustedContactsSubtitle: {
+    en: 'Add up to {max} people you trust. You can send them your live trip in one tap — they are only contacted when you choose to share.',
+    mr: 'तुमच्या विश्वासातील जास्तीत जास्त {max} व्यक्ती जोडा. एका टॅपमध्ये तुम्ही त्यांना तुमची लाइव्ह ट्रिप पाठवू शकता — तुम्ही शेअर केल्यावरच त्यांच्याशी संपर्क होतो.',
+    hi: 'अपने भरोसे के अधिकतम {max} लोग जोड़ें। एक टैप में आप उन्हें अपनी लाइव ट्रिप भेज सकते हैं — उनसे संपर्क तभी होता है जब आप शेयर करते हैं।',
+  },
+  safety_noContacts: {
+    en: 'No trusted contacts yet. Add someone who should know where you are during a trip.',
+    mr: 'अद्याप कोणतेही विश्वासू संपर्क नाहीत. ट्रिपदरम्यान तुम्ही कुठे आहात हे ज्यांना माहीत असावे अशा व्यक्तीला जोडा.',
+    hi: 'अभी कोई भरोसेमंद संपर्क नहीं है। किसी ऐसे व्यक्ति को जोड़ें जिसे यात्रा के दौरान पता होना चाहिए कि आप कहाँ हैं।',
+  },
+  safety_addContactHeading: {
+    en: 'Add a contact',
+    mr: 'संपर्क जोडा',
+    hi: 'संपर्क जोड़ें',
+  },
+  safety_nameLabel: {
+    en: 'Name',
+    mr: 'नाव',
+    hi: 'नाम',
+  },
+  safety_namePlaceholder: {
+    en: 'e.g. Priya Sharma',
+    mr: 'उदा. प्रिया शर्मा',
+    hi: 'जैसे प्रिया शर्मा',
+  },
+  safety_relationLabel: {
+    en: 'Relation',
+    mr: 'नाते',
+    hi: 'रिश्ता',
+  },
+  safety_relation_spouse: {
+    en: 'Spouse',
+    mr: 'जोडीदार',
+    hi: 'जीवनसाथी',
+  },
+  safety_relation_parent: {
+    en: 'Parent',
+    mr: 'पालक',
+    hi: 'माता-पिता',
+  },
+  safety_relation_sibling: {
+    en: 'Sibling',
+    mr: 'भावंड',
+    hi: 'भाई-बहन',
+  },
+  safety_relation_friend: {
+    en: 'Friend',
+    mr: 'मित्र',
+    hi: 'दोस्त',
+  },
+  safety_relation_other: {
+    en: 'Other',
+    mr: 'इतर',
+    hi: 'अन्य',
+  },
+  safety_phoneLabel: {
+    en: 'Mobile number',
+    mr: 'मोबाइल नंबर',
+    hi: 'मोबाइल नंबर',
+  },
+  safety_phonePlaceholder: {
+    en: '10-digit mobile number',
+    mr: '10 अंकी मोबाइल नंबर',
+    hi: '10 अंकों का मोबाइल नंबर',
+  },
+  safety_phoneInvalid: {
+    en: 'Enter a valid 10-digit Indian mobile number.',
+    mr: 'वैध 10 अंकी भारतीय मोबाइल नंबर टाका.',
+    hi: 'मान्य 10 अंकों का भारतीय मोबाइल नंबर दर्ज करें।',
+  },
+  safety_nameRequired: {
+    en: 'Please enter a name.',
+    mr: 'कृपया नाव टाका.',
+    hi: 'कृपया नाम दर्ज करें।',
+  },
+  safety_duplicateContact: {
+    en: 'This number is already a trusted contact.',
+    mr: 'हा नंबर आधीच विश्वासू संपर्क आहे.',
+    hi: 'यह नंबर पहले से भरोसेमंद संपर्क है।',
+  },
+  safety_limitReached: {
+    en: 'You have added the maximum of {max} trusted contacts. Remove one to add another.',
+    mr: 'तुम्ही जास्तीत जास्त {max} विश्वासू संपर्क जोडले आहेत. नवीन जोडण्यासाठी एक काढा.',
+    hi: 'आपने अधिकतम {max} भरोसेमंद संपर्क जोड़ लिए हैं। नया जोड़ने के लिए एक हटाएँ।',
+  },
+  safety_saveContact: {
+    en: 'Save Contact',
+    mr: 'संपर्क जतन करा',
+    hi: 'संपर्क सहेजें',
+  },
+  safety_removeContactA11y: {
+    en: 'Remove {name}',
+    mr: '{name} काढा',
+    hi: '{name} हटाएँ',
+  },
+  safety_savedLocally: {
+    en: 'Saved on this device. It will sync to your account when you are back online.',
+    mr: 'या डिव्हाइसवर जतन केले. ऑनलाइन आल्यावर तुमच्या खात्याशी सिंक होईल.',
+    hi: 'इस डिवाइस पर सहेजा गया। ऑनलाइन होने पर आपके खाते से सिंक हो जाएगा।',
+  },
+  safety_shareLiveTrip: {
+    en: 'Share Live Trip',
+    mr: 'लाइव्ह ट्रिप शेअर करा',
+    hi: 'लाइव ट्रिप शेयर करें',
+  },
+  safety_shareSubtitle: {
+    en: 'Let someone you trust see your trip details and current location.',
+    mr: 'तुमच्या विश्वासातील व्यक्तीला ट्रिपचे तपशील आणि सध्याचे स्थान कळू द्या.',
+    hi: 'अपने किसी भरोसेमंद व्यक्ति को ट्रिप की जानकारी और वर्तमान स्थान बताएँ।',
+  },
+  safety_locating: {
+    en: 'Getting your location…',
+    mr: 'तुमचे स्थान मिळवत आहे…',
+    hi: 'आपका स्थान प्राप्त किया जा रहा है…',
+  },
+  safety_gpsAttached: {
+    en: 'Live GPS pin attached',
+    mr: 'लाइव्ह GPS पिन जोडला',
+    hi: 'लाइव GPS पिन जोड़ा गया',
+  },
+  safety_routeAttached: {
+    en: 'Route details attached',
+    mr: 'मार्गाचे तपशील जोडले',
+    hi: 'रूट की जानकारी जोड़ी गई',
+  },
+  safety_messagePreview: {
+    en: 'Message preview',
+    mr: 'संदेशाचे पूर्वावलोकन',
+    hi: 'संदेश पूर्वावलोकन',
+  },
+  safety_emptyShareHint: {
+    en: 'Add a trusted contact to share your trip with one tap.',
+    mr: 'एका टॅपमध्ये ट्रिप शेअर करण्यासाठी विश्वासू संपर्क जोडा.',
+    hi: 'एक टैप में ट्रिप शेयर करने के लिए भरोसेमंद संपर्क जोड़ें।',
+  },
+  safety_addTrustedContact: {
+    en: 'Add Trusted Contact',
+    mr: 'विश्वासू संपर्क जोडा',
+    hi: 'भरोसेमंद संपर्क जोड़ें',
+  },
+  safety_manageContacts: {
+    en: 'Manage trusted contacts',
+    mr: 'विश्वासू संपर्क व्यवस्थापित करा',
+    hi: 'भरोसेमंद संपर्क प्रबंधित करें',
+  },
+  safety_whatsapp: {
+    en: 'WhatsApp',
+    mr: 'WhatsApp',
+    hi: 'WhatsApp',
+  },
+  safety_sms: {
+    en: 'SMS',
+    mr: 'SMS',
+    hi: 'SMS',
+  },
+  safety_whatsappA11y: {
+    en: 'Share trip with {name} on WhatsApp',
+    mr: '{name} यांना WhatsApp वर ट्रिप शेअर करा',
+    hi: '{name} को WhatsApp पर ट्रिप शेयर करें',
+  },
+  safety_smsA11y: {
+    en: 'Send trip to {name} by SMS',
+    mr: '{name} यांना SMS ने ट्रिप पाठवा',
+    hi: '{name} को SMS से ट्रिप भेजें',
+  },
+  safety_shareOtherApp: {
+    en: 'Share via Other App',
+    mr: 'इतर ॲपद्वारे शेअर करा',
+    hi: 'अन्य ऐप से शेयर करें',
+  },
+  safety_roleDriver: {
+    en: 'Driver',
+    mr: 'ड्रायव्हर',
+    hi: 'ड्राइवर',
+  },
+  safety_roleCustomer: {
+    en: 'Customer',
+    mr: 'ग्राहक',
+    hi: 'ग्राहक',
+  },
+  safety_someone: {
+    en: 'A Spare Driver user',
+    mr: 'एक Spare Driver वापरकर्ता',
+    hi: 'एक Spare Driver उपयोगकर्ता',
+  },
+  safety_msgHeader: {
+    en: 'Spare Driver - Live Trip Share',
+    mr: 'Spare Driver - लाइव्ह ट्रिप शेअर',
+    hi: 'Spare Driver - लाइव ट्रिप शेयर',
+  },
+  safety_msgSender: {
+    en: '{role} {name} is sharing their trip with you.',
+    mr: '{role} {name} तुमच्यासोबत त्यांची ट्रिप शेअर करत आहेत.',
+    hi: '{role} {name} आपके साथ अपनी ट्रिप शेयर कर रहे हैं।',
+  },
+  safety_msgCustomerIs: {
+    en: 'Customer: {name}',
+    mr: 'ग्राहक: {name}',
+    hi: 'ग्राहक: {name}',
+  },
+  safety_msgDriverIs: {
+    en: 'Driver: {name}',
+    mr: 'ड्रायव्हर: {name}',
+    hi: 'ड्राइवर: {name}',
+  },
+  safety_msgAsDirected: {
+    en: 'As directed',
+    mr: 'सांगितल्याप्रमाणे',
+    hi: 'बताए अनुसार',
+  },
+  safety_msgRoute: {
+    en: 'Route: {pickup} -> {destination}',
+    mr: 'मार्ग: {pickup} -> {destination}',
+    hi: 'रूट: {pickup} -> {destination}',
+  },
+  safety_msgWhen: {
+    en: 'Date: {when}',
+    mr: 'दिनांक: {when}',
+    hi: 'दिनांक: {when}',
+  },
+  safety_msgStatus: {
+    en: 'Status: {status}',
+    mr: 'स्थिती: {status}',
+    hi: 'स्थिति: {status}',
+  },
+  safety_msgLiveLocation: {
+    en: 'Current location: {url}',
+    mr: 'सध्याचे स्थान: {url}',
+    hi: 'वर्तमान स्थान: {url}',
+  },
+  safety_msgNoGps: {
+    en: 'Live GPS unavailable - route details shared above.',
+    mr: 'लाइव्ह GPS उपलब्ध नाही - मार्गाचे तपशील वर दिले आहेत.',
+    hi: 'लाइव GPS उपलब्ध नहीं - रूट की जानकारी ऊपर दी गई है।',
+  },
+  safety_msgFooter: {
+    en: 'Shared via Spare Driver for your safety.',
+    mr: 'तुमच्या सुरक्षिततेसाठी Spare Driver द्वारे शेअर केले.',
+    hi: 'आपकी सुरक्षा के लिए Spare Driver से शेयर किया गया।',
+  },
+  sos_tile: {
+    en: 'SOS',
+    mr: 'SOS',
+    hi: 'SOS',
+  },
+  sos_tileA11y: {
+    en: 'Open emergency SOS',
+    mr: 'आपत्कालीन SOS उघडा',
+    hi: 'आपातकालीन SOS खोलें',
+  },
+  sos_title: {
+    en: 'Emergency SOS',
+    mr: 'आपत्कालीन SOS',
+    hi: 'आपातकालीन SOS',
+  },
+  sos_subtitle: {
+    en: 'Use only in a real emergency',
+    mr: 'फक्त खऱ्या आपत्कालीन परिस्थितीत वापरा',
+    hi: 'केवल वास्तविक आपात स्थिति में उपयोग करें',
+  },
+  sos_explain: {
+    en: 'Sliding will alert the Spare Driver safety team with your location, then let you call 112 and message your trusted contacts.',
+    mr: 'स्लाइड केल्यावर Spare Driver सुरक्षा टीमला तुमच्या स्थानासह सूचना जाईल, त्यानंतर तुम्ही 112 वर कॉल करू शकता आणि विश्वासू संपर्कांना संदेश पाठवू शकता.',
+    hi: 'स्लाइड करने पर Spare Driver सुरक्षा टीम को आपकी लोकेशन के साथ अलर्ट जाएगा, फिर आप 112 पर कॉल कर सकते हैं और भरोसेमंद संपर्कों को संदेश भेज सकते हैं।',
+  },
+  sos_gpsReady: {
+    en: 'Live GPS Ready',
+    mr: 'लाइव्ह GPS तयार',
+    hi: 'लाइव GPS तैयार',
+  },
+  sos_usingRoute: {
+    en: 'Using Trip Route',
+    mr: 'ट्रिप मार्ग वापरत आहे',
+    hi: 'ट्रिप रूट का उपयोग',
+  },
+  sos_slideToTrigger: {
+    en: 'Slide right to trigger SOS',
+    mr: 'SOS सुरू करण्यासाठी उजवीकडे स्लाइड करा',
+    hi: 'SOS चालू करने के लिए दाईं ओर स्लाइड करें',
+  },
+  sos_activated: {
+    en: 'SOS activated',
+    mr: 'SOS सुरू झाले',
+    hi: 'SOS चालू हो गया',
+  },
+  sos_slideA11yHint: {
+    en: 'Double tap and hold, or use the activate action, to trigger SOS',
+    mr: 'SOS सुरू करण्यासाठी activate क्रिया वापरा',
+    hi: 'SOS चालू करने के लिए activate क्रिया का उपयोग करें',
+  },
+  sos_call112: {
+    en: 'Call 112 (Emergency)',
+    mr: '112 वर कॉल करा (आपत्कालीन)',
+    hi: '112 पर कॉल करें (आपातकालीन)',
+  },
+  sos_adminSending: {
+    en: 'Alerting Admin...',
+    mr: 'अॅडमिनला सूचना देत आहे...',
+    hi: 'एडमिन को अलर्ट भेज रहे हैं...',
+  },
+  sos_adminSent: {
+    en: 'Admin SOS Alert Sent',
+    mr: 'अॅडमिनला SOS सूचना पाठवली',
+    hi: 'एडमिन को SOS अलर्ट भेजा गया',
+  },
+  sos_adminOffline: {
+    en: 'Admin alert not sent (offline). Call 112 or alert contacts now.',
+    mr: 'अॅडमिन सूचना पाठवली नाही (ऑफलाइन). आता 112 वर कॉल करा किंवा संपर्कांना कळवा.',
+    hi: 'एडमिन अलर्ट नहीं भेजा गया (ऑफलाइन)। अभी 112 पर कॉल करें या संपर्कों को बताएं।',
+  },
+  sos_alertContacts: {
+    en: 'Alert trusted contacts',
+    mr: 'विश्वासू संपर्कांना कळवा',
+    hi: 'भरोसेमंद संपर्कों को अलर्ट करें',
+  },
+  sos_shareAlert: {
+    en: 'Share SOS alert',
+    mr: 'SOS सूचना शेअर करा',
+    hi: 'SOS अलर्ट शेयर करें',
+  },
+  sos_noContactsHint: {
+    en: 'No trusted contacts saved. Share the SOS alert with anyone nearby.',
+    mr: 'कोणतेही विश्वासू संपर्क जतन नाहीत. जवळच्या कोणालाही SOS सूचना शेअर करा.',
+    hi: 'कोई भरोसेमंद संपर्क सहेजा नहीं है। पास के किसी को भी SOS अलर्ट शेयर करें।',
+  },
+  sos_whatsappA11y: {
+    en: 'Send SOS to {name} on WhatsApp',
+    mr: '{name} यांना WhatsApp वर SOS पाठवा',
+    hi: '{name} को WhatsApp पर SOS भेजें',
+  },
+  sos_smsA11y: {
+    en: 'Send SOS to {name} by SMS',
+    mr: '{name} यांना SMS ने SOS पाठवा',
+    hi: '{name} को SMS से SOS भेजें',
+  },
+  sos_adminPill: {
+    en: 'SOS EMERGENCY',
+    mr: 'SOS आपत्कालीन',
+    hi: 'SOS आपातकाल',
+  },
+  sos_msgHeader: {
+    en: 'SPARE DRIVER SOS - EMERGENCY ALERT',
+    mr: 'SPARE DRIVER SOS - आपत्कालीन सूचना',
+    hi: 'SPARE DRIVER SOS - आपातकालीन अलर्ट',
+  },
+  sos_msgFrom: {
+    en: '{role} {name} needs urgent help.',
+    mr: '{role} {name} यांना तातडीची मदत हवी आहे.',
+    hi: '{role} {name} को तुरंत मदद चाहिए।',
+  },
+  sos_msgWith: {
+    en: 'With: {name}',
+    mr: 'सोबत: {name}',
+    hi: 'साथ में: {name}',
+  },
+  sos_msgWithPhone: {
+    en: 'With: {name} ({phone})',
+    mr: 'सोबत: {name} ({phone})',
+    hi: 'साथ में: {name} ({phone})',
+  },
+  sos_msgBooking: {
+    en: 'Booking ID: {id}',
+    mr: 'बुकिंग ID: {id}',
+    hi: 'बुकिंग ID: {id}',
+  },
+  sos_msgRoute: {
+    en: 'Route: {pickup} -> {destination}',
+    mr: 'मार्ग: {pickup} -> {destination}',
+    hi: 'रूट: {pickup} -> {destination}',
+  },
+  sos_msgLocation: {
+    en: 'Live location: {url}',
+    mr: 'लाइव्ह स्थान: {url}',
+    hi: 'लाइव लोकेशन: {url}',
+  },
+  sos_msgNoGps: {
+    en: 'Live GPS unavailable - use the trip route above.',
+    mr: 'लाइव्ह GPS उपलब्ध नाही - वरील ट्रिप मार्ग वापरा.',
+    hi: 'लाइव GPS उपलब्ध नहीं - ऊपर दिया ट्रिप रूट देखें।',
+  },
+  sos_msgTime: {
+    en: 'Time: {time}',
+    mr: 'वेळ: {time}',
+    hi: 'समय: {time}',
+  },
+  sos_msgCall112: {
+    en: 'Please call me now or dial 112 if you cannot reach me.',
+    mr: 'कृपया मला आत्ता कॉल करा, संपर्क न झाल्यास 112 डायल करा.',
+    hi: 'कृपया मुझे अभी कॉल करें, संपर्क न हो तो 112 डायल करें।',
+  },
+  handover_otpTitle: {
+    en: 'Trip start PIN',
+    mr: 'ट्रिप सुरू करण्याचा PIN',
+    hi: 'ट्रिप शुरू करने का PIN',
+  },
+  handover_otpGuidance: {
+    en: 'Share this 4-digit PIN with your driver in person after verifying their identity before handing over your keys.',
+    mr: 'चालकाची ओळख पडताळल्यानंतर आणि चाव्या देण्यापूर्वी हा 4-अंकी PIN त्यांना प्रत्यक्ष सांगा.',
+    hi: 'ड्राइवर की पहचान जाँचने के बाद और चाबियाँ सौंपने से पहले यह 4-अंकीय PIN उन्हें खुद बताएं।',
+  },
+  handover_otpNeverShare: {
+    en: 'Never share this PIN over a call or message.',
+    mr: 'हा PIN कधीही कॉल किंवा मेसेजवर शेअर करू नका.',
+    hi: 'यह PIN कभी भी कॉल या मैसेज पर साझा न करें।',
+  },
+  handover_enterTitle: {
+    en: 'Enter Customer Start OTP',
+    mr: 'ग्राहकाचा स्टार्ट OTP टाका',
+    hi: 'ग्राहक का स्टार्ट OTP दर्ज करें',
+  },
+  handover_enterSubtitle: {
+    en: 'Ask the customer for their 4-digit handover PIN before starting the trip',
+    mr: 'ट्रिप सुरू करण्यापूर्वी ग्राहकाकडून त्यांचा 4-अंकी हँडओव्हर PIN विचारा',
+    hi: 'ट्रिप शुरू करने से पहले ग्राहक से उनका 4-अंकीय हैंडओवर PIN पूछें',
+  },
+  handover_verifyStart: {
+    en: 'Verify & Start Trip',
+    mr: 'पडताळा आणि ट्रिप सुरू करा',
+    hi: 'सत्यापित करें और ट्रिप शुरू करें',
+  },
+  handover_wrongPin: {
+    en: 'Incorrect PIN. Please check with the customer and try again.',
+    mr: 'चुकीचा PIN. कृपया ग्राहकाकडे तपासा आणि पुन्हा प्रयत्न करा.',
+    hi: 'गलत PIN. कृपया ग्राहक से पुष्टि करें और फिर से प्रयास करें।',
+  },
+  handover_pinA11y: {
+    en: '4-digit start PIN',
+    mr: '4-अंकी स्टार्ट PIN',
+    hi: '4-अंकीय स्टार्ट PIN',
+  },
+  checkIn_lateNightTitle: {
+    en: 'Late-night trip check-in',
+    mr: 'रात्री उशिराच्या ट्रिपची खात्री',
+    hi: 'देर रात की ट्रिप चेक-इन',
+  },
+  checkIn_lateNightBody: {
+    en: 'It is late. Let us know you are safe, or get help right away.',
+    mr: 'उशीर झाला आहे. तुम्ही सुरक्षित आहात हे कळवा किंवा लगेच मदत घ्या.',
+    hi: 'देर हो चुकी है। बताएं कि आप सुरक्षित हैं, या तुरंत मदद लें।',
+  },
+  checkIn_overtimeTitle: {
+    en: 'Trip running past its expected end',
+    mr: 'ट्रिप अपेक्षित वेळेपेक्षा जास्त चालू आहे',
+    hi: 'ट्रिप अपेक्षित समय से अधिक चल रही है',
+  },
+  checkIn_overtimeBody: {
+    en: 'This trip is over an hour past its expected end. Is everything okay?',
+    mr: 'ही ट्रिप अपेक्षित वेळेपेक्षा एक तासाहून अधिक चालू आहे. सर्व ठीक आहे ना?',
+    hi: 'यह ट्रिप अपेक्षित समय से एक घंटे से अधिक चल रही है। क्या सब ठीक है?',
+  },
+  checkIn_imSafe: {
+    en: "I'm Safe / All Good",
+    mr: 'मी सुरक्षित आहे / सर्व ठीक',
+    hi: 'मैं सुरक्षित हूँ / सब ठीक है',
+  },
+  checkIn_needHelp: {
+    en: 'Need Help',
+    mr: 'मदत हवी',
+    hi: 'मदद चाहिए',
+  },
+  checkIn_checkedInAt: {
+    en: 'Checked in at {time}',
+    mr: '{time} वाजता खात्री केली',
+    hi: '{time} बजे चेक-इन किया',
+  },
+  carHandover_title: {
+    en: 'Pre-Trip Car Inspection',
+    mr: 'ट्रिपपूर्व गाडी तपासणी',
+    hi: 'ट्रिप से पहले गाड़ी की जांच',
+  },
+  carHandover_subtitle: {
+    en: 'Timestamped photos protect both the car owner and the driver.',
+    mr: 'वेळ नोंदवलेले फोटो गाडी मालक आणि ड्रायव्हर दोघांचेही संरक्षण करतात.',
+    hi: 'समय-अंकित फ़ोटो गाड़ी मालिक और ड्राइवर दोनों की सुरक्षा करती हैं।',
+  },
+  carHandover_pickTitle: {
+    en: 'Add photo',
+    mr: 'फोटो जोडा',
+    hi: 'फ़ोटो जोड़ें',
+  },
+  carHandover_slotFront: {
+    en: 'Front',
+    mr: 'पुढील बाजू',
+    hi: 'आगे',
+  },
+  carHandover_slotBack: {
+    en: 'Back',
+    mr: 'मागील बाजू',
+    hi: 'पीछे',
+  },
+  carHandover_slotLeft: {
+    en: 'Left Side',
+    mr: 'डावी बाजू',
+    hi: 'बायां हिस्सा',
+  },
+  carHandover_slotRight: {
+    en: 'Right Side',
+    mr: 'उजवी बाजू',
+    hi: 'दायां हिस्सा',
+  },
+  carHandover_slotOdometer: {
+    en: 'Odometer & Fuel',
+    mr: 'ओडोमीटर आणि इंधन',
+    hi: 'ओडोमीटर और ईंधन',
+  },
+  carHandover_addPhotoA11y: {
+    en: 'Add or retake {label} photo',
+    mr: '{label} फोटो जोडा किंवा पुन्हा घ्या',
+    hi: '{label} फ़ोटो जोड़ें या दोबारा लें',
+  },
+  carHandover_retake: {
+    en: 'Retake',
+    mr: 'पुन्हा घ्या',
+    hi: 'दोबारा लें',
+  },
+  carHandover_odometerLabel: {
+    en: 'Start Odometer (km)',
+    mr: 'सुरुवातीचे ओडोमीटर (किमी)',
+    hi: 'शुरुआती ओडोमीटर (किमी)',
+  },
+  carHandover_odometerPlaceholder: {
+    en: 'e.g. 45210',
+    mr: 'उदा. 45210',
+    hi: 'उदा. 45210',
+  },
+  carHandover_lockSave: {
+    en: 'Lock & Save Handover',
+    mr: 'हस्तांतरण लॉक करा आणि जतन करा',
+    hi: 'हैंडओवर लॉक करें और सेव करें',
+  },
+  carHandover_lockedAt: {
+    en: 'Locked at {time}',
+    mr: '{time} वाजता लॉक केले',
+    hi: '{time} बजे लॉक किया',
+  },
+  carHandover_saveFailed: {
+    en: 'Could not save handover photos. Please try again.',
+    mr: 'हस्तांतरण फोटो जतन करता आले नाहीत. कृपया पुन्हा प्रयत्न करा.',
+    hi: 'हैंडओवर फ़ोटो सेव नहीं हो सकीं। कृपया फिर से प्रयास करें।',
+  },
+  carHandover_rowLabel: {
+    en: 'Car Handover Photos',
+    mr: 'गाडी हस्तांतरण फोटो',
+    hi: 'गाड़ी हैंडओवर फ़ोटो',
+  },
+  carHandover_photoCount: {
+    en: '{count}/5 photos',
+    mr: '{count}/5 फोटो',
+    hi: '{count}/5 फ़ोटो',
+  },
+  carHandover_lockedPill: {
+    en: 'Locked',
+    mr: 'लॉक केले',
+    hi: 'लॉक है',
+  },
+  contactPrivacy_hidden: {
+    en: 'Direct phone hidden 24h after trip for privacy',
+    mr: 'गोपनीयतेसाठी ट्रिपनंतर 24 तासांनी थेट फोन नंबर लपवला जातो',
+    hi: 'गोपनीयता के लिए ट्रिप के 24 घंटे बाद सीधा फ़ोन नंबर छिपा दिया जाता है',
+  },
+  contactPrivacy_expiresIn: {
+    en: 'Direct contact available for {hours}h more',
+    mr: 'थेट संपर्क आणखी {hours} तास उपलब्ध',
+    hi: 'सीधा संपर्क {hours} घंटे और उपलब्ध',
+  },
+  completionProof_title: {
+    en: 'Trip proof (optional)',
+    mr: 'ट्रिपचा पुरावा (ऐच्छिक)',
+    hi: 'ट्रिप का प्रमाण (वैकल्पिक)',
+  },
+  completionProof_receipt: {
+    en: 'Toll / Parking Receipt',
+    mr: 'टोल / पार्किंग पावती',
+    hi: 'टोल / पार्किंग रसीद',
+  },
+  completionProof_endOdometer: {
+    en: 'End Odometer Photo',
+    mr: 'शेवटच्या ओडोमीटरचा फोटो',
+    hi: 'अंतिम ओडोमीटर फ़ोटो',
+  },
+  completionProof_remove: {
+    en: 'Remove {label} photo',
+    mr: '{label} फोटो काढा',
+    hi: '{label} फ़ोटो हटाएं',
+  },
+  completionProof_attached: {
+    en: 'Proof attached',
+    mr: 'पुरावा जोडला',
+    hi: 'प्रमाण संलग्न',
+  },
+  // Live GPS tracking stream
+  safety_msgTrackLive: {
+    en: 'Track live in real time: {url}',
+    mr: 'रिअल टाइममध्ये लाइव्ह ट्रॅक करा: {url}',
+    hi: 'रियल टाइम में लाइव ट्रैक करें: {url}',
+  },
+  liveTrack_cardTitle: {
+    en: 'Live GPS tracking',
+    mr: 'लाइव्ह GPS ट्रॅकिंग',
+    hi: 'लाइव GPS ट्रैकिंग',
+  },
+  liveTrack_cardBody: {
+    en: 'Share a live moving map link your family can open in any browser — no app needed',
+    mr: 'तुमचे कुटुंब कोणत्याही ब्राउझरमध्ये उघडू शकेल अशी लाइव्ह नकाशा लिंक शेअर करा — अ‍ॅपची गरज नाही',
+    hi: 'लाइव चलते नक्शे का लिंक शेयर करें जिसे आपका परिवार किसी भी ब्राउज़र में खोल सके — ऐप की ज़रूरत नहीं',
+  },
+  liveTrack_start: {
+    en: 'Start Live Tracking',
+    mr: 'लाइव्ह ट्रॅकिंग सुरू करा',
+    hi: 'लाइव ट्रैकिंग शुरू करें',
+  },
+  liveTrack_stop: {
+    en: 'Stop Sharing',
+    mr: 'शेअरिंग थांबवा',
+    hi: 'शेयरिंग बंद करें',
+  },
+  liveTrack_livePill: {
+    en: 'LIVE · Streaming location',
+    mr: 'लाइव्ह · स्थान पाठवले जात आहे',
+    hi: 'लाइव · लोकेशन भेजी जा रही है',
+  },
+  liveTrack_lastUpdated: {
+    en: 'Last updated {time}',
+    mr: 'शेवटचे अपडेट {time}',
+    hi: 'अंतिम अपडेट {time}',
+  },
+  liveTrack_justNow: {
+    en: 'just now',
+    mr: 'आत्ताच',
+    hi: 'अभी-अभी',
+  },
+  liveTrack_secondsAgo: {
+    en: '{count}s ago',
+    mr: '{count} सेकंदांपूर्वी',
+    hi: '{count} सेकंड पहले',
+  },
+  liveTrack_minutesAgo: {
+    en: '{count} min ago',
+    mr: '{count} मिनिटांपूर्वी',
+    hi: '{count} मिनट पहले',
+  },
+  liveTrack_waitingFix: {
+    en: 'Waiting for first GPS update…',
+    mr: 'पहिल्या GPS अपडेटची प्रतीक्षा…',
+    hi: 'पहले GPS अपडेट की प्रतीक्षा…',
+  },
+  liveTrack_permissionDenied: {
+    en: 'Location permission is needed for live tracking.',
+    mr: 'लाइव्ह ट्रॅकिंगसाठी स्थान परवानगी आवश्यक आहे.',
+    hi: 'लाइव ट्रैकिंग के लिए लोकेशन अनुमति ज़रूरी है।',
+  },
+  liveTrack_startFailed: {
+    en: 'Could not start live tracking. Please try again.',
+    mr: 'लाइव्ह ट्रॅकिंग सुरू करता आले नाही. कृपया पुन्हा प्रयत्न करा.',
+    hi: 'लाइव ट्रैकिंग शुरू नहीं हो सकी। कृपया फिर से प्रयास करें।',
+  },
+  liveTrack_bannerTitle: {
+    en: 'Live location sharing is ON',
+    mr: 'लाइव्ह स्थान शेअरिंग चालू आहे',
+    hi: 'लाइव लोकेशन शेयरिंग चालू है',
+  },
+  liveTrack_bannerSubtitle: {
+    en: 'Family can track this trip in real time',
+    mr: 'कुटुंब ही ट्रिप रिअल टाइममध्ये ट्रॅक करू शकते',
+    hi: 'परिवार इस ट्रिप को रियल टाइम में ट्रैक कर सकता है',
+  },
+  liveTrack_shareAgainA11y: {
+    en: 'Share live tracking link again',
+    mr: 'लाइव्ह ट्रॅकिंग लिंक पुन्हा शेअर करा',
+    hi: 'लाइव ट्रैकिंग लिंक फिर से शेयर करें',
+  },
 };
 
 export type TranslationKey = keyof typeof translations & string;

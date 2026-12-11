@@ -1,18 +1,35 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Alert, Pressable, Image, ActivityIndicator } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getAuth } from '@react-native-firebase/auth';
+import {
+  Pencil,
+  UserRound,
+  ChevronRight,
+  ShieldCheck,
+  ShieldAlert,
+  Award,
+  Star,
+  FileBarChart,
+  MapPin,
+  LogOut,
+} from 'lucide-react-native';
 import { theme } from '../../theme';
 import { DriverService } from '../../services/driverService';
 import { BookingService } from '../../services/bookingService';
-import { DriverSummary } from '../../types';
-import { Avatar } from '../../components/Avatar';
-import { BaseCard } from '../../components/BaseCard';
-import { PrimaryButton } from '../../components/PrimaryButton';
 import { AuthService } from '../../services/authService';
+import { DriverSummary } from '../../types';
+import { AppCard } from '../../components/AppCard';
+import { IconBadge, IconBadgeTone } from '../../components/IconBadge';
+import { PrimaryButton } from '../../components/PrimaryButton';
 import { LanguageSelector } from '../../components/LanguageSelector';
 import { ThemeSelector } from '../../components/ThemeSelector';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAppTheme } from '../../context/ThemeContext';
+import { TrustedContactsModal } from '../../components/TrustedContactsModal';
+import { loadTrustedContacts, MAX_TRUSTED_CONTACTS } from '../../utils/safetyShareUtils';
+
+const TAB_BAR_CLEARANCE = 96;
 
 export const DriverProfile = ({ navigation }: any) => {
   const [profile, setProfile] = useState<DriverSummary | null>(null);
@@ -23,7 +40,22 @@ export const DriverProfile = ({ navigation }: any) => {
     completionRate: 100,
   });
   const { t } = useLanguage();
-  const { colors, isDark } = useAppTheme();
+  const { colors } = useAppTheme();
+  const insets = useSafeAreaInsets();
+  const [contactsOpen, setContactsOpen] = useState(false);
+  const [contactCount, setContactCount] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    loadTrustedContacts(getAuth().currentUser?.uid)
+      .then(list => {
+        if (active) setContactCount(list.length);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleLogout = () => {
     Alert.alert(
@@ -31,14 +63,14 @@ export const DriverProfile = ({ navigation }: any) => {
       t('confirmLogout'),
       [
         { text: t('cancel'), style: 'cancel' },
-        { 
-          text: t('logout'), 
+        {
+          text: t('logout'),
           style: 'destructive',
           onPress: async () => {
             await AuthService.logout();
-          }
-        }
-      ]
+          },
+        },
+      ],
     );
   };
 
@@ -58,90 +90,221 @@ export const DriverProfile = ({ navigation }: any) => {
     return unsub;
   }, [navigation]);
 
-  if (!profile) return null;
+  if (!profile) {
+    return (
+      <View style={[styles.loading, { backgroundColor: colors.background }]}>
+        <ActivityIndicator color={colors.primary} />
+        <Text style={[styles.loadingText, { color: colors.textSecondary }]}>{t('loading')}</Text>
+      </View>
+    );
+  }
+
+  const isVerified = profile.verificationStatus === 'verified';
+  const area = profile.baseLocation?.area || profile.serviceArea;
+  const hasGps = !!(profile.baseLocation?.lat && profile.baseLocation?.lng);
+  const goEdit = () => navigation.navigate('EditDriverProfile', { profile });
+
+  const stats = [
+    { value: String(metrics.completedTrips), label: t('tripsCompleted') },
+    { value: String(metrics.activeTrips), label: t('activeTrips') },
+    { value: `${profile.experienceYears} ${t('yearsShort')}`, label: t('yearsOfExp') },
+  ];
+
+  const rows: {
+    key: string;
+    icon: any;
+    tone: IconBadgeTone;
+    label: string;
+    onPress: () => void;
+    badge?: string;
+    badgeActive?: boolean;
+  }[] = [
+    { key: 'edit', icon: UserRound, tone: 'primary', label: t('editProfile'), onPress: goEdit },
+    {
+      key: 'trustedContacts',
+      icon: ShieldCheck,
+      tone: 'primary',
+      label: t('safety_trustedContactsTitle'),
+      onPress: () => setContactsOpen(true),
+      badge: contactCount + '/' + MAX_TRUSTED_CONTACTS,
+      badgeActive: contactCount > 0,
+    },
+    {
+      key: 'verify',
+      icon: ShieldCheck,
+      tone: 'success',
+      label: t('titleVerificationHub'),
+      onPress: () => navigation.navigate('VerificationUI'),
+    },
+    {
+      key: 'xp',
+      icon: Award,
+      tone: 'warning',
+      label: t('titleReputationXP'),
+      onPress: () => navigation.navigate('ReputationXP'),
+    },
+    {
+      key: 'reviews',
+      icon: Star,
+      tone: 'accent',
+      label: t('titleCustomerReviews'),
+      onPress: () => navigation.navigate('DriverReviews'),
+    },
+    {
+      key: 'earnings',
+      icon: FileBarChart,
+      tone: 'info',
+      label: t('monthlyEarningsReport'),
+      onPress: () => navigation.navigate('MonthlyEarningsReport'),
+    },
+  ];
 
   return (
-    <ScrollView style={[styles.container, { backgroundColor: colors.background }]} contentContainerStyle={styles.content}>
-      <BaseCard style={styles.header}>
-        <Avatar initials={profile.initials} photoUrl={profile.photoUrl} size={80} />
-        <Text style={[styles.name, { color: colors.textPrimary }]}>{profile.name}</Text>
-        {(profile.baseLocation?.area || profile.serviceArea) && (
-          <Text style={[styles.baseLocationText, { color: colors.primary }]}>
-            {t('operatingBasePrefix')} {profile.baseLocation?.area || profile.serviceArea}
-            {profile.baseLocation?.lat && profile.baseLocation?.lng ? ` ${t('gpsActiveParen')}` : ''}
-          </Text>
-        )}
-        <Text style={[styles.reputation, { color: colors.textSecondary }]}>
+    <ScrollView
+      style={[styles.container, { backgroundColor: colors.background }]}
+      contentContainerStyle={[
+        styles.content,
+        { paddingTop: insets.top + theme.spacing.md, paddingBottom: insets.bottom + TAB_BAR_CLEARANCE },
+      ]}
+    >
+      {/* HERO */}
+      <AppCard variant="elevated" padding="lg">
+        <View style={styles.heroRow}>
+          <View style={[styles.avatar, { backgroundColor: colors.primarySoft }]}>
+            {profile.photoUrl ? (
+              <Image source={{ uri: profile.photoUrl }} style={styles.avatarImg} />
+            ) : (
+              <Text style={[styles.avatarText, { color: colors.primarySoftText }]}>
+                {profile.initials || profile.name?.substring(0, 2).toUpperCase()}
+              </Text>
+            )}
+          </View>
+          <View style={styles.heroText}>
+            <Text style={[styles.name, { color: colors.textPrimary }]} numberOfLines={1}>
+              {profile.name}
+            </Text>
+            <View
+              style={[
+                styles.pill,
+                { backgroundColor: isVerified ? colors.successSoft : colors.warningSoft },
+              ]}
+            >
+              {isVerified ? (
+                <ShieldCheck size={12} color={colors.successSoftText} strokeWidth={2.5} />
+              ) : (
+                <ShieldAlert size={12} color={colors.warningSoftText} strokeWidth={2.5} />
+              )}
+              <Text
+                style={[
+                  styles.pillText,
+                  { color: isVerified ? colors.successSoftText : colors.warningSoftText },
+                ]}
+              >
+                {isVerified ? t('verified') : t('pendingVerification')}
+              </Text>
+            </View>
+          </View>
+          <Pressable
+            onPress={goEdit}
+            hitSlop={theme.hitSlop}
+            accessibilityRole="button"
+            accessibilityLabel={t('editProfile')}
+            style={({ pressed }) => [
+              styles.editIconBtn,
+              { backgroundColor: colors.surfaceSunken, opacity: pressed ? 0.75 : 1 },
+            ]}
+          >
+            <Pencil size={18} color={colors.textPrimary} strokeWidth={2.25} />
+          </Pressable>
+        </View>
+
+        {area ? (
+          <View style={styles.metaRow}>
+            <MapPin size={14} color={colors.textSecondary} />
+            <Text style={[styles.metaText, { color: colors.textSecondary }]} numberOfLines={1}>
+              {t('operatingBasePrefix')} {area}
+              {hasGps ? ` ${t('gpsActiveParen')}` : ''}
+            </Text>
+          </View>
+        ) : null}
+        <Text style={[styles.metaText, styles.repText, { color: colors.textSecondary }]}>
           {t('reputation')}: {metrics.completionRate}% {t('reliability')}
         </Text>
 
-        {/* LIVE METRICS SUMMARY ROW */}
-        <View style={[styles.statsRow, { borderTopColor: colors.border }]}>
-          <View style={styles.statBox}>
-            <Text style={[styles.statValue, { color: colors.primary }]}>{metrics.completedTrips}</Text>
-            <Text style={[styles.statLabel, { color: colors.textSecondary }]}>{t('tripsCompleted') || 'Completed'}</Text>
-          </View>
-          <View style={styles.statBox}>
-            <Text style={[styles.statValue, { color: colors.primary }]}>{metrics.activeTrips}</Text>
-            <Text style={[styles.statLabel, { color: colors.textSecondary }]}>{t('activeTrips') || 'Active'}</Text>
-          </View>
-          <View style={styles.statBox}>
-            <Text style={[styles.statValue, { color: colors.primary }]}>{profile.experienceYears} {t('yearsShort')}</Text>
-            <Text style={[styles.statLabel, { color: colors.textSecondary }]}>{t('yearsOfExp')}</Text>
-          </View>
+        <View style={styles.statsRow}>
+          {stats.map(s => (
+            <View key={s.label} style={[styles.statBox, { backgroundColor: colors.surfaceSunken }]}>
+              <Text style={[styles.statValue, { color: colors.textPrimary }]}>{s.value}</Text>
+              <Text style={[styles.statLabel, { color: colors.textSecondary }]} numberOfLines={1}>
+                {s.label}
+              </Text>
+            </View>
+          ))}
         </View>
-      </BaseCard>
+      </AppCard>
 
-      {/* PREFERENCES: LANGUAGE & THEME */}
-      <BaseCard>
-        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>{t('language')}</Text>
-        <LanguageSelector />
-      </BaseCard>
-
-      <BaseCard>
-        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>{t('theme')}</Text>
+      {/* APPEARANCE & LANGUAGE */}
+      <Text style={[styles.groupLabel, { color: colors.textSecondary }]}>{t('c5b_appearanceLanguage')}</Text>
+      <AppCard variant="elevated" padding="md">
+        <Text style={[styles.prefLabel, { color: colors.textPrimary }]}>{t('theme')}</Text>
         <ThemeSelector />
-      </BaseCard>
+        <View style={[styles.divider, { backgroundColor: colors.borderSubtle }]} />
+        <View style={styles.langRow}>
+          <Text style={[styles.prefLabelInline, { color: colors.textPrimary }]}>{t('language')}</Text>
+          <LanguageSelector compact />
+        </View>
+      </AppCard>
 
-      <View style={styles.menu}>
-        <TouchableOpacity
-          style={[styles.menuItem, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}
-          onPress={() => navigation.navigate('EditDriverProfile', { profile })}
-        >
-          <Text style={[styles.menuText, { color: colors.textPrimary }]}>{t('editProfile')}</Text>
-          <Text style={[styles.arrow, { color: colors.textSecondary }]}>→</Text>
-        </TouchableOpacity>
-        
-        <TouchableOpacity
-          style={[styles.menuItem, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}
-          onPress={() => navigation.navigate('ReputationXP')}
-        >
-          <Text style={[styles.menuText, { color: colors.textPrimary }]}>{t('titleReputationXP')}</Text>
-          <Text style={[styles.arrow, { color: colors.textSecondary }]}>→</Text>
-        </TouchableOpacity>
+      {/* DRIVER TOOLS */}
+      <Text style={[styles.groupLabel, { color: colors.textSecondary }]}>{t('d6b_driverTools')}</Text>
+      <AppCard variant="elevated" padding="none">
+        {rows.map((row, i) => (
+          <React.Fragment key={row.key}>
+            {i > 0 ? <View style={[styles.rowDivider, { backgroundColor: colors.borderSubtle }]} /> : null}
+            <Pressable
+              onPress={row.onPress}
+              accessibilityRole="button"
+              accessibilityLabel={row.label}
+              style={({ pressed }) => [styles.listRow, pressed && { backgroundColor: colors.surfaceSunken }]}
+            >
+              <IconBadge icon={row.icon} tone={row.tone} size="sm" />
+              <Text style={[styles.listRowText, { color: colors.textPrimary }]}>{row.label}</Text>
+              {row.badge ? (
+                <View
+                  style={[
+                    styles.countPill,
+                    { backgroundColor: row.badgeActive ? colors.successSoft : colors.surfaceSunken },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.countPillText,
+                      { color: row.badgeActive ? colors.successSoftText : colors.textSecondary },
+                    ]}
+                  >
+                    {row.badge}
+                  </Text>
+                </View>
+              ) : null}
+              <ChevronRight size={20} color={colors.textMuted} />
+            </Pressable>
+          </React.Fragment>
+        ))}
+      </AppCard>
 
-        <TouchableOpacity
-          style={[styles.menuItem, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}
-          onPress={() => navigation.navigate('VerificationUI')}
-        >
-          <Text style={[styles.menuText, { color: colors.textPrimary }]}>{t('titleVerificationHub')}</Text>
-          <Text style={[styles.arrow, { color: colors.textSecondary }]}>→</Text>
-        </TouchableOpacity>
+      <PrimaryButton
+        title={t('logout')}
+        onPress={handleLogout}
+        variant="danger"
+        icon={LogOut}
+        fullWidth
+        style={styles.logoutBtn}
+      />
 
-        <TouchableOpacity
-          style={[styles.menuItem, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}
-          onPress={() => navigation.navigate('DriverReviews')}
-        >
-          <Text style={[styles.menuText, { color: colors.textPrimary }]}>{t('titleCustomerReviews')}</Text>
-          <Text style={[styles.arrow, { color: colors.textSecondary }]}>→</Text>
-        </TouchableOpacity>
-      </View>
-
-      <PrimaryButton 
-        title={t('logout')} 
-        onPress={handleLogout} 
-        style={[styles.logoutBtn, { borderColor: colors.danger }]} 
-        textStyle={[styles.logoutBtnText, { color: colors.danger }]} 
+      <TrustedContactsModal
+        visible={contactsOpen}
+        onClose={() => setContactsOpen(false)}
+        onContactsChange={list => setContactCount(list.length)}
       />
     </ScrollView>
   );
@@ -149,25 +312,83 @@ export const DriverProfile = ({ navigation }: any) => {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { padding: theme.spacing.md },
-  header: { alignItems: 'center', paddingVertical: theme.spacing.xl, marginBottom: theme.spacing.md },
-  name: { fontSize: 24, fontWeight: 'bold', marginTop: theme.spacing.md },
-  baseLocationText: { fontSize: 13, fontWeight: '600', marginTop: 4 },
-  reputation: { fontSize: 14, marginTop: 4, marginBottom: theme.spacing.md },
-  statsRow: { flexDirection: 'row', width: '100%', borderTopWidth: 1, paddingTop: theme.spacing.md },
-  statBox: { flex: 1, alignItems: 'center' },
-  statValue: { fontSize: 18, fontWeight: 'bold' },
-  statLabel: { fontSize: 12, marginTop: 2 },
-  sectionTitle: { fontSize: 16, fontWeight: 'bold', marginBottom: theme.spacing.sm },
-  menu: { marginBottom: theme.spacing.lg, borderRadius: 12, overflow: 'hidden' },
-  menuItem: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    padding: theme.spacing.md,
-    borderBottomWidth: 1,
+  content: { paddingHorizontal: theme.spacing.md },
+  loading: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: theme.spacing.sm },
+  loadingText: { ...theme.typography.bodyMd },
+  heroRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md },
+  avatar: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
   },
-  menuText: { fontSize: 16, fontWeight: '500' },
-  arrow: { fontSize: 18 },
-  logoutBtn: { backgroundColor: 'transparent', borderWidth: 1 },
-  logoutBtnText: { fontWeight: 'bold' },
+  avatarImg: { width: 72, height: 72 },
+  avatarText: { ...theme.typography.title },
+  heroText: { flex: 1 },
+  name: { ...theme.typography.heading },
+  pill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.xs,
+    alignSelf: 'flex-start',
+    marginTop: theme.spacing.sm,
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: theme.spacing.xxs,
+    borderRadius: theme.radii.pill,
+  },
+  pillText: { ...theme.typography.micro },
+  editIconBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  metaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.xs,
+    marginTop: theme.spacing.md,
+  },
+  metaText: { ...theme.typography.small, flexShrink: 1 },
+  repText: { marginTop: theme.spacing.xs },
+  statsRow: { flexDirection: 'row', gap: theme.spacing.sm, marginTop: theme.spacing.md },
+  statBox: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: theme.spacing.sm,
+    paddingHorizontal: theme.spacing.xs,
+    borderRadius: theme.radii.md,
+  },
+  statValue: { ...theme.typography.heading, ...theme.tabularNums },
+  statLabel: { ...theme.typography.small, marginTop: theme.spacing.xxs },
+  groupLabel: {
+    ...theme.typography.label,
+    marginTop: theme.spacing.lg,
+    marginBottom: theme.spacing.sm,
+    marginLeft: theme.spacing.xs,
+  },
+  prefLabel: { ...theme.typography.label, marginBottom: theme.spacing.sm },
+  prefLabelInline: { ...theme.typography.label, flex: 1 },
+  divider: { height: StyleSheet.hairlineWidth, marginVertical: theme.spacing.md },
+  langRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm },
+  listRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.md,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.md,
+    minHeight: theme.minTouch,
+  },
+  listRowText: { ...theme.typography.subheading, flex: 1 },
+  countPill: {
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: theme.spacing.xxs,
+    borderRadius: theme.radii.pill,
+  },
+  countPillText: { ...theme.typography.micro },
+  rowDivider: { height: StyleSheet.hairlineWidth, marginLeft: theme.spacing.md },
+  logoutBtn: { marginTop: theme.spacing.xl },
 });

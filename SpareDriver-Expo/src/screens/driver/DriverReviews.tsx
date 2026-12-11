@@ -1,7 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, ActivityIndicator, RefreshControl } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Star, MessageSquareText, BadgeCheck } from 'lucide-react-native';
 import { theme } from '../../theme';
-import { BaseCard } from '../../components/BaseCard';
+import { AppCard } from '../../components/AppCard';
+import { IconBadge } from '../../components/IconBadge';
 import { ReviewService } from '../../services/reviewService';
 import { Review } from '../../types';
 import { getAuth } from '@react-native-firebase/auth';
@@ -13,8 +16,9 @@ export const DriverReviews = ({ navigation }: any) => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
-  const { colors, isDark } = useAppTheme();
+  const { colors } = useAppTheme();
   const { t } = useLanguage();
+  const insets = useSafeAreaInsets();
 
   const fetchReviews = async () => {
     const uid = getAuth().currentUser?.uid;
@@ -49,7 +53,9 @@ export const DriverReviews = ({ navigation }: any) => {
     return (
       <View style={[styles.center, { backgroundColor: colors.background }]}>
         <ActivityIndicator size="large" color={colors.primary} />
-        <Text style={[styles.loadingText, { color: colors.textSecondary }]}>{t('loading')}</Text>
+        <Text style={[theme.typography.bodyMd, styles.loadingText, { color: colors.textSecondary }]}>
+          {t('loading')}
+        </Text>
       </View>
     );
   }
@@ -57,46 +63,73 @@ export const DriverReviews = ({ navigation }: any) => {
   const averageRating = reviews.length > 0
     ? (reviews.reduce((acc, r) => acc + (r.rating || 5), 0) / reviews.length).toFixed(1)
     : '5.0';
+  const roundedAverage = Math.round(Number(averageRating));
+
+  const renderStars = (filled: number, size: number) => (
+    <View style={styles.starsRow}>
+      {[1, 2, 3, 4, 5].map(i => {
+        const active = i <= filled;
+        return (
+          <Star
+            key={i}
+            size={size}
+            color={active ? colors.starActive : colors.starInactive}
+            fill={active ? colors.starActive : 'transparent'}
+          />
+        );
+      })}
+    </View>
+  );
 
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
-      contentContainerStyle={styles.content}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+      contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + theme.spacing.xl }]}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={onRefresh}
+          tintColor={colors.primary}
+          colors={[colors.primary]}
+        />
+      }
     >
-      {/* SUMMARY BANNER */}
-      <BaseCard style={[styles.summaryCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-        <View style={styles.summaryRow}>
-          <View>
-            <Text style={[styles.summaryTitle, { color: colors.textPrimary }]}>{t('customerReviews')}</Text>
-            <Text style={[styles.summarySub, { color: colors.textSecondary }]}>
-              {reviews.length} {reviews.length === 1 ? t('verifiedReviewSingular') : t('verifiedReviewPlural')}
-            </Text>
-          </View>
-          <View style={[styles.scoreBadge, { backgroundColor: isDark ? colors.surfaceVariant : '#FEF3C7' }]}>
-            <Text style={styles.scoreStar}>★</Text>
-            <Text style={[styles.scoreText, { color: isDark ? '#FDE68A' : '#B45309' }]}>
-              {averageRating}
-            </Text>
-          </View>
+      {/* RATING HERO */}
+      <AppCard variant="elevated" padding="lg" style={styles.heroCard}>
+        <Text style={[theme.typography.label, { color: colors.textSecondary }]}>
+          {t('customerReviews')}
+        </Text>
+        <View style={styles.heroRow}>
+          <Text style={[theme.typography.display, theme.tabularNums, { color: colors.textPrimary }]}>
+            {averageRating}
+          </Text>
+          <Text style={[theme.typography.bodyMd, theme.tabularNums, styles.outOf, { color: colors.textSecondary }]}>
+            {t('d6b_ratingOutOf')}
+          </Text>
         </View>
-      </BaseCard>
+        {renderStars(roundedAverage, 22)}
+        <Text style={[theme.typography.bodyMd, theme.tabularNums, styles.heroCount, { color: colors.textSecondary }]}>
+          {reviews.length} {reviews.length === 1 ? t('verifiedReviewSingular') : t('verifiedReviewPlural')}
+        </Text>
+      </AppCard>
 
-      <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>{t('recentFeedback')}</Text>
+      <Text style={[theme.typography.heading, styles.sectionTitle, { color: colors.textPrimary }]}>
+        {t('recentFeedback')}
+      </Text>
 
       {reviews.length === 0 ? (
-        <BaseCard style={[styles.emptyCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <Text style={styles.emptyIcon}>⭐</Text>
-          <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>{t('noReviewsYet')}</Text>
-          <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
+        <AppCard variant="outlined" padding="lg" style={styles.emptyCard}>
+          <IconBadge icon={MessageSquareText} tone="accent" size="lg" />
+          <Text style={[theme.typography.heading, styles.emptyTitle, { color: colors.textPrimary }]}>
+            {t('noReviewsYet')}
+          </Text>
+          <Text style={[theme.typography.bodyMd, styles.emptyText, { color: colors.textSecondary }]}>
             {t('noReviewsEmptyDesc')}
           </Text>
-        </BaseCard>
+        </AppCard>
       ) : (
-        reviews.map((review) => {
-          const ratingStars = '★'.repeat(Math.max(1, Math.min(5, Math.round(review.rating || 5)))) +
-            '☆'.repeat(Math.max(0, 5 - Math.max(1, Math.min(5, Math.round(review.rating || 5)))));
-
+        reviews.map(review => {
+          const stars = Math.max(1, Math.min(5, Math.round(review.rating || 5)));
           const formattedDate = review.createdAt
             ? new Date(review.createdAt).toLocaleDateString(undefined, {
                 year: 'numeric',
@@ -104,40 +137,47 @@ export const DriverReviews = ({ navigation }: any) => {
                 day: 'numeric',
               })
             : t('recentLabel');
+          const hasText = !!(review.reviewText && review.reviewText.trim());
 
           return (
-            <BaseCard
-              key={review.id}
-              style={[
-                styles.reviewCard,
-                { backgroundColor: colors.surface, borderColor: colors.border },
-              ]}
-            >
+            <AppCard key={review.id} variant="outlined" padding="md" style={styles.reviewCard}>
               <View style={styles.reviewHeader}>
-                <View style={styles.reviewerInfo}>
-                  <View style={[styles.avatarCircle, { backgroundColor: isDark ? colors.surfaceVariant : '#E2E8F0' }]}>
-                    <Text style={[styles.avatarText, { color: colors.primary }]}>
-                      {(review.reviewerName || t('customerLabel')).substring(0, 1).toUpperCase()}
-                    </Text>
-                  </View>
-                  <View>
-                    <Text style={[styles.reviewerName, { color: colors.textPrimary }]}>
-                      {review.reviewerName || t('verifiedCustomerLabel')}
-                    </Text>
-                    <Text style={[styles.reviewDate, { color: colors.textSecondary }]}>
-                      {formattedDate}
-                    </Text>
-                  </View>
+                <View style={[styles.avatarCircle, { backgroundColor: colors.primarySoft }]}>
+                  <Text style={[theme.typography.subheading, { color: colors.primarySoftText }]}>
+                    {(review.reviewerName || t('customerLabel')).substring(0, 1).toUpperCase()}
+                  </Text>
                 </View>
-                <Text style={styles.starText}>{ratingStars}</Text>
+                <View style={styles.reviewerInfo}>
+                  <Text
+                    style={[theme.typography.subheading, { color: colors.textPrimary }]}
+                    numberOfLines={1}
+                  >
+                    {review.reviewerName || t('verifiedCustomerLabel')}
+                  </Text>
+                  <Text style={[theme.typography.small, { color: colors.textSecondary }]}>
+                    {formattedDate}
+                  </Text>
+                </View>
+                {renderStars(stars, 14)}
               </View>
 
-              <Text style={[styles.reviewBody, { color: colors.textPrimary }]}>
-                {review.reviewText && review.reviewText.trim()
-                  ? review.reviewText
-                  : t('starRatingWithoutComment')}
+              <Text
+                style={[
+                  theme.typography.bodyMd,
+                  styles.reviewBody,
+                  { color: hasText ? colors.textPrimary : colors.textSecondary },
+                ]}
+              >
+                {hasText ? review.reviewText : t('starRatingWithoutComment')}
               </Text>
-            </BaseCard>
+
+              <View style={[styles.verifiedPill, { backgroundColor: colors.successSoft }]}>
+                <BadgeCheck size={14} color={colors.successSoftText} />
+                <Text style={[theme.typography.micro, styles.verifiedText, { color: colors.successSoftText }]}>
+                  {t('verifiedTrip')}
+                </Text>
+              </View>
+            </AppCard>
           );
         })
       )}
@@ -149,26 +189,28 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   content: { padding: theme.spacing.md },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: theme.spacing.lg },
-  loadingText: { marginTop: 12, fontSize: 14 },
-  summaryCard: { borderWidth: 1, marginBottom: theme.spacing.md, padding: theme.spacing.md },
-  summaryRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  summaryTitle: { fontSize: 18, fontWeight: 'bold' },
-  summarySub: { fontSize: 13, marginTop: 2 },
-  scoreBadge: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20 },
-  scoreStar: { color: '#F59E0B', fontSize: 16, marginRight: 4 },
-  scoreText: { fontSize: 16, fontWeight: 'bold' },
-  sectionTitle: { fontSize: 16, fontWeight: 'bold', marginBottom: theme.spacing.sm, marginTop: theme.spacing.xs },
-  reviewCard: { borderWidth: 1, marginBottom: theme.spacing.sm, padding: theme.spacing.md },
-  reviewHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
-  reviewerInfo: { flexDirection: 'row', alignItems: 'center' },
-  avatarCircle: { width: 36, height: 36, borderRadius: 18, justifyContent: 'center', alignItems: 'center', marginRight: 10 },
-  avatarText: { fontWeight: 'bold', fontSize: 14 },
-  reviewerName: { fontSize: 14, fontWeight: 'bold' },
-  reviewDate: { fontSize: 11, marginTop: 2 },
-  starText: { color: '#F59E0B', letterSpacing: 2, fontSize: 14 },
-  reviewBody: { fontSize: 13, lineHeight: 20 },
-  emptyCard: { borderWidth: 1, padding: theme.spacing.xl, alignItems: 'center', marginTop: 20 },
-  emptyIcon: { fontSize: 40, marginBottom: 12 },
-  emptyTitle: { fontSize: 18, fontWeight: 'bold', marginBottom: 6 },
-  emptyText: { fontSize: 13, textAlign: 'center', lineHeight: 18 },
+  loadingText: { marginTop: theme.spacing.sm },
+  heroCard: { alignItems: 'center', marginBottom: theme.spacing.lg },
+  heroRow: { flexDirection: 'row', alignItems: 'flex-end', marginTop: theme.spacing.xs, marginBottom: theme.spacing.sm },
+  outOf: { marginLeft: theme.spacing.xs, marginBottom: theme.spacing.xs },
+  heroCount: { marginTop: theme.spacing.sm },
+  starsRow: { flexDirection: 'row', gap: theme.spacing.xxs },
+  sectionTitle: { marginBottom: theme.spacing.sm },
+  reviewCard: { marginBottom: theme.spacing.sm },
+  reviewHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: theme.spacing.sm },
+  reviewerInfo: { flex: 1, marginLeft: theme.spacing.sm, marginRight: theme.spacing.sm },
+  avatarCircle: { width: 40, height: 40, borderRadius: 20, justifyContent: 'center', alignItems: 'center' },
+  reviewBody: { marginBottom: theme.spacing.sm },
+  verifiedPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: theme.spacing.xxs,
+    borderRadius: theme.radii.pill,
+  },
+  verifiedText: { marginLeft: theme.spacing.xs },
+  emptyCard: { alignItems: 'center', marginTop: theme.spacing.sm },
+  emptyTitle: { marginTop: theme.spacing.md, marginBottom: theme.spacing.xs },
+  emptyText: { textAlign: 'center' },
 });

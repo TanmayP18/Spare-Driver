@@ -1,15 +1,46 @@
-import React, { useEffect, useState } from 'react';
-import { View, FlatList, StyleSheet, Text, ActivityIndicator, TouchableOpacity, Modal, ScrollView, TextInput } from 'react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  View,
+  FlatList,
+  StyleSheet,
+  Text,
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  TextInput,
+} from 'react-native';
+import {
+  ArrowRight,
+  CalendarDays,
+  List as ListIcon,
+  Map as MapIcon,
+  MapPin,
+  ShieldCheck,
+  SlidersHorizontal,
+  Star,
+  UserSearch,
+  X,
+} from 'lucide-react-native';
 import { theme } from '../../theme';
 import { DriverCard } from '../../components/DriverCard';
+import { RateCardService } from '../../services/rateCardService';
+import { estimateSubLabel, estimateTripFromSearchParams } from '../../utils/tripEstimate';
 import { TripMapView } from '../../components/TripMapView';
 import { DriverService } from '../../services/driverService';
-import { DriverSummary } from '../../types';
+import { DriverSummary, StandardRateCard } from '../../types';
 import { isValidCoordinate } from '../../utils/locationUtils';
 import { rankAndRecommendDrivers } from '../../utils/recommendationUtils';
+import { formatCurrency } from '../../utils/pricingUtils';
+import { formatRating } from '../../utils/formatters';
 import { PrimaryButton } from '../../components/PrimaryButton';
+import { AppCard } from '../../components/AppCard';
+import { Avatar } from '../../components/Avatar';
+import { IconBadge } from '../../components/IconBadge';
+import { BottomSheetModal } from '../../components/BottomSheetModal';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
+
+type SortKey = 'recommended' | 'distance' | 'rating' | 'experience' | 'rate';
 
 export const AvailableDrivers = ({ route, navigation }: any) => {
   const { searchParams } = route.params;
@@ -23,26 +54,51 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
 
   // Filter & Sort State
   const [showFilter, setShowFilter] = useState(false);
-  const [sortBy, setSortBy] = useState<'recommended' | 'distance' | 'rating' | 'experience' | 'rate'>('recommended');
+  const [sortBy, setSortBy] = useState<SortKey>('recommended');
   const [minRating, setMinRating] = useState<number>(0);
+  const [minExp, setMinExp] = useState<number>(0);
   const [verifOnly, setVerifOnly] = useState(false);
   const [maxBudgetInput, setMaxBudgetInput] = useState('');
+  const [appliedFilterCount, setAppliedFilterCount] = useState(0);
 
-  const { colors, isDark } = useAppTheme();
+  const { colors } = useAppTheme();
   const { t } = useLanguage();
+
+  // Live trip estimate from the customer's TripRequirements + central rate card.
+  const [rateCard, setRateCard] = useState<StandardRateCard>(RateCardService.getCachedRateCard());
+  useEffect(() => {
+    let active = true;
+    RateCardService.getRateCard()
+      .then(card => {
+        if (active && card) setRateCard(card);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+  const estimate = useMemo(
+    () => estimateTripFromSearchParams(searchParams, rateCard),
+    [searchParams, rateCard],
+  );
+  const estimateLabel = useMemo(() => {
+    const sub = estimateSubLabel(estimate);
+    return t(sub.key as any, sub.params);
+  }, [estimate, t]);
 
   useEffect(() => {
     loadDrivers();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const loadDrivers = async () => {
     setLoading(true);
-    const duration = searchParams.serviceType === 'Full Day' 
-      ? 8 
+    const duration = searchParams.serviceType === 'Full Day'
+      ? 8
       : (parseInt(searchParams.duration, 10) || 4);
     const results = await DriverService.getAvailableDrivers(
-      searchParams.date, 
-      searchParams.time, 
+      searchParams.date,
+      searchParams.time,
       duration,
       searchParams.endDate,
       searchParams.pickup,
@@ -54,16 +110,20 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
     );
     setDrivers(results);
     setSortBy('recommended');
-    applyFiltersAndSort(results, 'recommended', 0, false, '');
+    applyFiltersAndSort(results, 'recommended', 0, false, '', 0);
     setLoading(false);
   };
+
+  const countFilters = (minR: number, verif: boolean, budgetStr: string, minE: number) =>
+    (minR > 0 ? 1 : 0) + (verif ? 1 : 0) + (budgetStr.trim() ? 1 : 0) + (minE > 0 ? 1 : 0);
 
   const applyFiltersAndSort = (
     source: DriverSummary[],
     sort: string,
     minR: number,
     verif: boolean,
-    budgetStr: string = maxBudgetInput
+    budgetStr: string = maxBudgetInput,
+    minE: number = minExp,
   ) => {
     const parsedBudget = budgetStr.trim() ? parseFloat(budgetStr) : undefined;
     const maxBudget =
@@ -77,11 +137,12 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
       vehicleType: searchParams.vehicleType,
       maxBudget,
     });
-    
+
     // Filters
     if (minR > 0) result = result.filter(d => d.avgRating >= minR);
     if (verif) result = result.filter(d => d.verificationStatus === 'verified');
-    
+    if (minE > 0) result = result.filter(d => (d.experienceYears || 0) >= minE);
+
     // Sorting
     result.sort((a, b) => {
       if (sort === 'distance') return (a.distanceKm ?? 9999) - (b.distanceKm ?? 9999);
@@ -97,26 +158,36 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
     });
 
     setFilteredDrivers(result);
+    setAppliedFilterCount(countFilters(minR, verif, budgetStr, minE));
+    if (selectedDriver && !result.some(d => d.id === selectedDriver.id)) {
+      setSelectedDriver(null);
+    }
   };
 
-  const handleQuickSort = (nextSort: 'recommended' | 'distance' | 'rating' | 'experience' | 'rate') => {
+  const handleQuickSort = (nextSort: SortKey) => {
     setSortBy(nextSort);
-    applyFiltersAndSort(drivers, nextSort, minRating, verifOnly, maxBudgetInput);
+    applyFiltersAndSort(drivers, nextSort, minRating, verifOnly, maxBudgetInput, minExp);
   };
 
   const handleApplyFilters = () => {
-    applyFiltersAndSort(drivers, sortBy, minRating, verifOnly, maxBudgetInput);
+    applyFiltersAndSort(drivers, sortBy, minRating, verifOnly, maxBudgetInput, minExp);
     setShowFilter(false);
   };
 
   const handleResetFilters = () => {
     setSortBy('recommended');
     setMinRating(0);
+    setMinExp(0);
     setVerifOnly(false);
     setMaxBudgetInput('');
-    applyFiltersAndSort(drivers, 'recommended', 0, false, '');
+    applyFiltersAndSort(drivers, 'recommended', 0, false, '', 0);
     setShowFilter(false);
   };
+
+  const openProfile = (d: DriverSummary) =>
+    navigation.navigate('DriverProfile', { driverId: d.id, searchParams });
+  const selectDriver = (d: DriverSummary) =>
+    navigation.navigate('BookingReview', { driver: d, searchParams });
 
   if (loading) {
     return (
@@ -126,149 +197,253 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
     );
   }
 
+  const sortPills: { id: SortKey; label: string }[] = [
+    { id: 'recommended', label: t('sortRecommended') },
+    { id: 'rating', label: t('sortRating') },
+    { id: 'experience', label: t('sortExperience') },
+    { id: 'distance', label: t('sortNearestDistance') },
+    { id: 'rate', label: t('sortRate') },
+  ];
+
+  const pickupLabel = searchParams.pickup?.area || t('yourPickupFallback');
+  const dropLabel =
+    searchParams.destinationPlace?.area ||
+    searchParams.destinationPlace?.name ||
+    searchParams.destination ||
+    '';
+  const stopsCount = Array.isArray(searchParams.stops) ? searchParams.stops.length : 0;
+  const dateLabel =
+    searchParams.isMultiDay && searchParams.endDate
+      ? `${searchParams.date} – ${searchParams.endDate}`
+      : searchParams.date;
+  const metaParts = [dateLabel, searchParams.time, searchParams.vehicleType].filter(Boolean);
+
+  const renderChip = (
+    key: string,
+    label: string,
+    active: boolean,
+    onPress: () => void,
+    Icon?: React.ComponentType<any>,
+  ) => (
+    <Pressable
+      key={key}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityState={{ selected: active }}
+      style={({ pressed }) => [
+        styles.chip,
+        {
+          backgroundColor: active ? colors.primary : colors.surfaceSunken,
+          borderColor: active ? colors.primary : colors.borderSubtle,
+          transform: [{ scale: pressed ? 0.98 : 1 }],
+        },
+      ]}
+    >
+      {Icon ? (
+        <Icon size={14} color={active ? colors.textOnPrimary : colors.starActive} fill={active ? colors.textOnPrimary : colors.starActive} />
+      ) : null}
+      <Text style={[styles.chipText, { color: active ? colors.textOnPrimary : colors.textOnSurface }]}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+
+  const topBar = (
+    <View style={[styles.topBar, { backgroundColor: colors.background, borderBottomColor: colors.borderSubtle }]}>
+      {/* TRIP SUMMARY PILL */}
+      <View style={[styles.tripPill, { backgroundColor: colors.surfaceElevated, borderColor: colors.borderSubtle }]}>
+        <View style={styles.tripRouteRow}>
+          <MapPin size={16} color={colors.primary} />
+          <Text style={[styles.tripPlace, { color: colors.textPrimary }]} numberOfLines={1}>
+            {pickupLabel}
+          </Text>
+          {dropLabel ? (
+            <>
+              <ArrowRight size={14} color={colors.textSecondary} />
+              <Text style={[styles.tripPlace, { color: colors.textPrimary }]} numberOfLines={1}>
+                {dropLabel}
+              </Text>
+            </>
+          ) : null}
+          {stopsCount > 0 ? (
+            <View style={[styles.stopsBadge, { backgroundColor: colors.primarySoft }]}>
+              <Text style={[styles.stopsBadgeText, { color: colors.primarySoftText }]}>
+                {t('drv4_stopsCount', { count: stopsCount })}
+              </Text>
+            </View>
+          ) : null}
+        </View>
+        <View style={styles.tripMetaRow}>
+          <CalendarDays size={13} color={colors.textSecondary} />
+          <Text style={[styles.tripMeta, { color: colors.textSecondary }]} numberOfLines={1}>
+            {metaParts.join(' · ')}
+          </Text>
+        </View>
+        <Text style={[styles.tripMeta, { color: colors.textSecondary }]} numberOfLines={2}>
+          {hasCoords
+            ? t('drv4_radiusInfo', { area: pickupLabel })
+            : t('drv4_gpsNeededInfo')}
+        </Text>
+      </View>
+
+      {/* SORT PILL STRIP */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.sortStrip}
+      >
+        {sortPills.map(pill =>
+          renderChip(pill.id, pill.label, sortBy === pill.id, () => handleQuickSort(pill.id)),
+        )}
+      </ScrollView>
+
+      {/* LIST | MAP SEGMENTED + FILTER BUTTON */}
+      <View style={styles.controlsRow}>
+        <View style={[styles.segment, { backgroundColor: colors.surfaceSunken, borderColor: colors.borderSubtle }]}>
+          {([
+            { id: 'list' as const, label: t('drv4_listCount', { count: filteredDrivers.length }), Icon: ListIcon },
+            { id: 'map' as const, label: t('drv4_mapLabel'), Icon: MapIcon },
+          ]).map(seg => {
+            const active = viewMode === seg.id;
+            return (
+              <Pressable
+                key={seg.id}
+                onPress={() => setViewMode(seg.id)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+                style={[
+                  styles.segmentTab,
+                  active && { backgroundColor: colors.primary },
+                ]}
+              >
+                <seg.Icon size={16} color={active ? colors.textOnPrimary : colors.textOnSurface} />
+                <Text
+                  style={[
+                    styles.segmentText,
+                    theme.tabularNums,
+                    { color: active ? colors.textOnPrimary : colors.textOnSurface },
+                  ]}
+                  numberOfLines={1}
+                >
+                  {seg.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+        <Pressable
+          onPress={() => setShowFilter(true)}
+          accessibilityRole="button"
+          accessibilityLabel={t('filterAndSort')}
+          hitSlop={theme.hitSlop}
+          style={({ pressed }) => [
+            styles.filterBtn,
+            {
+              backgroundColor: colors.surfaceSunken,
+              borderColor: appliedFilterCount > 0 ? colors.primary : colors.borderSubtle,
+              transform: [{ scale: pressed ? 0.98 : 1 }],
+            },
+          ]}
+        >
+          <SlidersHorizontal size={18} color={colors.textOnSurface} />
+          <Text style={[styles.filterBtnText, { color: colors.textOnSurface }]}>{t('drv4_filters')}</Text>
+          {appliedFilterCount > 0 ? (
+            <View style={[styles.filterDot, { backgroundColor: colors.primary }]}>
+              <Text style={[styles.filterDotText, theme.tabularNums, { color: colors.textOnPrimary }]}>
+                {appliedFilterCount}
+              </Text>
+            </View>
+          ) : null}
+        </Pressable>
+      </View>
+    </View>
+  );
+
+  const mapSection = viewMode === 'map' ? (
+    <View style={styles.mapSection}>
+      <View style={[styles.mapFrame, { borderColor: colors.borderSubtle }]}>
+        <TripMapView
+          pickupLocation={searchParams.pickup}
+          stops={searchParams.stops}
+          destinationLocation={searchParams.destinationPlace}
+          drivers={filteredDrivers}
+          selectedDriverId={selectedDriver?.id}
+          onSelectDriver={(d) => setSelectedDriver(d)}
+          radiusKm={10}
+          height={320}
+        />
+        {selectedDriver ? (
+          <View style={styles.overlayWrap} pointerEvents="box-none">
+            <AppCard variant="elevated" padding="md">
+              <View style={styles.overlayHeader}>
+                <Avatar name={selectedDriver.name} photoUrl={(selectedDriver as any).photoUrl} size={44} />
+                <View style={styles.overlayInfo}>
+                  <Text style={[styles.overlayLabel, { color: colors.textSecondary }]} numberOfLines={1}>
+                    {t('selectedOnMapLabel')}
+                  </Text>
+                  <View style={styles.overlayNameRow}>
+                    <Text style={[styles.overlayName, { color: colors.textPrimary }]} numberOfLines={1}>
+                      {selectedDriver.name}
+                    </Text>
+                    {selectedDriver.verificationStatus === 'verified' ? (
+                      <ShieldCheck size={16} color={colors.success} />
+                    ) : null}
+                  </View>
+                  <View style={styles.overlayMetaRow}>
+                    <Star size={13} color={colors.starActive} fill={colors.starActive} />
+                    <Text style={[styles.overlayMeta, theme.tabularNums, { color: colors.textSecondary }]}>
+                      {formatRating(selectedDriver.avgRating)}
+                    </Text>
+                    <Text style={[styles.overlayPrice, theme.tabularNums, { color: colors.textPrimary }]}>
+                      {formatCurrency(estimate.total)}
+                      <Text style={[styles.overlayMeta, { color: colors.textSecondary }]}>{`  ${estimateLabel}`}</Text>
+                    </Text>
+                  </View>
+                </View>
+                <Pressable
+                  onPress={() => setSelectedDriver(null)}
+                  hitSlop={theme.hitSlop}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('drv4_closeOverlay')}
+                  style={[styles.overlayClose, { backgroundColor: colors.surfaceSunken }]}
+                >
+                  <X size={16} color={colors.textOnSurface} />
+                </Pressable>
+              </View>
+              <View style={styles.overlayActions}>
+                <PrimaryButton
+                  title={t('drv4_viewProfile')}
+                  variant="outline"
+                  size="sm"
+                  onPress={() => openProfile(selectedDriver)}
+                  style={styles.flex1}
+                />
+                <PrimaryButton
+                  title={t('drv4_selectDriver')}
+                  size="sm"
+                  onPress={() => selectDriver(selectedDriver)}
+                  style={styles.flex1}
+                />
+              </View>
+            </AppCard>
+          </View>
+        ) : null}
+      </View>
+    </View>
+  ) : null;
+
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
+      {topBar}
       <FlatList
         data={filteredDrivers}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.list}
-        ListHeaderComponent={
-          <View style={styles.headerContainer}>
-            <View style={styles.header}>
-              <View style={{ flex: 1, paddingRight: 8 }}>
-                <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-                  {searchParams.isMultiDay && searchParams.endDate ? `${searchParams.date} - ${searchParams.endDate}` : searchParams.date}
-                </Text>
-                {hasCoords ? (
-                  <Text style={[styles.radiusNotice, { color: isDark ? '#60A5FA' : '#2563EB' }]}>
-                    🎯 10 km straight-line radius from {searchParams.pickup?.area || 'pickup'}
-                  </Text>
-                ) : (
-                  <Text style={[styles.radiusNotice, { color: colors.textSecondary }]}>
-                    ℹ️ Showing all schedule-available drivers (GPS coordinates needed for 10 km map)
-                  </Text>
-                )}
-              </View>
-              <TouchableOpacity
-                onPress={() => setShowFilter(true)}
-                style={[styles.filterBtn, { backgroundColor: isDark ? colors.surfaceVariant : '#DBEAFE' }]}
-              >
-                <Text style={[styles.filterBtnText, { color: colors.primary }]}>{t('filterAndSort')}</Text>
-              </TouchableOpacity>
-            </View>
-
-            {/* INLINE SORT PILLS BAR (RECOMMENDED FIRST BY DEFAULT) */}
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.sortStrip}
-            >
-              {[
-                { id: 'recommended' as const, label: t('sortRecommended') },
-                { id: 'distance' as const, label: t('sortNearestDistance') },
-                { id: 'rating' as const, label: t('sortRating') },
-                { id: 'experience' as const, label: t('sortExperience') },
-                { id: 'rate' as const, label: t('sortRate') },
-              ].map((pill) => (
-                <TouchableOpacity
-                  key={pill.id}
-                  style={[
-                    styles.sortPill,
-                    {
-                      borderColor: colors.border,
-                      backgroundColor: isDark ? colors.surface : '#FFFFFF',
-                    },
-                    sortBy === pill.id && {
-                      backgroundColor: colors.primary,
-                      borderColor: colors.primary,
-                    },
-                  ]}
-                  onPress={() => handleQuickSort(pill.id)}
-                >
-                  <Text
-                    style={[
-                      styles.sortPillText,
-                      { color: colors.textSecondary },
-                      sortBy === pill.id && { color: '#FFFFFF', fontWeight: 'bold' },
-                    ]}
-                  >
-                    {pill.label}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
-
-            {/* VIEW MODE TOGGLE (LIST / MAP) */}
-            <View style={[styles.toggleContainer, { borderColor: colors.border, backgroundColor: isDark ? colors.surface : '#F1F5F9' }]}>
-              <TouchableOpacity
-                style={[
-                  styles.toggleTab,
-                  viewMode === 'list' && [styles.toggleTabActive, { backgroundColor: colors.primary }],
-                ]}
-                onPress={() => setViewMode('list')}
-                accessibilityRole="button"
-              >
-                <Text
-                  style={[
-                    styles.toggleTabText,
-                    { color: colors.textSecondary },
-                    viewMode === 'list' && styles.toggleTabTextActive,
-                  ]}
-                >
-                  📋 List ({filteredDrivers.length})
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[
-                  styles.toggleTab,
-                  viewMode === 'map' && [styles.toggleTabActive, { backgroundColor: colors.primary }],
-                ]}
-                onPress={() => setViewMode('map')}
-                accessibilityRole="button"
-              >
-                <Text
-                  style={[
-                    styles.toggleTabText,
-                    { color: colors.textSecondary },
-                    viewMode === 'map' && styles.toggleTabTextActive,
-                  ]}
-                >
-                  🗺️ 10 km Map
-                </Text>
-              </TouchableOpacity>
-            </View>
-
-            {/* MAP VIEW WHEN SELECTED */}
-            {viewMode === 'map' && (
-              <View style={styles.mapSection}>
-                <TripMapView
-                  pickupLocation={searchParams.pickup}
-                  stops={searchParams.stops}
-                  destinationLocation={searchParams.destinationPlace}
-                  drivers={filteredDrivers}
-                  selectedDriverId={selectedDriver?.id}
-                  onSelectDriver={(d) => setSelectedDriver(d)}
-                  radiusKm={10}
-                  height={320}
-                />
-                {selectedDriver && (
-                  <View style={styles.selectedDriverCardWrapper}>
-                    <Text style={[styles.selectedDriverPrompt, { color: colors.textSecondary }]}>
-                      {t('selectedOnMapLabel')}
-                    </Text>
-                    <DriverCard
-                      driver={selectedDriver}
-                      onPress={() => navigation.navigate('DriverProfile', { driverId: selectedDriver.id, searchParams })}
-                    />
-                  </View>
-                )}
-              </View>
-            )}
-          </View>
-        }
+        ListHeaderComponent={mapSection}
+        ItemSeparatorComponent={() => <View style={styles.separator} />}
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
-            <Text style={styles.emptyIcon}>📍</Text>
+            <IconBadge icon={UserSearch} tone="neutral" size="lg" />
             <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>
               {hasCoords
                 ? t('noDriversWithin10Km')
@@ -276,168 +451,227 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
             </Text>
             <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>
               {hasCoords
-                ? t('noDriversWithin10KmDesc', { area: searchParams.pickup?.area || t('yourPickupFallback') })
+                ? t('noDriversWithin10KmDesc', { area: pickupLabel })
                 : t('tryAdjustingDateTime')}
             </Text>
+            {appliedFilterCount > 0 ? (
+              <PrimaryButton
+                title={t('reset')}
+                variant="outline"
+                size="sm"
+                onPress={handleResetFilters}
+                style={styles.emptyAction}
+              />
+            ) : null}
           </View>
         }
         renderItem={({ item }) => (
-          <DriverCard driver={item} onPress={() => navigation.navigate('DriverProfile', { driverId: item.id, searchParams })} />
+          <DriverCard
+            driver={item}
+            onPress={() => openProfile(item)}
+            onSelect={() => selectDriver(item)}
+            estimate={estimate}
+            extraHourRate={rateCard.extraHourRate}
+          />
         )}
       />
 
-      <Modal visible={showFilter} animationType="slide" transparent={true}>
-        <View style={styles.modalOverlay}>
-          <View style={[styles.modalContent, { backgroundColor: colors.surface }]}>
-            <Text style={[styles.modalTitle, { color: colors.textPrimary }]}>{t('filterAndSort')}</Text>
-            <ScrollView>
-              <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>{t('sortBy')}</Text>
-              {[
-                { id: 'recommended', label: t('sortRecommended') },
-                { id: 'distance', label: t('sortNearestDistance') },
-                { id: 'rating', label: t('sortRating') },
-                { id: 'experience', label: t('sortExperience') },
-                { id: 'rate', label: t('sortRate') },
-              ].map(item => (
-                <TouchableOpacity
-                  key={item.id}
-                  style={[
-                    styles.chip,
-                    { borderColor: colors.border },
-                    sortBy === item.id && [styles.chipActive, { backgroundColor: colors.primary, borderColor: colors.primary }],
-                  ]}
-                  onPress={() => setSortBy(item.id as any)}
-                >
-                  <Text style={[styles.chipText, { color: colors.textSecondary }, sortBy === item.id && styles.chipTextActive]}>
-                    {item.label}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-
-              <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>{t('minimumRating')}</Text>
-              <View style={styles.row}>
-                {[
-                  { val: 0, label: t('ratingAny') },
-                  { val: 4, label: '4+ ★' },
-                  { val: 4.5, label: '4.5+ ★' },
-                ].map(item => (
-                  <TouchableOpacity
-                    key={item.val}
-                    style={[
-                      styles.chip,
-                      { borderColor: colors.border },
-                      minRating === item.val && [styles.chipActive, { backgroundColor: colors.primary, borderColor: colors.primary }],
-                    ]}
-                    onPress={() => setMinRating(item.val)}
-                  >
-                    <Text style={[styles.chipText, { color: colors.textSecondary }, minRating === item.val && styles.chipTextActive]}>
-                      {item.label}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
-
-              <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>{t('maxBudgetFilterLabel')}</Text>
-              <TextInput
-                style={[
-                  styles.budgetInput,
-                  {
-                    borderColor: colors.border,
-                    color: colors.inputText,
-                    backgroundColor: isDark ? colors.surfaceVariant : '#FFFFFF',
-                  },
-                ]}
-                placeholder={t('maxBudgetPlaceholder')}
-                placeholderTextColor={colors.inputPlaceholder}
-                keyboardType="numeric"
-                value={maxBudgetInput}
-                onChangeText={setMaxBudgetInput}
-              />
-              <Text style={[styles.budgetHelperText, { color: colors.textSecondary }]}>
-                {t('maxBudgetHelperText')}
-              </Text>
-
-              <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>{t('verification')}</Text>
-              <TouchableOpacity
-                style={[
-                  styles.chip,
-                  { borderColor: colors.border },
-                  verifOnly && [styles.chipActive, { backgroundColor: colors.primary, borderColor: colors.primary }],
-                ]}
-                onPress={() => setVerifOnly(!verifOnly)}
-              >
-                <Text style={[styles.chipText, { color: colors.textSecondary }, verifOnly && styles.chipTextActive]}>
-                  {t('verifiedOnly')}
-                </Text>
-              </TouchableOpacity>
-            </ScrollView>
-
-            <View style={styles.modalFooter}>
-              <TouchableOpacity onPress={handleResetFilters} style={styles.resetBtn}>
-                <Text style={[styles.resetText, { color: colors.danger }]}>{t('reset')}</Text>
-              </TouchableOpacity>
-              <PrimaryButton title={t('apply')} onPress={handleApplyFilters} style={{ flex: 1 }} />
-            </View>
+      <BottomSheetModal
+        visible={showFilter}
+        onClose={() => setShowFilter(false)}
+        title={t('filterAndSort')}
+      >
+        <ScrollView style={styles.sheetScroll} keyboardShouldPersistTaps="handled">
+          <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>{t('sortBy')}</Text>
+          <View style={styles.row}>
+            {sortPills.map(item =>
+              renderChip(`s-${item.id}`, item.label, sortBy === item.id, () => setSortBy(item.id)),
+            )}
           </View>
+
+          <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>{t('maxBudgetFilterLabel')}</Text>
+          <TextInput
+            style={[
+              styles.budgetInput,
+              theme.tabularNums,
+              {
+                borderColor: colors.border,
+                color: colors.inputText,
+                backgroundColor: colors.surfaceSunken,
+              },
+            ]}
+            placeholder={t('maxBudgetPlaceholder')}
+            placeholderTextColor={colors.inputPlaceholder}
+            keyboardType="numeric"
+            value={maxBudgetInput}
+            onChangeText={setMaxBudgetInput}
+          />
+          <Text style={[styles.helperText, { color: colors.textSecondary }]}>
+            {t('maxBudgetHelperText')}
+          </Text>
+
+          <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>{t('verification')}</Text>
+          <View style={styles.row}>
+            {renderChip('verif', t('verifiedOnly'), verifOnly, () => setVerifOnly(!verifOnly))}
+          </View>
+
+          <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>{t('minimumRating')}</Text>
+          <View style={styles.row}>
+            {renderChip('r0', t('ratingAny'), minRating === 0, () => setMinRating(0))}
+            {renderChip('r4', t('drv4_rating4Plus'), minRating === 4, () => setMinRating(4), Star)}
+            {renderChip('r45', t('drv4_rating45Plus'), minRating === 4.5, () => setMinRating(4.5), Star)}
+          </View>
+
+          <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>{t('drv4_minExperience')}</Text>
+          <View style={styles.row}>
+            {renderChip('e0', t('drv4_expAny'), minExp === 0, () => setMinExp(0))}
+            {renderChip('e3', t('drv4_exp3Plus'), minExp === 3, () => setMinExp(3))}
+            {renderChip('e5', t('drv4_exp5Plus'), minExp === 5, () => setMinExp(5))}
+          </View>
+        </ScrollView>
+
+        <View style={styles.sheetFooter}>
+          <PrimaryButton
+            title={t('reset')}
+            variant="ghost"
+            onPress={handleResetFilters}
+            style={styles.flex1}
+          />
+          <PrimaryButton title={t('apply')} onPress={handleApplyFilters} style={styles.flex2} />
         </View>
-      </Modal>
+      </BottomSheetModal>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  list: { padding: theme.spacing.md },
-  headerContainer: { marginBottom: theme.spacing.xs },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 },
-  subtitle: { fontSize: 13 },
-  radiusNotice: { fontSize: 11, fontWeight: '600', marginTop: 2 },
-  filterBtn: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16 },
-  filterBtnText: { fontWeight: '600', fontSize: 12 },
-  sortStrip: { paddingVertical: 6, gap: 8 },
-  sortPill: {
-    borderWidth: 1,
-    borderRadius: 16,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+  center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  flex1: { flex: 1 },
+  flex2: { flex: 2 },
+  topBar: {
+    paddingHorizontal: theme.spacing.md,
+    paddingTop: theme.spacing.sm,
+    paddingBottom: theme.spacing.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    gap: theme.spacing.sm,
   },
-  sortPillText: { fontSize: 12, fontWeight: '600' },
+  tripPill: {
+    borderWidth: 1,
+    borderRadius: theme.radii.lg,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.sm,
+    gap: theme.spacing.xs,
+  },
+  tripRouteRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs },
+  tripPlace: { ...theme.typography.label, flexShrink: 1 },
+  stopsBadge: {
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: theme.spacing.xxs,
+    borderRadius: theme.radii.pill,
+    marginLeft: 'auto',
+  },
+  stopsBadgeText: { ...theme.typography.micro },
+  tripMetaRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs },
+  tripMeta: { ...theme.typography.small, flexShrink: 1 },
+  sortStrip: { gap: theme.spacing.sm, paddingVertical: theme.spacing.xxs },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.xs,
+    borderWidth: 1,
+    borderRadius: theme.radii.pill,
+    paddingHorizontal: theme.spacing.md,
+    minHeight: 36,
+  },
+  chipText: { ...theme.typography.label },
+  controlsRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm },
+  segment: {
+    flex: 1,
+    flexDirection: 'row',
+    borderRadius: theme.radii.md,
+    borderWidth: 1,
+    padding: theme.spacing.xxs,
+  },
+  segmentTab: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: theme.spacing.xs,
+    minHeight: 36,
+    borderRadius: theme.radii.sm,
+    paddingHorizontal: theme.spacing.xs,
+  },
+  segmentText: { ...theme.typography.label, flexShrink: 1 },
+  filterBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.xs,
+    borderWidth: 1,
+    borderRadius: theme.radii.md,
+    paddingHorizontal: theme.spacing.md,
+    minHeight: 42,
+  },
+  filterBtnText: { ...theme.typography.label },
+  filterDot: {
+    position: 'absolute',
+    top: -6,
+    right: -6,
+    minWidth: 18,
+    height: 18,
+    borderRadius: theme.radii.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: theme.spacing.xs,
+  },
+  filterDotText: { ...theme.typography.micro },
+  list: { padding: theme.spacing.md, paddingBottom: theme.spacing.xxl },
+  separator: { height: theme.spacing.md },
+  mapSection: { marginBottom: theme.spacing.md },
+  mapFrame: { borderRadius: theme.radii.lg, overflow: 'hidden', borderWidth: 1 },
+  overlayWrap: {
+    position: 'absolute',
+    left: theme.spacing.sm,
+    right: theme.spacing.sm,
+    bottom: theme.spacing.sm,
+  },
+  overlayHeader: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm },
+  overlayInfo: { flex: 1, gap: theme.spacing.xxs },
+  overlayLabel: { ...theme.typography.micro },
+  overlayNameRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs },
+  overlayName: { ...theme.typography.subheading, flexShrink: 1 },
+  overlayMetaRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs },
+  overlayMeta: { ...theme.typography.small },
+  overlayPrice: { ...theme.typography.label, marginLeft: theme.spacing.sm },
+  overlayClose: {
+    width: 32,
+    height: 32,
+    borderRadius: theme.radii.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  overlayActions: { flexDirection: 'row', gap: theme.spacing.sm, marginTop: theme.spacing.md },
+  emptyContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: theme.spacing.xxl,
+    paddingHorizontal: theme.spacing.lg,
+    gap: theme.spacing.sm,
+  },
+  emptyTitle: { ...theme.typography.heading, textAlign: 'center', marginTop: theme.spacing.sm },
+  emptySubtitle: { ...theme.typography.bodyMd, textAlign: 'center' },
+  emptyAction: { marginTop: theme.spacing.sm },
+  sheetScroll: { maxHeight: 460 },
+  sectionTitle: { ...theme.typography.label, marginTop: theme.spacing.md, marginBottom: theme.spacing.sm },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm },
   budgetInput: {
     borderWidth: 1,
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    fontSize: 14,
-    marginBottom: 4,
+    borderRadius: theme.radii.md,
+    paddingHorizontal: theme.spacing.md,
+    minHeight: 48,
+    ...theme.typography.bodyMd,
   },
-  budgetHelperText: {
-    fontSize: 11.5,
-    lineHeight: 16,
-    marginBottom: 4,
-  },
-  toggleContainer: { flexDirection: 'row', borderRadius: theme.radii.standard, borderWidth: 1, padding: 3, marginVertical: 8 },
-  toggleTab: { flex: 1, paddingVertical: 8, alignItems: 'center', borderRadius: 6 },
-  toggleTabActive: {},
-  toggleTabText: { fontSize: 12, fontWeight: '600' },
-  toggleTabTextActive: { color: '#FFFFFF', fontWeight: 'bold' },
-  mapSection: { marginTop: 4, marginBottom: 8 },
-  selectedDriverCardWrapper: { marginTop: 6, marginBottom: 4 },
-  selectedDriverPrompt: { fontSize: 11, fontWeight: '600', marginBottom: 4 },
-  emptyContainer: { alignItems: 'center', justifyContent: 'center', paddingVertical: 40, paddingHorizontal: 20 },
-  emptyIcon: { fontSize: 36, marginBottom: 12 },
-  emptyTitle: { fontSize: 16, fontWeight: 'bold', marginBottom: 6, textAlign: 'center' },
-  emptySubtitle: { fontSize: 13, textAlign: 'center', lineHeight: 18 },
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
-  modalContent: { padding: theme.spacing.lg, borderTopLeftRadius: 24, borderTopRightRadius: 24, maxHeight: '80%' },
-  modalTitle: { fontSize: 20, fontWeight: 'bold', marginBottom: theme.spacing.lg },
-  sectionTitle: { fontWeight: '600', marginTop: theme.spacing.md, marginBottom: theme.spacing.sm },
-  row: { flexDirection: 'row', flexWrap: 'wrap' },
-  chip: { borderWidth: 1, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 8, marginRight: 8, marginBottom: 8 },
-  chipActive: {},
-  chipText: { fontSize: 13 },
-  chipTextActive: { color: '#FFFFFF', fontWeight: 'bold' },
-  modalFooter: { flexDirection: 'row', marginTop: theme.spacing.xl, alignItems: 'center' },
-  resetBtn: { padding: theme.spacing.md, marginRight: theme.spacing.md },
-  resetText: { fontWeight: '600' },
+  helperText: { ...theme.typography.small, marginTop: theme.spacing.xs },
+  sheetFooter: { flexDirection: 'row', gap: theme.spacing.sm, marginTop: theme.spacing.lg },
 });

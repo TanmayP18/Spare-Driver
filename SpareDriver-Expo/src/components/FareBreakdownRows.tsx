@@ -3,6 +3,8 @@ import { View, Text, StyleSheet } from 'react-native';
 import { TranslationKey } from '../i18n/translations';
 import { VehicleType } from '../types';
 import { formatCurrency } from '../utils/pricingUtils';
+import { useAppTheme } from '../context/ThemeContext';
+import { theme } from '../theme';
 
 export function getVehicleLabelKey(vehicleType?: VehicleType): TranslationKey {
   switch (vehicleType) {
@@ -33,13 +35,73 @@ export interface FareBreakdownRowsProps {
   overtimeHours?: number;
   overtimeAmount?: number;
   extraHourRate?: number;
+  /** @deprecated Night allowance is no longer charged; accepted for compatibility and never rendered. */
   nightCount?: number;
+  /** @deprecated Night allowance is no longer charged; accepted for compatibility and never rendered. */
   nightAllowanceAmount?: number;
   returnTransitAmount?: number;
   distanceSurchargeAmount?: number;
   foodArrangement?: 'driver_self' | 'provided_by_customer' | 'allowance';
   foodAllowanceAmount?: number;
+  /** Tighter rows and no heading, for use inside cards and accordions. */
+  compact?: boolean;
+  /** When provided, a divider and a bold total row are rendered after the items. */
+  totalAmount?: number;
+  /** Already-translated label for the total row. Defaults to t('totalLabel'). */
+  totalLabel?: string;
 }
+
+interface RowProps {
+  label: string;
+  subLabel?: string;
+  subLabelColor?: string;
+  value: string;
+  valueColor?: string;
+  compact: boolean;
+  labelColor: string;
+  defaultValueColor: string;
+  dividerColor: string;
+  last?: boolean;
+}
+
+const Row: React.FC<RowProps> = ({
+  label,
+  subLabel,
+  subLabelColor,
+  value,
+  valueColor,
+  compact,
+  labelColor,
+  defaultValueColor,
+  dividerColor,
+  last,
+}) => (
+  <View
+    style={[
+      styles.row,
+      compact ? styles.rowCompact : null,
+      { borderBottomColor: last ? 'transparent' : dividerColor },
+    ]}
+  >
+    <View style={styles.labelCol}>
+      <Text style={[compact ? styles.labelCompact : styles.label, { color: labelColor }]}>
+        {label}
+      </Text>
+      {subLabel ? (
+        <Text style={[styles.subLabel, { color: subLabelColor || labelColor }]}>{subLabel}</Text>
+      ) : null}
+    </View>
+    <Text
+      style={[
+        compact ? styles.valueCompact : styles.value,
+        theme.tabularNums,
+        { color: valueColor || defaultValueColor },
+      ]}
+    >
+      {value}
+    </Text>
+  </View>
+);
 
 export const FareBreakdownRows: React.FC<FareBreakdownRowsProps> = ({
   t,
@@ -51,19 +113,21 @@ export const FareBreakdownRows: React.FC<FareBreakdownRowsProps> = ({
   overtimeHours,
   overtimeAmount,
   extraHourRate,
-  nightCount,
-  nightAllowanceAmount,
   returnTransitAmount,
   distanceSurchargeAmount,
   foodArrangement,
   foodAllowanceAmount,
+  compact = false,
+  totalAmount,
+  totalLabel,
 }) => {
+  const { colors: palette } = useAppTheme();
+
   const showWageRow = agreedDriverWage !== undefined || baseDriverWage !== undefined;
   const resolvedWage = agreedDriverWage !== undefined ? agreedDriverWage : baseDriverWage;
   const wageLabel = agreedDriverWage !== undefined ? t('agreedDriverWageLabel') : t('baseDriverWageLabel');
 
   const hasOvertime = overtimeAmount !== undefined && overtimeAmount > 0;
-  const hasNight = nightAllowanceAmount !== undefined && nightAllowanceAmount > 0;
   const hasReturn = returnTransitAmount !== undefined && returnTransitAmount > 0;
   const hasFatigue = distanceSurchargeAmount !== undefined && distanceSurchargeAmount > 0;
   const hasFood =
@@ -71,115 +135,99 @@ export const FareBreakdownRows: React.FC<FareBreakdownRowsProps> = ({
     foodArrangement === 'driver_self' ||
     (foodAllowanceAmount !== undefined && foodAllowanceAmount > 0);
 
-  if (!showWageRow && !hasOvertime && !hasNight && !hasReturn && !hasFatigue && !hasFood) {
+  if (!showWageRow && !hasOvertime && !hasReturn && !hasFatigue && !hasFood) {
     return null;
   }
 
+  let wageSubLabel: string | undefined;
+  let wageSubLabelColor: string | undefined;
+  if (agreedDriverWage === undefined) {
+    if (vehicleMultiplier !== undefined && vehicleMultiplier > 1) {
+      wageSubLabel = t('vehicleMultiplierApplied', { mult: vehicleMultiplier });
+      wageSubLabelColor = colors.primary;
+    } else if (vehicleType) {
+      wageSubLabel = t(getVehicleLabelKey(vehicleType));
+      wageSubLabelColor = colors.textSecondary;
+    }
+  }
+
+  const rows: Omit<RowProps, 'compact' | 'labelColor' | 'defaultValueColor' | 'dividerColor'>[] = [];
+
+  if (showWageRow && resolvedWage !== undefined) {
+    rows.push({
+      label: wageLabel,
+      subLabel: wageSubLabel,
+      subLabelColor: wageSubLabelColor,
+      value: formatCurrency(resolvedWage),
+    });
+  }
+  if (hasOvertime) {
+    rows.push({
+      label:
+        overtimeHours && overtimeHours > 0
+          ? t('overtimeChargeLabel', { hours: overtimeHours, rate: extraHourRate || 100 })
+          : t('overtimeSimpleLabel'),
+      value: formatCurrency(overtimeAmount!),
+    });
+  }
+  if (hasReturn) {
+    rows.push({ label: t('returnTransitFeeLabel'), value: formatCurrency(returnTransitAmount!) });
+  }
+  if (hasFatigue) {
+    rows.push({ label: t('distanceFatigueLabel'), value: formatCurrency(distanceSurchargeAmount!) });
+  }
+  if (hasFood) {
+    rows.push({
+      label: t('foodAllowance'),
+      value:
+        foodArrangement === 'provided_by_customer'
+          ? t('foodIncludedZero')
+          : foodArrangement === 'driver_self' && (!foodAllowanceAmount || foodAllowanceAmount <= 0)
+          ? t('foodSelf')
+          : formatCurrency(foodAllowanceAmount || 0),
+      valueColor: foodArrangement === 'provided_by_customer' ? palette.success : undefined,
+    });
+  }
+
+  const hasTotal = totalAmount !== undefined;
+
   return (
-    <View style={[styles.container, { borderTopColor: colors.border }]}>
-      <Text style={[styles.heading, { color: colors.textSecondary }]}>
-        {t('fareBreakdownTitle')}
-      </Text>
+    <View
+      style={[
+        compact ? styles.containerCompact : styles.container,
+        compact ? null : { borderTopColor: colors.border },
+      ]}
+    >
+      {!compact && (
+        <Text style={[styles.heading, { color: colors.textSecondary }]}>
+          {t('fareBreakdownTitle')}
+        </Text>
+      )}
 
-      {showWageRow && resolvedWage !== undefined && (
-        <View style={[styles.row, { borderBottomColor: colors.border }]}>
-          <View style={styles.labelCol}>
-            <Text style={[styles.label, { color: colors.textSecondary }]}>{wageLabel}</Text>
-            {agreedDriverWage === undefined &&
-              vehicleMultiplier !== undefined &&
-              vehicleMultiplier > 1 && (
-                <Text style={[styles.subLabel, { color: colors.primary }]}>
-                  {t('vehicleMultiplierApplied', { mult: vehicleMultiplier })}
-                </Text>
-              )}
-            {agreedDriverWage === undefined &&
-              (!vehicleMultiplier || vehicleMultiplier <= 1) &&
-              vehicleType && (
-                <Text style={[styles.subLabel, { color: colors.textSecondary }]}>
-                  {t(getVehicleLabelKey(vehicleType))}
-                </Text>
-              )}
+      {rows.map((row, idx) => (
+        <Row
+          key={`fare-row-${idx}`}
+          {...row}
+          compact={compact}
+          labelColor={colors.textSecondary}
+          defaultValueColor={colors.textPrimary}
+          dividerColor={palette.borderSubtle}
+          last={idx === rows.length - 1}
+        />
+      ))}
+
+      {hasTotal && (
+        <>
+          <View style={[styles.totalDivider, { backgroundColor: colors.border }]} />
+          <View style={styles.totalRow}>
+            <Text style={[styles.totalLabel, { color: colors.textPrimary }]}>
+              {totalLabel || t('totalLabel')}
+            </Text>
+            <Text style={[styles.totalValue, theme.tabularNums, { color: colors.textPrimary }]}>
+              {formatCurrency(totalAmount!)}
+            </Text>
           </View>
-          <Text style={[styles.value, { color: colors.textPrimary }]}>
-            {formatCurrency(resolvedWage)}
-          </Text>
-        </View>
-      )}
-
-      {hasOvertime && (
-        <View style={[styles.row, { borderBottomColor: colors.border }]}>
-          <Text style={[styles.label, { color: colors.textSecondary }]}>
-            {overtimeHours && overtimeHours > 0
-              ? t('overtimeChargeLabel', {
-                  hours: overtimeHours,
-                  rate: extraHourRate || 100,
-                })
-              : t('overtimeSimpleLabel')}
-          </Text>
-          <Text style={[styles.value, { color: colors.textPrimary }]}>
-            {formatCurrency(overtimeAmount!)}
-          </Text>
-        </View>
-      )}
-
-      {hasNight && (
-        <View style={[styles.row, { borderBottomColor: colors.border }]}>
-          <Text style={[styles.label, { color: colors.textSecondary }]}>
-            {nightCount && nightCount > 0
-              ? t('nightAllowanceLabel', { count: nightCount })
-              : t('nightAllowanceSimpleLabel')}
-          </Text>
-          <Text style={[styles.value, { color: colors.textPrimary }]}>
-            {formatCurrency(nightAllowanceAmount!)}
-          </Text>
-        </View>
-      )}
-
-      {hasReturn && (
-        <View style={[styles.row, { borderBottomColor: colors.border }]}>
-          <Text style={[styles.label, { color: colors.textSecondary }]}>
-            {t('returnTransitFeeLabel')}
-          </Text>
-          <Text style={[styles.value, { color: colors.textPrimary }]}>
-            {formatCurrency(returnTransitAmount!)}
-          </Text>
-        </View>
-      )}
-
-      {hasFatigue && (
-        <View style={[styles.row, { borderBottomColor: colors.border }]}>
-          <Text style={[styles.label, { color: colors.textSecondary }]}>
-            {t('distanceFatigueLabel')}
-          </Text>
-          <Text style={[styles.value, { color: colors.textPrimary }]}>
-            {formatCurrency(distanceSurchargeAmount!)}
-          </Text>
-        </View>
-      )}
-
-      {hasFood && (
-        <View style={[styles.row, { borderBottomColor: colors.border }]}>
-          <Text style={[styles.label, { color: colors.textSecondary }]}>
-            {t('foodAllowance')}
-          </Text>
-          <Text
-            style={[
-              styles.value,
-              {
-                color:
-                  foodArrangement === 'provided_by_customer'
-                    ? '#059669'
-                    : colors.textPrimary,
-              },
-            ]}
-          >
-            {foodArrangement === 'provided_by_customer'
-              ? t('foodIncludedZero')
-              : foodArrangement === 'driver_self' && (!foodAllowanceAmount || foodAllowanceAmount <= 0)
-              ? t('foodSelf')
-              : formatCurrency(foodAllowanceAmount || 0)}
-          </Text>
-        </View>
+        </>
       )}
     </View>
   );
@@ -187,38 +235,72 @@ export const FareBreakdownRows: React.FC<FareBreakdownRowsProps> = ({
 
 const styles = StyleSheet.create({
   container: {
-    marginTop: 8,
-    paddingTop: 8,
-    borderTopWidth: 1,
+    marginTop: theme.spacing.sm,
+    paddingTop: theme.spacing.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  containerCompact: {
+    marginTop: theme.spacing.xs,
   },
   heading: {
-    fontSize: 11,
+    ...theme.typography.small,
     fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.4,
-    marginBottom: 4,
+    marginBottom: theme.spacing.xs,
   },
   row: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 5,
+    gap: theme.spacing.sm,
+    paddingVertical: theme.spacing.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  rowCompact: {
+    paddingVertical: 6,
   },
   labelCol: {
     flex: 1,
-    paddingRight: 8,
   },
   label: {
-    fontSize: 12,
-    flexShrink: 1,
+    ...theme.typography.bodyMd,
+  },
+  labelCompact: {
+    ...theme.typography.small,
   },
   subLabel: {
-    fontSize: 10,
+    ...theme.typography.micro,
+    fontWeight: '500',
     marginTop: 1,
   },
   value: {
-    fontSize: 13,
+    ...theme.typography.label,
+    flexShrink: 0,
+    textAlign: 'right',
+  },
+  valueCompact: {
+    ...theme.typography.small,
     fontWeight: '600',
+    flexShrink: 0,
+    textAlign: 'right',
+  },
+  totalDivider: {
+    height: 1,
+    marginTop: theme.spacing.xs,
+    marginBottom: theme.spacing.sm,
+  },
+  totalRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: theme.spacing.sm,
+  },
+  totalLabel: {
+    ...theme.typography.subheading,
+    flex: 1,
+  },
+  totalValue: {
+    ...theme.typography.heading,
+    flexShrink: 0,
+    textAlign: 'right',
   },
 });

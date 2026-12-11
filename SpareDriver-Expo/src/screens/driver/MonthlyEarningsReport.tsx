@@ -9,11 +9,31 @@ import {
   Alert,
   RefreshControl,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+  Banknote,
+  Building2,
+  CalendarDays,
+  Car,
+  CheckCircle,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  FileText,
+  MapPin,
+  Printer,
+  Receipt,
+  Share2,
+  TrendingUp,
+  Wallet,
+} from 'lucide-react-native';
+import type { LucideIcon } from 'lucide-react-native';
 import { getAuth } from '@react-native-firebase/auth';
 import { theme } from '../../theme';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { BaseCard } from '../../components/BaseCard';
+import { AppCard } from '../../components/AppCard';
+import { IconBadge } from '../../components/IconBadge';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { BookingService } from '../../services/bookingService';
 import { DriverService } from '../../services/driverService';
@@ -25,9 +45,21 @@ import {
   shareMonthlyReportPdf,
 } from '../../utils/pdfReportGenerator';
 
+// Navy hero surface (spec): applied inline only, never via StyleSheet.
+const HERO_BG_LIGHT = '#1E3A8A';
+const HERO_BG_DARK = '#0F1A33';
+const HERO_TEXT = '#FFFFFF';
+const HERO_TEXT_SUB = 'rgba(255,255,255,0.82)';
+const HERO_DIVIDER = 'rgba(255,255,255,0.18)';
+const HERO_CHIP_BG = 'rgba(255,255,255,0.12)';
+
+/** Translation values for this badge carry a leading check glyph; the UI renders an icon instead. */
+const stripGlyph = (s: string) => s.replace(/^[✓✔]\s*/, '');
+
 export const MonthlyEarningsReport = ({ navigation }: any) => {
   const { colors, isDark } = useAppTheme();
   const { t } = useLanguage();
+  const insets = useSafeAreaInsets();
 
   const now = new Date();
   const [selectedYear, setSelectedYear] = useState<number>(now.getFullYear());
@@ -83,18 +115,18 @@ export const MonthlyEarningsReport = ({ navigation }: any) => {
   const handlePrevMonth = () => {
     if (selectedMonth === 1) {
       setSelectedMonth(12);
-      setSelectedYear((prev) => prev - 1);
+      setSelectedYear(prev => prev - 1);
     } else {
-      setSelectedMonth((prev) => prev - 1);
+      setSelectedMonth(prev => prev - 1);
     }
   };
 
   const handleNextMonth = () => {
     if (selectedMonth === 12) {
       setSelectedMonth(1);
-      setSelectedYear((prev) => prev + 1);
+      setSelectedYear(prev => prev + 1);
     } else {
-      setSelectedMonth((prev) => prev + 1);
+      setSelectedMonth(prev => prev + 1);
     }
   };
 
@@ -136,405 +168,456 @@ export const MonthlyEarningsReport = ({ navigation }: any) => {
 
   const monthLabel = t(`month_${selectedMonth}` as any);
 
+  const MoneyLine = ({ label, value }: { label: string; value: number }) => (
+    <View style={styles.moneyLine}>
+      <Text style={[styles.moneyLineLabel, { color: colors.textSecondary }]} numberOfLines={2}>
+        {label}
+      </Text>
+      <Text style={[styles.moneyLineValue, { color: colors.textPrimary }]}>
+        {formatCurrency(value)}
+      </Text>
+    </View>
+  );
+
+  const SettlementPill = ({
+    icon: Icon,
+    label,
+    value,
+    bg,
+    fg,
+  }: {
+    icon: LucideIcon;
+    label: string;
+    value: number;
+    bg: string;
+    fg: string;
+  }) => (
+    <View style={[styles.pill, { backgroundColor: bg }]}>
+      <Icon size={16} color={fg} />
+      <Text style={[styles.pillLabel, { color: fg }]} numberOfLines={2}>
+        {label}
+      </Text>
+      <Text style={[styles.pillValue, { color: fg }]}>{formatCurrency(value)}</Text>
+    </View>
+  );
+
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
-      contentContainerStyle={styles.content}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+      contentContainerStyle={[
+        styles.content,
+        { paddingBottom: insets.bottom + theme.spacing.xl },
+      ]}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={onRefresh}
+          colors={[colors.primary]}
+          tintColor={colors.primary}
+        />
+      }
     >
-      {/* MONTH / YEAR SELECTOR */}
-      <BaseCard style={[styles.selectorCard, { borderColor: colors.border }]}>
-        <View style={styles.selectorRow}>
+      {/* MONTH STEPPER */}
+      <AppCard variant="outlined" padding="sm" style={styles.block}>
+        <View style={styles.stepperRow}>
           <TouchableOpacity
-            style={[styles.monthNavBtn, { backgroundColor: isDark ? colors.surfaceVariant : '#F1F5F9' }]}
+            style={[styles.stepBtn, { backgroundColor: colors.surfaceSunken }]}
             onPress={handlePrevMonth}
+            accessibilityRole="button"
             accessibilityLabel={t('previousMonthLabel')}
+            hitSlop={theme.hitSlop}
           >
-            <Text style={[styles.monthNavBtnText, { color: colors.primary }]}>◀</Text>
+            <ChevronLeft size={22} color={colors.textPrimary} />
           </TouchableOpacity>
 
-          <View style={styles.monthDisplayCol}>
-            <Text style={[styles.monthText, { color: colors.textPrimary }]}>
-              {monthLabel} {selectedYear}
-            </Text>
+          <View style={styles.stepperCenter}>
+            <View style={styles.stepperTitleRow}>
+              <CalendarDays size={16} color={colors.textSecondary} />
+              <Text style={[styles.monthText, { color: colors.textPrimary }]}>
+                {monthLabel} {selectedYear}
+              </Text>
+            </View>
             <Text style={[styles.regionSubText, { color: colors.textSecondary }]}>
               {t('serviceRegionLabel')}
             </Text>
           </View>
 
           <TouchableOpacity
-            style={[styles.monthNavBtn, { backgroundColor: isDark ? colors.surfaceVariant : '#F1F5F9' }]}
+            style={[styles.stepBtn, { backgroundColor: colors.surfaceSunken }]}
             onPress={handleNextMonth}
+            accessibilityRole="button"
             accessibilityLabel={t('nextMonthLabel')}
+            hitSlop={theme.hitSlop}
           >
-            <Text style={[styles.monthNavBtnText, { color: colors.primary }]}>▶</Text>
+            <ChevronRight size={22} color={colors.textPrimary} />
           </TouchableOpacity>
         </View>
-      </BaseCard>
+      </AppCard>
 
-      {/* METRICS DASHBOARD */}
-      <View style={styles.metricsGrid}>
-        {/* Total Gross Revenue */}
-        <BaseCard
-          style={[
-            styles.metricCard,
-            {
-              backgroundColor: isDark ? colors.surface : '#EFF6FF',
-              borderColor: colors.primary,
-            },
-          ]}
-        >
-          <Text style={[styles.metricLabel, { color: colors.primary }]}>
+      {/* NAVY GROSS REVENUE HERO */}
+      <View style={[styles.hero, { backgroundColor: isDark ? HERO_BG_DARK : HERO_BG_LIGHT }]}>
+        <View style={styles.heroTopRow}>
+          <TrendingUp size={18} color={HERO_TEXT_SUB} />
+          <Text style={[styles.heroLabel, { color: HERO_TEXT_SUB }]} numberOfLines={2}>
             {t('totalGrossRevenueLabel')}
           </Text>
-          <Text style={[styles.metricVal, { color: colors.primary }]}>
-            {formatCurrency(summary.totalGrossRevenue)}
-          </Text>
-          <Text style={[styles.metricSub, { color: colors.textSecondary }]}>
-            {t('earningsPlusReimbursements')}
-          </Text>
-        </BaseCard>
-
-        {/* Completed Trips */}
-        <BaseCard
-          style={[
-            styles.metricCard,
-            {
-              backgroundColor: isDark ? colors.surface : '#F8FAFC',
-              borderColor: colors.border,
-            },
-          ]}
+        </View>
+        <Text
+          style={[styles.heroValue, { color: HERO_TEXT }]}
+          numberOfLines={1}
+          adjustsFontSizeToFit
         >
-          <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>
+          {formatCurrency(summary.totalGrossRevenue)}
+        </Text>
+        <Text style={[styles.heroSub, { color: HERO_TEXT_SUB }]}>
+          {t('earningsPlusReimbursements')}
+        </Text>
+        <View style={[styles.heroDivider, { backgroundColor: HERO_DIVIDER }]} />
+        <View style={[styles.heroChip, { backgroundColor: HERO_CHIP_BG }]}>
+          <CheckCircle size={16} color={HERO_TEXT} />
+          <Text style={[styles.heroChipText, { color: HERO_TEXT }]} numberOfLines={2}>
             {t('completedTripsUpper')}
           </Text>
-          <Text style={[styles.metricVal, { color: colors.textPrimary }]}>
+          <Text style={[styles.heroChipValue, { color: HERO_TEXT }]}>
             {summary.completedTripCount}
           </Text>
-          <Text style={[styles.metricSub, { color: colors.textSecondary }]}>
-            {t('twoPartyConfirmed')}
-          </Text>
-        </BaseCard>
+        </View>
+        <Text style={[styles.heroFootnote, { color: HERO_TEXT_SUB }]}>
+          {t('twoPartyConfirmed')}
+        </Text>
       </View>
 
-      <View style={styles.metricsGrid}>
-        {/* Driver Service Earnings */}
-        <BaseCard
-          style={[
-            styles.metricCard,
-            {
-              backgroundColor: isDark ? colors.surface : '#ECFDF5',
-              borderColor: '#10B981',
-            },
-          ]}
-        >
-          <Text style={[styles.metricLabel, { color: '#059669' }]}>
+      {/* TWO COLUMNS: SERVICE EARNINGS vs REIMBURSEMENTS */}
+      <View style={styles.twoCol}>
+        <AppCard variant="elevated" padding="md" style={styles.colCard}>
+          <IconBadge icon={Wallet} tone="success" size="sm" />
+          <Text style={[styles.colLabel, { color: colors.textSecondary }]} numberOfLines={2}>
             {t('driverServiceEarningsUpper')}
           </Text>
-          <Text style={[styles.metricVal, { color: '#059669' }]}>
+          <Text
+            style={[styles.colValue, { color: colors.success }]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+          >
             {formatCurrency(summary.totalDriverEarnings)}
           </Text>
-          <Text style={[styles.metricSub, { color: colors.textSecondary }]}>
+          <Text style={[styles.colSub, { color: colors.textSecondary }]}>
             {t('baseDutyAndOvertime')}
           </Text>
-        </BaseCard>
+        </AppCard>
 
-        {/* Customer Reimbursements */}
-        <BaseCard
-          style={[
-            styles.metricCard,
-            {
-              backgroundColor: isDark ? colors.surface : '#FFFBEB',
-              borderColor: '#F59E0B',
-            },
-          ]}
-        >
-          <Text style={[styles.metricLabel, { color: '#D97706' }]}>
+        <AppCard variant="elevated" padding="md" style={styles.colCard}>
+          <IconBadge icon={Receipt} tone="warning" size="sm" />
+          <Text style={[styles.colLabel, { color: colors.textSecondary }]} numberOfLines={2}>
             {t('customerReimbursementsUpper')}
           </Text>
-          <Text style={[styles.metricVal, { color: '#D97706' }]}>
+          <Text
+            style={[styles.colValue, { color: colors.textPrimary }]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+          >
             {formatCurrency(summary.totalCustomerReimbursements)}
           </Text>
-          <Text style={[styles.metricSub, { color: colors.textSecondary }]}>
+          <Text style={[styles.colSub, { color: colors.textSecondary }]}>
             {t('foodAndTollsSummary')}
           </Text>
-        </BaseCard>
+          <View style={[styles.colDivider, { backgroundColor: colors.borderSubtle }]} />
+          <MoneyLine label={t('foodAllowance')} value={summary.totalFoodAllowance} />
+          <MoneyLine label={t('tollsAndParkingLabel')} value={summary.totalTollsAndExtras} />
+        </AppCard>
       </View>
 
-      {/* REIMBURSEMENT & SETTLEMENT SPLIT NOTE */}
-      <View style={[styles.breakdownNoteBox, { backgroundColor: isDark ? colors.surfaceVariant : '#F1F5F9', borderColor: colors.border }]}>
-        <Text style={[styles.breakdownNoteText, { color: colors.textSecondary }]}>
-          {t('foodAllowance')}:{' '}
-          <Text style={{ fontWeight: 'bold', color: colors.textPrimary }}>
-            {formatCurrency(summary.totalFoodAllowance)}
-          </Text>
-          {'   '}•{'   '}
-          {t('tollsAndParkingLabel')}{' '}
-          <Text style={{ fontWeight: 'bold', color: colors.textPrimary }}>
-            {formatCurrency(summary.totalTollsAndExtras)}
-          </Text>
-        </Text>
-        <Text style={[styles.breakdownNoteText, { color: colors.textSecondary, marginTop: 6 }]}>
-          {t('directCashUpiShort')}:{' '}
-          <Text style={{ fontWeight: 'bold', color: '#059669' }}>
-            {formatCurrency(summary.totalDirectCashUpiCollected)}
-          </Text>
-          {'   '}•{'   '}
-          {t('platformSettlementsShort')}:{' '}
-          <Text style={{ fontWeight: 'bold', color: colors.primary }}>
-            {formatCurrency(summary.totalPlatformSettlements)}
-          </Text>
-          {'   '}•{'   '}
-          {t('platformFeesShort')}:{' '}
-          <Text style={{ fontWeight: 'bold', color: colors.textPrimary }}>
-            {formatCurrency(summary.totalPlatformFeesDeducted)}
-          </Text>
-        </Text>
+      {/* SETTLEMENT PILLS */}
+      <View style={styles.pillsWrap}>
+        <SettlementPill
+          icon={Banknote}
+          label={t('directCashUpiShort')}
+          value={summary.totalDirectCashUpiCollected}
+          bg={colors.successSoft}
+          fg={colors.successSoftText}
+        />
+        <SettlementPill
+          icon={Building2}
+          label={t('platformSettlementsShort')}
+          value={summary.totalPlatformSettlements}
+          bg={colors.primarySoft}
+          fg={colors.primarySoftText}
+        />
+        <SettlementPill
+          icon={Receipt}
+          label={t('platformFeesShort')}
+          value={summary.totalPlatformFeesDeducted}
+          bg={colors.neutralSoft}
+          fg={colors.neutralSoftText}
+        />
       </View>
 
-      {/* ACTION CONTROLS: PRINT & SHARE */}
+      {/* PRINT & SHARE (native Kotlin PDF hooks) */}
       <View style={styles.actionRow}>
         <PrimaryButton
           title={actionLoading ? t('processingLabel') : t('printSavePdfBtn')}
           onPress={handlePrint}
           disabled={actionLoading}
+          variant="primary"
+          icon={Printer}
           style={styles.actionButton}
         />
         <PrimaryButton
           title={actionLoading ? t('processingLabel') : t('sharePdfBtn')}
           onPress={handleShare}
           disabled={actionLoading}
-          style={[styles.actionButton, { backgroundColor: '#10B981' }]}
+          variant="outline"
+          icon={Share2}
+          style={styles.actionButton}
         />
       </View>
 
-      {/* ITEMIZED BOOKINGS SECTION */}
-      <View style={styles.sectionHeaderRow}>
-        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
-          {t('completedBookingsCount', { count: summary.completedTripCount })}
-        </Text>
-      </View>
+      {/* TRIP LEDGER */}
+      <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
+        {t('completedBookingsCount', { count: summary.completedTripCount })}
+      </Text>
 
       {summary.items.length === 0 ? (
-        <BaseCard style={[styles.emptyCard, { borderColor: colors.border }]}>
-          <Text style={{ fontSize: 36, marginBottom: 8, textAlign: 'center' }}>📄</Text>
+        <AppCard variant="outlined" padding="lg" style={styles.emptyCard}>
+          <IconBadge icon={FileText} tone="neutral" size="lg" />
           <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>
             {t('noCompletedTripsInMonth', { month: monthLabel, year: selectedYear })}
           </Text>
           <Text style={[styles.emptyDesc, { color: colors.textSecondary }]}>
             {t('noCompletedTripsMonthDesc1')}
           </Text>
-          <Text style={[styles.emptyDesc, { color: colors.textSecondary, marginTop: 8 }]}>
+          <Text style={[styles.emptyDesc, { color: colors.textSecondary }]}>
             {t('noCompletedTripsMonthDesc2')}
           </Text>
-        </BaseCard>
+        </AppCard>
       ) : (
-        summary.items.map((item) => (
-          <BaseCard key={item.id} style={[styles.itemCard, { borderColor: colors.border }]}>
-            <View style={styles.itemHeader}>
-              <View style={{ flex: 1, marginRight: 10 }}>
-                <Text style={[styles.itemCustomer, { color: colors.textPrimary }]}>
-                  {item.customerName}
-                </Text>
-                <Text style={[styles.itemSub, { color: colors.textSecondary }]}>
-                  {item.date} • {item.tripType === 'outstation' ? `🚗 ${t('outstation')}` : `🏙️ ${t('localWithinCity')}`} ({item.daysCount} {item.daysCount > 1 ? t('daysPlural') : t('daySingular')})
-                </Text>
+        summary.items.map(item => {
+          const isComp = !!item.isLateCancelCompensation;
+          return (
+            <AppCard key={item.id} variant="elevated" padding="md" style={styles.itemCard}>
+              <View style={styles.itemHeader}>
+                <View style={styles.itemHeaderText}>
+                  <Text
+                    style={[styles.itemCustomer, { color: colors.textPrimary }]}
+                    numberOfLines={1}
+                  >
+                    {item.customerName}
+                  </Text>
+                  <View style={styles.itemMetaRow}>
+                    <Clock size={12} color={colors.textSecondary} />
+                    <Text style={[styles.itemSub, { color: colors.textSecondary }]}>
+                      {item.date}
+                    </Text>
+                  </View>
+                  <View style={styles.itemMetaRow}>
+                    {item.tripType === 'outstation' ? (
+                      <Car size={12} color={colors.textSecondary} />
+                    ) : (
+                      <MapPin size={12} color={colors.textSecondary} />
+                    )}
+                    <Text style={[styles.itemSub, { color: colors.textSecondary }]}>
+                      {item.tripType === 'outstation' ? t('outstation') : t('localWithinCity')} (
+                      {item.daysCount} {item.daysCount > 1 ? t('daysPlural') : t('daySingular')})
+                    </Text>
+                  </View>
+                </View>
+                <View style={styles.itemTotalCol}>
+                  <Text style={[styles.itemTotal, { color: colors.textPrimary }]}>
+                    {formatCurrency(item.tripTotal)}
+                  </Text>
+                  <View
+                    style={[
+                      styles.statusPill,
+                      { backgroundColor: isComp ? colors.warningSoft : colors.successSoft },
+                    ]}
+                  >
+                    {isComp ? null : <CheckCircle size={12} color={colors.successSoftText} />}
+                    <Text
+                      style={[
+                        styles.statusPillText,
+                        { color: isComp ? colors.warningSoftText : colors.successSoftText },
+                      ]}
+                    >
+                      {isComp ? t('lateCancelCompBadge') : stripGlyph(t('settledCheck'))}
+                    </Text>
+                  </View>
+                </View>
               </View>
-              <View style={[styles.itemTotalCol, { flexShrink: 0 }]}>
-                <Text style={[styles.itemTotal, { color: colors.primary }]}>
-                  {formatCurrency(item.tripTotal)}
-                </Text>
-                <Text style={[styles.itemStatusText, { color: item.isLateCancelCompensation ? '#D97706' : '#059669' }]}>
-                  {item.isLateCancelCompensation ? t('lateCancelCompBadge') : t('settledCheck')}
-                </Text>
-              </View>
-            </View>
 
-            <View style={[styles.itemDivider, { backgroundColor: colors.border }]} />
-
-            <View style={styles.itemBreakdownRow}>
-              <View style={styles.itemCol}>
-                <Text style={[styles.itemLabel, { color: colors.textSecondary }]}>{t('baseFareLabel')}</Text>
-                <Text style={[styles.itemVal, { color: colors.textPrimary }]}>{formatCurrency(item.baseFare)}</Text>
+              <View style={[styles.itemBreakdown, { backgroundColor: colors.surfaceSunken }]}>
+                <View style={styles.itemCol}>
+                  <Text style={[styles.itemLabel, { color: colors.textSecondary }]} numberOfLines={2}>
+                    {t('baseFareLabel')}
+                  </Text>
+                  <Text style={[styles.itemVal, { color: colors.textPrimary }]}>
+                    {formatCurrency(item.baseFare)}
+                  </Text>
+                </View>
+                <View style={styles.itemCol}>
+                  <Text style={[styles.itemLabel, { color: colors.textSecondary }]} numberOfLines={2}>
+                    {t('food500PerDayShort')}
+                  </Text>
+                  <Text style={[styles.itemVal, { color: colors.textPrimary }]}>
+                    {formatCurrency(item.foodAllowance)}
+                  </Text>
+                </View>
+                <View style={styles.itemCol}>
+                  <Text style={[styles.itemLabel, { color: colors.textSecondary }]} numberOfLines={2}>
+                    {t('tollsExtrasShort')}
+                  </Text>
+                  <Text style={[styles.itemVal, { color: colors.textPrimary }]}>
+                    {formatCurrency(item.tollsAndExtras)}
+                  </Text>
+                </View>
               </View>
-              <View style={styles.itemCol}>
-                <Text style={[styles.itemLabel, { color: colors.textSecondary }]}>{t('food500PerDayShort')}</Text>
-                <Text style={[styles.itemVal, { color: colors.textPrimary }]}>{formatCurrency(item.foodAllowance)}</Text>
-              </View>
-              <View style={styles.itemCol}>
-                <Text style={[styles.itemLabel, { color: colors.textSecondary }]}>{t('tollsExtrasShort')}</Text>
-                <Text style={[styles.itemVal, { color: colors.textPrimary }]}>{formatCurrency(item.tollsAndExtras)}</Text>
-              </View>
-            </View>
-          </BaseCard>
-        ))
+            </AppCard>
+          );
+        })
       )}
     </ScrollView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  content: {
-    padding: theme.spacing.md,
-    paddingBottom: 40,
-  },
+  container: { flex: 1 },
+  content: { padding: theme.spacing.md },
   center: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
     padding: theme.spacing.lg,
   },
-  loadingText: {
-    marginTop: 12,
-    fontSize: 14,
-  },
-  selectorCard: {
-    marginBottom: theme.spacing.md,
-    paddingVertical: 12,
-  },
-  selectorRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  monthNavBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+  loadingText: { ...theme.typography.bodyMd, marginTop: theme.spacing.sm },
+  block: { marginBottom: theme.spacing.md },
+
+  stepperRow: { flexDirection: 'row', alignItems: 'center' },
+  stepBtn: {
+    width: theme.minTouch,
+    height: theme.minTouch,
+    borderRadius: theme.radii.pill,
     justifyContent: 'center',
     alignItems: 'center',
+    flexShrink: 0,
   },
-  monthNavBtnText: {
-    fontSize: 16,
-    fontWeight: 'bold',
-  },
-  monthDisplayCol: {
-    alignItems: 'center',
-    flex: 1,
-  },
-  monthText: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    marginBottom: 2,
-  },
-  regionSubText: {
-    fontSize: 11,
-  },
-  metricsGrid: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 10,
-  },
-  metricCard: {
-    flex: 0.485,
-    padding: 12,
-    borderWidth: 1,
-  },
-  metricLabel: {
-    fontSize: 10,
-    fontWeight: 'bold',
-    marginBottom: 4,
-    letterSpacing: 0.3,
-  },
-  metricVal: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    marginBottom: 2,
-  },
-  metricSub: {
-    fontSize: 10.5,
-  },
-  breakdownNoteBox: {
-    padding: 10,
-    borderRadius: 8,
-    borderWidth: 1,
+  stepperCenter: { flex: 1, alignItems: 'center', paddingHorizontal: theme.spacing.sm },
+  stepperTitleRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs },
+  monthText: { ...theme.typography.subheading },
+  regionSubText: { ...theme.typography.small, marginTop: theme.spacing.xxs, textAlign: 'center' },
+
+  hero: {
+    borderRadius: theme.radii.xl,
+    padding: theme.spacing.lg,
     marginBottom: theme.spacing.md,
   },
-  breakdownNoteText: {
-    fontSize: 11.5,
-    textAlign: 'center',
+  heroTopRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs },
+  heroLabel: { ...theme.typography.label, flex: 1 },
+  heroValue: {
+    fontSize: 34,
+    fontWeight: '800',
+    marginTop: theme.spacing.sm,
+    fontVariant: ['tabular-nums'],
   },
-  actionRow: {
+  heroSub: { ...theme.typography.small, marginTop: theme.spacing.xxs },
+  heroDivider: { height: StyleSheet.hairlineWidth, marginVertical: theme.spacing.md },
+  heroChip: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: theme.spacing.lg,
-  },
-  actionButton: {
-    flex: 0.485,
-  },
-  sectionHeaderRow: {
-    marginBottom: theme.spacing.sm,
-  },
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
-  },
-  emptyCard: {
-    padding: 24,
     alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 8,
+    gap: theme.spacing.sm,
+    borderRadius: theme.radii.md,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.sm,
   },
-  emptyTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    textAlign: 'center',
-    marginBottom: 6,
+  heroChipText: { ...theme.typography.label, flex: 1 },
+  heroChipValue: {
+    ...theme.typography.subheading,
+    flexShrink: 0,
+    fontVariant: ['tabular-nums'],
   },
-  emptyDesc: {
-    fontSize: 12.5,
-    textAlign: 'center',
-    lineHeight: 18,
+  heroFootnote: { ...theme.typography.small, marginTop: theme.spacing.xs },
+
+  twoCol: { flexDirection: 'row', gap: theme.spacing.sm, marginBottom: theme.spacing.md },
+  colCard: { flex: 1, minWidth: 0 },
+  colLabel: { ...theme.typography.micro, marginTop: theme.spacing.sm, fontWeight: '700' },
+  colValue: {
+    fontSize: 20,
+    fontWeight: '800',
+    marginTop: theme.spacing.xs,
+    fontVariant: ['tabular-nums'],
   },
-  itemCard: {
-    marginBottom: 10,
-    padding: 12,
-  },
-  itemHeader: {
+  colSub: { ...theme.typography.small, marginTop: theme.spacing.xxs },
+  colDivider: { height: StyleSheet.hairlineWidth, marginVertical: theme.spacing.sm },
+  moneyLine: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
+    marginTop: theme.spacing.xxs,
+    gap: theme.spacing.xs,
   },
-  itemCustomer: {
-    fontSize: 15,
-    fontWeight: 'bold',
-    marginBottom: 2,
+  moneyLineLabel: { ...theme.typography.micro, flex: 1 },
+  moneyLineValue: {
+    ...theme.typography.small,
+    fontWeight: '700',
+    flexShrink: 0,
+    fontVariant: ['tabular-nums'],
   },
-  itemSub: {
-    fontSize: 11.5,
-  },
-  itemTotalCol: {
-    alignItems: 'flex-end',
-  },
-  itemTotal: {
-    fontSize: 16,
-    fontWeight: 'bold',
-  },
-  itemStatusText: {
-    fontSize: 11,
-    fontWeight: '600',
-    marginTop: 2,
-  },
-  itemDivider: {
-    height: 1,
-    marginVertical: 10,
-  },
-  itemBreakdownRow: {
+
+  pillsWrap: { gap: theme.spacing.sm, marginBottom: theme.spacing.md },
+  pill: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: theme.spacing.sm,
+    borderRadius: theme.radii.pill,
+    paddingHorizontal: theme.spacing.md,
+    minHeight: 44,
+    paddingVertical: theme.spacing.xs,
   },
-  itemCol: {
-    flex: 1,
+  pillLabel: { ...theme.typography.label, flex: 1 },
+  pillValue: {
+    ...theme.typography.bodyMd,
+    fontWeight: '800',
+    flexShrink: 0,
+    fontVariant: ['tabular-nums'],
   },
-  itemLabel: {
-    fontSize: 10,
-    marginBottom: 2,
+
+  actionRow: { flexDirection: 'row', gap: theme.spacing.sm, marginBottom: theme.spacing.lg },
+  actionButton: { flex: 1 },
+
+  sectionTitle: { ...theme.typography.subheading, marginBottom: theme.spacing.sm },
+
+  emptyCard: { alignItems: 'center', gap: theme.spacing.sm },
+  emptyTitle: { ...theme.typography.subheading, textAlign: 'center' },
+  emptyDesc: { ...theme.typography.bodyMd, textAlign: 'center' },
+
+  itemCard: { marginBottom: theme.spacing.sm },
+  itemHeader: { flexDirection: 'row', alignItems: 'flex-start', gap: theme.spacing.sm },
+  itemHeaderText: { flex: 1, minWidth: 0 },
+  itemCustomer: { ...theme.typography.bodyLg, fontWeight: '700' },
+  itemMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.xs,
+    marginTop: theme.spacing.xxs,
   },
-  itemVal: {
-    fontSize: 12.5,
-    fontWeight: '600',
+  itemSub: { ...theme.typography.small, flexShrink: 1 },
+  itemTotalCol: { alignItems: 'flex-end', flexShrink: 0 },
+  itemTotal: { ...theme.typography.subheading, fontVariant: ['tabular-nums'] },
+  statusPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.xxs,
+    borderRadius: theme.radii.pill,
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: theme.spacing.xxs,
+    marginTop: theme.spacing.xs,
   },
+  statusPillText: { ...theme.typography.micro, fontWeight: '700' },
+  itemBreakdown: {
+    flexDirection: 'row',
+    borderRadius: theme.radii.md,
+    padding: theme.spacing.sm,
+    marginTop: theme.spacing.sm,
+    gap: theme.spacing.xs,
+  },
+  itemCol: { flex: 1, minWidth: 0 },
+  itemLabel: { ...theme.typography.micro, marginBottom: theme.spacing.xxs },
+  itemVal: { ...theme.typography.small, fontWeight: '700', fontVariant: ['tabular-nums'] },
 });

@@ -1,16 +1,51 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Alert, TouchableOpacity, Image, Modal, Platform } from 'react-native';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  ActivityIndicator,
+  Alert,
+  TouchableOpacity,
+  Image,
+  Platform,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import DateTimePicker from '@react-native-community/datetimepicker';
+import {
+  BadgeCheck,
+  CalendarDays,
+  Camera,
+  Check,
+  CircleCheck,
+  Clock,
+  CreditCard,
+  FileText,
+  FlaskConical,
+  Image as ImageIcon,
+  Info,
+  Lock,
+  RotateCcw,
+  ShieldAlert,
+  ShieldCheck,
+  ShieldQuestion,
+  TriangleAlert,
+  UserRound,
+  Zap,
+  type LucideIcon,
+} from 'lucide-react-native';
 import { theme } from '../../theme';
-import { BaseCard } from '../../components/BaseCard';
+import { AppCard } from '../../components/AppCard';
+import { IconBadge, IconBadgeTone, resolveTone } from '../../components/IconBadge';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { FormInput } from '../../components/FormInput';
+import { BottomSheetModal } from '../../components/BottomSheetModal';
 import { DigiLockerSandboxModal } from '../../components/DigiLockerSandboxModal';
 import { DriverService } from '../../services/driverService';
 import { StorageService } from '../../services/storageService';
 import { DigiLockerService } from '../../services/digilockerService';
-import { DriverSummary, DriverVerificationDocument, DigiLockerSession } from '../../types';
+import { DriverSummary, DigiLockerSession } from '../../types';
 import { getAuth } from '@react-native-firebase/auth';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -68,7 +103,7 @@ export const VerificationUI = () => {
   const [digiConsentChecked, setDigiConsentChecked] = useState(false);
   const [digiActionLoading, setDigiActionLoading] = useState(false);
 
-  const { colors, isDark } = useAppTheme();
+  const { colors } = useAppTheme();
   const { t } = useLanguage();
 
   useEffect(() => {
@@ -398,6 +433,8 @@ export const VerificationUI = () => {
     }
   };
 
+  const insets = useSafeAreaInsets();
+
   if (loading) {
     return (
       <View style={[styles.center, { backgroundColor: colors.background }]}>
@@ -409,207 +446,274 @@ export const VerificationUI = () => {
 
   const isEditable = status === 'unverified' || status === 'none' || status === 'rejected';
 
-  return (
-    <ScrollView style={[styles.container, { backgroundColor: colors.background }]} contentContainerStyle={styles.content}>
-      <Text style={[styles.title, { color: colors.textPrimary }]}>{t('identityVerification')}</Text>
+  const statusMeta: { tone: IconBadgeTone; icon: LucideIcon; label: string } =
+    status === 'verified'
+      ? { tone: 'success', icon: ShieldCheck, label: t('verified') }
+      : status === 'pending'
+      ? { tone: 'warning', icon: Clock, label: t('pendingVerification') }
+      : status === 'rejected'
+      ? { tone: 'danger', icon: ShieldAlert, label: t('d6b_statusRejected') }
+      : { tone: 'neutral', icon: ShieldQuestion, label: t('d6b_statusNotStarted') };
+  const statusPill = resolveTone(colors, statusMeta.tone, false);
 
+  const digiVerified = digiSession?.status === 'verified_pending_admin';
+  const digiPill = resolveTone(colors, digiVerified ? 'success' : 'warning', false);
+
+  const renderUploadFrame = (
+    target: UploadTarget,
+    url: string,
+    pickerLabel: string,
+    EmptyIcon: LucideIcon,
+    emptyTitle: string,
+    emptySub: string | null,
+    tall: boolean,
+  ) => {
+    const uploading = uploadingTarget === target;
+    const borderColor = url ? colors.success : isEditable ? colors.warning : colors.border;
+    return (
+      <TouchableOpacity
+        activeOpacity={0.85}
+        disabled={!isEditable || uploadingTarget !== null}
+        onPress={() => openSourceSelector(target, pickerLabel)}
+        accessibilityRole="button"
+        accessibilityLabel={pickerLabel}
+        style={[
+          styles.frame,
+          tall ? styles.frameTall : styles.frameShort,
+          { borderColor, backgroundColor: colors.surfaceSunken },
+        ]}
+      >
+        {uploading ? (
+          <View style={styles.frameInner}>
+            <ActivityIndicator color={colors.primary} size={tall ? 'large' : 'small'} />
+            <Text style={[styles.frameSub, { color: colors.textSecondary }]}>
+              {target === 'portrait' ? t('uploadingPortrait') : t('uploadingLabel')}
+            </Text>
+          </View>
+        ) : url ? (
+          <>
+            <Image source={{ uri: url }} style={styles.frameImage} resizeMode="cover" />
+            <View style={[styles.framePill, { backgroundColor: colors.successSoft }]}>
+              <CircleCheck size={12} color={colors.successSoftText} />
+              <Text style={[styles.framePillText, { color: colors.successSoftText }]}>{t('d6b_uploaded')}</Text>
+            </View>
+          </>
+        ) : (
+          <View style={styles.frameInner}>
+            <IconBadge icon={EmptyIcon} tone={isEditable ? 'warning' : 'neutral'} size="lg" />
+            <Text style={[styles.frameTitle, { color: colors.textPrimary }]}>{emptyTitle}</Text>
+            {emptySub ? (
+              <Text style={[styles.frameSub, { color: colors.textSecondary }]}>{emptySub}</Text>
+            ) : null}
+            <Text style={[styles.frameSub, { color: colors.textSecondary }]}>{t('d6b_notUploaded')}</Text>
+          </View>
+        )}
+      </TouchableOpacity>
+    );
+  };
+
+  const renderUploadActions = (target: UploadTarget) =>
+    isEditable ? (
+      <View style={styles.actionRow}>
+        <PrimaryButton
+          title={t('d6b_cameraBtn')}
+          icon={Camera}
+          variant="outline"
+          size="sm"
+          onPress={() => handlePickImage(target, true)}
+          disabled={uploadingTarget !== null}
+          style={styles.actionBtn}
+        />
+        <PrimaryButton
+          title={t('d6b_galleryBtn')}
+          icon={ImageIcon}
+          variant="outline"
+          size="sm"
+          onPress={() => handlePickImage(target, false)}
+          disabled={uploadingTarget !== null}
+          style={styles.actionBtn}
+        />
+      </View>
+    ) : null;
+
+  const renderSectionTitle = (title: string) => (
+    <Text style={[styles.sectionHeading, { color: colors.textPrimary }]}>
+      {title} <Text style={{ color: colors.danger }}>{t('mandatoryStar')}</Text>
+    </Text>
+  );
+
+  const benefits = [t('d6b_benefitInstant'), t('d6b_benefitSecure'), t('d6b_benefitFree')];
+
+  return (
+    <ScrollView
+      style={[styles.container, { backgroundColor: colors.background }]}
+      contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + theme.spacing.xl }]}
+      keyboardShouldPersistTaps="handled"
+    >
       {/* VERIFICATION STATUS CARD */}
-      <BaseCard style={[styles.statusCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-        <Text style={[styles.statusLabel, { color: colors.textSecondary }]}>{t('verificationStatus')}:</Text>
-        <Text
-          style={[
-            styles.statusValue,
-            status === 'verified'
-              ? { color: colors.success }
-              : status === 'rejected'
-              ? { color: colors.danger }
-              : { color: '#D97706' },
-          ]}
-        >
-          {status === 'verified'
-            ? `✓ ${t('verified')}`
-            : status === 'pending'
-            ? t('pendingVerification')
-            : status.toUpperCase()}
-        </Text>
-        <Text style={[styles.desc, { color: colors.textSecondary }]}>
+      <AppCard variant="elevated" padding="lg" style={styles.block}>
+        <View style={styles.row}>
+          <IconBadge icon={statusMeta.icon} tone={statusMeta.tone} size="lg" />
+          <View style={styles.flex}>
+            <Text style={[styles.overline, { color: colors.textSecondary }]}>{t('verificationStatus')}</Text>
+            <Text style={[styles.heading, { color: colors.textPrimary }]}>{t('identityVerification')}</Text>
+          </View>
+          <View style={[styles.pill, { backgroundColor: statusPill.bg }]}>
+            <Text style={[styles.pillText, { color: statusPill.fg }]}>{statusMeta.label}</Text>
+          </View>
+        </View>
+        <Text style={[styles.body, { color: colors.textSecondary, marginTop: theme.spacing.sm }]}>
           {status === 'pending' && t('verificationUnderReview')}
           {status === 'verified' && t('verifiedActiveDesc')}
           {status === 'rejected' && t('rejectedResubmitDesc')}
           {(status === 'unverified' || status === 'none') && t('verificationNotStartedDesc')}
         </Text>
-      </BaseCard>
+      </AppCard>
 
       {/* REJECTION ALERT BANNER */}
       {status === 'rejected' && profile?.rejectionReason && (
-        <BaseCard style={[styles.rejectionCard, { backgroundColor: isDark ? '#450A0A' : '#FEF2F2', borderColor: colors.danger }]}>
-          <Text style={[styles.rejectionTitle, { color: colors.danger }]}>
-            {t('adminRejectionNotice')}
-          </Text>
-          <Text style={[styles.rejectionReason, { color: isDark ? '#FECACA' : '#991B1B' }]}>
-            {t('reasonPrefix', { reason: profile.rejectionReason })}
-          </Text>
-          <Text style={[styles.rejectionHint, { color: isDark ? '#FCA5A5' : '#7F1D1D' }]}>
-            {t('rejectedReplaceHint')}
-          </Text>
-        </BaseCard>
-      )}
-
-      {/* ZERO-FEE MANUAL VERIFICATION REASSURANCE BANNER */}
-      <BaseCard
-        style={[
-          styles.zeroFeeBanner,
-          {
-            backgroundColor: isDark ? '#064E3B' : '#ECFDF5',
-            borderColor: isDark ? '#10B981' : '#6EE7B7',
-          },
-        ]}
-      >
-        <Text style={[styles.zeroFeeTitle, { color: isDark ? '#A7F3D0' : '#065F46' }]}>
-          ✅ {t('zeroFeeVerificationTitle')}
-        </Text>
-        <Text style={[styles.zeroFeeBody, { color: isDark ? '#D1FAE5' : '#047857' }]}>
-          {t('zeroFeeVerificationBody')}
-        </Text>
-      </BaseCard>
-
-      {/* DIGILOCKER FAST-TRACK VERIFICATION CARD */}
-      <BaseCard style={[styles.digiLockerCard, { backgroundColor: isDark ? colors.surface : '#F8FAFC', borderColor: colors.primary }]}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
-          <Text style={{ fontSize: 22, marginRight: 8 }}>⚡</Text>
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.digiLockerHeading, { color: colors.textPrimary }]}>
-              {t('fastTrackDigiLocker')}
+        <View style={[styles.banner, { backgroundColor: colors.dangerSoft }]}>
+          <IconBadge icon={TriangleAlert} tone="danger" size="md" solid />
+          <View style={styles.flex}>
+            <Text style={[styles.bannerTitle, { color: colors.dangerSoftText }]}>{t('adminRejectionNotice')}</Text>
+            <Text style={[styles.body, { color: colors.dangerSoftText }]}>
+              {t('reasonPrefix', { reason: profile.rejectionReason })}
             </Text>
-            <Text style={{ fontSize: 11, color: colors.primary, fontWeight: '600' }}>
-              {t('govtAuthorizedSetu')}
+            <Text style={[styles.small, { color: colors.dangerSoftText, marginTop: theme.spacing.xs }]}>
+              {t('rejectedReplaceHint')}
             </Text>
           </View>
+        </View>
+      )}
+
+      {/* TRUST / ZERO-FEE BANNER */}
+      <View style={[styles.banner, { backgroundColor: colors.successSoft }]}>
+        <IconBadge icon={ShieldCheck} tone="success" size="md" solid />
+        <View style={styles.flex}>
+          <Text style={[styles.bannerTitle, { color: colors.successSoftText }]}>{t('zeroFeeVerificationTitle')}</Text>
+          <Text style={[styles.body, { color: colors.successSoftText }]}>{t('zeroFeeVerificationBody')}</Text>
+          <View style={[styles.pill, styles.pillInline, { backgroundColor: colors.surfaceSunken }]}>
+            <Lock size={12} color={colors.textSecondary} />
+            <Text style={[styles.pillText, { color: colors.textSecondary }]}>{t('d6b_zeroAadhaarPill')}</Text>
+          </View>
+        </View>
+      </View>
+
+      {/* DIGILOCKER FAST-TRACK CARD */}
+      <AppCard variant="elevated" padding="lg" style={styles.block}>
+        <View style={styles.row}>
+          <IconBadge icon={Zap} tone="primary" size="lg" solid />
+          <View style={styles.flex}>
+            <Text style={[styles.heading, { color: colors.textPrimary }]}>{t('fastTrackDigiLocker')}</Text>
+            <View style={styles.inlineRow}>
+              <BadgeCheck size={14} color={colors.primary} />
+              <Text style={[styles.small, { color: colors.primary }]}>{t('govtAuthorizedSetu')}</Text>
+            </View>
+          </View>
           {digiSession?.status ? (
-            <View style={[styles.digiStatusPill, { backgroundColor: digiSession.status === 'verified_pending_admin' ? '#D1FAE5' : '#FEF3C7' }]}>
-              <Text style={{ fontSize: 10, fontWeight: 'bold', color: digiSession.status === 'verified_pending_admin' ? '#065F46' : '#92400E' }}>
+            <View style={[styles.pill, { backgroundColor: digiPill.bg }]}>
+              <Text style={[styles.pillText, { color: digiPill.fg }]}>
                 {digiSession.status.replace(/_/g, ' ').toUpperCase()}
               </Text>
             </View>
           ) : null}
         </View>
 
-        <Text style={[styles.digiLockerDesc, { color: colors.textSecondary }]}>
+        <Text style={[styles.body, { color: colors.textSecondary, marginTop: theme.spacing.md }]}>
           {t('digiLockerDesc')}
         </Text>
 
-        <View style={styles.digiPrivacyNote}>
-          <Text style={{ fontSize: 11, color: isDark ? '#34D399' : '#059669', fontWeight: '600' }}>
+        <View style={styles.benefits}>
+          {benefits.map(b => (
+            <View key={b} style={styles.inlineRow}>
+              <CircleCheck size={16} color={colors.success} />
+              <Text style={[styles.body, styles.flex, { color: colors.textPrimary }]}>{b}</Text>
+            </View>
+          ))}
+        </View>
+
+        <View style={[styles.note, { backgroundColor: colors.surfaceSunken }]}>
+          <Lock size={14} color={colors.textSecondary} />
+          <Text style={[styles.small, styles.flex, { color: colors.textSecondary }]}>
             {t('digiLockerPrivacyGuarantee')}
           </Text>
         </View>
 
         {digiSession?.status === 'awaiting_credentials' ? (
-          <View style={[styles.integrationNotice, { backgroundColor: isDark ? colors.surfaceVariant : '#EFF6FF', borderColor: '#93C5FD' }]}>
-            <Text style={{ fontSize: 12, color: colors.textPrimary, fontWeight: '600', marginBottom: 2 }}>
-              {t('integrationScaffoldingActive')}
-            </Text>
-            <Text style={{ fontSize: 11, color: colors.textSecondary, lineHeight: 16 }}>
+          <View style={[styles.infoBox, { backgroundColor: colors.infoSoft }]}>
+            <Text style={[styles.label, { color: colors.infoSoftText }]}>{t('integrationScaffoldingActive')}</Text>
+            <Text style={[styles.small, { color: colors.infoSoftText, marginTop: theme.spacing.xxs }]}>
               {t('integrationScaffoldingDesc')}
             </Text>
-            <TouchableOpacity onPress={handleCancelDigiLocker} style={{ marginTop: 6 }}>
-              <Text style={{ fontSize: 11, color: colors.danger, fontWeight: '600' }}>{t('resetSessionBtn')}</Text>
-            </TouchableOpacity>
+            <PrimaryButton
+              title={t('resetSessionBtn')}
+              icon={RotateCcw}
+              variant="ghost"
+              size="sm"
+              onPress={handleCancelDigiLocker}
+              style={styles.alignStart}
+              textStyle={{ color: colors.danger }}
+            />
           </View>
         ) : digiSession?.status === 'expired' ? (
-          <View style={{ marginTop: 8 }}>
-            <Text style={{ fontSize: 12, color: colors.danger, marginBottom: 6 }}>
+          <View style={styles.ctaWrap}>
+            <Text style={[styles.small, { color: colors.danger, marginBottom: theme.spacing.sm }]}>
               {t('digiLockerExpiredDesc')}
             </Text>
             <PrimaryButton
               title={t('retryDigiLockerBtn')}
+              icon={RotateCcw}
               onPress={() => setShowDigiConsentModal(true)}
-              style={{ height: 42 }}
+              fullWidth
             />
           </View>
         ) : (
-          <TouchableOpacity
-            style={[styles.digiLockerBtn, { backgroundColor: colors.primary }]}
+          <PrimaryButton
+            title={t('verifyWithDigiLockerBtn')}
+            icon={ShieldCheck}
             onPress={() => setShowDigiConsentModal(true)}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.digiLockerBtnText}>{t('verifyWithDigiLockerBtn')}</Text>
-          </TouchableOpacity>
+            fullWidth
+            style={styles.ctaWrap}
+          />
         )}
 
-        <TouchableOpacity
-          style={[
-            styles.digiLockerBtn,
-            {
-              backgroundColor: 'transparent',
-              borderWidth: 1.5,
-              borderColor: '#D97706',
-              marginTop: 8,
-            },
-          ]}
+        <PrimaryButton
+          title={t('tryDigiSandboxDemoBtn')}
+          icon={FlaskConical}
+          variant="outline"
           onPress={() => setShowDigiSandboxModal(true)}
-          activeOpacity={0.8}
-        >
-          <Text style={[styles.digiLockerBtnText, { color: isDark ? '#FBBF24' : '#B45309' }]}>
-            🛡️ {t('tryDigiSandboxDemoBtn')}
-          </Text>
-        </TouchableOpacity>
-        <Text style={{ fontSize: 11, color: '#D97706', textAlign: 'center', marginTop: 6, fontWeight: '600' }}>
+          fullWidth
+          style={{ marginTop: theme.spacing.sm }}
+        />
+        <Text style={[styles.small, styles.centerText, { color: colors.textSecondary, marginTop: theme.spacing.sm }]}>
           {t('digiSandboxPermanentBadge')}
         </Text>
-      </BaseCard>
+      </AppCard>
 
-      {/* 1. MANDATORY DRIVER PORTRAIT PHOTO */}
-      <Text style={[styles.sectionHeading, { color: colors.textPrimary }]}>
-        {t('sectionPortraitTitle')} <Text style={{ color: colors.danger }}>{t('mandatoryStar')}</Text>
-      </Text>
+      <Text style={[styles.groupLabel, { color: colors.textSecondary }]}>{t('d6b_manualUploadTitle')}</Text>
 
-      <BaseCard style={[styles.photoCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-        <View style={styles.photoContainer}>
-          {uploadingTarget === 'portrait' ? (
-            <View style={[styles.photoPlaceholder, { backgroundColor: isDark ? colors.surfaceVariant : '#E2E8F0' }]}>
-              <ActivityIndicator color={colors.primary} size="large" />
-              <Text style={[styles.uploadingText, { color: colors.textSecondary }]}>{t('uploadingPortrait')}</Text>
-            </View>
-          ) : photoUrl ? (
-            <Image
-              source={{ uri: photoUrl }}
-              style={styles.photoPreview}
-              resizeMode="cover"
-            />
-          ) : (
-            <View style={[styles.photoPlaceholder, { backgroundColor: isDark ? colors.surfaceVariant : '#FEE2E2' }]}>
-              <Text style={{ fontSize: 36 }}>📷</Text>
-              <Text style={[styles.noPhotoText, { color: colors.danger }]}>{t('noPortraitUploaded')}</Text>
-              <Text style={[styles.noPhotoSub, { color: colors.textSecondary }]}>{t('clearFrontPortraitMax5')}</Text>
-            </View>
-          )}
-
-          {isEditable && (
-            <TouchableOpacity
-              style={[styles.uploadBtn, { backgroundColor: colors.primary }]}
-              onPress={() => openSourceSelector('portrait', t('driverPortraitLabel'))}
-              activeOpacity={0.8}
-              disabled={uploadingTarget !== null}
-            >
-              <Text style={styles.uploadBtnText}>
-                {photoUrl ? t('replacePortraitBtn') : t('uploadPortraitBtn')}
-              </Text>
-            </TouchableOpacity>
-          )}
-        </View>
+      {/* 1. DRIVER PORTRAIT */}
+      {renderSectionTitle(t('sectionPortraitTitle'))}
+      <AppCard variant="outlined" padding="md" style={styles.block}>
+        {renderUploadFrame(
+          'portrait',
+          photoUrl,
+          t('driverPortraitLabel'),
+          UserRound,
+          t('noPortraitUploaded'),
+          t('clearFrontPortraitMax5'),
+          true,
+        )}
+        {renderUploadActions('portrait')}
         {errors.photo ? <Text style={[styles.errorText, { color: colors.danger }]}>{errors.photo}</Text> : null}
-        <Text style={[styles.photoRequirementNote, { color: colors.textSecondary }]}>
+        <Text style={[styles.small, { color: colors.textSecondary, marginTop: theme.spacing.sm }]}>
           {t('portraitRequirementNote')}
         </Text>
-      </BaseCard>
+      </AppCard>
 
       {/* 2. COMMERCIAL DRIVING LICENCE */}
-      <Text style={[styles.sectionHeading, { color: colors.textPrimary }]}>
-        {t('sectionCommercialDlTitle')} <Text style={{ color: colors.danger }}>{t('mandatoryStar')}</Text>
-      </Text>
-
-      <BaseCard style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      {renderSectionTitle(t('sectionCommercialDlTitle'))}
+      <AppCard variant="outlined" padding="md" style={styles.block}>
         <FormInput
           label={`${t('drivingLicenceNumber')} *`}
           placeholder="MH12 20180012345"
@@ -624,13 +728,12 @@ export const VerificationUI = () => {
           autoCorrect={false}
           editable={isEditable}
         />
-        <Text style={[styles.hint, { color: colors.textSecondary, marginBottom: 12 }]}>
+        <Text style={[styles.small, { color: colors.textSecondary, marginBottom: theme.spacing.md }]}>
           {t('dlFormatHint')}
         </Text>
 
-        {/* DL EXPIRY DATE */}
         <View style={styles.expiryRow}>
-          <View style={{ flex: 1 }}>
+          <View style={styles.flex}>
             <FormInput
               label={`${t('dlExpiryDate')} *`}
               placeholder={t('dlExpiryPlaceholder')}
@@ -647,11 +750,12 @@ export const VerificationUI = () => {
           </View>
           {isEditable && (
             <TouchableOpacity
-              style={[styles.calendarBtn, { borderColor: colors.primary, backgroundColor: colors.primary + '15' }]}
+              style={[styles.calendarBtn, { backgroundColor: colors.primarySoft }]}
               onPress={() => setShowExpiryPicker(true)}
               accessibilityLabel={t('dlExpiryDate')}
+              hitSlop={theme.hitSlop}
             >
-              <Text style={{ fontSize: 18 }}>📅</Text>
+              <CalendarDays size={22} color={colors.primarySoftText} />
             </TouchableOpacity>
           )}
         </View>
@@ -677,126 +781,85 @@ export const VerificationUI = () => {
           const check = validateDlExpiryDate(dlExpiryDate);
           if (check.valid && check.isExpiringSoon) {
             return (
-              <Text style={[styles.hint, { color: '#D97706', marginBottom: 10, fontWeight: '600' }]}>
-                ⚠️ {t('dlExpiringSoonNotice')}
-              </Text>
+              <View style={[styles.note, { backgroundColor: colors.warningSoft, marginBottom: theme.spacing.md }]}>
+                <TriangleAlert size={14} color={colors.warningSoftText} />
+                <Text style={[styles.small, styles.flex, { color: colors.warningSoftText }]}>
+                  {t('dlExpiringSoonNotice')}
+                </Text>
+              </View>
             );
           }
           return null;
         })()}
 
-        {/* LICENCE VEHICLE CLASSES MULTI-SELECT */}
-        <Text style={[styles.inputLabel, { color: colors.textPrimary }]}>
+        <Text style={[styles.label, { color: colors.textPrimary, marginBottom: theme.spacing.sm }]}>
           {t('dlVehicleClassesLabel')} *
         </Text>
-        <View style={styles.vehicleClassRow}>
+        <View style={styles.chipRow}>
           {DL_VEHICLE_CLASSES.map((cls) => {
             const selected = dlVehicleClasses.includes(cls);
             return (
               <TouchableOpacity
                 key={cls}
-                style={[
-                  styles.vehicleClassChip,
-                  {
-                    borderColor: selected ? colors.primary : colors.border,
-                    backgroundColor: selected ? colors.primary + '18' : colors.surface,
-                  },
-                ]}
+                style={[styles.chip, { backgroundColor: selected ? colors.primary : colors.surfaceSunken }]}
                 onPress={() => toggleVehicleClass(cls)}
                 disabled={!isEditable}
                 activeOpacity={0.7}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: selected }}
               >
-                <Text
-                  style={[
-                    styles.vehicleClassText,
-                    { color: selected ? colors.primary : colors.textSecondary },
-                    selected && { fontWeight: 'bold' },
-                  ]}
-                >
-                  {selected ? `✓ ${cls}` : cls}
+                {selected ? <Check size={14} color={colors.textOnPrimary} /> : null}
+                <Text style={[styles.chipText, { color: selected ? colors.textOnPrimary : colors.textOnSurface }]}>
+                  {cls}
                 </Text>
               </TouchableOpacity>
             );
           })}
         </View>
-        <Text style={[styles.hint, { color: colors.textSecondary, marginBottom: errors.dlClasses ? 4 : 12 }]}>
+        <Text style={[styles.small, { color: colors.textSecondary, marginBottom: errors.dlClasses ? theme.spacing.xs : theme.spacing.md }]}>
           {t('dlVehicleClassesHint')}
         </Text>
         {errors.dlClasses ? <Text style={[styles.errorText, { color: colors.danger }]}>{errors.dlClasses}</Text> : null}
 
-        <Text style={[styles.inputLabel, { color: colors.textPrimary }]}>
+        <Text style={[styles.label, { color: colors.textPrimary, marginBottom: theme.spacing.sm }]}>
           {t('dlFrontPhotoLabel')}
         </Text>
-
-        <View style={styles.docUploadRow}>
-          {uploadingTarget === 'dl_front' ? (
-            <View style={[styles.docPreviewPlaceholder, { backgroundColor: isDark ? colors.surfaceVariant : '#E2E8F0' }]}>
-              <ActivityIndicator color={colors.primary} size="small" />
-              <Text style={[styles.uploadingText, { color: colors.textSecondary }]}>{t('uploadingLabel')}</Text>
-            </View>
-          ) : dlFrontUrl ? (
-            <Image source={{ uri: dlFrontUrl }} style={styles.docPreviewImage} resizeMode="cover" />
-          ) : (
-            <View style={[styles.docPreviewPlaceholder, { backgroundColor: isDark ? colors.surfaceVariant : '#F1F5F9' }]}>
-              <Text style={{ fontSize: 24 }}>📄</Text>
-              <Text style={[styles.docPlaceholderText, { color: colors.textSecondary }]}>{t('noDocumentPhoto')}</Text>
-            </View>
-          )}
-
-          {isEditable && (
-            <TouchableOpacity
-              style={[styles.docUploadBtn, { backgroundColor: dlFrontUrl ? colors.surface : colors.primary, borderColor: colors.primary }]}
-              onPress={() => openSourceSelector('dl_front', t('dlPhotoLabel'))}
-              disabled={uploadingTarget !== null}
-            >
-              <Text style={[styles.docUploadBtnText, { color: dlFrontUrl ? colors.primary : '#FFFFFF' }]}>
-                {dlFrontUrl ? t('replaceDlPhotoBtn') : t('uploadDlPhotoBtn')}
-              </Text>
-            </TouchableOpacity>
-          )}
-        </View>
+        {renderUploadFrame('dl_front', dlFrontUrl, t('dlPhotoLabel'), FileText, t('noDocumentPhoto'), null, false)}
+        {renderUploadActions('dl_front')}
         {errors.dlDoc ? <Text style={[styles.errorText, { color: colors.danger }]}>{errors.dlDoc}</Text> : null}
-      </BaseCard>
+      </AppCard>
 
-      {/* 3. ALTERNATIVE GOVERNMENT PHOTO ID */}
-      <Text style={[styles.sectionHeading, { color: colors.textPrimary }]}>
-        {t('sectionGovIdTitle')} <Text style={{ color: colors.danger }}>{t('mandatoryStar')}</Text>
-      </Text>
-
-      <BaseCard style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-        <Text style={[styles.inputLabel, { color: colors.textPrimary }]}>
+      {/* 3. GOVERNMENT PHOTO ID */}
+      {renderSectionTitle(t('sectionGovIdTitle'))}
+      <AppCard variant="outlined" padding="md" style={styles.block}>
+        <Text style={[styles.label, { color: colors.textPrimary, marginBottom: theme.spacing.sm }]}>
           {t('governmentIdType')} *
         </Text>
-        <View style={styles.idTypeRow}>
-          {(['pan', 'voter_id', 'passport'] as const).map((idType) => (
-            <TouchableOpacity
-              key={idType}
-              style={[
-                styles.idTypeBtn,
-                { borderColor: colors.border, backgroundColor: colors.surface },
-                govIdType === idType && { borderColor: colors.primary, backgroundColor: colors.primary + '15' },
-              ]}
-              onPress={() => {
-                if (isEditable) {
-                  setGovIdType(idType);
-                  setGovIdNumber((curr) => normalizeGovIdInput(idType, curr));
-                  if (errors.govId) setErrors({ ...errors, govId: undefined });
-                }
-              }}
-              activeOpacity={0.7}
-              disabled={!isEditable}
-            >
-              <Text
-                style={[
-                  styles.idTypeBtnText,
-                  { color: govIdType === idType ? colors.primary : colors.textSecondary },
-                  govIdType === idType && { fontWeight: 'bold' },
-                ]}
+        <View style={styles.chipRow}>
+          {(['pan', 'voter_id', 'passport'] as const).map((idType) => {
+            const selected = govIdType === idType;
+            return (
+              <TouchableOpacity
+                key={idType}
+                style={[styles.chip, { backgroundColor: selected ? colors.primary : colors.surfaceSunken }]}
+                onPress={() => {
+                  if (isEditable) {
+                    setGovIdType(idType);
+                    setGovIdNumber((curr) => normalizeGovIdInput(idType, curr));
+                    if (errors.govId) setErrors({ ...errors, govId: undefined });
+                  }
+                }}
+                activeOpacity={0.7}
+                disabled={!isEditable}
+                accessibilityRole="radio"
+                accessibilityState={{ selected }}
               >
-                {idType === 'pan' ? t('panCard') : idType === 'voter_id' ? t('voterId') : t('passport')}
-              </Text>
-            </TouchableOpacity>
-          ))}
+                <Text style={[styles.chipText, { color: selected ? colors.textOnPrimary : colors.textOnSurface }]}>
+                  {idType === 'pan' ? t('panCard') : idType === 'voter_id' ? t('voterId') : t('passport')}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
         </View>
 
         <FormInput
@@ -814,7 +877,7 @@ export const VerificationUI = () => {
           autoCorrect={false}
           editable={isEditable}
         />
-        <Text style={[styles.hint, { color: colors.textSecondary, marginBottom: 12 }]}>
+        <Text style={[styles.small, { color: colors.textSecondary, marginBottom: theme.spacing.md }]}>
           {govIdType === 'pan'
             ? t('govIdFormatHintPan')
             : govIdType === 'voter_id'
@@ -822,130 +885,107 @@ export const VerificationUI = () => {
             : t('govIdFormatHintPassport')}
         </Text>
 
-        <Text style={[styles.inputLabel, { color: colors.textPrimary }]}>
+        <Text style={[styles.label, { color: colors.textPrimary, marginBottom: theme.spacing.sm }]}>
           {govIdType === 'pan' ? t('panCardPhotoLabel') : govIdType === 'voter_id' ? t('voterIdPhotoLabel') : t('passportPhotoLabel')}
         </Text>
-
-        <View style={styles.docUploadRow}>
-          {uploadingTarget === 'govid_front' ? (
-            <View style={[styles.docPreviewPlaceholder, { backgroundColor: isDark ? colors.surfaceVariant : '#E2E8F0' }]}>
-              <ActivityIndicator color={colors.primary} size="small" />
-              <Text style={[styles.uploadingText, { color: colors.textSecondary }]}>{t('uploadingLabel')}</Text>
-            </View>
-          ) : govIdFrontUrl ? (
-            <Image source={{ uri: govIdFrontUrl }} style={styles.docPreviewImage} resizeMode="cover" />
-          ) : (
-            <View style={[styles.docPreviewPlaceholder, { backgroundColor: isDark ? colors.surfaceVariant : '#F1F5F9' }]}>
-              <Text style={{ fontSize: 24 }}>🪪</Text>
-              <Text style={[styles.docPlaceholderText, { color: colors.textSecondary }]}>{t('noDocumentPhoto')}</Text>
-            </View>
-          )}
-
-          {isEditable && (
-            <TouchableOpacity
-              style={[styles.docUploadBtn, { backgroundColor: govIdFrontUrl ? colors.surface : colors.primary, borderColor: colors.primary }]}
-              onPress={() => openSourceSelector('govid_front', t('govIdPhotoLabel'))}
-              disabled={uploadingTarget !== null}
-            >
-              <Text style={[styles.docUploadBtnText, { color: govIdFrontUrl ? colors.primary : '#FFFFFF' }]}>
-                {govIdFrontUrl ? t('replaceIdPhotoBtn') : t('uploadIdPhotoBtn')}
-              </Text>
-            </TouchableOpacity>
-          )}
-        </View>
+        {renderUploadFrame('govid_front', govIdFrontUrl, t('govIdPhotoLabel'), CreditCard, t('noDocumentPhoto'), null, false)}
+        {renderUploadActions('govid_front')}
         {errors.govIdDoc ? <Text style={[styles.errorText, { color: colors.danger }]}>{errors.govIdDoc}</Text> : null}
 
-        {/* LEGAL & ONBOARDING DISCLAIMER */}
-        <View style={[styles.disclaimerBox, { backgroundColor: isDark ? colors.surfaceVariant : '#F1F5F9', borderColor: colors.border }]}>
-          <Text style={[styles.disclaimerText, { color: colors.textSecondary }]}>
-            ℹ️ {t('verificationDisclaimer')} {t('aadhaarExcludedNote')}
+        <View style={[styles.note, { backgroundColor: colors.surfaceSunken, marginTop: theme.spacing.md }]}>
+          <Info size={14} color={colors.textSecondary} />
+          <Text style={[styles.small, styles.flex, { color: colors.textSecondary }]}>
+            {t('verificationDisclaimer')} {t('aadhaarExcludedNote')}
           </Text>
         </View>
-      </BaseCard>
+      </AppCard>
 
-      {/* SUBMISSION / RESUBMISSION BUTTON */}
+      {/* SUBMISSION / RESUBMISSION */}
       {isEditable && (
         <PrimaryButton
-          title={submitting ? t('loading') : status === 'rejected' ? t('resubmitVerificationBtn') : t('submitVerificationRequest')}
+          title={status === 'rejected' ? t('resubmitVerificationBtn') : t('submitVerificationRequest')}
+          icon={BadgeCheck}
           onPress={handleStartVerification}
+          loading={submitting}
           disabled={submitting || uploadingTarget !== null}
+          size="lg"
+          fullWidth
           style={styles.submitBtn}
         />
       )}
-      {/* DIGILOCKER CONSENT MODAL */}
-      <Modal
+
+      {/* DIGILOCKER CONSENT SHEET */}
+      <BottomSheetModal
         visible={showDigiConsentModal}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setShowDigiConsentModal(false)}
+        onClose={() => setShowDigiConsentModal(false)}
+        title={t('digiLockerConsentTitle')}
+        subtitle={t('digiLockerConsentSub')}
       >
-        <View style={styles.modalOverlay}>
-          <View style={[styles.modalContent, { backgroundColor: isDark ? colors.surface : '#FFFFFF' }]}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
-              <Text style={{ fontSize: 24, marginRight: 8 }}>⚡</Text>
-              <Text style={[styles.modalTitle, { color: colors.textPrimary }]}>
-                {t('digiLockerConsentTitle')}
-              </Text>
-            </View>
-
-            <Text style={[styles.modalSubtitle, { color: colors.textSecondary }]}>
-              {t('digiLockerConsentSub')}
-            </Text>
-
-            <View style={[styles.consentTermsBox, { backgroundColor: isDark ? colors.surfaceVariant : '#F8FAFC', borderColor: colors.border }]}>
-              <Text style={[styles.consentTermsHeading, { color: colors.textPrimary }]}>{t('documentsRequestedLabel')}</Text>
-              <Text style={[styles.consentTermItem, { color: colors.textPrimary }]}>
-                {t('docReqDl')}
-              </Text>
-              <Text style={[styles.consentTermItem, { color: colors.textPrimary }]}>
-                {t('docReqPan')}
-              </Text>
-
-              <View style={styles.noAadhaarPill}>
-                <Text style={{ fontSize: 11, color: '#15803D', fontWeight: 'bold' }}>
-                  {t('noAadhaarStrictPrivacy')}
-                </Text>
-              </View>
-
-              <Text style={[styles.consentNotice, { color: colors.textSecondary }]}>
-                {t('digiLockerConsentNotice')}
-              </Text>
-            </View>
-
-            <TouchableOpacity
-              style={styles.consentCheckboxRow}
-              onPress={() => setDigiConsentChecked(!digiConsentChecked)}
-              activeOpacity={0.8}
-            >
-              <Text style={{ fontSize: 20, marginRight: 10 }}>
-                {digiConsentChecked ? '☑️' : '⬜'}
-              </Text>
-              <Text style={[styles.consentCheckboxLabel, { color: colors.textPrimary }]}>
-                {t('digiLockerConsentCheckboxLabel')}
-              </Text>
-            </TouchableOpacity>
-
-            <PrimaryButton
-              title={digiActionLoading ? t('loading') : t('proceedDigiLockerBtn')}
-              onPress={handleStartDigiLocker}
-              disabled={digiActionLoading || !digiConsentChecked}
-              style={{ marginTop: 12, marginBottom: 8 }}
-            />
-
-            <TouchableOpacity
-              onPress={() => setShowDigiConsentModal(false)}
-              style={{ paddingVertical: 8, alignItems: 'center' }}
-            >
-              <Text style={{ color: colors.textSecondary, fontSize: 13 }}>{t('cancel') || 'Cancel'}</Text>
-            </TouchableOpacity>
+        <View style={[styles.consentBox, { backgroundColor: colors.surfaceSunken }]}>
+          <Text style={[styles.label, { color: colors.textPrimary, marginBottom: theme.spacing.sm }]}>
+            {t('documentsRequestedLabel')}
+          </Text>
+          <View style={styles.inlineRow}>
+            <FileText size={16} color={colors.textSecondary} />
+            <Text style={[styles.body, styles.flex, { color: colors.textPrimary }]}>{t('docReqDl')}</Text>
           </View>
+          <View style={[styles.inlineRow, { marginTop: theme.spacing.xs }]}>
+            <CreditCard size={16} color={colors.textSecondary} />
+            <Text style={[styles.body, styles.flex, { color: colors.textPrimary }]}>{t('docReqPan')}</Text>
+          </View>
+          <View style={[styles.pill, styles.pillInline, { backgroundColor: colors.successSoft }]}>
+            <Lock size={12} color={colors.successSoftText} />
+            <Text style={[styles.pillText, { color: colors.successSoftText }]}>{t('noAadhaarStrictPrivacy')}</Text>
+          </View>
+          <Text style={[styles.small, { color: colors.textSecondary, marginTop: theme.spacing.sm }]}>
+            {t('digiLockerConsentNotice')}
+          </Text>
         </View>
-      </Modal>
+
+        <TouchableOpacity
+          style={styles.checkboxRow}
+          onPress={() => setDigiConsentChecked(!digiConsentChecked)}
+          activeOpacity={0.8}
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: digiConsentChecked }}
+        >
+          <View
+            style={[
+              styles.checkbox,
+              digiConsentChecked
+                ? { backgroundColor: colors.primary, borderColor: colors.primary }
+                : { borderColor: colors.borderStrong },
+            ]}
+          >
+            {digiConsentChecked ? <Check size={16} color={colors.textOnPrimary} /> : null}
+          </View>
+          <Text style={[styles.body, styles.flex, { color: colors.textPrimary }]}>
+            {t('digiLockerConsentCheckboxLabel')}
+          </Text>
+        </TouchableOpacity>
+
+        <PrimaryButton
+          title={t('proceedDigiLockerBtn')}
+          icon={ShieldCheck}
+          onPress={handleStartDigiLocker}
+          loading={digiActionLoading}
+          disabled={digiActionLoading || !digiConsentChecked}
+          fullWidth
+          style={{ marginTop: theme.spacing.md }}
+        />
+        <PrimaryButton
+          title={t('cancel')}
+          variant="ghost"
+          onPress={() => setShowDigiConsentModal(false)}
+          fullWidth
+          style={{ marginTop: theme.spacing.xs }}
+        />
+      </BottomSheetModal>
 
       <DigiLockerSandboxModal
         visible={showDigiSandboxModal}
         driverId={getAuth().currentUser?.uid || 'drv_demo'}
-        driverName="Driver"
+        driverName={profile?.name || t('driverLabel')}
         onClose={() => setShowDigiSandboxModal(false)}
         onSessionCreated={(createdSession) => {
           setDigiSession(createdSession);
@@ -966,158 +1006,111 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   content: { padding: theme.spacing.md },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: theme.spacing.lg },
-  loadingText: { marginTop: 12, fontSize: 14 },
-  title: { fontSize: 24, fontWeight: 'bold', marginBottom: theme.spacing.md },
-  statusCard: { alignItems: 'center', paddingVertical: theme.spacing.lg, marginBottom: theme.spacing.md, borderWidth: 1 },
-  statusLabel: { fontSize: 13, marginBottom: 4 },
-  statusValue: { fontSize: 22, fontWeight: 'bold', marginBottom: 8 },
-  desc: { fontSize: 13, textAlign: 'center', paddingHorizontal: theme.spacing.md, lineHeight: 18 },
-  rejectionCard: { borderWidth: 1.5, padding: theme.spacing.md, marginBottom: theme.spacing.md },
-  rejectionTitle: { fontSize: 15, fontWeight: 'bold', marginBottom: 4 },
-  rejectionReason: { fontSize: 14, fontWeight: '600', marginBottom: 4 },
-  rejectionHint: { fontSize: 12, lineHeight: 16 },
-  zeroFeeBanner: { borderWidth: 1, padding: theme.spacing.md, marginBottom: theme.spacing.md },
-  zeroFeeTitle: { fontSize: 14, fontWeight: 'bold', marginBottom: 4 },
-  zeroFeeBody: { fontSize: 12, lineHeight: 17 },
-  expiryRow: { flexDirection: 'row', alignItems: 'center' },
-  calendarBtn: {
-    marginLeft: 8,
-    marginTop: 6,
-    height: 46,
-    width: 46,
-    borderRadius: 8,
-    borderWidth: 1,
-    justifyContent: 'center',
+  loadingText: { ...theme.typography.bodyMd, marginTop: theme.spacing.sm },
+  flex: { flex: 1 },
+  block: { marginBottom: theme.spacing.md },
+  row: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md },
+  inlineRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm },
+  overline: { ...theme.typography.micro, textTransform: 'uppercase', letterSpacing: 0.5 },
+  heading: { ...theme.typography.heading },
+  body: { ...theme.typography.bodyMd },
+  small: { ...theme.typography.small },
+  label: { ...theme.typography.label },
+  centerText: { textAlign: 'center' },
+  alignStart: { alignSelf: 'flex-start', marginTop: theme.spacing.xs },
+  pill: {
+    flexDirection: 'row',
     alignItems: 'center',
+    gap: theme.spacing.xs,
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: theme.spacing.xs,
+    borderRadius: theme.radii.pill,
   },
-  vehicleClassRow: { flexDirection: 'row', flexWrap: 'wrap', marginBottom: 6 },
-  vehicleClassChip: {
-    borderWidth: 1,
-    borderRadius: 18,
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    marginRight: 8,
-    marginBottom: 8,
-  },
-  vehicleClassText: { fontSize: 12, fontWeight: '600' },
-  sectionHeading: { fontSize: 16, fontWeight: 'bold', marginBottom: theme.spacing.sm, marginTop: theme.spacing.sm },
-  photoCard: { borderWidth: 1, padding: theme.spacing.md, marginBottom: theme.spacing.md, alignItems: 'center' },
-  card: { borderWidth: 1, padding: theme.spacing.md, marginBottom: theme.spacing.lg },
-  photoContainer: { alignItems: 'center', width: '100%' },
-  photoPreview: { width: 120, height: 120, borderRadius: 60, marginBottom: 12, borderWidth: 2, borderColor: '#10B981' },
-  photoPlaceholder: { width: 120, height: 120, borderRadius: 60, justifyContent: 'center', alignItems: 'center', marginBottom: 12, borderWidth: 1, borderColor: '#EF4444' },
-  noPhotoText: { fontSize: 12, fontWeight: 'bold', marginTop: 4 },
-  noPhotoSub: { fontSize: 10, marginTop: 2 },
-  uploadingText: { fontSize: 11, marginTop: 6 },
-  uploadBtn: { paddingVertical: 10, paddingHorizontal: 20, borderRadius: 8, marginTop: 4 },
-  uploadBtnText: { color: '#FFFFFF', fontWeight: 'bold', fontSize: 13 },
-  photoRequirementNote: { fontSize: 11, marginTop: 12, lineHeight: 16, width: '100%' },
-  inputLabel: { fontSize: 14, fontWeight: '600', marginBottom: 6 },
-  idTypeRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 12 },
-  idTypeBtn: { flex: 1, paddingVertical: 8, paddingHorizontal: 6, borderWidth: 1, borderRadius: 6, marginHorizontal: 3, alignItems: 'center' },
-  idTypeBtnText: { fontSize: 12, fontWeight: '500' },
-  hint: { fontSize: 11, lineHeight: 15 },
-  docUploadRow: { flexDirection: 'row', alignItems: 'center', marginTop: 6, marginBottom: 12 },
-  docPreviewPlaceholder: { width: 90, height: 65, borderRadius: 8, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: '#CBD5E1', marginRight: 12 },
-  docPlaceholderText: { fontSize: 9, marginTop: 2 },
-  docPreviewImage: { width: 90, height: 65, borderRadius: 8, borderWidth: 1.5, borderColor: '#10B981', marginRight: 12 },
-  docUploadBtn: { paddingVertical: 8, paddingHorizontal: 14, borderRadius: 6, borderWidth: 1 },
-  docUploadBtnText: { fontSize: 12, fontWeight: 'bold' },
-  disclaimerBox: { padding: 10, borderRadius: 6, borderWidth: 1, marginTop: 8 },
-  disclaimerText: { fontSize: 11, lineHeight: 16 },
-  errorText: { fontSize: 12, marginTop: 4, marginBottom: 6 },
-  submitBtn: { marginBottom: theme.spacing.xl },
-  digiLockerCard: {
-    borderWidth: 1.5,
-    padding: theme.spacing.md,
-    marginBottom: theme.spacing.md,
-  },
-  digiLockerHeading: {
-    fontSize: 16,
-    fontWeight: 'bold',
-  },
-  digiStatusPill: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
-  },
-  digiLockerDesc: {
-    fontSize: 12,
-    lineHeight: 16,
-    marginBottom: 8,
-  },
-  digiPrivacyNote: {
-    marginBottom: 10,
-  },
-  integrationNotice: {
-    borderWidth: 1,
-    borderRadius: 6,
-    padding: 10,
-    marginTop: 4,
-  },
-  digiLockerBtn: {
-    paddingVertical: 10,
-    borderRadius: 8,
-    alignItems: 'center',
-    marginTop: 4,
-  },
-  digiLockerBtnText: {
-    color: '#FFFFFF',
-    fontWeight: 'bold',
-    fontSize: 13,
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.6)',
-    justifyContent: 'center',
-    padding: theme.spacing.md,
-  },
-  modalContent: {
-    borderRadius: theme.radii.standard,
-    padding: theme.spacing.lg,
-  },
-  modalTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-  },
-  modalSubtitle: {
-    fontSize: 12,
-    lineHeight: 16,
-    marginBottom: 12,
-  },
-  consentTermsBox: {
-    borderWidth: 1,
-    borderRadius: 8,
-    padding: 12,
-    marginBottom: 12,
-  },
-  consentTermsHeading: {
-    fontSize: 13,
-    fontWeight: 'bold',
-    marginBottom: 4,
-  },
-  consentTermItem: {
-    fontSize: 12,
-    lineHeight: 18,
-  },
-  noAadhaarPill: {
-    backgroundColor: '#DCFCE7',
-    padding: 6,
-    borderRadius: 6,
-    marginVertical: 8,
-  },
-  consentNotice: {
-    fontSize: 11,
-    lineHeight: 15,
-  },
-  consentCheckboxRow: {
+  pillInline: { alignSelf: 'flex-start', marginTop: theme.spacing.sm },
+  pillText: { ...theme.typography.micro },
+  banner: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    marginBottom: 8,
+    gap: theme.spacing.md,
+    padding: theme.spacing.md,
+    borderRadius: theme.radii.lg,
+    marginBottom: theme.spacing.md,
   },
-  consentCheckboxLabel: {
-    fontSize: 12,
-    lineHeight: 16,
-    flex: 1,
+  bannerTitle: { ...theme.typography.subheading, marginBottom: theme.spacing.xxs },
+  benefits: { gap: theme.spacing.sm, marginTop: theme.spacing.md },
+  note: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: theme.spacing.sm,
+    padding: theme.spacing.sm,
+    borderRadius: theme.radii.md,
+    marginTop: theme.spacing.md,
+  },
+  infoBox: { padding: theme.spacing.md, borderRadius: theme.radii.md, marginTop: theme.spacing.md },
+  ctaWrap: { marginTop: theme.spacing.md },
+  groupLabel: {
+    ...theme.typography.label,
+    marginTop: theme.spacing.sm,
+    marginBottom: theme.spacing.xs,
+  },
+  sectionHeading: { ...theme.typography.subheading, marginTop: theme.spacing.sm, marginBottom: theme.spacing.sm },
+  frame: {
+    borderWidth: 2,
+    borderStyle: 'dashed',
+    borderRadius: theme.radii.lg,
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  frameTall: { height: 220 },
+  frameShort: { height: 160 },
+  frameInner: { alignItems: 'center', paddingHorizontal: theme.spacing.md, gap: theme.spacing.xs },
+  frameImage: { width: '100%', height: '100%' },
+  frameTitle: { ...theme.typography.label, textAlign: 'center', marginTop: theme.spacing.xs },
+  frameSub: { ...theme.typography.small, textAlign: 'center' },
+  framePill: {
+    position: 'absolute',
+    top: theme.spacing.sm,
+    right: theme.spacing.sm,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.xs,
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: theme.spacing.xxs,
+    borderRadius: theme.radii.pill,
+  },
+  framePillText: { ...theme.typography.micro },
+  actionRow: { flexDirection: 'row', gap: theme.spacing.sm, marginTop: theme.spacing.sm },
+  actionBtn: { flex: 1 },
+  errorText: { ...theme.typography.small, marginTop: theme.spacing.xs },
+  expiryRow: { flexDirection: 'row', alignItems: 'flex-start', gap: theme.spacing.sm },
+  calendarBtn: {
+    width: theme.minTouch,
+    height: theme.minTouch,
+    borderRadius: theme.radii.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 26,
+  },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm, marginBottom: theme.spacing.sm },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.xs,
+    minHeight: 40,
+    paddingHorizontal: theme.spacing.md,
+    borderRadius: theme.radii.pill,
+  },
+  chipText: { ...theme.typography.label },
+  submitBtn: { marginTop: theme.spacing.sm },
+  consentBox: { padding: theme.spacing.md, borderRadius: theme.radii.md },
+  checkboxRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md, marginTop: theme.spacing.md },
+  checkbox: {
+    width: 24,
+    height: 24,
+    borderRadius: theme.radii.sm / 2,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

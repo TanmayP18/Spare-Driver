@@ -1,13 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, KeyboardAvoidingView, Platform, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, KeyboardAvoidingView, Platform, ScrollView, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { ArrowLeft, BadgeCheck, Briefcase, CarFront, Info, Lock, Mail, Phone, User, UserRound } from 'lucide-react-native';
 import { theme } from '../../theme';
-import { FormInput } from '../../components/FormInput';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { AuthService, mapEmailAuthError } from '../../services/authService';
 import { LanguageSelector } from '../../components/LanguageSelector';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAppTheme } from '../../context/ThemeContext';
+import { AuthInput, AuthErrorBanner } from './LoginScreen';
 
 export const RegisterFormScreen = ({ route, navigation, pendingGoogleUser }: any) => {
   const { role } = route.params;
@@ -30,12 +31,12 @@ export const RegisterFormScreen = ({ route, navigation, pendingGoogleUser }: any
       if (!email && googleUser.email) setEmail(googleUser.email);
     }
   }, [googleUser]);
-  
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
   const { t } = useLanguage();
-  const { colors, isDark } = useAppTheme();
+  const { colors } = useAppTheme();
 
   const handleRegister = async () => {
     const trimmedName = fullName.trim();
@@ -46,7 +47,7 @@ export const RegisterFormScreen = ({ route, navigation, pendingGoogleUser }: any
       setError(t('fillAllRequired'));
       return;
     }
-    if (!/[a-zA-Z\u00C0-\u017F]/.test(trimmedName)) {
+    if (!/[a-zA-ZÀ-ſ]/.test(trimmedName)) {
       setError(t('nameAlphaReq'));
       return;
     }
@@ -106,112 +107,155 @@ export const RegisterFormScreen = ({ route, navigation, pendingGoogleUser }: any
     }
   };
 
+  const RoleIcon = isDriver ? CarFront : UserRound;
+  const pillBg = isDriver ? colors.accentSoft : colors.primarySoft;
+  const pillFg = isDriver ? colors.accentSoftText : colors.primarySoftText;
+
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={['top', 'bottom']}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.container}
       >
-      <ScrollView contentContainerStyle={styles.scroll}>
-        <View style={styles.topBar}>
+        <View style={styles.header}>
+          <Pressable
+            onPress={() => navigation.goBack()}
+            hitSlop={theme.hitSlop}
+            accessibilityRole="button"
+            accessibilityLabel={t('back')}
+            style={[styles.backIcon, { backgroundColor: colors.surfaceSunken }]}
+          >
+            <ArrowLeft size={22} color={colors.textPrimary} />
+          </Pressable>
           <LanguageSelector compact />
         </View>
 
-        <Text style={[styles.title, { color: colors.textPrimary }]}>
-          {isDriver ? t('createDriverAccount') : t('createCustomerAccount')}
-        </Text>
-
-        {isProfileCompletion && (
-          <View style={[styles.googleBanner, { backgroundColor: isDark ? colors.surfaceVariant : '#EFF6FF', borderColor: colors.primary }]}>
-            <Text style={[styles.googleBannerTitle, { color: colors.primary }]}>
-              ✓ {isGoogleConnected ? t('completeGoogleProfileTitle') : t('completeAccountProfileTitle')}
-            </Text>
-            <Text style={[styles.googleBannerDesc, { color: colors.textSecondary }]}>
-              {isGoogleConnected ? t('completeGoogleProfileDesc') : t('completeAccountProfileDesc')}
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={[styles.rolePill, { backgroundColor: pillBg }]}>
+            <RoleIcon size={16} color={pillFg} />
+            <Text style={[styles.rolePillText, { color: pillFg }]}>
+              {isDriver ? t('iAmDriver') : t('iNeedDriver')}
             </Text>
           </View>
-        )}
 
-        {error ? <Text style={styles.errorText}>{error}</Text> : null}
+          <Text style={[styles.title, { color: colors.textPrimary }]}>
+            {isDriver ? t('createDriverAccount') : t('createCustomerAccount')}
+          </Text>
 
-        <FormInput
-          label={t('fullName')}
-          placeholder={t('exampleNamePlaceholder')}
-          value={fullName}
-          onChangeText={setFullName}
-        />
-        <FormInput
-          label={t('email')}
-          placeholder={t('exampleEmailPlaceholder')}
-          value={email}
-          onChangeText={setEmail}
-          keyboardType="email-address"
-          autoCapitalize="none"
-          editable={!isProfileCompletion}
-        />
-        <FormInput
-          label={t('mobileNumber')}
-          prefix="+91"
-          placeholder="9876543210"
-          value={phone.replace(/^\+91/, '')}
-          onChangeText={(text) => setPhone(text.replace(/[^0-9]/g, ''))}
-          keyboardType="phone-pad"
-          maxLength={10}
-        />
-        
-        {isDriver && (
-          <>
-            <FormInput
-              label={t('yearsOfExp')}
-              placeholder={t('exampleYearsPlaceholder')}
-              value={experience}
-              onChangeText={setExperience}
-              keyboardType="numeric"
-            />
-            <View style={[styles.standardRateCard, { backgroundColor: isDark ? colors.surfaceVariant : '#EFF6FF', borderColor: colors.primary }]}>
-              <Text style={[styles.standardRateTitle, { color: colors.primary }]}>
-                {t('platformStandardRatesApply')}
-              </Text>
-              <Text style={[styles.standardRateDesc, { color: colors.textSecondary }]}>
-                {t('platformStandardRatesSummary')}
-              </Text>
-              <Text style={[styles.standardRateNote, { color: colors.textSecondary }]}>
-                {t('allDriversStandardRatesNote')}
-              </Text>
+          {isProfileCompletion && (
+            <View style={[styles.infoCard, { backgroundColor: colors.surfaceTinted, borderColor: colors.borderSubtle }]}>
+              <BadgeCheck size={20} color={colors.success} />
+              <View style={styles.infoTextWrap}>
+                <Text style={[styles.infoTitle, { color: colors.textPrimary }]}>
+                  {isGoogleConnected ? t('completeGoogleProfileTitle') : t('completeAccountProfileTitle')}
+                </Text>
+                <Text style={[styles.infoBody, { color: colors.textSecondary }]}>
+                  {isGoogleConnected ? t('completeGoogleProfileDesc') : t('completeAccountProfileDesc')}
+                </Text>
+              </View>
             </View>
-          </>
-        )}
+          )}
 
-        {!isProfileCompletion && (
-          <>
-            <FormInput
-              label={t('password')}
-              placeholder={t('enterPassword')}
-              value={password}
-              onChangeText={setPassword}
-              secureTextEntry
-            />
-            <FormInput
-              label={t('confirmPassword')}
-              placeholder={t('confirmPassword')}
-              value={confirmPassword}
-              onChangeText={setConfirmPassword}
-              secureTextEntry
-            />
-          </>
-        )}
+          <AuthErrorBanner message={error} />
 
-        <PrimaryButton 
-          title={loading ? t('loading') : isProfileCompletion ? t('finishSetup') : t('signUp')} 
-          onPress={handleRegister} 
-          disabled={loading} 
-          style={styles.btn} 
-        />
+          <AuthInput
+            label={t('fullName')}
+            icon={User}
+            placeholder={t('exampleNamePlaceholder')}
+            value={fullName}
+            onChangeText={setFullName}
+            autoComplete="name"
+            textContentType="name"
+          />
+          <AuthInput
+            label={t('email')}
+            icon={Mail}
+            placeholder={t('exampleEmailPlaceholder')}
+            value={email}
+            onChangeText={setEmail}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            editable={!isProfileCompletion}
+          />
+          <AuthInput
+            label={t('mobileNumber')}
+            icon={Phone}
+            prefixText="+91"
+            placeholder="9876543210"
+            value={phone.replace(/^\+91/, '')}
+            onChangeText={text => setPhone(text.replace(/[^0-9]/g, ''))}
+            keyboardType="phone-pad"
+            maxLength={10}
+          />
 
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Text style={[styles.backText, { color: colors.primary }]}>{t('backToLogin')}</Text>
-        </TouchableOpacity>
-      </ScrollView>
+          {isDriver && (
+            <>
+              <AuthInput
+                label={t('yearsOfExp')}
+                icon={Briefcase}
+                placeholder={t('exampleYearsPlaceholder')}
+                value={experience}
+                onChangeText={setExperience}
+                keyboardType="numeric"
+              />
+              <View style={[styles.infoCard, { backgroundColor: colors.surfaceTinted, borderColor: colors.borderSubtle }]}>
+                <Info size={20} color={colors.primarySoftText} />
+                <View style={styles.infoTextWrap}>
+                  <Text style={[styles.infoTitle, { color: colors.textPrimary }]}>
+                    {t('platformStandardRatesApply')}
+                  </Text>
+                  <Text style={[styles.infoBody, { color: colors.textSecondary }]}>
+                    {t('platformStandardRatesSummary')}
+                  </Text>
+                  <Text style={[styles.infoNote, { color: colors.textSecondary }]}>
+                    {t('allDriversStandardRatesNote')}
+                  </Text>
+                </View>
+              </View>
+            </>
+          )}
+
+          {!isProfileCompletion && (
+            <>
+              <AuthInput
+                label={t('password')}
+                icon={Lock}
+                secureToggle
+                placeholder={t('enterPassword')}
+                value={password}
+                onChangeText={setPassword}
+                autoCapitalize="none"
+              />
+              <AuthInput
+                label={t('confirmPassword')}
+                icon={Lock}
+                secureToggle
+                placeholder={t('confirmPassword')}
+                value={confirmPassword}
+                onChangeText={setConfirmPassword}
+                autoCapitalize="none"
+              />
+            </>
+          )}
+
+          <PrimaryButton
+            title={loading ? t('loading') : isProfileCompletion ? t('finishSetup') : t('signUp')}
+            onPress={handleRegister}
+            loading={loading}
+            disabled={loading}
+            size="lg"
+            fullWidth
+            style={styles.btn}
+          />
+
+          <Pressable onPress={() => navigation.goBack()} hitSlop={theme.hitSlop} accessibilityRole="link" style={styles.backLink}>
+            <Text style={[styles.linkText, { color: colors.primarySoftText }]}>{t('backToLogin')}</Text>
+          </Pressable>
+        </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -219,46 +263,47 @@ export const RegisterFormScreen = ({ route, navigation, pendingGoogleUser }: any
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  scroll: { padding: theme.spacing.lg, paddingBottom: theme.spacing.xl },
-  topBar: { alignItems: 'flex-end', marginBottom: 8 },
-  title: { fontSize: 22, fontWeight: 'bold', marginBottom: theme.spacing.lg, marginTop: theme.spacing.sm },
-  errorText: { color: theme.colors.danger, marginBottom: theme.spacing.md },
-  btn: { marginTop: theme.spacing.md, marginBottom: theme.spacing.lg },
-  backBtn: { alignItems: 'center', marginBottom: theme.spacing.xl },
-  backText: { fontWeight: '600', fontSize: 14 },
-  standardRateCard: {
-    padding: 12,
-    borderRadius: 8,
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: theme.spacing.md,
+    paddingTop: theme.spacing.sm,
+  },
+  backIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  scroll: { paddingHorizontal: theme.spacing.lg, paddingTop: theme.spacing.md, paddingBottom: theme.spacing.xl },
+  rolePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: theme.spacing.xs,
+    paddingHorizontal: theme.spacing.sm + theme.spacing.xs,
+    paddingVertical: theme.spacing.xs,
+    borderRadius: theme.radii.pill,
+    marginBottom: theme.spacing.sm,
+  },
+  rolePillText: { ...theme.typography.label },
+  title: { ...theme.typography.title, marginBottom: theme.spacing.lg },
+  infoCard: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: theme.spacing.sm,
+    padding: theme.spacing.md,
+    borderRadius: theme.radii.md,
     borderWidth: 1,
     marginBottom: theme.spacing.md,
   },
-  standardRateTitle: {
-    fontSize: 13,
-    fontWeight: 'bold',
-    marginBottom: 4,
-  },
-  standardRateDesc: {
-    fontSize: 12,
-    fontWeight: '600',
-    marginBottom: 2,
-  },
-  standardRateNote: {
-    fontSize: 11,
-    fontStyle: 'italic',
-  },
-  googleBanner: {
-    padding: 12,
-    borderRadius: 8,
-    borderWidth: 1,
-    marginBottom: theme.spacing.md,
-  },
-  googleBannerTitle: {
-    fontSize: 13,
-    fontWeight: 'bold',
-    marginBottom: 4,
-  },
-  googleBannerDesc: {
-    fontSize: 12,
-    lineHeight: 17,
-  },
+  infoTextWrap: { flex: 1 },
+  infoTitle: { ...theme.typography.label, marginBottom: theme.spacing.xxs },
+  infoBody: { ...theme.typography.small },
+  infoNote: { ...theme.typography.micro, fontStyle: 'italic', marginTop: theme.spacing.xs },
+  btn: { marginTop: theme.spacing.sm },
+  backLink: { alignSelf: 'center', marginTop: theme.spacing.lg, paddingVertical: theme.spacing.xs },
+  linkText: { ...theme.typography.label },
 });

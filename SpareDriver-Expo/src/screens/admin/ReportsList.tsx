@@ -1,20 +1,31 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator, RefreshControl } from 'react-native';
+import { View, Text, StyleSheet, FlatList, ActivityIndicator, RefreshControl, Pressable } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Flag, ChevronRight, User, UserX, Calendar } from 'lucide-react-native';
 import { theme } from '../../theme';
 import { AdminService } from '../../services/adminService';
 import { Report } from '../../types';
-import { BaseCard } from '../../components/BaseCard';
-import { StatusBadge } from '../../components/StatusBadge';
+import { AppCard } from '../../components/AppCard';
+import { IconBadge } from '../../components/IconBadge';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
+import {
+  ReportStatusPill,
+  SeverityPill,
+  SosEmergencyPill,
+  getReportSeverity,
+  formatReportCategory,
+  isSosReport,
+} from './adminBadges';
 
 export const ReportsList = ({ navigation }: any) => {
   const [reports, setReports] = useState<Report[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
-  const { colors, isDark } = useAppTheme();
+  const { colors } = useAppTheme();
   const { t } = useLanguage();
+  const insets = useSafeAreaInsets();
 
   const loadReports = async () => {
     try {
@@ -50,43 +61,71 @@ export const ReportsList = ({ navigation }: any) => {
     );
   }
 
+  const renderParty = (Icon: typeof User, label: string, name: string) => (
+    <View style={styles.partyRow}>
+      <Icon size={14} color={colors.textSecondary} />
+      <Text style={[styles.partyLabel, { color: colors.textSecondary }]} numberOfLines={1}>
+        {label}{' '}
+        <Text style={[styles.partyName, { color: colors.textPrimary }]}>{name}</Text>
+      </Text>
+    </View>
+  );
+
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <FlatList
         data={reports}
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={styles.list}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+        keyExtractor={item => item.id}
+        contentContainerStyle={[
+          styles.list,
+          { paddingBottom: Math.max(insets.bottom, theme.spacing.md) + theme.spacing.lg },
+        ]}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={colors.primary}
+            colors={[colors.primary]}
+          />
+        }
         renderItem={({ item }) => (
-          <TouchableOpacity
+          <Pressable
             onPress={() => navigation.navigate('ReportDetails', { reportId: item.id })}
-            activeOpacity={0.8}
+            accessibilityRole="button"
+            style={({ pressed }) => [pressed && styles.pressed]}
           >
-            <BaseCard style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-              <View style={styles.row}>
-                <Text style={[styles.category, { color: colors.textPrimary }]}>
-                  {item.category.replace('_', ' ').toUpperCase()}
+            <AppCard variant="elevated" style={styles.card}>
+              <View style={styles.headerRow}>
+                <IconBadge icon={Flag} tone="danger" size="sm" shape="rounded" />
+                <Text style={[styles.category, { color: colors.textPrimary }]} numberOfLines={1}>
+                  {formatReportCategory(item.category)}
                 </Text>
-                <StatusBadge status={item.status as any} />
+                <ChevronRight size={18} color={colors.textSecondary} />
               </View>
-              <Text style={[styles.users, { color: colors.textSecondary }]}>
-                {t('reporterLabel')} <Text style={{ color: colors.textPrimary, fontWeight: '500' }}>{item.reporterName}</Text>
-              </Text>
-              <Text style={[styles.users, { color: colors.textSecondary }]}>
-                {t('reportedUserLabel')} <Text style={{ color: colors.textPrimary, fontWeight: '500' }}>{item.reportedUserName}</Text>
-              </Text>
-              <Text style={[styles.date, { color: colors.textSecondary }]}>{item.date}</Text>
-            </BaseCard>
-          </TouchableOpacity>
+              <View style={styles.badgeRow}>
+                {isSosReport(item) ? <SosEmergencyPill /> : null}
+                <SeverityPill severity={getReportSeverity(item)} />
+                <ReportStatusPill status={item.status} />
+              </View>
+              {renderParty(User, t('reporterLabel'), item.reporterName)}
+              {renderParty(UserX, t('reportedUserLabel'), item.reportedUserName)}
+              <View style={[styles.footerRow, { borderTopColor: colors.borderSubtle }]}>
+                <Calendar size={12} color={colors.textSecondary} />
+                <Text style={[styles.date, theme.tabularNums, { color: colors.textSecondary }]}>
+                  {item.date}
+                </Text>
+              </View>
+            </AppCard>
+          </Pressable>
         )}
         ListEmptyComponent={
-          <BaseCard style={[styles.emptyCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-            <Text style={styles.emptyIcon}>🚩</Text>
+          <AppCard variant="outlined" style={styles.emptyCard}>
+            <IconBadge icon={Flag} tone="neutral" size="lg" />
             <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>{t('noReportsFound')}</Text>
             <Text style={[styles.empty, { color: colors.textSecondary }]}>
               {t('noReportsSubmittedDesc')}
             </Text>
-          </BaseCard>
+          </AppCard>
         }
       />
     </View>
@@ -96,15 +135,32 @@ export const ReportsList = ({ navigation }: any) => {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: theme.spacing.lg },
-  loadingText: { marginTop: 12, fontSize: 14 },
+  loadingText: { marginTop: theme.spacing.sm, fontSize: 14 },
   list: { padding: theme.spacing.md },
-  card: { borderWidth: 1, marginBottom: theme.spacing.md, padding: theme.spacing.md },
-  row: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8, alignItems: 'center' },
-  category: { fontSize: 14, fontWeight: 'bold' },
-  users: { fontSize: 13, marginBottom: 2 },
-  date: { fontSize: 11, marginTop: 6 },
-  emptyCard: { borderWidth: 1, padding: theme.spacing.xl, alignItems: 'center', marginTop: 40 },
-  emptyIcon: { fontSize: 36, marginBottom: 8 },
-  emptyTitle: { fontSize: 18, fontWeight: 'bold', marginBottom: 4 },
+  pressed: { opacity: 0.85 },
+  card: { marginBottom: theme.spacing.md, padding: theme.spacing.md },
+  headerRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm },
+  category: { flex: 1, fontSize: 15, fontWeight: '700' },
+  badgeRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: theme.spacing.xs,
+    marginTop: theme.spacing.sm,
+    marginBottom: theme.spacing.sm,
+  },
+  partyRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs, marginBottom: theme.spacing.xxs },
+  partyLabel: { flex: 1, fontSize: 13 },
+  partyName: { fontWeight: '600' },
+  footerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.xs,
+    marginTop: theme.spacing.sm,
+    paddingTop: theme.spacing.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  date: { fontSize: 11 },
+  emptyCard: { padding: theme.spacing.xl, alignItems: 'center', marginTop: theme.spacing.xl },
+  emptyTitle: { fontSize: 18, fontWeight: '700', marginTop: theme.spacing.sm, marginBottom: theme.spacing.xs },
   empty: { textAlign: 'center', fontSize: 13, lineHeight: 18 },
 });

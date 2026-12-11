@@ -56,6 +56,17 @@ jest.mock('../src/services/deviceLocationService', () => ({
   },
 }));
 
+// The map modal pulls in react-native-maps (native); stub it out for unit tests.
+jest.mock('../src/components/MapLocationPickerModal', () => ({
+  MapLocationPickerModal: () => null,
+}));
+
+const collectText = (root: any) =>
+  root
+    .findAllByType('Text')
+    .map((n: any) => [].concat(n.props.children).join(''))
+    .join(' ');
+
 describe('LocationPicker Component', () => {
   it('renders in manual mode when Places is not configured and keeps inputs visible during typing', () => {
     let capturedValue: TripLocation | undefined = undefined;
@@ -176,5 +187,36 @@ describe('LocationPicker Component', () => {
     });
 
     expect(handleChange).toHaveBeenCalledWith(undefined);
+  });
+
+  it('shows both Use Current Location and Choose on Map by default', () => {
+    let component: any;
+    act(() => {
+      component = renderer.create(<LocationPicker label="Pickup Location" onChange={jest.fn()} />);
+    });
+
+    const allText = collectText(component.root);
+    expect(allText).toContain('Use Current Location');
+    expect(allText).toContain('Choose on Map');
+  });
+
+  it('hides Use Current Location when allowCurrentLocation is false but keeps Choose on Map', () => {
+    let component: any;
+    act(() => {
+      component = renderer.create(
+        <LocationPicker label="Destination" onChange={jest.fn()} allowCurrentLocation={false} allowMapPicker />
+      );
+    });
+
+    const allText = collectText(component.root);
+    expect(allText).not.toContain('Use Current Location');
+    expect(allText).toContain('Choose on Map');
+
+    const pressables = component.root.findAll((node: any) => typeof node.props.onPress === 'function');
+    const gpsButton = pressables.find((node: any) => {
+      const label = node.props.accessibilityLabel;
+      return label === 'Use Current Location';
+    });
+    expect(gpsButton).toBeUndefined();
   });
 });

@@ -17,7 +17,8 @@ export const DEFAULT_STANDARD_RATE_CARD: StandardRateCard = {
   standardDutyHours: 8,
   extraHourRate: 100,
   multiDayDiscountDailyRate: 900,
-  nightAllowance: 300,
+  // Night allowance removed from customer pricing (Polish Task 1). Kept at 0 for schema compatibility.
+  nightAllowance: 0,
   foodAllowancePerDay: 500,
   advanceDepositPercent: 20,
   cancellationPolicyHours: 24,
@@ -284,7 +285,7 @@ export interface HybridBookingBreakdown {
  * - Outstation ₹1,000/day, Multi-day ₹900/day × daysCount
  * - Vehicle class multiplier applied strictly to Base Driver Wage
  * - Overtime (> standardDutyHours on 1-day trips)
- * - Live 22:00-06:00 night window allowance
+ * - Night allowance is no longer charged (always 0; nightCount kept as informational)
  * - One-way return transit fee (local & outstation)
  * - Outstation long-drive fatigue surcharge (> 250 km/day)
  * - Customer food-provided opt-out (₹0) vs allowance (daysCount × ₹500)
@@ -344,11 +345,8 @@ export function calculateHybridBookingBreakdown(
     params.nightCount !== undefined
       ? Math.max(0, params.nightCount)
       : calculateNightCount(params.startTime, params.durationHours, days);
-  const dailyNight =
-    params.nightAllowance !== undefined
-      ? params.nightAllowance
-      : (params.rateCard?.nightAllowance ?? DEFAULT_STANDARD_RATE_CARD.nightAllowance);
-  const nightAllowanceAmount = Math.round(nightCount * dailyNight);
+  // Night allowance is never charged; overrides and rate-card values are ignored.
+  const nightAllowanceAmount = 0;
 
   const returnTransitAmount = calculateOneWayReturnFee({
     tripType: params.tripType,
@@ -385,7 +383,6 @@ export function calculateHybridBookingBreakdown(
 
   const fixedAddonsTotal =
     overtimeAmount +
-    nightAllowanceAmount +
     returnTransitAmount +
     distanceSurchargeAmount +
     foodAllowanceAmount;
@@ -565,19 +562,16 @@ export function calculateOvertimeCost(
 }
 
 /**
- * Calculates night allowance charges.
- * Platform standard night allowance: ₹300/night.
+ * Night allowance is no longer charged to customers. Always returns 0.
+ * Signature kept for backward compatibility.
+ * @deprecated
  */
 export function calculateNightAllowance(
-  nightCount: number,
-  nightRate?: number,
-  rateCard?: StandardRateCard
+  _nightCount: number,
+  _nightRate?: number,
+  _rateCard?: StandardRateCard
 ): number {
-  if (!nightCount || nightCount <= 0) return 0;
-  const rate = nightRate !== undefined
-    ? nightRate
-    : (rateCard?.nightAllowance || DEFAULT_STANDARD_RATE_CARD.nightAllowance);
-  return Math.round(nightCount * rate);
+  return 0;
 }
 
 /**

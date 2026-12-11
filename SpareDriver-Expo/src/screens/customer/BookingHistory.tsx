@@ -1,13 +1,18 @@
 import React, { useEffect, useState } from 'react';
-import { View, FlatList, StyleSheet, Text, ActivityIndicator, TouchableOpacity, RefreshControl } from 'react-native';
+import { View, FlatList, StyleSheet, Text, ActivityIndicator, Pressable, RefreshControl } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ClipboardList, History } from 'lucide-react-native';
 import { theme } from '../../theme';
 import { BookingService } from '../../services/bookingService';
 import { Booking } from '../../types';
 import { BookingCard } from '../../components/BookingCard';
+import { IconBadge } from '../../components/IconBadge';
 import { sortBookingsAscending, sortBookingsDescending } from '../../utils/scheduleUtils';
 import { getAuth } from '@react-native-firebase/auth';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
+
+const TAB_BAR_CLEARANCE = 96;
 
 export const BookingHistory = ({ navigation }: any) => {
   const [bookings, setBookings] = useState<Booking[]>([]);
@@ -15,8 +20,9 @@ export const BookingHistory = ({ navigation }: any) => {
   const [refreshing, setRefreshing] = useState(false);
   const [activeTab, setActiveTab] = useState<'active' | 'history'>('active');
 
-  const { colors, isDark } = useAppTheme();
+  const { colors } = useAppTheme();
   const { t } = useLanguage();
+  const insets = useSafeAreaInsets();
 
   const loadBookings = async () => {
     const uid = getAuth().currentUser?.uid;
@@ -52,59 +58,61 @@ export const BookingHistory = ({ navigation }: any) => {
     ? sortBookingsAscending(filtered)
     : sortBookingsDescending(filtered);
 
+  const renderPill = (key: 'active' | 'history', label: string) => {
+    const isActive = activeTab === key;
+    return (
+      <Pressable
+        key={key}
+        onPress={() => setActiveTab(key)}
+        accessibilityRole="tab"
+        accessibilityState={{ selected: isActive }}
+        style={({ pressed }) => [
+          styles.pill,
+          {
+            backgroundColor: isActive ? colors.primary : colors.surfaceSunken,
+            opacity: pressed ? 0.85 : 1,
+          },
+        ]}
+      >
+        <Text
+          style={[styles.pillText, { color: isActive ? colors.textOnPrimary : colors.textOnSurface }]}
+          numberOfLines={1}
+        >
+          {label}
+        </Text>
+      </Pressable>
+    );
+  };
+
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      {/* SEGMENTED FILTER BAR */}
-      <View style={[styles.tabBar, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
-        <TouchableOpacity
-          onPress={() => setActiveTab('active')}
-          style={[
-            styles.tabItem,
-            activeTab === 'active' && [styles.activeTabItem, { borderBottomColor: colors.primary }],
-          ]}
-        >
-          <Text
-            style={[
-              styles.tabText,
-              { color: activeTab === 'active' ? colors.primary : colors.textSecondary },
-              activeTab === 'active' && styles.activeTabText,
-            ]}
-          >
-            {t('tabActiveBookings')}
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          onPress={() => setActiveTab('history')}
-          style={[
-            styles.tabItem,
-            activeTab === 'history' && [styles.activeTabItem, { borderBottomColor: colors.primary }],
-          ]}
-        >
-          <Text
-            style={[
-              styles.tabText,
-              { color: activeTab === 'history' ? colors.primary : colors.textSecondary },
-              activeTab === 'history' && styles.activeTabText,
-            ]}
-          >
-            {t('tabBookingHistory')}
-          </Text>
-        </TouchableOpacity>
+      <View style={[styles.filterBar, { backgroundColor: colors.background }]} accessibilityRole="tablist">
+        {renderPill('active', t('tabActiveBookings'))}
+        {renderPill('history', t('tabBookingHistory'))}
       </View>
 
       {loading && bookings.length === 0 ? (
         <View style={styles.center}>
           <ActivityIndicator size="large" color={colors.primary} />
-          <Text style={{ marginTop: 8, color: colors.textSecondary }}>{t('loading')}</Text>
+          <Text style={[styles.loadingText, { color: colors.textSecondary }]}>{t('loading')}</Text>
         </View>
       ) : (
         <FlatList
           data={displayedBookings}
           keyExtractor={(item) => item.id}
-          contentContainerStyle={styles.list}
+          contentContainerStyle={[
+            styles.list,
+            { paddingBottom: insets.bottom + TAB_BAR_CLEARANCE },
+            displayedBookings.length === 0 && styles.listEmpty,
+          ]}
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.primary]} />
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              colors={[colors.primary]}
+              tintColor={colors.primary}
+              progressBackgroundColor={colors.surface}
+            />
           }
           renderItem={({ item }) => (
             <BookingCard
@@ -114,8 +122,16 @@ export const BookingHistory = ({ navigation }: any) => {
           )}
           ListEmptyComponent={
             <View style={styles.empty}>
-              <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
+              <IconBadge
+                icon={activeTab === 'active' ? ClipboardList : History}
+                tone="neutral"
+                size="lg"
+              />
+              <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>
                 {activeTab === 'active' ? t('noActiveBookings') : t('noHistoryYet')}
+              </Text>
+              <Text style={[styles.emptyHint, { color: colors.textSecondary }]}>
+                {t('c5b_bookingsEmptyHint')}
               </Text>
             </View>
           }
@@ -127,27 +143,33 @@ export const BookingHistory = ({ navigation }: any) => {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  tabBar: {
+  filterBar: {
     flexDirection: 'row',
-    borderBottomWidth: 1,
+    gap: theme.spacing.sm,
+    paddingHorizontal: theme.spacing.md,
+    paddingTop: theme.spacing.md,
+    paddingBottom: theme.spacing.sm,
   },
-  tabItem: {
+  pill: {
     flex: 1,
-    paddingVertical: 14,
+    minHeight: 40,
+    borderRadius: theme.radii.pill,
+    paddingHorizontal: theme.spacing.md,
     alignItems: 'center',
-    borderBottomWidth: 2,
-    borderBottomColor: 'transparent',
+    justifyContent: 'center',
   },
-  activeTabItem: {},
-  tabText: {
-    fontSize: 14,
-    fontWeight: '500',
-  },
-  activeTabText: {
-    fontWeight: '700',
-  },
-  list: { padding: theme.spacing.md },
+  pillText: { ...theme.typography.label },
+  list: { paddingHorizontal: theme.spacing.md, paddingTop: theme.spacing.sm },
+  listEmpty: { flexGrow: 1 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  empty: { padding: theme.spacing.xl, alignItems: 'center' },
-  emptyText: { fontSize: 14 },
+  loadingText: { ...theme.typography.bodyMd, marginTop: theme.spacing.sm },
+  empty: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: theme.spacing.xl,
+    paddingVertical: theme.spacing.xxl,
+  },
+  emptyTitle: { ...theme.typography.subheading, marginTop: theme.spacing.md, textAlign: 'center' },
+  emptyHint: { ...theme.typography.bodyMd, marginTop: theme.spacing.xs, textAlign: 'center' },
 });

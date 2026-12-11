@@ -1,13 +1,268 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
-import { theme } from '../../theme';
-import { FormInput } from '../../components/FormInput';
+import {
+  View,
+  Text,
+  StyleSheet,
+  TextInput,
+  TextInputProps,
+  Pressable,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  ActivityIndicator,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+  Mail,
+  Lock,
+  Eye,
+  EyeOff,
+  ShieldCheck,
+  BadgeCheck,
+  AlertCircle,
+  LucideIcon,
+} from 'lucide-react-native';
+import { theme, makeShadow } from '../../theme';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { Logo } from '../../components/Logo';
 import { AuthService, mapEmailAuthError, mapGoogleSignInError } from '../../services/authService';
 import { LanguageSelector } from '../../components/LanguageSelector';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAppTheme } from '../../context/ThemeContext';
+
+/* ------------------------------------------------------------------ */
+/* Shared auth primitives (used by the other auth screens as well).    */
+/* ------------------------------------------------------------------ */
+
+interface AuthInputProps extends Omit<TextInputProps, 'style'> {
+  label: string;
+  icon: LucideIcon;
+  /** Renders an Eye/EyeOff toggle and masks the value. */
+  secureToggle?: boolean;
+  /** Static text shown after the icon, e.g. "+91". */
+  prefixText?: string;
+}
+
+export const AuthInput: React.FC<AuthInputProps> = ({
+  label,
+  icon: Icon,
+  secureToggle = false,
+  prefixText,
+  editable = true,
+  onFocus,
+  onBlur,
+  ...inputProps
+}) => {
+  const { colors } = useAppTheme();
+  const { t } = useLanguage();
+  const [focused, setFocused] = useState(false);
+  const [hidden, setHidden] = useState(true);
+
+  const borderColor = focused ? colors.primary : colors.borderSubtle;
+  const iconColor = focused ? colors.primary : colors.textSecondary;
+
+  return (
+    <View style={authStyles.field}>
+      <Text style={[authStyles.label, { color: colors.textSecondary }]}>{label}</Text>
+      <View
+        style={[
+          authStyles.inputRow,
+          {
+            backgroundColor: colors.surfaceSunken,
+            borderColor,
+            opacity: editable ? 1 : 0.7,
+          },
+        ]}
+      >
+        <Icon size={20} color={iconColor} />
+        {prefixText ? (
+          <Text style={[authStyles.prefix, { color: colors.textPrimary }]}>{prefixText}</Text>
+        ) : null}
+        <TextInput
+          {...inputProps}
+          editable={editable}
+          secureTextEntry={secureToggle ? hidden : inputProps.secureTextEntry}
+          placeholderTextColor={colors.inputPlaceholder}
+          onFocus={e => {
+            setFocused(true);
+            onFocus?.(e);
+          }}
+          onBlur={e => {
+            setFocused(false);
+            onBlur?.(e);
+          }}
+          accessibilityLabel={label}
+          style={[authStyles.input, { color: colors.inputText }]}
+        />
+        {secureToggle ? (
+          <Pressable
+            onPress={() => setHidden(h => !h)}
+            hitSlop={theme.hitSlop}
+            accessibilityRole="button"
+            accessibilityLabel={hidden ? t('authV2_showPassword') : t('authV2_hidePassword')}
+            style={authStyles.toggle}
+          >
+            {hidden ? (
+              <Eye size={20} color={colors.textSecondary} />
+            ) : (
+              <EyeOff size={20} color={colors.textSecondary} />
+            )}
+          </Pressable>
+        ) : null}
+      </View>
+    </View>
+  );
+};
+
+export const AuthErrorBanner: React.FC<{ message: string }> = ({ message }) => {
+  const { colors } = useAppTheme();
+  if (!message) return null;
+  return (
+    <View
+      style={[authStyles.errorBanner, { backgroundColor: colors.dangerSoft }]}
+      accessibilityLiveRegion="polite"
+      accessibilityRole="alert"
+    >
+      <AlertCircle size={18} color={colors.dangerSoftText} />
+      <Text style={[authStyles.errorText, { color: colors.dangerSoftText }]}>{message}</Text>
+    </View>
+  );
+};
+
+export const GoogleButton: React.FC<{
+  title: string;
+  onPress: () => void;
+  loading?: boolean;
+  disabled?: boolean;
+}> = ({ title, onPress, loading = false, disabled = false }) => {
+  const { colors } = useAppTheme();
+  const inactive = disabled || loading;
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={inactive}
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      accessibilityState={{ disabled: inactive, busy: loading }}
+      style={({ pressed }) => [
+        authStyles.googleBtn,
+        {
+          backgroundColor: pressed ? colors.surfaceSunken : colors.surface,
+          borderColor: colors.borderStrong,
+          opacity: inactive && !loading ? 0.6 : 1,
+        },
+      ]}
+    >
+      {loading ? (
+        <ActivityIndicator size="small" color={colors.primary} />
+      ) : (
+        <View style={[authStyles.googleBadge, { borderColor: colors.border }]}>
+          <Text style={[authStyles.googleG, { color: colors.primary }]}>G</Text>
+        </View>
+      )}
+      <Text style={[authStyles.googleText, { color: colors.textPrimary }]}>{title}</Text>
+    </Pressable>
+  );
+};
+
+export const OrDivider: React.FC<{ label: string }> = ({ label }) => {
+  const { colors } = useAppTheme();
+  return (
+    <View style={authStyles.dividerRow}>
+      <View style={[authStyles.dividerLine, { backgroundColor: colors.border }]} />
+      <Text style={[authStyles.dividerText, { color: colors.textSecondary }]}>{label}</Text>
+      <View style={[authStyles.dividerLine, { backgroundColor: colors.border }]} />
+    </View>
+  );
+};
+
+const authStyles = StyleSheet.create({
+  field: {
+    marginBottom: theme.spacing.md,
+  },
+  label: {
+    ...theme.typography.label,
+    marginBottom: theme.spacing.xs + 2,
+  },
+  inputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 52,
+    borderRadius: theme.radii.md,
+    borderWidth: 1.5,
+    paddingHorizontal: theme.spacing.md - 2,
+  },
+  prefix: {
+    ...theme.typography.subheading,
+    marginLeft: theme.spacing.sm,
+  },
+  input: {
+    flex: 1,
+    fontSize: 16,
+    paddingVertical: 12,
+    paddingHorizontal: theme.spacing.sm + 2,
+  },
+  toggle: {
+    minWidth: 32,
+    minHeight: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: theme.spacing.sm,
+    borderRadius: theme.radii.md,
+    padding: theme.spacing.sm + 4,
+    marginBottom: theme.spacing.md,
+  },
+  errorText: {
+    ...theme.typography.bodyMd,
+    flex: 1,
+  },
+  googleBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: theme.minTouch + 4,
+    borderRadius: theme.radii.md,
+    borderWidth: 1,
+    paddingHorizontal: theme.spacing.md,
+    gap: theme.spacing.sm + 2,
+  },
+  googleBadge: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  googleG: {
+    fontSize: 15,
+    fontWeight: '800',
+  },
+  googleText: {
+    ...theme.typography.subheading,
+  },
+  dividerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginVertical: theme.spacing.lg - 4,
+  },
+  dividerLine: {
+    flex: 1,
+    height: StyleSheet.hairlineWidth,
+  },
+  dividerText: {
+    ...theme.typography.small,
+    marginHorizontal: theme.spacing.md,
+  },
+});
+
+/* ------------------------------------------------------------------ */
+/* Login screen                                                        */
+/* ------------------------------------------------------------------ */
 
 export const LoginScreen = ({ navigation }: any) => {
   const [email, setEmail] = useState('');
@@ -18,6 +273,10 @@ export const LoginScreen = ({ navigation }: any) => {
 
   const { t } = useLanguage();
   const { colors, isDark } = useAppTheme();
+  const insets = useSafeAreaInsets();
+
+  const heroBg = isDark ? '#0F1A33' : '#1E3A8A';
+  const heroFg = isDark ? colors.textPrimary : colors.textOnPrimary;
 
   const handleLogin = async () => {
     const cleanEmail = email.trim();
@@ -56,83 +315,121 @@ export const LoginScreen = ({ navigation }: any) => {
     }
   };
 
+  const trustChips = [
+    { icon: BadgeCheck, label: t('authV2_trustVerified') },
+    { icon: ShieldCheck, label: t('authV2_trustSecure') },
+  ];
+
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       style={[styles.container, { backgroundColor: colors.background }]}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <ScrollView contentContainerStyle={styles.scroll}>
-        <View style={styles.topBar}>
-          <LanguageSelector compact />
-        </View>
-
-        <View style={styles.logoContainer}>
-          <Logo size="large" vertical />
-          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>{t('signIn')}</Text>
-        </View>
-
-        {error ? <Text style={styles.errorText}>{error}</Text> : null}
-
-        <FormInput
-          label={t('email')}
-          placeholder={t('enterEmail')}
-          value={email}
-          onChangeText={setEmail}
-          keyboardType="email-address"
-          autoCapitalize="none"
-        />
-
-        <FormInput
-          label={t('password')}
-          placeholder={t('enterPassword')}
-          value={password}
-          onChangeText={setPassword}
-          secureTextEntry
-        />
-
-        <TouchableOpacity onPress={() => navigation.navigate('ForgotPassword')} style={styles.forgotBtn}>
-          <Text style={[styles.forgotText, { color: colors.primary }]}>{t('forgotPassword')}</Text>
-        </TouchableOpacity>
-
-        <PrimaryButton 
-          title={loading ? t('signingIn') : t('login')} 
-          onPress={handleLogin} 
-          disabled={loading || googleLoading}
-          style={styles.loginBtn}
-        />
-
-        <View style={styles.dividerRow}>
-          <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
-          <Text style={[styles.dividerText, { color: colors.textSecondary }]}>{t('orDivider')}</Text>
-          <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
-        </View>
-
-        <TouchableOpacity
+      <ScrollView
+        contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + theme.spacing.lg }]}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Navy hero */}
+        <View
           style={[
-            styles.googleBtn,
-            {
-              backgroundColor: colors.surface,
-              borderColor: colors.border,
-              opacity: loading || googleLoading ? 0.6 : 1,
-            },
+            styles.hero,
+            { backgroundColor: heroBg, paddingTop: insets.top + theme.spacing.sm },
           ]}
-          onPress={handleGoogleLogin}
-          disabled={loading || googleLoading}
-          activeOpacity={0.8}
         >
-          <View style={styles.googleBadge}>
-            <Text style={styles.googleBadgeText}>G</Text>
+          <View style={styles.heroTopRow}>
+            <LanguageSelector compact />
           </View>
-          <Text style={[styles.googleBtnText, { color: colors.textPrimary }]}>
-            {googleLoading ? t('signingIn') : t('continueWithGoogle')}
-          </Text>
-        </TouchableOpacity>
+          <Logo size="large" vertical onDark />
+          <View style={styles.chipRow}>
+            {trustChips.map(chip => {
+              const ChipIcon = chip.icon;
+              return (
+                <View
+                  key={chip.label}
+                  style={[styles.chip, { backgroundColor: 'rgba(255,255,255,0.12)' }]}
+                >
+                  <ChipIcon size={14} color={colors.accent} />
+                  <Text style={[styles.chipText, { color: heroFg }]}>{chip.label}</Text>
+                </View>
+              );
+            })}
+          </View>
+        </View>
+
+        {/* Elevated sign-in card */}
+        <View
+          style={[
+            styles.card,
+            { backgroundColor: colors.surfaceElevated, borderColor: colors.borderSubtle },
+            makeShadow(3, colors.shadow),
+          ]}
+        >
+          <Text style={[styles.title, { color: colors.textPrimary }]}>{t('signIn')}</Text>
+
+          <AuthErrorBanner message={error} />
+
+          <AuthInput
+            label={t('email')}
+            icon={Mail}
+            placeholder={t('enterEmail')}
+            value={email}
+            onChangeText={setEmail}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoComplete="email"
+            textContentType="emailAddress"
+          />
+          <AuthInput
+            label={t('password')}
+            icon={Lock}
+            placeholder={t('enterPassword')}
+            value={password}
+            onChangeText={setPassword}
+            secureToggle
+            autoCapitalize="none"
+            textContentType="password"
+          />
+
+          <Pressable
+            onPress={() => navigation.navigate('ForgotPassword')}
+            hitSlop={theme.hitSlop}
+            accessibilityRole="link"
+            style={styles.forgotBtn}
+          >
+            <Text style={[styles.linkText, { color: colors.primarySoftText }]}>
+              {t('forgotPassword')}
+            </Text>
+          </Pressable>
+
+          <PrimaryButton
+            title={loading ? t('signingIn') : t('login')}
+            onPress={handleLogin}
+            loading={loading}
+            disabled={googleLoading}
+            size="lg"
+            fullWidth
+          />
+
+          <OrDivider label={t('orDivider')} />
+
+          <GoogleButton
+            title={googleLoading ? t('signingIn') : t('continueWithGoogle')}
+            onPress={handleGoogleLogin}
+            loading={googleLoading}
+            disabled={loading}
+          />
+        </View>
 
         <View style={styles.footer}>
-          <Text style={[styles.footerText, { color: colors.textSecondary }]}>{t('noAccount')}</Text>
-          <TouchableOpacity onPress={() => navigation.navigate('RegisterRole')}>
-            <Text style={[styles.registerText, { color: colors.primary }]}>{t('signUp')}</Text>
-          </TouchableOpacity>
+          <Text style={[styles.footerText, { color: colors.textSecondary }]}>{t('noAccount')} </Text>
+          <Pressable
+            onPress={() => navigation.navigate('RegisterRole')}
+            hitSlop={theme.hitSlop}
+            accessibilityRole="link"
+          >
+            <Text style={[styles.linkText, { color: colors.primarySoftText }]}>{t('signUp')}</Text>
+          </Pressable>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -140,42 +437,72 @@ export const LoginScreen = ({ navigation }: any) => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  scroll: { padding: theme.spacing.lg, flexGrow: 1, justifyContent: 'center' },
-  topBar: { alignItems: 'flex-end', marginBottom: 8 },
-  logoContainer: { alignItems: 'center', marginBottom: theme.spacing.xl },
-  subtitle: { fontSize: 16, marginTop: theme.spacing.sm },
-  errorText: { color: theme.colors.danger, marginBottom: theme.spacing.md, textAlign: 'center' },
-  forgotBtn: { alignSelf: 'flex-end', marginBottom: theme.spacing.lg },
-  forgotText: { fontSize: 14, fontWeight: '500' },
-  loginBtn: { marginBottom: theme.spacing.md },
-  dividerRow: { flexDirection: 'row', alignItems: 'center', marginBottom: theme.spacing.md },
-  dividerLine: { flex: 1, height: 1 },
-  dividerText: { marginHorizontal: 12, fontSize: 12, fontWeight: '600' },
-  googleBtn: {
+  container: {
+    flex: 1,
+  },
+  scroll: {
+    flexGrow: 1,
+  },
+  hero: {
+    paddingHorizontal: theme.spacing.lg,
+    paddingBottom: theme.spacing.xxl + theme.spacing.lg,
+    borderBottomLeftRadius: theme.radii.sheet + 8,
+    borderBottomRightRadius: theme.radii.sheet + 8,
+    alignItems: 'center',
+  },
+  heroTopRow: {
+    alignSelf: 'stretch',
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    marginBottom: theme.spacing.md,
+  },
+  chipRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: theme.spacing.sm,
+    marginTop: theme.spacing.lg,
+  },
+  chip: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderRadius: theme.radii.standard,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    marginBottom: theme.spacing.xl,
+    gap: theme.spacing.xs + 2,
+    paddingHorizontal: theme.spacing.sm + 4,
+    paddingVertical: theme.spacing.xs + 2,
+    borderRadius: theme.radii.pill,
   },
-  googleBadge: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    backgroundColor: '#FFFFFF',
+  chipText: {
+    ...theme.typography.small,
+    fontWeight: '600',
+  },
+  card: {
+    marginTop: -(theme.spacing.xxl),
+    marginHorizontal: theme.spacing.md + 4,
+    borderRadius: theme.radii.xl,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    padding: theme.spacing.lg,
+  },
+  title: {
+    ...theme.typography.title,
+    marginBottom: theme.spacing.md + 4,
+  },
+  forgotBtn: {
+    alignSelf: 'flex-end',
+    marginTop: -theme.spacing.xs,
+    marginBottom: theme.spacing.lg - 4,
+    paddingVertical: theme.spacing.xs,
+  },
+  linkText: {
+    ...theme.typography.label,
+  },
+  footer: {
+    flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 10,
+    marginTop: theme.spacing.lg,
+    paddingHorizontal: theme.spacing.lg,
   },
-  googleBadgeText: { fontSize: 13, fontWeight: 'bold', color: '#4285F4' },
-  googleBtnText: { fontSize: 15, fontWeight: '600' },
-  footer: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center' },
-  footerText: { fontSize: 14 },
-  registerText: { fontSize: 14, fontWeight: 'bold' }
+  footerText: {
+    ...theme.typography.bodyMd,
+  },
 });

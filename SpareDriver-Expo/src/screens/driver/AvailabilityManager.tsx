@@ -1,25 +1,44 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, Modal, RefreshControl, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, FlatList, Pressable, RefreshControl, ActivityIndicator } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import DateTimePicker from '@react-native-community/datetimepicker';
+import {
+  CalendarClock,
+  CalendarDays,
+  CalendarCheck2,
+  Car,
+  Ban,
+  Clock,
+  ChevronRight,
+  Trash,
+  CirclePlus,
+} from 'lucide-react-native';
 import { theme } from '../../theme';
 import { AvailabilityService } from '../../services/availabilityService';
 import { ScheduleBlock } from '../../types';
-import { BaseCard } from '../../components/BaseCard';
+import { AppCard } from '../../components/AppCard';
+import { IconBadge } from '../../components/IconBadge';
 import { PrimaryButton } from '../../components/PrimaryButton';
+import { BottomSheetModal } from '../../components/BottomSheetModal';
 import { getAuth } from '@react-native-firebase/auth';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { formatIsoToDisplay, sortBlocksAscending } from '../../utils/scheduleUtils';
 
+const TAB_BAR_CLEARANCE = 96;
+
 const formatDate = (d: Date) => d.toISOString().split('T')[0];
 const formatTime = (d: Date) => d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
+
+type BlockFilter = 'ALL' | 'BOOKED' | 'UNAVAILABLE';
 
 export const AvailabilityManager = ({ navigation }: any) => {
   const [blocks, setBlocks] = useState<ScheduleBlock[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [showModal, setShowModal] = useState(false);
-  
+  const [filter, setFilter] = useState<BlockFilter>('ALL');
+
   const [date, setDate] = useState<Date>(new Date());
   const [showDate, setShowDate] = useState(false);
   const [start, setStart] = useState<Date>(new Date());
@@ -27,8 +46,9 @@ export const AvailabilityManager = ({ navigation }: any) => {
   const [end, setEnd] = useState<Date>(new Date(Date.now() + 14400000));
   const [showEnd, setShowEnd] = useState(false);
 
-  const { colors, isDark } = useAppTheme();
+  const { colors } = useAppTheme();
   const { t } = useLanguage();
+  const insets = useSafeAreaInsets();
 
   const loadBlocks = useCallback(async () => {
     const uid = getAuth().currentUser?.uid;
@@ -56,7 +76,7 @@ export const AvailabilityManager = ({ navigation }: any) => {
   const handleAdd = async () => {
     const uid = getAuth().currentUser?.uid;
     if (!uid) return;
-    
+
     await AvailabilityService.addBlock({
       driverId: uid,
       type: 'UNAVAILABLE',
@@ -74,142 +94,261 @@ export const AvailabilityManager = ({ navigation }: any) => {
     loadBlocks();
   };
 
-  return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <View style={styles.header}>
-        <Text style={[styles.title, { color: colors.textPrimary }]}>{t('mySchedule')}</Text>
+  const visibleBlocks = filter === 'ALL' ? blocks : blocks.filter(b => b.type === filter);
+
+  const filterOptions: { key: BlockFilter; label: string }[] = [
+    { key: 'ALL', label: t('d6b_filterAll') },
+    { key: 'BOOKED', label: t('d6b_filterBooked') },
+    { key: 'UNAVAILABLE', label: t('d6b_filterUnavailable') },
+  ];
+
+  const renderPickerRow = (icon: any, label: string, value: string, onPress: () => void) => {
+    const Icon = icon;
+    return (
+      <Pressable
+        onPress={onPress}
+        style={({ pressed }) => [
+          styles.pickerBtn,
+          { backgroundColor: colors.surfaceSunken, borderColor: colors.border, opacity: pressed ? 0.85 : 1 },
+        ]}
+      >
+        <Icon size={18} color={colors.textSecondary} />
+        <View style={styles.pickerTextWrap}>
+          <Text style={[theme.typography.small, { color: colors.textSecondary }]}>{label}</Text>
+          <Text style={[theme.typography.subheading, theme.tabularNums, { color: colors.textOnSurface }]}>
+            {value}
+          </Text>
+        </View>
+        <ChevronRight size={18} color={colors.textMuted} />
+      </Pressable>
+    );
+  };
+
+  const listHeader = (
+    <View>
+      <Text style={[theme.typography.title, styles.screenTitle, { color: colors.textPrimary }]}>
+        {t('mySchedule')}
+      </Text>
+
+      {/* MASTER STATUS CARD */}
+      <AppCard variant="elevated" padding="lg" style={styles.statusCard}>
+        <View style={styles.statusRow}>
+          <IconBadge icon={CalendarCheck2} tone="success" size="md" />
+          <View style={styles.statusTextWrap}>
+            <Text style={[theme.typography.subheading, { color: colors.textPrimary }]}>
+              {t('d6b_availabilityStatusTitle')}
+            </Text>
+            <Text style={[theme.typography.small, theme.tabularNums, { color: colors.textSecondary }]}>
+              {t('d6b_blockedSlotsCount', { count: blocks.length })}
+            </Text>
+          </View>
+        </View>
+        <View style={[styles.statusPill, { backgroundColor: colors.successSoft }]}>
+          <View style={[styles.statusDot, { backgroundColor: colors.success }]} />
+          <Text style={[theme.typography.label, { color: colors.successSoftText }]}>
+            {t('d6b_statusOpen')}
+          </Text>
+        </View>
+        <Text style={[theme.typography.bodyMd, styles.statusDesc, { color: colors.textSecondary }]}>
+          {t('availableByDefaultDesc')}
+        </Text>
         <PrimaryButton
           title={t('markUnavailable')}
           onPress={() => setShowModal(true)}
-          style={[styles.addBtn, { backgroundColor: colors.danger }]}
-          textStyle={styles.addText}
+          icon={CirclePlus}
+          fullWidth
         />
+      </AppCard>
+
+      {/* FILTER PILLS */}
+      <View style={styles.pillRow}>
+        {filterOptions.map(opt => {
+          const selected = filter === opt.key;
+          return (
+            <Pressable
+              key={opt.key}
+              onPress={() => setFilter(opt.key)}
+              hitSlop={theme.hitSlop}
+              style={[
+                styles.pill,
+                { backgroundColor: selected ? colors.primary : colors.surfaceSunken },
+              ]}
+            >
+              <Text
+                style={[
+                  theme.typography.label,
+                  { color: selected ? colors.textOnPrimary : colors.textOnSurface },
+                ]}
+              >
+                {opt.label}
+              </Text>
+            </Pressable>
+          );
+        })}
       </View>
 
+      <Text style={[theme.typography.heading, styles.sectionTitle, { color: colors.textPrimary }]}>
+        {t('d6b_upcomingBlocks')}
+      </Text>
+    </View>
+  );
+
+  const renderItem = ({ item }: { item: ScheduleBlock }) => {
+    const isBooked = item.type === 'BOOKED';
+    const card = (
+      <AppCard variant="outlined" padding="md" style={styles.card}>
+        <View style={styles.row}>
+          <IconBadge icon={isBooked ? Car : Ban} tone={isBooked ? 'primary' : 'danger'} size="md" />
+          <View style={styles.blockInfo}>
+            <Text
+              style={[
+                theme.typography.micro,
+                styles.typeText,
+                { color: isBooked ? colors.primarySoftText : colors.dangerSoftText },
+              ]}
+            >
+              {isBooked ? t('bookedTripBadge') : t('unavailableBlockBadge')}
+            </Text>
+            <Text style={[theme.typography.subheading, { color: colors.textPrimary }]}>
+              {formatIsoToDisplay(item.date)}
+            </Text>
+            <View style={styles.timeRow}>
+              <Clock size={13} color={colors.textSecondary} />
+              <Text style={[theme.typography.small, theme.tabularNums, styles.timeText, { color: colors.textSecondary }]}>
+                {item.startTime} - {item.endTime}
+              </Text>
+            </View>
+            {item.reason && item.type === 'UNAVAILABLE' ? (
+              <Text style={[theme.typography.small, styles.noteText, { color: colors.textSecondary }]}>
+                {t('notePrefix')} {item.reason}
+              </Text>
+            ) : null}
+          </View>
+          {item.type === 'UNAVAILABLE' ? (
+            <Pressable
+              onPress={() => handleDelete(item.id)}
+              accessibilityLabel={t('deleteBlock')}
+              hitSlop={theme.hitSlop}
+              style={[styles.deleteBtn, { backgroundColor: colors.dangerSoft }]}
+            >
+              <Trash size={18} color={colors.dangerSoftText} />
+            </Pressable>
+          ) : (
+            <View style={styles.viewTrip}>
+              <Text style={[theme.typography.label, { color: colors.primary }]}>{t('viewTrip')}</Text>
+              <ChevronRight size={16} color={colors.primary} />
+            </View>
+          )}
+        </View>
+      </AppCard>
+    );
+
+    if (isBooked && item.bookingId) {
+      return (
+        <Pressable
+          onPress={() => navigation.navigate('DriverBookingDetails', { bookingId: item.bookingId })}
+          style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}
+        >
+          {card}
+        </Pressable>
+      );
+    }
+    return card;
+  };
+
+  return (
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       {loading && blocks.length === 0 ? (
-        <View style={styles.center}>
+        <View style={[styles.center, { paddingTop: insets.top }]}>
           <ActivityIndicator size="large" color={colors.primary} />
-          <Text style={{ marginTop: 8, color: colors.textSecondary }}>{t('loading')}</Text>
+          <Text style={[theme.typography.bodyMd, styles.loadingText, { color: colors.textSecondary }]}>
+            {t('loading')}
+          </Text>
         </View>
       ) : (
         <FlatList
-          data={blocks}
+          data={visibleBlocks}
           keyExtractor={item => item.id}
-          contentContainerStyle={styles.list}
+          ListHeaderComponent={listHeader}
+          contentContainerStyle={[
+            styles.list,
+            {
+              paddingTop: insets.top + theme.spacing.md,
+              paddingBottom: insets.bottom + TAB_BAR_CLEARANCE,
+            },
+          ]}
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.primary]} />
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              colors={[colors.primary]}
+              tintColor={colors.primary}
+            />
           }
-          renderItem={({ item }) => (
-            <TouchableOpacity 
-              activeOpacity={item.type === 'BOOKED' ? 0.8 : 1}
-              onPress={() => {
-                if (item.type === 'BOOKED' && item.bookingId) {
-                  navigation.navigate('DriverBookingDetails', { bookingId: item.bookingId });
-                }
-              }}
-            >
-              <BaseCard style={[styles.card, item.type === 'BOOKED' ? { borderLeftColor: colors.primary } : { borderLeftColor: colors.danger }]}>
-                <View style={styles.row}>
-                  <View style={{ flex: 1 }}>
-                    <View style={styles.typeBadgeContainer}>
-                      <View style={[styles.typeBadge, { backgroundColor: item.type === 'BOOKED' ? colors.primary : colors.danger }]} />
-                      <Text style={[styles.typeText, { color: item.type === 'BOOKED' ? colors.primary : colors.danger }]}>
-                        {item.type === 'BOOKED' ? t('bookedTripBadge') : t('unavailableBlockBadge')}
-                      </Text>
-                    </View>
-                    <Text style={[styles.dateText, { color: colors.textPrimary }]}>
-                      {formatIsoToDisplay(item.date)}
-                    </Text>
-                    <Text style={[styles.timeText, { color: colors.textSecondary }]}>
-                      {item.startTime} - {item.endTime}
-                    </Text>
-                    {item.reason && item.type === 'UNAVAILABLE' ? (
-                      <Text style={{ fontSize: 11, color: colors.textSecondary, marginTop: 2 }}>
-                        {t('notePrefix')} {item.reason}
-                      </Text>
-                    ) : null}
-                  </View>
-                  {item.type === 'UNAVAILABLE' ? (
-                    <TouchableOpacity
-                      onPress={() => handleDelete(item.id)}
-                      style={{ padding: 8, backgroundColor: isDark ? colors.surfaceVariant : '#FEE2E2', borderRadius: 4 }}
-                    >
-                      <Text style={[styles.deleteText, { color: colors.danger }]}>{t('deleteBlock')}</Text>
-                    </TouchableOpacity>
-                  ) : (
-                    <Text style={[styles.bookedDetails, { color: colors.primary }]}>{t('viewTrip')} &gt;</Text>
-                  )}
-                </View>
-              </BaseCard>
-            </TouchableOpacity>
-          )}
+          renderItem={renderItem}
           ListEmptyComponent={
-            <View style={styles.emptyContainer}>
-              <Text style={[styles.emptyTitle, { color: colors.success }]}>{t('availableByDefaultTitle')}</Text>
-              <Text style={[styles.empty, { color: colors.textSecondary }]}>{t('availableByDefaultDesc')}</Text>
-            </View>
+            <AppCard variant="tinted" padding="lg" style={styles.emptyCard}>
+              <IconBadge icon={CalendarDays} tone="success" size="lg" />
+              <Text style={[theme.typography.heading, styles.emptyTitle, { color: colors.textPrimary }]}>
+                {t('availableByDefaultTitle')}
+              </Text>
+              <Text style={[theme.typography.bodyMd, styles.emptyText, { color: colors.textSecondary }]}>
+                {t('availableByDefaultDesc')}
+              </Text>
+            </AppCard>
           }
         />
       )}
 
-      <Modal visible={showModal} animationType="slide" transparent={true}>
-        <View style={styles.modalOverlay}>
-          <View style={[styles.modalContent, { backgroundColor: colors.surface }]}>
-            <Text style={[styles.modalTitle, { color: colors.textPrimary }]}>{t('setUnavailableSlot')}</Text>
-            
-            <TouchableOpacity onPress={() => setShowDate(true)} style={[styles.pickerBtn, { backgroundColor: isDark ? colors.surfaceVariant : '#F1F5F9', borderColor: colors.border }]}>
-              <Text style={[styles.pickerBtnText, { color: colors.textPrimary }]}>{t('date')}: {formatIsoToDisplay(formatDate(date))}</Text>
-            </TouchableOpacity>
-            {showDate && (
-              <DateTimePicker
-                value={date}
-                mode="date"
-                minimumDate={new Date()}
-                onChange={(e, d) => { setShowDate(false); if (d) setDate(d); }}
-              />
-            )}
+      <BottomSheetModal
+        visible={showModal}
+        onClose={() => setShowModal(false)}
+        title={t('setUnavailableSlot')}
+      >
+        {renderPickerRow(CalendarDays, t('date'), formatIsoToDisplay(formatDate(date)), () => setShowDate(true))}
+        {showDate && (
+          <DateTimePicker
+            value={date}
+            mode="date"
+            minimumDate={new Date()}
+            onChange={(e, d) => { setShowDate(false); if (d) setDate(d); }}
+          />
+        )}
 
-            <TouchableOpacity onPress={() => setShowStart(true)} style={[styles.pickerBtn, { backgroundColor: isDark ? colors.surfaceVariant : '#F1F5F9', borderColor: colors.border }]}>
-              <Text style={[styles.pickerBtnText, { color: colors.textPrimary }]}>{t('slotStartTime')}: {formatTime(start)}</Text>
-            </TouchableOpacity>
-            {showStart && (
-              <DateTimePicker
-                value={start}
-                mode="time"
-                is24Hour={false}
-                onChange={(e, d) => { setShowStart(false); if (d) setStart(d); }}
-              />
-            )}
+        {renderPickerRow(CalendarClock, t('slotStartTime'), formatTime(start), () => setShowStart(true))}
+        {showStart && (
+          <DateTimePicker
+            value={start}
+            mode="time"
+            is24Hour={false}
+            onChange={(e, d) => { setShowStart(false); if (d) setStart(d); }}
+          />
+        )}
 
-            <TouchableOpacity onPress={() => setShowEnd(true)} style={[styles.pickerBtn, { backgroundColor: isDark ? colors.surfaceVariant : '#F1F5F9', borderColor: colors.border }]}>
-              <Text style={[styles.pickerBtnText, { color: colors.textPrimary }]}>{t('endTime')}: {formatTime(end)}</Text>
-            </TouchableOpacity>
-            {showEnd && (
-              <DateTimePicker
-                value={end}
-                mode="time"
-                is24Hour={false}
-                onChange={(e, d) => { setShowEnd(false); if (d) setEnd(d); }}
-              />
-            )}
+        {renderPickerRow(Clock, t('endTime'), formatTime(end), () => setShowEnd(true))}
+        {showEnd && (
+          <DateTimePicker
+            value={end}
+            mode="time"
+            is24Hour={false}
+            onChange={(e, d) => { setShowEnd(false); if (d) setEnd(d); }}
+          />
+        )}
 
-            <View style={styles.modalActions}>
-              <PrimaryButton 
-                title={t('cancel')} 
-                onPress={() => setShowModal(false)} 
-                style={[styles.modalBtn, { backgroundColor: colors.surfaceVariant }]}
-                textStyle={{ color: colors.textPrimary }}
-              />
-              <PrimaryButton 
-                title={t('saveBlock')} 
-                onPress={handleAdd} 
-                style={[styles.modalBtn, { backgroundColor: colors.danger }]}
-                textStyle={styles.addText}
-              />
-            </View>
-          </View>
+        <View style={styles.modalActions}>
+          <PrimaryButton
+            title={t('cancel')}
+            onPress={() => setShowModal(false)}
+            variant="secondary"
+            style={styles.modalBtn}
+          />
+          <PrimaryButton
+            title={t('saveBlock')}
+            onPress={handleAdd}
+            style={styles.modalBtn}
+          />
         </View>
-      </Modal>
+      </BottomSheetModal>
     </View>
   );
 };
@@ -217,33 +356,59 @@ export const AvailabilityManager = ({ navigation }: any) => {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  header: {
+  loadingText: { marginTop: theme.spacing.sm },
+  list: { paddingHorizontal: theme.spacing.md },
+  screenTitle: { marginBottom: theme.spacing.md },
+  statusCard: { marginBottom: theme.spacing.md },
+  statusRow: { flexDirection: 'row', alignItems: 'center' },
+  statusTextWrap: { flex: 1, marginLeft: theme.spacing.sm },
+  statusPill: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    marginTop: theme.spacing.md,
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: theme.spacing.xs,
+    borderRadius: theme.radii.pill,
+  },
+  statusDot: { width: 8, height: 8, borderRadius: 4, marginRight: theme.spacing.xs },
+  statusDesc: { marginTop: theme.spacing.sm, marginBottom: theme.spacing.md },
+  pillRow: { flexDirection: 'row', gap: theme.spacing.sm, marginBottom: theme.spacing.md },
+  pill: {
+    minHeight: 36,
+    paddingHorizontal: theme.spacing.md,
+    borderRadius: theme.radii.pill,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  sectionTitle: { marginBottom: theme.spacing.sm },
+  card: { marginBottom: theme.spacing.sm },
+  row: { flexDirection: 'row', alignItems: 'center' },
+  blockInfo: { flex: 1, marginHorizontal: theme.spacing.sm },
+  typeText: { textTransform: 'uppercase', marginBottom: theme.spacing.xxs },
+  timeRow: { flexDirection: 'row', alignItems: 'center', marginTop: theme.spacing.xxs },
+  timeText: { marginLeft: theme.spacing.xs },
+  noteText: { marginTop: theme.spacing.xxs },
+  deleteBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: theme.radii.md,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  viewTrip: { flexDirection: 'row', alignItems: 'center' },
+  emptyCard: { alignItems: 'center', marginTop: theme.spacing.sm },
+  emptyTitle: { marginTop: theme.spacing.md, marginBottom: theme.spacing.xs },
+  emptyText: { textAlign: 'center' },
+  pickerBtn: {
+    flexDirection: 'row',
     alignItems: 'center',
     padding: theme.spacing.md,
+    borderRadius: theme.radii.md,
+    marginBottom: theme.spacing.sm,
+    borderWidth: 1,
   },
-  title: { fontSize: 20, fontWeight: 'bold' },
-  addBtn: { paddingVertical: 8, paddingHorizontal: 12 },
-  addText: { color: '#FFFFFF', fontWeight: 'bold' },
-  list: { padding: theme.spacing.md },
-  card: { marginBottom: theme.spacing.sm, borderLeftWidth: 4 },
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  typeBadgeContainer: { flexDirection: 'row', alignItems: 'center', marginBottom: 4 },
-  typeBadge: { width: 8, height: 8, borderRadius: 4, marginRight: 6 },
-  typeText: { fontSize: 12, fontWeight: 'bold' },
-  dateText: { fontSize: 16, fontWeight: 'bold' },
-  timeText: { fontSize: 14, marginTop: 2 },
-  bookedDetails: { fontSize: 12, fontWeight: 'bold' },
-  deleteText: { fontSize: 12, fontWeight: 'bold' },
-  emptyContainer: { alignItems: 'center', marginTop: 40, padding: theme.spacing.lg },
-  emptyTitle: { fontSize: 16, fontWeight: 'bold', marginBottom: 4 },
-  empty: { textAlign: 'center' },
-  modalOverlay: { flex: 1, justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.5)', padding: theme.spacing.lg },
-  modalContent: { borderRadius: 12, padding: theme.spacing.lg },
-  modalTitle: { fontSize: 18, fontWeight: 'bold', marginBottom: theme.spacing.md, textAlign: 'center' },
-  pickerBtn: { padding: theme.spacing.md, borderRadius: 8, marginBottom: theme.spacing.md, borderWidth: 1 },
-  pickerBtnText: { fontSize: 14, fontWeight: '500' },
-  modalActions: { flexDirection: 'row', justifyContent: 'space-between', marginTop: theme.spacing.md },
-  modalBtn: { flex: 0.48, paddingVertical: 10 },
+  pickerTextWrap: { flex: 1, marginLeft: theme.spacing.sm },
+  modalActions: { flexDirection: 'row', gap: theme.spacing.sm, marginTop: theme.spacing.md },
+  modalBtn: { flex: 1 },
 });

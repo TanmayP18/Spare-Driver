@@ -1,17 +1,30 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   Modal,
+  Pressable,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+  FlaskConical,
+  Info,
+  KeyRound,
+  RefreshCw,
+  ShieldCheck,
+  WifiOff,
+  X,
+} from 'lucide-react-native';
 import { theme } from '../theme';
 import { useAppTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
+import { formatCurrency } from '../utils/pricingUtils';
+import { IconBadge } from './IconBadge';
+import { PrimaryButton } from './PrimaryButton';
 
 export function validateRazorpayTestKey(key?: string): {
   valid: boolean;
@@ -55,7 +68,7 @@ export const RazorpayCheckoutModal: React.FC<RazorpayCheckoutModalProps> = ({
   onDismiss,
   onError,
 }) => {
-  const { colors, isDark } = useAppTheme();
+  const { colors } = useAppTheme();
   const { t } = useLanguage();
   const insets = useSafeAreaInsets();
   const [webError, setWebError] = useState<string | null>(null);
@@ -166,39 +179,88 @@ export const RazorpayCheckoutModal: React.FC<RazorpayCheckoutModalProps> = ({
     }
   };
 
+  const confirmDismiss = () => {
+    if (!keyCheck.valid || webError) {
+      onDismiss();
+      return;
+    }
+    Alert.alert(t('bk5_cancelPaymentTitle'), t('bk5_cancelPaymentMsg'), [
+      { text: t('bk5_keepPaying'), style: 'cancel' },
+      { text: t('cancel'), style: 'destructive', onPress: onDismiss },
+    ]);
+  };
+
+  const retryCheckout = () => {
+    setWebError(null);
+    setWebLoading(true);
+    setReloadNonce((n) => n + 1);
+  };
+
+  const keyTitle =
+    keyCheck.reason === 'live_key_rejected'
+      ? t('razorpayLiveKeyRejectedTitle')
+      : t('razorpayTestKeyMissingTitle');
+  const keyMsg =
+    keyCheck.reason === 'live_key_rejected'
+      ? t('razorpayLiveKeyRejectedMsg')
+      : t('razorpayTestKeyMissingMsg');
+
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onDismiss}>
+    <Modal visible={visible} animationType="slide" onRequestClose={confirmDismiss}>
       <View style={[styles.container, { backgroundColor: colors.background }]}>
         <View
           style={[
             styles.header,
             {
               backgroundColor: colors.surface,
-              borderBottomColor: colors.border,
-              paddingTop: Math.max(insets.top, 14),
+              borderBottomColor: colors.borderSubtle,
+              paddingTop: insets.top + theme.spacing.sm,
             },
           ]}
         >
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>
-              {t('razorpayTestModeBadge')}
+          <IconBadge icon={ShieldCheck} tone="success" size="md" />
+          <View style={styles.headerText}>
+            <Text
+              style={[styles.headerTitle, { color: colors.textPrimary }]}
+              numberOfLines={1}
+            >
+              {t('bk5_escrowSecured')}
             </Text>
+            <View style={styles.headerMetaRow}>
+              <Text style={[styles.amount, { color: colors.textPrimary }]}>
+                {formatCurrency(amountInr)}
+              </Text>
+              <View style={[styles.pill, { backgroundColor: colors.warningSoft }]}>
+                <FlaskConical size={12} color={colors.warningSoftText} />
+                <Text style={[styles.pillText, { color: colors.warningSoftText }]}>
+                  {t('bk5_testModePill')}
+                </Text>
+              </View>
+            </View>
           </View>
-          <TouchableOpacity onPress={onDismiss} style={styles.closeBtn}>
-            <Text style={[styles.closeBtnText, { color: colors.danger }]}>✕</Text>
-          </TouchableOpacity>
+          <Pressable
+            onPress={confirmDismiss}
+            hitSlop={theme.hitSlop}
+            accessibilityRole="button"
+            accessibilityLabel={t('cancel')}
+            style={({ pressed }) => [
+              styles.closeBtn,
+              { backgroundColor: colors.surfaceSunken, opacity: pressed ? 0.7 : 1 },
+            ]}
+          >
+            <X size={20} color={colors.textPrimary} />
+          </Pressable>
         </View>
+
         {keyCheck.valid && (
           <View
             style={[
               styles.tipBanner,
-              {
-                backgroundColor: isDark ? colors.surfaceVariant : '#EFF6FF',
-                borderBottomColor: colors.border,
-              },
+              { backgroundColor: colors.infoSoft, borderBottomColor: colors.borderSubtle },
             ]}
           >
-            <Text style={[styles.tipBannerText, { color: isDark ? colors.textPrimary : '#1E40AF' }]}>
+            <Info size={16} color={colors.infoSoftText} />
+            <Text style={[styles.tipBannerText, { color: colors.infoSoftText }]}>
               {t('razorpayTestModeTip')}
             </Text>
           </View>
@@ -206,26 +268,15 @@ export const RazorpayCheckoutModal: React.FC<RazorpayCheckoutModalProps> = ({
 
         {!keyCheck.valid ? (
           <View style={styles.center}>
-            <Text style={[styles.errorTitle, { color: colors.danger }]}>
-              {keyCheck.reason === 'live_key_rejected'
-                ? t('razorpayLiveKeyRejectedTitle')
-                : t('razorpayTestKeyMissingTitle')}
-            </Text>
-            <Text style={[styles.errorDesc, { color: colors.textSecondary }]}>
-              {keyCheck.reason === 'live_key_rejected'
-                ? t('razorpayLiveKeyRejectedMsg')
-                : t('razorpayTestKeyMissingMsg')}
-            </Text>
-            <TouchableOpacity
-              onPress={onDismiss}
-              style={[styles.retryBtn, { backgroundColor: colors.primary }]}
-            >
-              <Text style={styles.retryBtnText}>{t('closeBtn')}</Text>
-            </TouchableOpacity>
+            <IconBadge icon={KeyRound} tone="danger" size="lg" />
+            <Text style={[styles.errorTitle, { color: colors.textPrimary }]}>{keyTitle}</Text>
+            <Text style={[styles.errorDesc, { color: colors.textSecondary }]}>{keyMsg}</Text>
+            <PrimaryButton title={t('closeBtn')} onPress={onDismiss} fullWidth />
           </View>
         ) : webError ? (
           <View style={styles.center}>
-            <Text style={[styles.errorTitle, { color: colors.danger }]}>
+            <IconBadge icon={WifiOff} tone="danger" size="lg" />
+            <Text style={[styles.errorTitle, { color: colors.textPrimary }]}>
               {t('razorpayOfflineTitle')}
             </Text>
             <Text style={[styles.errorDesc, { color: colors.textSecondary }]}>{webError}</Text>
@@ -233,36 +284,24 @@ export const RazorpayCheckoutModal: React.FC<RazorpayCheckoutModalProps> = ({
               {t('razorpayTestModeTip')}
             </Text>
             <View style={styles.errorActions}>
-              <TouchableOpacity
-                onPress={() => {
-                  setWebError(null);
-                  setWebLoading(true);
-                  setReloadNonce((n) => n + 1);
-                }}
-                style={[styles.retryBtn, { backgroundColor: colors.primary }]}
-              >
-                <Text style={styles.retryBtnText}>{t('retry')}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
+              <PrimaryButton
+                title={t('retry')}
+                icon={RefreshCw}
+                onPress={retryCheckout}
+                style={styles.errorBtn}
+              />
+              <PrimaryButton
+                title={t('cancel')}
+                variant="secondary"
                 onPress={onDismiss}
-                style={[
-                  styles.retryBtn,
-                  {
-                    backgroundColor: isDark ? colors.surfaceVariant : '#E2E8F0',
-                    marginLeft: 10,
-                  },
-                ]}
-              >
-                <Text style={[styles.retryBtnText, { color: colors.textPrimary }]}>
-                  {t('cancel')}
-                </Text>
-              </TouchableOpacity>
+                style={styles.errorBtn}
+              />
             </View>
           </View>
         ) : (
-          <View style={{ flex: 1 }}>
+          <View style={styles.webWrap}>
             {webLoading && (
-              <View style={styles.loadingOverlay}>
+              <View style={[styles.loadingOverlay, { backgroundColor: colors.background }]}>
                 <ActivityIndicator size="large" color={colors.primary} />
                 <Text style={[styles.loadingText, { color: colors.textSecondary }]}>
                   {t('openingRazorpayCheckout')}
@@ -284,6 +323,7 @@ export const RazorpayCheckoutModal: React.FC<RazorpayCheckoutModalProps> = ({
             />
           </View>
         )}
+        <View style={{ height: insets.bottom, backgroundColor: colors.background }} />
       </View>
     </Modal>
   );
@@ -294,27 +334,71 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
     paddingHorizontal: theme.spacing.md,
-    paddingVertical: 14,
-    borderBottomWidth: 1,
+    paddingBottom: theme.spacing.sm + theme.spacing.xs,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    gap: theme.spacing.sm + theme.spacing.xs,
   },
-  headerTitle: { fontSize: 13, fontWeight: 'bold' },
+  headerText: { flex: 1, minWidth: 0 },
+  headerTitle: { ...theme.typography.label },
+  headerMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: theme.spacing.xxs,
+    gap: theme.spacing.sm,
+  },
+  amount: { ...theme.typography.heading, ...theme.tabularNums, flexShrink: 0 },
+  pill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.xs,
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: theme.spacing.xxs,
+    borderRadius: theme.radii.pill,
+  },
+  pillText: { ...theme.typography.micro },
+  closeBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   tipBanner: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: theme.spacing.sm,
     paddingHorizontal: theme.spacing.md,
-    paddingVertical: 8,
-    borderBottomWidth: 1,
+    paddingVertical: theme.spacing.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  tipBannerText: { fontSize: 11.5, lineHeight: 16, fontWeight: '600' },
-  tipErrorText: { fontSize: 12, textAlign: 'center', lineHeight: 17, marginBottom: 16, fontStyle: 'italic' },
-  closeBtn: { padding: 6, marginLeft: 8 },
-  closeBtnText: { fontSize: 18, fontWeight: 'bold' },
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: theme.spacing.lg },
-  errorTitle: { fontSize: 17, fontWeight: 'bold', textAlign: 'center', marginBottom: 8 },
-  errorDesc: { fontSize: 13, textAlign: 'center', lineHeight: 19, marginBottom: 18 },
-  errorActions: { flexDirection: 'row', alignItems: 'center' },
-  retryBtn: { paddingHorizontal: 18, paddingVertical: 10, borderRadius: 8 },
-  retryBtnText: { color: '#FFFFFF', fontWeight: 'bold', fontSize: 14 },
+  tipBannerText: { ...theme.typography.small, flex: 1, lineHeight: 17 },
+  tipErrorText: {
+    ...theme.typography.small,
+    textAlign: 'center',
+    marginBottom: theme.spacing.md,
+  },
+  center: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: theme.spacing.lg,
+  },
+  errorTitle: {
+    ...theme.typography.heading,
+    textAlign: 'center',
+    marginTop: theme.spacing.md,
+    marginBottom: theme.spacing.sm,
+  },
+  errorDesc: {
+    ...theme.typography.bodyMd,
+    textAlign: 'center',
+    lineHeight: 20,
+    marginBottom: theme.spacing.md,
+  },
+  errorActions: { flexDirection: 'row', alignSelf: 'stretch', gap: theme.spacing.sm },
+  errorBtn: { flex: 1 },
+  webWrap: { flex: 1 },
   loadingOverlay: {
     position: 'absolute',
     top: 0,
@@ -325,5 +409,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     zIndex: 1,
   },
-  loadingText: { marginTop: 10, fontSize: 13 },
+  loadingText: { ...theme.typography.bodyMd, marginTop: theme.spacing.sm },
 });

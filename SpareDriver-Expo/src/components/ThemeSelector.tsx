@@ -1,68 +1,70 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Moon, Smartphone, Sun, type LucideIcon } from 'lucide-react-native';
 import { useAppTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
-import { ThemeMode } from '../theme';
+import { theme, ThemeMode } from '../theme';
 
 interface ThemeSelectorProps {
+  /** Icon-only segments for tight headers. */
   compact?: boolean;
 }
 
+const OPTIONS: { mode: ThemeMode; labelKey: string; Icon: LucideIcon }[] = [
+  { mode: 'light', labelKey: 'themeLight', Icon: Sun },
+  { mode: 'dark', labelKey: 'themeDark', Icon: Moon },
+  { mode: 'system', labelKey: 'themeSystem', Icon: Smartphone },
+];
+
+/** Segmented Light / Dark / System control. */
 export const ThemeSelector: React.FC<ThemeSelectorProps> = ({ compact }) => {
-  const { themeMode, setThemeMode, colors, isDark } = useAppTheme();
+  const { themeMode, setThemeMode, colors } = useAppTheme();
   const { t } = useLanguage();
 
-  const options: { mode: ThemeMode; label: string; icon: string }[] = [
-    { mode: 'light', label: t('themeLight'), icon: '☀️' },
-    { mode: 'dark', label: t('themeDark'), icon: '🌙' },
-    { mode: 'system', label: t('themeSystem'), icon: '⚙️' },
-  ];
-
   return (
-    <View style={[styles.container, compact && styles.compactContainer]}>
-      {options.map((opt) => {
-        const isSelected = themeMode === opt.mode;
+    <View
+      accessibilityRole="radiogroup"
+      style={[
+        styles.track,
+        compact ? styles.trackCompact : styles.trackFull,
+        { backgroundColor: colors.surfaceSunken, borderColor: colors.border },
+      ]}
+    >
+      {OPTIONS.map(({ mode, labelKey, Icon }) => {
+        const selected = themeMode === mode;
+        const label = t(labelKey);
+        const fg = selected ? colors.textOnPrimary : colors.textSecondary;
         return (
-          <TouchableOpacity
-            key={opt.mode}
-            onPress={() => setThemeMode(opt.mode)}
-            activeOpacity={0.7}
-            accessibilityRole="button"
-            accessibilityLabel={`${opt.label} theme`}
-            accessibilityState={{ selected: isSelected }}
-            style={[
-              styles.pill,
-              compact && styles.compactPill,
+          <Pressable
+            key={mode}
+            onPress={() => setThemeMode(mode)}
+            hitSlop={compact ? theme.hitSlop : undefined}
+            accessibilityRole="radio"
+            accessibilityLabel={t('ds_themeOptionA11y', { mode: label })}
+            accessibilityState={{ selected, checked: selected }}
+            testID={`theme-option-${mode}`}
+            style={({ pressed }) => [
+              styles.segment,
+              compact ? styles.segmentCompact : styles.segmentFull,
               {
-                backgroundColor: isSelected
-                  ? colors.primary
-                  : isDark
-                  ? colors.surfaceVariant
-                  : '#F1F5F9',
-                borderColor: isSelected
-                  ? colors.primary
-                  : isDark
-                  ? colors.border
-                  : '#CBD5E1',
+                backgroundColor: selected ? colors.primary : 'transparent',
+                opacity: pressed && !selected ? 0.7 : 1,
               },
             ]}
           >
-            <View style={styles.pillContent}>
-              <Text style={[styles.pillIcon, compact && styles.compactPillIcon]}>{opt.icon}</Text>
+            <Icon size={compact ? 16 : 18} color={fg} strokeWidth={2.25} />
+            {!compact && (
               <Text
                 style={[
-                  styles.pillText,
-                  compact && styles.compactPillText,
-                  {
-                    color: isSelected ? '#FFFFFF' : colors.textPrimary,
-                    fontWeight: isSelected ? '700' : '500',
-                  },
+                  styles.segmentText,
+                  { color: selected ? colors.textOnPrimary : colors.textPrimary },
                 ]}
+                numberOfLines={1}
               >
-                {opt.label}
+                {label}
               </Text>
-            </View>
-          </TouchableOpacity>
+            )}
+          </Pressable>
         );
       })}
     </View>
@@ -70,43 +72,39 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({ compact }) => {
 };
 
 const styles = StyleSheet.create({
-  container: {
+  track: {
     flexDirection: 'row',
-    gap: 8,
-    marginVertical: 8,
-  },
-  compactContainer: {
-    gap: 4,
-    marginVertical: 0,
-  },
-  pill: {
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 20,
+    borderRadius: theme.radii.pill,
     borderWidth: 1,
+    padding: 3,
+  },
+  trackFull: {
+    alignSelf: 'stretch',
+    marginVertical: theme.spacing.sm,
+  },
+  trackCompact: {
+    alignSelf: 'flex-start',
+    flexShrink: 0,
+  },
+  segment: {
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  compactPill: {
-    paddingVertical: 4,
-    paddingHorizontal: 8,
-    borderRadius: 14,
-  },
-  pillContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    borderRadius: theme.radii.pill,
     gap: 6,
   },
-  pillIcon: {
-    fontSize: 14,
+  segmentFull: {
+    flex: 1,
+    minHeight: 42,
+    paddingHorizontal: theme.spacing.sm,
   },
-  compactPillIcon: {
-    fontSize: 11,
+  segmentCompact: {
+    width: 36,
+    height: 30,
   },
-  pillText: {
+  segmentText: {
     fontSize: 13,
-  },
-  compactPillText: {
-    fontSize: 11,
+    fontWeight: '600',
+    flexShrink: 1,
   },
 });

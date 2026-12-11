@@ -15,43 +15,26 @@ import { BookingDetails } from '../screens/customer/BookingDetails';
 import { ReplacementDriverDiscovery } from '../screens/customer/ReplacementDriverDiscovery';
 import { WriteReview } from '../screens/customer/WriteReview';
 import { ReportUser } from '../screens/customer/ReportUser';
-import { Home, List, Bell, User } from 'lucide-react-native';
-import { useAppTheme } from '../context/ThemeContext';
+import { Bell, ClipboardList, House, User } from 'lucide-react-native';
+import { renderTabIcon, useStackScreenOptions, useTabScreenOptions } from './tabBarTheme';
 import { useLanguage } from '../context/LanguageContext';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
 
 const MainTabs = () => {
-  const { colors, isDark } = useAppTheme();
   const { t } = useLanguage();
+  const screenOptions = useTabScreenOptions();
 
   return (
-    <Tab.Navigator
-      screenOptions={{
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.textSecondary,
-        tabBarStyle: {
-          backgroundColor: colors.surface,
-          borderTopColor: colors.border,
-        },
-        headerStyle: {
-          backgroundColor: colors.surface,
-        },
-        headerTintColor: colors.primary,
-        headerTitleStyle: {
-          fontWeight: '600',
-          color: colors.textPrimary,
-        },
-      }}
-    >
+    <Tab.Navigator screenOptions={screenOptions}>
       <Tab.Screen
         name="Home"
         component={CustomerHome}
         options={{
           tabBarLabel: t('navHome'),
           headerTitle: t('appName'),
-          tabBarIcon: ({ color, size }) => <Home color={color} size={size} />,
+          tabBarIcon: renderTabIcon(House),
         }}
       />
       <Tab.Screen
@@ -60,7 +43,7 @@ const MainTabs = () => {
         options={{
           tabBarLabel: t('navBookings'),
           headerTitle: t('navBookings'),
-          tabBarIcon: ({ color, size }) => <List color={color} size={size} />,
+          tabBarIcon: renderTabIcon(ClipboardList),
         }}
       />
       <Tab.Screen
@@ -69,7 +52,7 @@ const MainTabs = () => {
         options={{
           tabBarLabel: t('navAlerts'),
           headerTitle: t('notifications'),
-          tabBarIcon: ({ color, size }) => <Bell color={color} size={size} />,
+          tabBarIcon: renderTabIcon(Bell),
         }}
       />
       <Tab.Screen
@@ -78,7 +61,7 @@ const MainTabs = () => {
         options={{
           tabBarLabel: t('navProfile'),
           headerTitle: t('navProfile'),
-          tabBarIcon: ({ color, size }) => <User color={color} size={size} />,
+          tabBarIcon: renderTabIcon(User),
         }}
       />
     </Tab.Navigator>
@@ -86,19 +69,11 @@ const MainTabs = () => {
 };
 
 export const CustomerNavigator = () => {
-  const { colors } = useAppTheme();
   const { t } = useLanguage();
+  const screenOptions = useStackScreenOptions();
 
   return (
-    <Stack.Navigator
-      initialRouteName="MainTabs"
-      screenOptions={{
-        headerStyle: { backgroundColor: colors.surface },
-        headerTintColor: colors.primary,
-        headerTitleStyle: { fontWeight: '600', color: colors.textPrimary },
-        headerShadowVisible: false,
-      }}
-    >
+    <Stack.Navigator initialRouteName="MainTabs" screenOptions={screenOptions}>
       <Stack.Screen name="MainTabs" component={MainTabs} options={{ headerShown: false }} />
       <Stack.Screen name="TripRequirements" component={TripRequirements} options={{ title: t('titleTripDetails') }} />
       <Stack.Screen name="AvailableDrivers" component={AvailableDrivers} options={{ title: t('titleSelectDriver') }} />

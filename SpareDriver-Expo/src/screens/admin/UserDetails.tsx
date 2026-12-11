@@ -1,20 +1,26 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Alert } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ShieldCheck, Star, Route, Ban, UserCheck, Gavel, Hash } from 'lucide-react-native';
 import { theme } from '../../theme';
 import { AdminService } from '../../services/adminService';
 import { UserSummary } from '../../types';
 import { formatRating } from '../../utils/formatters';
-import { BaseCard } from '../../components/BaseCard';
+import { AppCard } from '../../components/AppCard';
+import { Avatar } from '../../components/Avatar';
+import { IconBadge } from '../../components/IconBadge';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { AdminPill } from './adminBadges';
 
 export const UserDetails = ({ route, navigation }: any) => {
   const { userId } = route.params;
   const [user, setUser] = useState<UserSummary | null>(null);
 
-  const { colors, isDark } = useAppTheme();
+  const { colors } = useAppTheme();
   const { t } = useLanguage();
+  const insets = useSafeAreaInsets();
 
   const fetchUser = async () => {
     const data = await AdminService.getUserById(userId);
@@ -61,101 +67,131 @@ export const UserDetails = ({ route, navigation }: any) => {
     );
   }
 
+  const isActive = user.status === 'active';
+  const isDriver = user.role === 'driver';
+  const footerPad = Math.max(insets.bottom, theme.spacing.md);
+
+  const renderRow = (Icon: typeof Hash, label: string, value: string, valueColor?: string) => (
+    <View style={[styles.statRow, { borderBottomColor: colors.borderSubtle }]}>
+      <Icon size={16} color={colors.textSecondary} />
+      <Text style={[styles.statLabel, { color: colors.textSecondary }]} numberOfLines={1}>
+        {label}
+      </Text>
+      <Text
+        style={[styles.statValue, theme.tabularNums, { color: valueColor ?? colors.textPrimary }]}
+        numberOfLines={1}
+      >
+        {value}
+      </Text>
+    </View>
+  );
+
   return (
-    <ScrollView style={[styles.container, { backgroundColor: colors.background }]} contentContainerStyle={styles.content}>
-      <BaseCard style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-        <View style={styles.headerRow}>
-          <Text style={[styles.name, { color: colors.textPrimary }]}>{user.name}</Text>
-          <View
-            style={[
-              styles.roleBadge,
-              {
-                backgroundColor:
-                  user.role === 'driver'
-                    ? isDark ? '#065F46' : '#D1FAE5'
-                    : isDark ? '#1E40AF' : '#DBEAFE',
-              },
-            ]}
-          >
-            <Text
-              style={[
-                styles.roleText,
-                {
-                  color:
-                    user.role === 'driver'
-                      ? isDark ? '#A7F3D0' : '#047857'
-                      : isDark ? '#BFDBFE' : '#1D4ED8',
-                },
-              ]}
-            >
-              {user.role.toUpperCase()}
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: 96 + footerPad }]}>
+        <AppCard variant="elevated" style={styles.card}>
+          <View style={styles.headerRow}>
+            <Avatar name={user.name} size={56} />
+            <View style={styles.headerText}>
+              <Text style={[styles.name, { color: colors.textPrimary }]} numberOfLines={2}>
+                {user.name}
+              </Text>
+              <View style={styles.pillRow}>
+                <AdminPill label={user.role.toUpperCase()} tone={isDriver ? 'success' : 'info'} />
+                <AdminPill
+                  label={isActive ? t('a7_active') : t('a7_suspended')}
+                  tone={isActive ? 'success' : 'danger'}
+                />
+              </View>
+            </View>
+          </View>
+          <View style={[styles.uidBox, { backgroundColor: colors.surfaceSunken }]}>
+            <Text style={[styles.uidLabel, { color: colors.textSecondary }]}>{t('a7_userIdLabel')}</Text>
+            <Text style={[styles.uidValue, theme.tabularNums, { color: colors.textPrimary }]} selectable>
+              {user.id}
             </Text>
           </View>
-        </View>
+        </AppCard>
 
-        <Text style={[styles.detailText, { color: colors.textSecondary }]}>UID: {user.id}</Text>
-        <Text style={[styles.detailText, { color: colors.textSecondary }]}>
-          {t('accountStatusLabel')}{' '}
-          <Text style={{ fontWeight: 'bold', color: user.status === 'active' ? colors.success : colors.danger }}>
-            {user.status.toUpperCase()}
-          </Text>
-        </Text>
-        
-        {user.role === 'driver' && (
-          <>
-            <Text style={[styles.detailText, { color: colors.textSecondary }]}>
-              {t('verificationStatusPrefix')}{' '}
-              <Text style={{ fontWeight: 'bold', color: colors.textPrimary }}>
-                {(user.verificationStatus || 'unverified').toUpperCase()}
-              </Text>
-            </Text>
-            <Text style={[styles.detailText, { color: colors.textSecondary }]}>
-              {t('ratingPrefix')} ★ {formatRating(user.rating)}
-            </Text>
-          </>
-        )}
-      </BaseCard>
+        <AppCard variant="elevated" style={styles.card}>
+          <View style={styles.sectionHeader}>
+            <IconBadge icon={Route} tone="primary" size="sm" />
+            <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>{t('platformActivityTitle')}</Text>
+          </View>
+          {renderRow(
+            isActive ? UserCheck : Ban,
+            t('accountStatusLabel'),
+            user.status.toUpperCase(),
+            isActive ? colors.success : colors.danger,
+          )}
+          {isDriver &&
+            renderRow(
+              ShieldCheck,
+              t('verificationStatusPrefix'),
+              (user.verificationStatus || 'unverified').toUpperCase(),
+            )}
+          {isDriver && renderRow(Star, t('ratingPrefix'), formatRating(user.rating))}
+          {renderRow(Route, t('completedTripsPrefix'), String(user.completedTrips))}
+        </AppCard>
+      </ScrollView>
 
-      <BaseCard style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>{t('platformActivityTitle')}</Text>
-        <View style={[styles.statRow, { borderBottomColor: colors.border }]}>
-          <Text style={[styles.statLabel, { color: colors.textSecondary }]}>{t('completedTripsPrefix')}</Text>
-          <Text style={[styles.statValue, { color: colors.textPrimary }]}>{user.completedTrips}</Text>
-        </View>
-      </BaseCard>
-
-      <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>{t('administrativeControlsTitle')}</Text>
-      <PrimaryButton
-        title={user.status === 'active' ? t('suspendUserAccountBtn') : t('reactivateUserAccountBtn')}
-        onPress={handleToggleStatus}
+      <View
         style={[
-          styles.actionBtn,
-          {
-            backgroundColor: user.status === 'active' ? 'transparent' : colors.primary,
-            borderColor: colors.danger,
-            borderWidth: user.status === 'active' ? 1 : 0,
-          },
+          styles.footer,
+          { backgroundColor: colors.surface, borderTopColor: colors.borderSubtle, paddingBottom: footerPad },
         ]}
-        textStyle={{ color: user.status === 'active' ? colors.danger : '#FFFFFF' }}
-      />
-    </ScrollView>
+      >
+        <View style={styles.footerTitleRow}>
+          <Gavel size={14} color={colors.textSecondary} />
+          <Text style={[styles.footerTitle, { color: colors.textSecondary }]}>
+            {t('administrativeControlsTitle')}
+          </Text>
+        </View>
+        <PrimaryButton
+          title={isActive ? t('suspendUserAccountBtn') : t('reactivateUserAccountBtn')}
+          onPress={handleToggleStatus}
+          variant={isActive ? 'danger' : 'primary'}
+          icon={isActive ? Ban : UserCheck}
+          fullWidth
+        />
+      </View>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: theme.spacing.lg },
-  loadingText: { marginTop: 12, fontSize: 14 },
+  loadingText: { marginTop: theme.spacing.sm, fontSize: 14 },
   content: { padding: theme.spacing.md },
-  card: { borderWidth: 1, marginBottom: theme.spacing.md, padding: theme.spacing.md },
-  headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
-  name: { fontSize: 20, fontWeight: 'bold' },
-  roleBadge: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12 },
-  roleText: { fontSize: 11, fontWeight: 'bold' },
-  detailText: { fontSize: 14, marginBottom: 4 },
-  sectionTitle: { fontSize: 16, fontWeight: 'bold', marginBottom: theme.spacing.sm, marginTop: theme.spacing.xs },
-  statRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8, borderBottomWidth: 1 },
-  statLabel: { fontSize: 14 },
-  statValue: { fontSize: 14, fontWeight: 'bold' },
-  actionBtn: { marginTop: 8 },
+  card: { marginBottom: theme.spacing.md, padding: theme.spacing.md },
+  headerRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md },
+  headerText: { flex: 1 },
+  name: { fontSize: 20, fontWeight: '700' },
+  pillRow: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.xs, marginTop: theme.spacing.xs },
+  uidBox: { marginTop: theme.spacing.md, padding: theme.spacing.sm, borderRadius: theme.radii.md },
+  uidLabel: { fontSize: 11, fontWeight: '600', marginBottom: theme.spacing.xxs },
+  uidValue: { fontSize: 13 },
+  sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, marginBottom: theme.spacing.sm },
+  sectionTitle: { flex: 1, fontSize: 16, fontWeight: '700' },
+  statRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.sm,
+    paddingVertical: theme.spacing.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  statLabel: { flex: 1, fontSize: 14 },
+  statValue: { flexShrink: 0, maxWidth: '55%', fontSize: 14, fontWeight: '700' },
+  footer: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    paddingHorizontal: theme.spacing.md,
+    paddingTop: theme.spacing.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  footerTitleRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs, marginBottom: theme.spacing.sm },
+  footerTitle: { fontSize: 12, fontWeight: '600' },
 });

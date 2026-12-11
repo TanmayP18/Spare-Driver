@@ -1,20 +1,34 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { View, Text, StyleSheet, ScrollView, StatusBar } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+  ArrowRight,
+  BadgeCheck,
+  Bell,
+  CarFront,
+  ChevronRight,
+  IndianRupee,
+  Route,
+  Star,
+  Users,
+} from 'lucide-react-native';
+import { getAuth } from '@react-native-firebase/auth';
 import { theme } from '../../theme';
-import { BaseCard } from '../../components/BaseCard';
+import { AppCard } from '../../components/AppCard';
 import { Avatar } from '../../components/Avatar';
 import { PrimaryButton } from '../../components/PrimaryButton';
-import { Logo } from '../../components/Logo';
-import { getAuth } from '@react-native-firebase/auth';
+import { SectionHeader } from '../../components/SectionHeader';
+import { IconBadge } from '../../components/IconBadge';
+import { BookingCard } from '../../components/BookingCard';
 import { CustomerService } from '../../services/customerService';
 import { BookingService } from '../../services/bookingService';
 import { formatRating } from '../../utils/formatters';
-import { formatCurrency } from '../../utils/pricingUtils';
 import { Booking } from '../../types';
-import { StatusBadge } from '../../components/StatusBadge';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
+
+/** Space reserved below the content so the last card clears the floating tab bar. */
+const TAB_BAR_CLEARANCE = 96;
 
 export const CustomerHome = ({ navigation }: any) => {
   const [name, setName] = useState('Guest');
@@ -22,6 +36,7 @@ export const CustomerHome = ({ navigation }: any) => {
   const [activeBookings, setActiveBookings] = useState<Booking[]>([]);
   const { colors, isDark } = useAppTheme();
   const { t } = useLanguage();
+  const insets = useSafeAreaInsets();
 
   useEffect(() => {
     const fetchProfileAndData = async () => {
@@ -43,151 +58,170 @@ export const CustomerHome = ({ navigation }: any) => {
     return unsub;
   }, [navigation]);
 
+  const firstName = name.split(' ')[0];
+
+  // Brand hero surface: deep navy in both modes; foregrounds are fixed light
+  // tones chosen for >= 4.5:1 contrast against it.
+  const hero = {
+    bg: isDark ? '#0F1A33' : '#1E3A8A',
+    border: isDark ? 'rgba(147,197,253,0.18)' : 'transparent',
+    title: '#FFFFFF',
+    body: '#DBEAFE',
+    eyebrow: '#BFDBFE',
+    pillBg: 'rgba(255,255,255,0.12)',
+    pillBorder: 'rgba(255,255,255,0.18)',
+    pillText: '#EFF6FF',
+    iconBg: 'rgba(255,255,255,0.14)',
+  };
+
+  const trustPills = [
+    { key: 'verified', icon: BadgeCheck, label: t('home3_trustVerified') },
+    { key: 'rates', icon: IndianRupee, label: t('home3_trustRates') },
+    { key: 'multi', icon: Route, label: t('home3_trustMultiStop') },
+  ];
+
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={['left', 'right']}>
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        {/* HEADER */}
+      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
+      <ScrollView
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingTop: insets.top + theme.spacing.md, paddingBottom: insets.bottom + TAB_BAR_CLEARANCE },
+        ]}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* GREETING */}
         <View style={styles.header}>
-          <Logo size="small" style={{ justifyContent: 'flex-start', marginBottom: 8 }} />
-          <Text style={[styles.greeting, { color: colors.textPrimary }]}>
-            {t('welcomeGreeting', { name: name.split(' ')[0] })}
-          </Text>
-          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-            {t('whatDoYouNeed')}
-          </Text>
+          <View style={styles.headerTexts}>
+            <Text style={[styles.greeting, { color: colors.textPrimary }]} numberOfLines={1}>
+              {t('home3_greeting', { name: firstName })}
+            </Text>
+            <Text style={[styles.subtitle, { color: colors.textSecondary }]}>{t('whatDoYouNeed')}</Text>
+          </View>
+          <Avatar name={name} size={44} />
         </View>
 
-        {/* BOOK A SPARE DRIVER CARD */}
-        <BaseCard style={styles.actionCard}>
-          <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>
-            {t('bookASpareDriver')}
-          </Text>
-          <Text style={[styles.cardDescription, { color: colors.textSecondary }]}>
-            {t('hireVerifiedProfessional')}
-          </Text>
+        {/* HERO */}
+        <View style={[styles.hero, { backgroundColor: hero.bg, borderColor: hero.border }]}>
+          <View style={styles.heroTop}>
+            <View style={[styles.heroIcon, { backgroundColor: hero.iconBg }]}>
+              <CarFront size={22} color={hero.title} strokeWidth={2} />
+            </View>
+            <View style={styles.heroTexts}>
+              <Text style={[styles.heroTitle, { color: hero.title }]}>{t('bookASpareDriver')}</Text>
+              <Text style={[styles.heroBody, { color: hero.body }]}>{t('hireVerifiedProfessional')}</Text>
+            </View>
+          </View>
+
+          <View style={styles.pillRow}>
+            {trustPills.map(p => {
+              const Icon = p.icon;
+              return (
+                <View key={p.key} style={[styles.pill, { backgroundColor: hero.pillBg, borderColor: hero.pillBorder }]}>
+                  <Icon size={13} color={hero.eyebrow} strokeWidth={2.2} />
+                  <Text style={[styles.pillText, { color: hero.pillText }]} numberOfLines={1}>
+                    {p.label}
+                  </Text>
+                </View>
+              );
+            })}
+          </View>
+
           <PrimaryButton
             title={t('findADriver')}
             onPress={() => navigation.navigate('TripRequirements')}
+            icon={ArrowRight}
+            size="lg"
+            fullWidth
           />
-        </BaseCard>
+        </View>
 
-        {/* ACTIVE BOOKINGS SECTION */}
+        {/* ACTIVE TRIPS */}
         <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
-            {t('activeBookings')}
-          </Text>
+          <SectionHeader title={t('activeBookings')} />
           {activeBookings.length === 0 ? (
-            <BaseCard style={styles.emptyCard}>
-              <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-                {t('noActiveBookings')}
-              </Text>
-            </BaseCard>
+            <AppCard variant="outlined" padding="lg" style={styles.emptyCard}>
+              <IconBadge icon={CarFront} tone="neutral" size="lg" />
+              <Text style={[styles.emptyText, { color: colors.textSecondary }]}>{t('noActiveBookings')}</Text>
+            </AppCard>
           ) : (
-            activeBookings.map((b) => {
-              const displayPrice = b.agreedPrice
-                ? `${formatCurrency(b.agreedPrice)} (${t('agreedPrice')})`
-                : b.currentOffer && b.currentOffer.status === 'pending'
-                ? `${formatCurrency(b.currentOffer.amount)} (${t('pendingOffer')})`
-                : `${t('estimatedPrefix')}${formatCurrency(b.estimatedRate || b.indicativePrice || 0)}`;
-
-              return (
-                <TouchableOpacity
-                  key={b.id}
-                  activeOpacity={0.8}
+            activeBookings.map(b => (
+              <View key={b.id} style={styles.bookingItem}>
+                {b.status === 'accepted' && b.startConfirmation?.status === 'pending' && (
+                  <View style={[styles.banner, { backgroundColor: colors.infoSoft, borderColor: colors.info }]}>
+                    <Bell size={16} color={colors.infoSoftText} strokeWidth={2.2} />
+                    <Text style={[styles.bannerText, { color: colors.infoSoftText }]}>
+                      {t('driverArrivedBannerHome')}
+                    </Text>
+                  </View>
+                )}
+                {b.status === 'in_progress' && b.completionConfirmation?.status === 'pending' && (
+                  <View style={[styles.banner, { backgroundColor: colors.successSoft, borderColor: colors.success }]}>
+                    <BadgeCheck size={16} color={colors.successSoftText} strokeWidth={2.2} />
+                    <Text style={[styles.bannerText, { color: colors.successSoftText }]}>
+                      {t('completionReqBannerHome')}
+                    </Text>
+                  </View>
+                )}
+                <BookingCard
+                  booking={b}
                   onPress={() => navigation.navigate('BookingDetails', { bookingId: b.id })}
-                >
-                  <BaseCard style={styles.activeBookingCard}>
-                    <View style={styles.activeBookingHeader}>
-                      <StatusBadge status={b.status} booking={b} />
-                      <Text style={[styles.activePrice, { color: colors.primary }]}>
-                        {displayPrice}
-                      </Text>
-                    </View>
-                    {b.status === 'accepted' && b.startConfirmation?.status === 'pending' && (
-                      <View style={{ backgroundColor: isDark ? '#1E3A8A' : '#EFF6FF', borderColor: colors.primary, borderWidth: 1, borderRadius: 6, padding: 8, marginVertical: 6 }}>
-                        <Text style={{ color: colors.primary, fontWeight: 'bold', fontSize: 13 }}>
-                          {t('driverArrivedBannerHome')}
-                        </Text>
-                      </View>
-                    )}
-                    {b.status === 'in_progress' && b.completionConfirmation?.status === 'pending' && (
-                      <View style={{ backgroundColor: isDark ? '#064E3B' : '#ECFDF5', borderColor: '#10B981', borderWidth: 1, borderRadius: 6, padding: 8, marginVertical: 6 }}>
-                        <Text style={{ color: '#047857', fontWeight: 'bold', fontSize: 13 }}>
-                          {t('completionReqBannerHome')}
-                        </Text>
-                      </View>
-                    )}
-                    <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8, marginTop: 4 }}>
-                      <Avatar
-                        name={b.driverSummary?.name || t('driverLabel')}
-                        initials={b.driverSummary?.initials}
-                        photoUrl={b.driverSummary?.photoUrl}
-                        size={40}
-                        style={{ marginRight: 10 }}
-                      />
-                      <Text style={[styles.driverName, { color: colors.textPrimary, flex: 1 }]}>
-                        {b.driverSummary?.name || t('assignedDriver')}
-                      </Text>
-                    </View>
-                    <Text style={[styles.tripDetails, { color: colors.textSecondary }]}>
-                      📅 {t('dateAtTime', { date: b.date, time: b.startTime })} ({t('durationHoursShort', { hours: b.durationHours })})
-                    </Text>
-                    <Text style={[styles.tripDetails, { color: colors.textSecondary }]}>
-                      📍 {b.pickupLocation}
-                    </Text>
-                    <TouchableOpacity
-                      style={[styles.viewChatBtn, { backgroundColor: colors.primary }]}
-                      onPress={() => navigation.navigate('BookingDetails', { bookingId: b.id })}
-                    >
-                      <Text style={styles.viewChatBtnText}>
-                        💬 {t('viewDetailsAndChat')}
-                      </Text>
-                    </TouchableOpacity>
-                  </BaseCard>
-                </TouchableOpacity>
-              );
-            })
+                />
+              </View>
+            ))
           )}
         </View>
 
-        {/* MY DRIVERS SECTION */}
+        {/* MY DRIVERS */}
         <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
-            {t('myDrivers')}
-          </Text>
+          <SectionHeader title={t('myDrivers')} />
           {myDrivers.length === 0 ? (
-            <BaseCard style={styles.emptyCard}>
-              <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-                {t('noDriversYet')}
-              </Text>
-            </BaseCard>
+            <AppCard variant="outlined" padding="lg" style={styles.emptyCard}>
+              <IconBadge icon={Users} tone="neutral" size="lg" />
+              <Text style={[styles.emptyText, { color: colors.textSecondary }]}>{t('noDriversYet')}</Text>
+            </AppCard>
           ) : (
             myDrivers.map((driver: any) => (
-              <BaseCard key={driver.id} style={styles.driverCard}>
+              <AppCard
+                key={driver.id}
+                padding="md"
+                style={styles.driverCard}
+                onPress={() => navigation.navigate('DriverProfile', { driverId: driver.id, searchParams: undefined })}
+                accessibilityLabel={driver.name}
+              >
                 <View style={styles.driverRow}>
                   <Avatar
                     name={driver.name}
                     initials={driver.initials}
                     photoUrl={driver.photoUrl}
-                    size={44}
-                    style={{ marginRight: 12 }}
+                    size={48}
+                    style={styles.driverAvatar}
                   />
-                  <View style={{ flex: 1 }}>
-                    <Text style={[styles.driverName, { color: colors.textPrimary }]}>
+                  <View style={styles.driverTexts}>
+                    <Text style={[styles.driverName, { color: colors.textPrimary }]} numberOfLines={1}>
                       {driver.name}
                     </Text>
-                    <Text style={[styles.driverStats, { color: colors.textSecondary }]}>
-                      {formatRating(driver.rating)} ★ • {t('tripsWithMeCount', { count: driver.tripsWithMe })}
-                    </Text>
+                    <View style={styles.statsRow}>
+                      <Star size={14} color={colors.starActive} fill={colors.starActive} strokeWidth={2} />
+                      <Text style={[styles.driverStats, theme.tabularNums, { color: colors.textPrimary }]}>
+                        {formatRating(driver.rating)}
+                      </Text>
+                      <Text style={[styles.driverStats, { color: colors.textSecondary }]}>{'  ·  '}</Text>
+                      <Text style={[styles.driverStats, { color: colors.textSecondary }]} numberOfLines={1}>
+                        {t('tripsWithMeCount', { count: driver.tripsWithMe })}
+                      </Text>
+                    </View>
                   </View>
-                  <PrimaryButton
-                    title={t('bookAgain')}
-                    onPress={() => navigation.navigate('TripRequirements', { preselectedDriver: driver })}
-                    style={styles.bookBtn}
-                    textStyle={styles.bookBtnText}
-                  />
+                  <ChevronRight size={20} color={colors.textSecondary} strokeWidth={2} />
                 </View>
-              </BaseCard>
+                <PrimaryButton
+                  title={t('bookAgain')}
+                  variant="outline"
+                  size="sm"
+                  onPress={() => navigation.navigate('TripRequirements', { preselectedDriver: driver })}
+                  style={styles.bookAgainBtn}
+                />
+              </AppCard>
             ))
           )}
         </View>
@@ -201,101 +235,128 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    padding: theme.spacing.md,
+    paddingHorizontal: theme.spacing.md,
   },
   header: {
-    marginTop: theme.spacing.md,
+    flexDirection: 'row',
+    alignItems: 'center',
     marginBottom: theme.spacing.md,
+  },
+  headerTexts: {
+    flex: 1,
+    marginRight: 12,
   },
   greeting: {
-    fontSize: 24,
-    fontWeight: '700',
+    ...theme.typography.title,
   },
   subtitle: {
-    fontSize: 14,
+    ...theme.typography.bodyMd,
     marginTop: 2,
   },
-  actionCard: {
+  hero: {
+    borderRadius: theme.radii.xl,
+    borderWidth: 1,
+    padding: theme.spacing.md + 4,
     marginBottom: theme.spacing.lg,
   },
-  cardTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    marginBottom: 4,
-  },
-  cardDescription: {
-    fontSize: 14,
+  heroTop: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
     marginBottom: theme.spacing.md,
-    lineHeight: 20,
+  },
+  heroIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: theme.radii.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
+  },
+  heroTexts: {
+    flex: 1,
+  },
+  heroTitle: {
+    ...theme.typography.heading,
+  },
+  heroBody: {
+    ...theme.typography.bodyMd,
+    marginTop: 2,
+  },
+  pillRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    marginBottom: theme.spacing.md,
+    marginHorizontal: -3,
+  },
+  pill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: theme.radii.pill,
+    borderWidth: 1,
+    paddingVertical: 5,
+    paddingHorizontal: 10,
+    margin: 3,
+  },
+  pillText: {
+    ...theme.typography.small,
+    marginLeft: 5,
   },
   section: {
     marginBottom: theme.spacing.lg,
   },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    marginBottom: theme.spacing.sm,
-  },
   emptyCard: {
-    padding: theme.spacing.lg,
     alignItems: 'center',
   },
   emptyText: {
-    fontSize: 14,
+    ...theme.typography.bodyMd,
+    textAlign: 'center',
+    marginTop: theme.spacing.sm,
   },
-  activeBookingCard: {
-    marginBottom: theme.spacing.sm,
-    padding: theme.spacing.md,
+  bookingItem: {
+    marginBottom: theme.spacing.sm + 4,
   },
-  activeBookingHeader: {
+  banner: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 8,
-  },
-  activePrice: {
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  driverName: {
-    fontSize: 16,
-    fontWeight: '700',
-    marginBottom: 4,
-  },
-  tripDetails: {
-    fontSize: 13,
-    marginBottom: 2,
-  },
-  viewChatBtn: {
-    marginTop: 10,
-    paddingVertical: 8,
+    borderWidth: 1,
+    borderRadius: theme.radii.md,
+    paddingVertical: 10,
     paddingHorizontal: 12,
-    borderRadius: 8,
-    alignItems: 'center',
+    marginBottom: theme.spacing.sm,
   },
-  viewChatBtnText: {
-    color: '#FFFFFF',
-    fontWeight: '700',
-    fontSize: 13,
+  bannerText: {
+    ...theme.typography.label,
+    flex: 1,
+    marginLeft: 8,
   },
   driverCard: {
-    marginBottom: theme.spacing.sm,
+    marginBottom: theme.spacing.sm + 4,
   },
   driverRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
   },
+  driverAvatar: {
+    marginRight: 12,
+  },
+  driverTexts: {
+    flex: 1,
+    marginRight: 8,
+  },
+  driverName: {
+    ...theme.typography.subheading,
+  },
+  statsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 3,
+  },
   driverStats: {
-    fontSize: 12,
-    marginTop: 2,
+    ...theme.typography.small,
+    marginLeft: 4,
+    flexShrink: 1,
   },
-  bookBtn: {
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    minHeight: 36,
-  },
-  bookBtnText: {
-    fontSize: 12,
+  bookAgainBtn: {
+    marginTop: theme.spacing.sm + 4,
   },
 });

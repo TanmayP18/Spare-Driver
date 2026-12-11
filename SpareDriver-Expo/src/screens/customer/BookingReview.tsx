@@ -1,8 +1,25 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, ScrollView, Alert } from 'react-native';
-import { theme } from '../../theme';
-import { BaseCard } from '../../components/BaseCard';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+  BadgeCheck,
+  CalendarDays,
+  Car,
+  CircleDot,
+  Clock,
+  FileText,
+  Info,
+  MapPin,
+  Route as RouteIcon,
+  ShieldCheck,
+  Star,
+  Wallet,
+} from 'lucide-react-native';
+import { theme, makeShadow } from '../../theme';
+import { AppCard } from '../../components/AppCard';
 import { Avatar } from '../../components/Avatar';
+import { IconBadge } from '../../components/IconBadge';
+import { SectionHeader } from '../../components/SectionHeader';
 import { formatRating } from '../../utils/formatters';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { BookingService } from '../../services/bookingService';
@@ -35,8 +52,9 @@ export const BookingReview = ({ route, navigation }: any) => {
 
   const [rateCard, setRateCard] = useState<StandardRateCard>(RateCardService.getCachedRateCard());
 
-  const { colors, isDark } = useAppTheme();
+  const { colors } = useAppTheme();
   const { t } = useLanguage();
+  const insets = useSafeAreaInsets();
 
   useEffect(() => {
     RateCardService.getRateCard().then((card) => {
@@ -56,7 +74,7 @@ export const BookingReview = ({ route, navigation }: any) => {
     searchParams.distanceKm ||
     (straightLineKm !== undefined ? roundDistanceKm(straightLineKm) : undefined);
 
-  let applicableDailyRate = isOutstation 
+  let applicableDailyRate = isOutstation
     ? (rateCard.dailyRateOutstation || 1000)
     : (rateCard.dailyRateLocal || 800);
 
@@ -183,97 +201,108 @@ export const BookingReview = ({ route, navigation }: any) => {
     await submitGuard.run(sendRequest);
   };
 
-  return (
-    <ScrollView style={[styles.container, { backgroundColor: colors.background }]} contentContainerStyle={styles.content}>
-      <Text style={[styles.title, { color: colors.textPrimary }]}>{t('reviewBooking')}</Text>
-      
-      <BaseCard>
-        <Text style={[styles.label, { color: colors.textSecondary }]}>{t('selectedDriver')}</Text>
-        <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8, marginBottom: 8 }}>
-          <Avatar
-            name={driver.name}
-            initials={driver.initials}
-            photoUrl={driver.photoUrl}
-            size={52}
-            style={{ marginRight: 12 }}
-          />
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.value, { color: colors.textPrimary, marginBottom: 2 }]}>
-              {driver.name} (★ {formatRating(driver.avgRating)})
-            </Text>
-            {driver.verificationStatus === 'verified' && (
-              <Text style={{ fontSize: 12, color: isDark ? '#34D399' : '#059669', fontWeight: '600' }}>
-                ✓ {t('verified')}
-              </Text>
-            )}
-          </View>
-        </View>
-        <Text style={[styles.rateInfo, { color: colors.primary }]}>
-          {t('basicRatePerDay')}: ₹{applicableDailyRate}/{t('day') || 'day'} ({isOutstation ? t('outstation') : t('localWithinCity')})
-        </Text>
-        {driver.customTerms ? (
-          <Text style={[styles.termsNote, { color: colors.textSecondary }]}>
-            📝 {driver.customTerms}
-          </Text>
-        ) : null}
-      </BaseCard>
+  const scheduleText =
+    searchParams.isMultiDay && searchParams.endDate && searchParams.endDate !== searchParams.date
+      ? `${searchParams.date} - ${searchParams.endDate} (${daysCount} ${t('daysCount') || 'Days'})`
+      : `${searchParams.date} (1 ${t('day') || 'Day'})`;
 
-      <BaseCard>
-        <Text style={[styles.label, { color: colors.textSecondary }]}>{t('tripSummary')}</Text>
-        <View style={[styles.row, { borderBottomColor: colors.border }]}>
-          <Text style={[styles.rowLabel, { color: colors.textSecondary }]}>{t('tripType')}:</Text>
-          <Text style={[styles.rowValue, { color: colors.textPrimary }]}>{isOutstation ? t('outstation') : t('localWithinCity')}</Text>
-        </View>
-        <View style={[styles.row, { borderBottomColor: colors.border }]}>
-          <Text style={[styles.rowLabel, { color: colors.textSecondary }]}>{t('tripDirectionLabel')}:</Text>
-          <Text style={[styles.rowValue, { color: colors.textPrimary }]}>
-            {tripDirection === 'one_way' ? t('oneWayOption') : t('roundTripOption')}
-          </Text>
-        </View>
-        <View style={[styles.row, { borderBottomColor: colors.border }]}>
-          <Text style={[styles.rowLabel, { color: colors.textSecondary }]}>{t('vehicleTypeLabel')}:</Text>
-          <Text style={[styles.rowValue, { color: colors.textPrimary }]}>
-            {t(getVehicleLabelKey(vehicleType))} ({transmission === 'automatic' ? t('autoTransmission') : t('manualTransmission')})
-          </Text>
-        </View>
-        <View style={[styles.row, { borderBottomColor: colors.border }]}>
-          <Text style={[styles.rowLabel, { color: colors.textSecondary }]}>{t('schedule')}:</Text>
-          <Text style={[styles.rowValue, { color: colors.textPrimary }]}>
-            {searchParams.isMultiDay && searchParams.endDate && searchParams.endDate !== searchParams.date
-              ? `${searchParams.date} - ${searchParams.endDate} (${daysCount} ${t('daysCount') || 'Days'})`
-              : `${searchParams.date} (1 ${t('day') || 'Day'})`}
-          </Text>
-        </View>
-        <View style={[styles.row, { borderBottomColor: colors.border }]}>
-          <Text style={[styles.rowLabel, { color: colors.textSecondary }]}>{t('startTime')}:</Text>
-          <Text style={[styles.rowValue, { color: colors.textPrimary }]}>{searchParams.time || '09:00 AM'}</Text>
-        </View>
-        {searchParams.estimatedReturnTime ? (
-          <View style={[styles.row, { borderBottomColor: colors.border }]}>
-            <Text style={[styles.rowLabel, { color: colors.textSecondary }]}>{t('estimatedReturnTime')}:</Text>
-            <Text style={[styles.rowValue, { color: colors.textPrimary }]}>{searchParams.estimatedReturnTime}</Text>
+  const destinationText =
+    destinationPlace?.address || searchParams.destination || (isOutstation ? t('outstation') : t('localWithinCity'));
+
+  const summaryRows: { label: string; value: string }[] = [
+    { label: t('tripType'), value: isOutstation ? t('outstation') : t('localWithinCity') },
+    { label: t('tripDirectionLabel'), value: tripDirection === 'one_way' ? t('oneWayOption') : t('roundTripOption') },
+    {
+      label: t('vehicleTypeLabel'),
+      value: `${t(getVehicleLabelKey(vehicleType))} (${transmission === 'automatic' ? t('autoTransmission') : t('manualTransmission')})`,
+    },
+    { label: t('schedule'), value: scheduleText },
+    { label: t('startTime'), value: searchParams.time || '09:00 AM' },
+  ];
+  if (searchParams.estimatedReturnTime) {
+    summaryRows.push({ label: t('estimatedReturnTime'), value: searchParams.estimatedReturnTime });
+  }
+  if (searchParams.distanceKm) {
+    summaryRows.push({ label: t('distanceKmOptional'), value: `${searchParams.distanceKm} km` });
+  }
+
+  const ctaTitle =
+    phase === 'confirming' ? t('confirmingRequest') : phase === 'sending' ? t('sendingRequest') : t('sendBookingRequest');
+
+  return (
+    <View style={[styles.root, { backgroundColor: colors.background }]}>
+      <ScrollView
+        style={styles.flex}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Driver strip */}
+        <SectionHeader title={t('selectedDriver')} />
+        <AppCard variant="elevated" padding="md" style={styles.cardGap}>
+          <View style={styles.driverRow}>
+            <Avatar
+              name={driver.name}
+              initials={driver.initials}
+              photoUrl={driver.photoUrl}
+              size={52}
+            />
+            <View style={styles.driverInfo}>
+              <Text style={[styles.driverName, { color: colors.textPrimary }]} numberOfLines={1}>
+                {driver.name}
+              </Text>
+              <View style={styles.metaRow}>
+                <Star size={14} color={colors.warning} fill={colors.warning} />
+                <Text style={[styles.metaText, { color: colors.textSecondary }]}>
+                  {formatRating(driver.avgRating)}
+                </Text>
+                {driver.verificationStatus === 'verified' ? (
+                  <View style={[styles.verifiedPill, { backgroundColor: colors.successSoft }]}>
+                    <BadgeCheck size={12} color={colors.successSoftText} />
+                    <Text style={[styles.verifiedText, { color: colors.successSoftText }]}>{t('verified')}</Text>
+                  </View>
+                ) : null}
+              </View>
+            </View>
           </View>
-        ) : null}
-        {/* DEDICATED ROUTE / LOCATIONS SECTION */}
-        <View style={[styles.routeBlock, { backgroundColor: isDark ? colors.surfaceVariant : '#F8FAFC', borderColor: colors.border }]}>
+          <View style={[styles.rateStrip, { backgroundColor: colors.primarySoft }]}>
+            <Text style={[styles.rateLabel, { color: colors.primarySoftText }]} numberOfLines={2}>
+              {t('basicRatePerDay')} ({isOutstation ? t('outstation') : t('localWithinCity')})
+            </Text>
+            <Text style={[styles.rateValue, { color: colors.primarySoftText }]}>
+              {formatCurrency(applicableDailyRate)}/{t('day') || 'day'}
+            </Text>
+          </View>
+          {driver.customTerms ? (
+            <View style={styles.termsRow}>
+              <FileText size={14} color={colors.textSecondary} />
+              <Text style={[styles.termsText, { color: colors.textSecondary }]}>{driver.customTerms}</Text>
+            </View>
+          ) : null}
+        </AppCard>
+
+        {/* Route card */}
+        <SectionHeader title={t('bk5_routeTitle')} />
+        <AppCard variant="elevated" padding="md" style={styles.cardGap}>
           <View style={styles.routeItem}>
             <View style={styles.routeIconCol}>
-              <View style={[styles.routeDot, { backgroundColor: '#10B981' }]} />
-              <View style={[styles.routeLine, { backgroundColor: colors.border }]} />
+              <CircleDot size={18} color={colors.success} />
+              <View style={[styles.routeLine, { backgroundColor: colors.borderStrong }]} />
             </View>
             <View style={styles.routeTextCol}>
               <Text style={[styles.routeLabel, { color: colors.textSecondary }]}>{t('pickupLocation')}</Text>
-              <Text style={[styles.routeAddress, { color: colors.textPrimary }]}>{pickup?.address || searchParams.location}</Text>
+              <Text style={[styles.routeAddress, { color: colors.textPrimary }]}>
+                {pickup?.address || searchParams.location}
+              </Text>
             </View>
           </View>
 
           {stops.map((stop, idx) => (
             <View key={`review-stop-${idx}`} style={styles.routeItem}>
               <View style={styles.routeIconCol}>
-                <View style={[styles.stopMarkerDot, { backgroundColor: '#F59E0B' }]}>
-                  <Text style={styles.stopMarkerDotText}>{idx + 1}</Text>
+                <View style={[styles.stopDot, { backgroundColor: colors.warningSoft, borderColor: colors.warning }]}>
+                  <Text style={[styles.stopDotText, { color: colors.warningSoftText }]}>{idx + 1}</Text>
                 </View>
-                <View style={[styles.routeLine, { backgroundColor: colors.border }]} />
+                <View style={[styles.routeLine, { backgroundColor: colors.borderStrong }]} />
               </View>
               <View style={styles.routeTextCol}>
                 <Text style={[styles.routeLabel, { color: colors.textSecondary }]}>
@@ -288,164 +317,280 @@ export const BookingReview = ({ route, navigation }: any) => {
 
           <View style={styles.routeItem}>
             <View style={styles.routeIconCol}>
-              <View style={[styles.routeSquare, { backgroundColor: colors.primary }]} />
+              <MapPin size={18} color={colors.primary} />
             </View>
-            <View style={styles.routeTextCol}>
+            <View style={styles.routeTextColLast}>
               <Text style={[styles.routeLabel, { color: colors.textSecondary }]}>{t('destinationLocation')}</Text>
-              <Text style={[styles.routeAddress, { color: colors.textPrimary }]}>{destinationPlace?.address || searchParams.destination || (isOutstation ? t('outstation') : t('localWithinCity'))}</Text>
+              <Text style={[styles.routeAddress, { color: colors.textPrimary }]}>{destinationText}</Text>
             </View>
           </View>
-        </View>
-        {straightLineKm !== undefined ? (
-          <View style={[styles.row, { borderBottomColor: colors.border }]}>
-            <View style={{ flex: 1, paddingRight: 8 }}>
-              <Text style={[styles.rowLabel, { color: colors.textSecondary }]}>{t('straightLineDistance')}:</Text>
-              {stops.length > 0 && (
-                <Text style={{ fontSize: 10, color: colors.textSecondary, marginTop: 2 }}>
-                  {t('approxMultiStopRouteNote')}
+
+          {straightLineKm !== undefined ? (
+            <View style={[styles.distanceRow, { backgroundColor: colors.surfaceSunken }]}>
+              <RouteIcon size={16} color={colors.textSecondary} />
+              <View style={styles.flex}>
+                <Text style={[styles.distanceLabel, { color: colors.textSecondary }]}>
+                  {t('straightLineDistance')}
                 </Text>
-              )}
+                {stops.length > 0 && (
+                  <Text style={[styles.distanceNote, { color: colors.textSecondary }]}>
+                    {t('approxMultiStopRouteNote')}
+                  </Text>
+                )}
+              </View>
+              <Text style={[styles.distanceValue, { color: colors.textPrimary }]}>
+                {t('approxKm', { km: roundDistanceKm(straightLineKm) })}
+              </Text>
             </View>
-            <Text style={[styles.rowValue, { color: colors.textPrimary }]}>
-              {t('approxKm', { km: roundDistanceKm(straightLineKm) })}
-            </Text>
+          ) : null}
+        </AppCard>
+
+        {/* Trip summary */}
+        <SectionHeader title={t('tripSummary')} />
+        <AppCard variant="outlined" padding="md" style={styles.cardGap}>
+          {summaryRows.map((row, idx) => (
+            <View
+              key={row.label}
+              style={[
+                styles.summaryRow,
+                idx < summaryRows.length - 1 && {
+                  borderBottomColor: colors.borderSubtle,
+                  borderBottomWidth: StyleSheet.hairlineWidth,
+                },
+              ]}
+            >
+              <View style={styles.summaryLabelWrap}>
+                {idx === 2 ? (
+                  <Car size={14} color={colors.textSecondary} />
+                ) : idx === 3 ? (
+                  <CalendarDays size={14} color={colors.textSecondary} />
+                ) : idx === 4 ? (
+                  <Clock size={14} color={colors.textSecondary} />
+                ) : null}
+                <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>{row.label}</Text>
+              </View>
+              <Text style={[styles.summaryValue, { color: colors.textPrimary }]}>{row.value}</Text>
+            </View>
+          ))}
+        </AppCard>
+
+        {/* Fare */}
+        <SectionHeader title={t('estimatedIndicativeAmount')} />
+        <AppCard variant="elevated" padding="md" style={styles.cardGap}>
+          <FareBreakdownRows
+            t={t}
+            colors={{
+              textPrimary: colors.textPrimary,
+              textSecondary: colors.textSecondary,
+              primary: colors.primary,
+              border: colors.borderSubtle,
+            }}
+            baseDriverWage={breakdown.baseDriverWage}
+            vehicleType={breakdown.vehicleType}
+            vehicleMultiplier={breakdown.vehicleMultiplier}
+            overtimeHours={breakdown.overtimeHours}
+            overtimeAmount={breakdown.overtimeAmount}
+            extraHourRate={rateCard.extraHourRate}
+            nightCount={breakdown.nightCount}
+            nightAllowanceAmount={breakdown.nightAllowanceAmount}
+            returnTransitAmount={breakdown.returnTransitAmount}
+            distanceSurchargeAmount={breakdown.distanceSurchargeAmount}
+            foodArrangement={breakdown.foodArrangement}
+            foodAllowanceAmount={breakdown.foodAllowanceAmount}
+          />
+          <View style={[styles.totalRow, { borderTopColor: colors.border }]}>
+            <Text style={[styles.totalLabel, { color: colors.textPrimary }]}>{t('estimatedIndicativeAmount')}</Text>
+            <Text style={[styles.totalValue, { color: colors.primary }]}>{formatCurrency(estimatedCost)}</Text>
           </View>
-        ) : null}
-        {searchParams.distanceKm ? (
-          <View style={[styles.row, { borderBottomColor: colors.border }]}>
-            <Text style={[styles.rowLabel, { color: colors.textSecondary }]}>{t('distanceKmOptional')}:</Text>
-            <Text style={[styles.rowValue, { color: colors.textPrimary }]}>{searchParams.distanceKm} km</Text>
-          </View>
-        ) : null}
-        <FareBreakdownRows
-          t={t}
-          colors={{
-            textPrimary: colors.textPrimary,
-            textSecondary: colors.textSecondary,
-            primary: colors.primary,
-            border: colors.border,
-          }}
-          baseDriverWage={breakdown.baseDriverWage}
-          vehicleType={breakdown.vehicleType}
-          vehicleMultiplier={breakdown.vehicleMultiplier}
-          overtimeHours={breakdown.overtimeHours}
-          overtimeAmount={breakdown.overtimeAmount}
-          extraHourRate={rateCard.extraHourRate}
-          nightCount={breakdown.nightCount}
-          nightAllowanceAmount={breakdown.nightAllowanceAmount}
-          returnTransitAmount={breakdown.returnTransitAmount}
-          distanceSurchargeAmount={breakdown.distanceSurchargeAmount}
-          foodArrangement={breakdown.foodArrangement}
-          foodAllowanceAmount={breakdown.foodAllowanceAmount}
-        />
-        <View style={[styles.row, { borderBottomColor: colors.border }]}>
-          <Text style={[styles.rowLabel, { color: colors.textSecondary }]}>{t('advanceDeposit')}:</Text>
-          <Text style={[styles.rowValue, { color: colors.primary, fontWeight: 'bold' }]}>
-            {formatCurrency(breakdown.advanceDeposit)}
+          <Text style={[styles.totalSplit, { color: colors.textSecondary }]}>
+            {`${t('baseDriverWageLabel')}: ${formatCurrency(breakdown.baseDriverWage)}${breakdown.fixedAddonsTotal > 0 ? ` + ${t('fixedAllowancesTotalLabel')}: ${formatCurrency(breakdown.fixedAddonsTotal)}` : ''}`}
           </Text>
+
+          {/* Escrow split callout */}
+          <View style={[styles.escrowBox, { backgroundColor: colors.surfaceTinted, borderColor: colors.borderSubtle }]}>
+            <View style={styles.escrowHead}>
+              <IconBadge icon={Wallet} tone="primary" size="sm" />
+              <Text style={[styles.escrowTitle, { color: colors.textPrimary }]}>{t('advanceDeposit')}</Text>
+              <Text style={[styles.escrowAmount, { color: colors.primary }]}>
+                {formatCurrency(breakdown.advanceDeposit)}
+              </Text>
+            </View>
+            <View style={styles.escrowSplitRow}>
+              <Text style={[styles.escrowSplitLabel, { color: colors.textSecondary }]}>{t('bk5_escrowDriverShare')}</Text>
+              <Text style={[styles.escrowSplitValue, { color: colors.textPrimary }]}>{formatCurrency(190)}</Text>
+            </View>
+            <View style={styles.escrowSplitRow}>
+              <Text style={[styles.escrowSplitLabel, { color: colors.textSecondary }]}>{t('platformFeesShort')}</Text>
+              <Text style={[styles.escrowSplitValue, { color: colors.textPrimary }]}>{formatCurrency(10)}</Text>
+            </View>
+            <Text style={[styles.escrowNote, { color: colors.textSecondary }]}>{t('bk5_escrowWhen')}</Text>
+          </View>
+        </AppCard>
+
+        {/* Policy banner */}
+        <View style={[styles.banner, { backgroundColor: colors.infoSoft }]}>
+          <ShieldCheck size={18} color={colors.infoSoftText} />
+          <View style={styles.flex}>
+            <Text style={[styles.bannerTitle, { color: colors.infoSoftText }]}>{t('cancellationPolicy')}</Text>
+            <Text style={[styles.bannerBody, { color: colors.infoSoftText }]}>{t('bk5_policyBody')}</Text>
+          </View>
         </View>
-      </BaseCard>
 
-      <BaseCard style={[styles.estimateCard, { backgroundColor: isDark ? colors.surface : '#EFF6FF', borderColor: colors.primary }]}>
-        <Text style={[styles.label, { color: colors.textSecondary }]}>{t('estimatedIndicativeAmount')}</Text>
-        <Text style={[styles.estimateTotal, { color: colors.primary }]}>{formatCurrency(estimatedCost)}</Text>
-        <Text style={[styles.estimateBreakdown, { color: isDark ? colors.textSecondary : '#1E40AF' }]}>
-          {`${t('baseDriverWageLabel')}: ${formatCurrency(breakdown.baseDriverWage)}${breakdown.fixedAddonsTotal > 0 ? ` + ${t('fixedAllowancesTotalLabel')}: ${formatCurrency(breakdown.fixedAddonsTotal)}` : ''}`}
-        </Text>
-        <Text style={[styles.disclaimer, { color: colors.textSecondary }]}>
-          💡 {t('negotiateDisclaimer')}
-        </Text>
-      </BaseCard>
+        <View style={styles.disclaimerRow}>
+          <Info size={14} color={colors.textSecondary} />
+          <Text style={[styles.disclaimer, { color: colors.textSecondary }]}>{t('negotiateDisclaimer')}</Text>
+        </View>
+      </ScrollView>
 
-      <PrimaryButton 
-        title={phase === 'confirming' ? t('confirmingRequest') : phase === 'sending' ? t('sendingRequest') : t('sendBookingRequest')} 
-        onPress={handleRequest} 
-        disabled={submitting}
-        style={styles.button}
-      />
-    </ScrollView>
+      {/* Pinned CTA */}
+      <View
+        style={[
+          styles.footer,
+          {
+            backgroundColor: colors.surface,
+            borderTopColor: colors.borderSubtle,
+            paddingBottom: insets.bottom + theme.spacing.sm,
+          },
+          makeShadow(2, colors.shadow),
+        ]}
+      >
+        <View style={styles.footerTotal}>
+          <Text style={[styles.footerLabel, { color: colors.textSecondary }]} numberOfLines={1}>
+            {t('estimatedIndicativeAmount')}
+          </Text>
+          <Text style={[styles.footerValue, { color: colors.textPrimary }]}>{formatCurrency(estimatedCost)}</Text>
+        </View>
+        <PrimaryButton
+          title={ctaTitle}
+          onPress={handleRequest}
+          disabled={submitting}
+          loading={submitting}
+          style={styles.footerBtn}
+        />
+      </View>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  content: { padding: theme.spacing.md },
-  title: { fontSize: 24, fontWeight: '700', marginBottom: theme.spacing.lg },
-  label: { fontSize: 12, marginBottom: 4 },
-  value: { fontSize: 16, fontWeight: '600' },
-  rateInfo: { fontSize: 13, marginTop: 4, fontWeight: '600' },
-  termsNote: { fontSize: 12, marginTop: 4, fontStyle: 'italic' },
-  row: {
+  root: { flex: 1 },
+  flex: { flex: 1 },
+  content: { padding: theme.spacing.md, paddingBottom: theme.spacing.xl },
+  cardGap: { marginBottom: theme.spacing.lg },
+  driverRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md },
+  driverInfo: { flex: 1 },
+  driverName: { ...theme.typography.subheading },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs, marginTop: theme.spacing.xxs },
+  metaText: { ...theme.typography.small, marginRight: theme.spacing.xs },
+  verifiedPill: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 8,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    gap: theme.spacing.xxs,
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: theme.spacing.xxs,
+    borderRadius: theme.radii.pill,
   },
-  rowLabel: { fontSize: 13, marginRight: 16, flexShrink: 0 },
-  rowValue: { fontWeight: '600', fontSize: 13, flexShrink: 1, textAlign: 'right' },
-  routeBlock: {
-    borderRadius: 8,
-    borderWidth: 1,
-    padding: 12,
-    marginVertical: 10,
-  },
-  routeItem: {
+  verifiedText: { ...theme.typography.micro },
+  rateStrip: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
+    gap: theme.spacing.sm,
+    marginTop: theme.spacing.md,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.sm,
+    borderRadius: theme.radii.md,
   },
-  routeIconCol: {
+  rateLabel: { ...theme.typography.small, flex: 1 },
+  rateValue: { ...theme.typography.label, ...theme.tabularNums, flexShrink: 0 },
+  termsRow: { flexDirection: 'row', gap: theme.spacing.sm, marginTop: theme.spacing.md, alignItems: 'flex-start' },
+  termsText: { ...theme.typography.small, flex: 1, fontStyle: 'italic' },
+  routeItem: { flexDirection: 'row', alignItems: 'flex-start' },
+  routeIconCol: { width: 24, alignItems: 'center', marginRight: theme.spacing.md },
+  routeLine: { width: 2, flex: 1, minHeight: 20, marginVertical: theme.spacing.xs, borderRadius: 1 },
+  stopDot: {
     width: 20,
-    alignItems: 'center',
-    marginRight: 10,
-    paddingTop: 3,
-  },
-  routeDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-  },
-  stopMarkerDot: {
-    width: 18,
-    height: 18,
-    borderRadius: 9,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  stopMarkerDotText: {
-    color: '#FFFFFF',
-    fontSize: 10,
-    fontWeight: 'bold',
+  stopDotText: { ...theme.typography.micro, ...theme.tabularNums },
+  routeTextCol: { flex: 1, paddingBottom: theme.spacing.md },
+  routeTextColLast: { flex: 1 },
+  routeLabel: { ...theme.typography.micro, textTransform: 'uppercase', marginBottom: theme.spacing.xxs },
+  routeAddress: { ...theme.typography.bodyMd },
+  distanceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.sm,
+    marginTop: theme.spacing.md,
+    padding: theme.spacing.sm,
+    borderRadius: theme.radii.md,
   },
-  routeLine: {
-    width: 2,
-    height: 28,
-    marginVertical: 3,
+  distanceLabel: { ...theme.typography.small },
+  distanceNote: { ...theme.typography.micro, marginTop: theme.spacing.xxs },
+  distanceValue: { ...theme.typography.label, ...theme.tabularNums, flexShrink: 0 },
+  summaryRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: theme.spacing.sm,
+    gap: theme.spacing.md,
   },
-  routeSquare: {
-    width: 10,
-    height: 10,
-    borderRadius: 2,
+  summaryLabelWrap: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs, flexShrink: 0 },
+  summaryLabel: { ...theme.typography.small },
+  summaryValue: { ...theme.typography.label, flex: 1, textAlign: 'right' },
+  totalRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: theme.spacing.sm,
+    paddingTop: theme.spacing.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    gap: theme.spacing.md,
   },
-  routeTextCol: {
-    flex: 1,
-    paddingBottom: 6,
+  totalLabel: { ...theme.typography.label, flex: 1 },
+  totalValue: { ...theme.typography.heading, ...theme.tabularNums, flexShrink: 0 },
+  totalSplit: { ...theme.typography.micro, marginTop: theme.spacing.xs },
+  escrowBox: {
+    marginTop: theme.spacing.md,
+    padding: theme.spacing.md,
+    borderRadius: theme.radii.md,
+    borderWidth: StyleSheet.hairlineWidth,
   },
-  routeLabel: {
-    fontSize: 11,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.3,
-    marginBottom: 2,
+  escrowHead: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, marginBottom: theme.spacing.sm },
+  escrowTitle: { ...theme.typography.label, flex: 1 },
+  escrowAmount: { ...theme.typography.subheading, ...theme.tabularNums, flexShrink: 0 },
+  escrowSplitRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: theme.spacing.xxs,
+    gap: theme.spacing.md,
   },
-  routeAddress: {
-    fontSize: 14,
-    fontWeight: '600',
-    lineHeight: 19,
+  escrowSplitLabel: { ...theme.typography.small, flex: 1 },
+  escrowSplitValue: { ...theme.typography.small, ...theme.tabularNums, flexShrink: 0 },
+  escrowNote: { ...theme.typography.micro, marginTop: theme.spacing.sm },
+  banner: {
+    flexDirection: 'row',
+    gap: theme.spacing.sm,
+    padding: theme.spacing.md,
+    borderRadius: theme.radii.md,
+    marginBottom: theme.spacing.md,
   },
-  estimateCard: { borderWidth: 1, marginTop: theme.spacing.sm },
-  estimateTotal: { fontSize: 28, fontWeight: 'bold', marginVertical: 4 },
-  estimateBreakdown: { fontSize: 12, marginBottom: 8 },
-  disclaimer: { fontSize: 11, lineHeight: 16, marginTop: 4 },
-  button: { marginTop: theme.spacing.xl, marginBottom: theme.spacing.xxl }
+  bannerTitle: { ...theme.typography.label, marginBottom: theme.spacing.xxs },
+  bannerBody: { ...theme.typography.small },
+  disclaimerRow: { flexDirection: 'row', gap: theme.spacing.sm, alignItems: 'flex-start' },
+  disclaimer: { ...theme.typography.micro, flex: 1 },
+  footer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.md,
+    paddingHorizontal: theme.spacing.md,
+    paddingTop: theme.spacing.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  footerTotal: { flexShrink: 1, minWidth: 96 },
+  footerLabel: { ...theme.typography.micro },
+  footerValue: { ...theme.typography.heading, ...theme.tabularNums },
+  footerBtn: { flex: 1 },
 });

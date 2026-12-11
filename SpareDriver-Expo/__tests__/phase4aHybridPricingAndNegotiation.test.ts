@@ -76,9 +76,9 @@ describe('Phase 4A: Hybrid Pricing Engine, Food Opt-Out & Wage-Only Negotiation'
     });
     expect(out3Days.baseDriverWage).toBe(2700);
     expect(out3Days.nightCount).toBe(2);
-    expect(out3Days.nightAllowanceAmount).toBe(600);
+    expect(out3Days.nightAllowanceAmount).toBe(0);
     expect(out3Days.foodAllowanceAmount).toBe(1500);
-    expect(out3Days.totalEstimatedPrice).toBe(4800);
+    expect(out3Days.totalEstimatedPrice).toBe(4200);
   });
 
   test('Rule 3: Vehicle class multiplier applies strictly to Base Driver Wage, never to food or night allowances', () => {
@@ -111,9 +111,9 @@ describe('Phase 4A: Hybrid Pricing Engine, Food Opt-Out & Wage-Only Negotiation'
     });
     expect(luxuryOutstation.baseDriverWage).toBe(1300);
     expect(luxuryOutstation.nightCount).toBe(1);
-    expect(luxuryOutstation.nightAllowanceAmount).toBe(300);
+    expect(luxuryOutstation.nightAllowanceAmount).toBe(0);
     expect(luxuryOutstation.foodAllowanceAmount).toBe(500);
-    expect(luxuryOutstation.totalEstimatedPrice).toBe(2100);
+    expect(luxuryOutstation.totalEstimatedPrice).toBe(1800);
   });
 
   test('Rule 4: Trip direction & one-way return transit fees (round_trip ₹0, local ₹50..₹200, outstation ₹500)', () => {

@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Alert, Pressable } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Pencil, UserRound, ChevronRight, BarChart3, ShieldCheck, LogOut } from 'lucide-react-native';
 import { theme } from '../../theme';
-import { Avatar } from '../../components/Avatar';
-import { BaseCard } from '../../components/BaseCard';
+import { AppCard } from '../../components/AppCard';
+import { IconBadge } from '../../components/IconBadge';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { AuthService } from '../../services/authService';
 import { LanguageSelector } from '../../components/LanguageSelector';
@@ -13,11 +15,30 @@ import { useAppTheme } from '../../context/ThemeContext';
 import { getAuth } from '@react-native-firebase/auth';
 import { CustomerService } from '../../services/customerService';
 import { CustomerProfile as CustomerProfileType } from '../../types';
+import { TrustedContactsModal } from '../../components/TrustedContactsModal';
+import { loadTrustedContacts, MAX_TRUSTED_CONTACTS } from '../../utils/safetyShareUtils';
+
+const TAB_BAR_CLEARANCE = 96;
 
 export const CustomerProfile = ({ navigation }: any) => {
   const [profile, setProfile] = useState<CustomerProfileType | null>(null);
   const { t } = useLanguage();
   const { colors } = useAppTheme();
+  const insets = useSafeAreaInsets();
+  const [contactsOpen, setContactsOpen] = useState(false);
+  const [contactCount, setContactCount] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    loadTrustedContacts(getAuth().currentUser?.uid)
+      .then(list => {
+        if (active) setContactCount(list.length);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -39,8 +60,8 @@ export const CustomerProfile = ({ navigation }: any) => {
       t('confirmLogout'),
       [
         { text: t('cancel'), style: 'cancel' },
-        { 
-          text: t('logout'), 
+        {
+          text: t('logout'),
           style: 'destructive',
           onPress: async () => {
             await AuthService.logout();
@@ -55,61 +76,143 @@ export const CustomerProfile = ({ navigation }: any) => {
   const email = profile?.email || '';
   const initials = profile?.name ? profile.name.substring(0, 2).toUpperCase() : '??';
 
+  const goEdit = () => navigation.navigate('EditCustomerProfile', { profile });
+
+  const stats = [
+    { value: profile?.completedTrips || 0, label: t('totalLabel') },
+    { value: profile?.completedTrips || 0, label: t('completedLabel') },
+    { value: 0, label: t('cancelledLabel') },
+  ];
+
   return (
-    <ScrollView style={[styles.container, { backgroundColor: colors.background }]} contentContainerStyle={styles.content}>
-      <View style={styles.header}>
-        <Avatar initials={initials} size={80} />
-        <Text style={[styles.name, { color: colors.textPrimary }]}>{name}</Text>
-        <Text style={[styles.phone, { color: colors.textSecondary }]}>{phone || email}</Text>
-      </View>
+    <ScrollView
+      style={[styles.container, { backgroundColor: colors.background }]}
+      contentContainerStyle={[
+        styles.content,
+        { paddingTop: insets.top + theme.spacing.md, paddingBottom: insets.bottom + TAB_BAR_CLEARANCE },
+      ]}
+    >
+      {/* HERO */}
+      <AppCard variant="elevated" padding="lg">
+        <View style={styles.heroRow}>
+          <View style={[styles.avatar, { backgroundColor: colors.primarySoft }]}>
+            <Text style={[styles.avatarText, { color: colors.primarySoftText }]}>{initials}</Text>
+          </View>
+          <View style={styles.heroText}>
+            <Text style={[styles.name, { color: colors.textPrimary }]} numberOfLines={1}>{name}</Text>
+            {phone || email ? (
+              <Text style={[styles.contact, { color: colors.textSecondary }]} numberOfLines={1}>
+                {phone || email}
+              </Text>
+            ) : null}
+            <View style={[styles.rolePill, { backgroundColor: colors.accentSoft }]}>
+              <Text style={[styles.rolePillText, { color: colors.accentSoftText }]}>{t('customerLabel')}</Text>
+            </View>
+          </View>
+          <Pressable
+            onPress={goEdit}
+            hitSlop={theme.hitSlop}
+            accessibilityRole="button"
+            accessibilityLabel={t('editProfile')}
+            style={({ pressed }) => [
+              styles.editIconBtn,
+              { backgroundColor: colors.surfaceSunken, opacity: pressed ? 0.75 : 1 },
+            ]}
+          >
+            <Pencil size={18} color={colors.textPrimary} strokeWidth={2.25} />
+          </Pressable>
+        </View>
+      </AppCard>
 
-      {/* PREFERENCES: LANGUAGE & THEME */}
-      <BaseCard>
-        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>{t('language')}</Text>
-        <LanguageSelector />
-      </BaseCard>
-
-      <BaseCard>
-        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>{t('theme')}</Text>
+      {/* APPEARANCE & LANGUAGE */}
+      <Text style={[styles.groupLabel, { color: colors.textSecondary }]}>{t('c5b_appearanceLanguage')}</Text>
+      <AppCard variant="elevated" padding="md">
+        <Text style={[styles.prefLabel, { color: colors.textPrimary }]}>{t('theme')}</Text>
         <ThemeSelector />
-      </BaseCard>
+        <View style={[styles.divider, { backgroundColor: colors.borderSubtle }]} />
+        <View style={styles.langRow}>
+          <Text style={[styles.prefLabelInline, { color: colors.textPrimary }]}>{t('language')}</Text>
+          <LanguageSelector compact />
+        </View>
+      </AppCard>
 
-      <BaseCard style={styles.statsCard}>
-        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>{t('bookingStatistics')}</Text>
-        <View style={styles.row}>
-          <View style={styles.statBox}>
-            <Text style={[styles.statValue, { color: colors.primary }]}>{profile?.completedTrips || 0}</Text>
-            <Text style={[styles.statLabel, { color: colors.textSecondary }]}>{t('totalLabel')}</Text>
+      {/* ACCOUNT */}
+      <Text style={[styles.groupLabel, { color: colors.textSecondary }]}>{t('c5b_account')}</Text>
+      <AppCard variant="elevated" padding="none">
+        <Pressable
+          onPress={goEdit}
+          accessibilityRole="button"
+          accessibilityLabel={t('editProfile')}
+          style={({ pressed }) => [styles.listRow, pressed && { backgroundColor: colors.surfaceSunken }]}
+        >
+          <IconBadge icon={UserRound} tone="primary" size="sm" />
+          <Text style={[styles.listRowText, { color: colors.textPrimary }]}>{t('editProfile')}</Text>
+          <ChevronRight size={20} color={colors.textMuted} />
+        </Pressable>
+        <View style={[styles.rowDivider, { backgroundColor: colors.borderSubtle }]} />
+        <Pressable
+          onPress={() => setContactsOpen(true)}
+          accessibilityRole="button"
+          accessibilityLabel={t('safety_trustedContactsTitle')}
+          style={({ pressed }) => [styles.listRow, pressed && { backgroundColor: colors.surfaceSunken }]}
+        >
+          <IconBadge icon={ShieldCheck} tone="primary" size="sm" />
+          <Text style={[styles.listRowText, { color: colors.textPrimary }]}>{t('safety_trustedContactsTitle')}</Text>
+          <View
+            style={[
+              styles.countPill,
+              { backgroundColor: contactCount > 0 ? colors.successSoft : colors.surfaceSunken },
+            ]}
+          >
+            <Text
+              style={[
+                styles.countPillText,
+                { color: contactCount > 0 ? colors.successSoftText : colors.textSecondary },
+              ]}
+            >
+              {contactCount}/{MAX_TRUSTED_CONTACTS}
+            </Text>
           </View>
-          <View style={styles.statBox}>
-            <Text style={[styles.statValue, { color: colors.primary }]}>{profile?.completedTrips || 0}</Text>
-            <Text style={[styles.statLabel, { color: colors.textSecondary }]}>{t('completedLabel')}</Text>
+          <ChevronRight size={20} color={colors.textMuted} />
+        </Pressable>
+        <View style={[styles.rowDivider, { backgroundColor: colors.borderSubtle }]} />
+        <View style={styles.listRowStatic}>
+          <View style={styles.statsHeader}>
+            <IconBadge icon={BarChart3} tone="info" size="sm" />
+            <Text style={[styles.listRowText, { color: colors.textPrimary }]}>{t('bookingStatistics')}</Text>
           </View>
-          <View style={styles.statBox}>
-            <Text style={[styles.statValue, { color: colors.primary }]}>0</Text>
-            <Text style={[styles.statLabel, { color: colors.textSecondary }]}>{t('cancelledLabel')}</Text>
+          <View style={styles.statsRow}>
+            {stats.map((s, i) => (
+              <View key={i} style={[styles.statBox, { backgroundColor: colors.surfaceSunken }]}>
+                <Text style={[styles.statValue, { color: colors.textPrimary }]}>{s.value}</Text>
+                <Text style={[styles.statLabel, { color: colors.textSecondary }]}>{s.label}</Text>
+              </View>
+            ))}
           </View>
         </View>
-      </BaseCard>
-
-      <BaseCard>
-        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>{t('reliabilitySummary')}</Text>
-        <Text style={[styles.bodyText, { color: colors.textSecondary }]}>
-          {t('reliabilityGoodStanding')}
-        </Text>
-      </BaseCard>
+        <View style={[styles.rowDivider, { backgroundColor: colors.borderSubtle }]} />
+        <View style={styles.listRow}>
+          <IconBadge icon={ShieldCheck} tone="success" size="sm" />
+          <View style={styles.flex}>
+            <Text style={[styles.listRowText, { color: colors.textPrimary }]}>{t('reliabilitySummary')}</Text>
+            <Text style={[styles.bodyText, { color: colors.textSecondary }]}>{t('reliabilityGoodStanding')}</Text>
+          </View>
+        </View>
+      </AppCard>
 
       <PrimaryButton
-        title={t('editProfile')}
-        onPress={() => navigation.navigate('EditCustomerProfile', { profile })}
-        style={styles.editBtn}
+        title={t('logout')}
+        onPress={handleLogout}
+        variant="danger"
+        icon={LogOut}
+        fullWidth
+        style={styles.logoutBtn}
       />
-      
-      <PrimaryButton 
-        title={t('logout')} 
-        onPress={handleLogout} 
-        style={styles.logoutBtn} 
-        textStyle={styles.logoutBtnText} 
+
+      <TrustedContactsModal
+        visible={contactsOpen}
+        onClose={() => setContactsOpen(false)}
+        onContactsChange={list => setContactCount(list.length)}
       />
     </ScrollView>
   );
@@ -117,18 +220,66 @@ export const CustomerProfile = ({ navigation }: any) => {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { padding: theme.spacing.md },
-  header: { alignItems: 'center', marginVertical: theme.spacing.lg },
-  name: { fontSize: 22, fontWeight: 'bold', marginTop: theme.spacing.sm },
-  phone: { fontSize: 14, marginTop: 2 },
-  sectionTitle: { fontSize: 16, fontWeight: 'bold', marginBottom: theme.spacing.sm },
-  statsCard: { marginBottom: theme.spacing.md },
-  row: { flexDirection: 'row', justifyContent: 'space-around' },
-  statBox: { alignItems: 'center' },
-  statValue: { fontSize: 20, fontWeight: 'bold' },
-  statLabel: { fontSize: 12, marginTop: 2 },
-  bodyText: { fontSize: 14, lineHeight: 20 },
-  editBtn: { marginBottom: theme.spacing.md },
-  logoutBtn: { backgroundColor: 'transparent', borderWidth: 1, borderColor: theme.colors.danger },
-  logoutBtnText: { color: theme.colors.danger }
+  content: { paddingHorizontal: theme.spacing.md },
+  heroRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md },
+  avatar: { width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center' },
+  avatarText: { ...theme.typography.title },
+  heroText: { flex: 1 },
+  name: { ...theme.typography.heading },
+  contact: { ...theme.typography.bodyMd, marginTop: theme.spacing.xxs },
+  rolePill: {
+    alignSelf: 'flex-start',
+    marginTop: theme.spacing.sm,
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: theme.spacing.xxs,
+    borderRadius: theme.radii.pill,
+  },
+  rolePillText: { ...theme.typography.micro },
+  editIconBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  groupLabel: {
+    ...theme.typography.label,
+    marginTop: theme.spacing.lg,
+    marginBottom: theme.spacing.sm,
+    marginLeft: theme.spacing.xs,
+  },
+  prefLabel: { ...theme.typography.label, marginBottom: theme.spacing.sm },
+  prefLabelInline: { ...theme.typography.label, flex: 1 },
+  divider: { height: StyleSheet.hairlineWidth, marginVertical: theme.spacing.md },
+  langRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm },
+  listRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.md,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.md,
+    minHeight: theme.minTouch,
+  },
+  listRowStatic: { paddingHorizontal: theme.spacing.md, paddingVertical: theme.spacing.md },
+  listRowText: { ...theme.typography.subheading, flex: 1 },
+  rowDivider: { height: StyleSheet.hairlineWidth, marginLeft: theme.spacing.md },
+  countPill: {
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: theme.spacing.xxs,
+    borderRadius: theme.radii.pill,
+  },
+  countPillText: { ...theme.typography.micro },
+  statsHeader: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md },
+  statsRow: { flexDirection: 'row', gap: theme.spacing.sm, marginTop: theme.spacing.md },
+  statBox: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: theme.spacing.sm,
+    borderRadius: theme.radii.md,
+  },
+  statValue: { ...theme.typography.heading },
+  statLabel: { ...theme.typography.small, marginTop: theme.spacing.xxs },
+  flex: { flex: 1 },
+  bodyText: { ...theme.typography.small, marginTop: theme.spacing.xxs },
+  logoutBtn: { marginTop: theme.spacing.xl },
 });

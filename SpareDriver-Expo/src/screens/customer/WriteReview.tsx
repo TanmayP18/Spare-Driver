@@ -1,14 +1,82 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, Alert, TouchableOpacity } from 'react-native';
+import React, { useRef, useState } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  Alert,
+  Pressable,
+  TextInput,
+  Animated,
+  KeyboardAvoidingView,
+  Platform,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Star, CheckSquare, Square, MessageSquareHeart } from 'lucide-react-native';
 import { theme } from '../../theme';
-import { FormInput } from '../../components/FormInput';
 import { PrimaryButton } from '../../components/PrimaryButton';
-import { RatingInput } from '../../components/RatingInput';
+import { AppCard } from '../../components/AppCard';
+import { IconBadge } from '../../components/IconBadge';
 import { ReviewService } from '../../services/reviewService';
 import { ReferenceService } from '../../services/referenceService';
 import { getAuth } from '@react-native-firebase/auth';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
+
+const RATING_LABEL_KEYS = [
+  'c5b_tapToRate',
+  'c5b_ratingPoor',
+  'c5b_ratingFair',
+  'c5b_ratingGood',
+  'c5b_ratingGreat',
+  'c5b_ratingExcellent',
+] as const;
+
+const StarButton = ({
+  index,
+  filled,
+  onPress,
+  activeColor,
+  inactiveColor,
+  label,
+}: {
+  index: number;
+  filled: boolean;
+  onPress: (value: number) => void;
+  activeColor: string;
+  inactiveColor: string;
+  label: string;
+}) => {
+  const scale = useRef(new Animated.Value(1)).current;
+
+  const handlePress = () => {
+    Animated.sequence([
+      Animated.timing(scale, { toValue: 1.25, duration: 110, useNativeDriver: true }),
+      Animated.spring(scale, { toValue: 1, friction: 4, useNativeDriver: true }),
+    ]).start();
+    onPress(index);
+  };
+
+  return (
+    <Pressable
+      onPress={handlePress}
+      hitSlop={theme.hitSlop}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ selected: filled }}
+      style={styles.starHit}
+    >
+      <Animated.View style={{ transform: [{ scale }] }}>
+        <Star
+          size={40}
+          color={filled ? activeColor : inactiveColor}
+          fill={filled ? activeColor : 'transparent'}
+          strokeWidth={1.75}
+        />
+      </Animated.View>
+    </Pressable>
+  );
+};
 
 export const WriteReview = ({ route, navigation }: any) => {
   const { booking } = route.params;
@@ -18,8 +86,9 @@ export const WriteReview = ({ route, navigation }: any) => {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
-  const { colors, isDark } = useAppTheme();
+  const { colors } = useAppTheme();
   const { t } = useLanguage();
+  const insets = useSafeAreaInsets();
 
   const handleSubmit = async () => {
     if (rating === 0) {
@@ -55,84 +124,156 @@ export const WriteReview = ({ route, navigation }: any) => {
     }
   };
 
+  const ConsentIcon = agreeToReference ? CheckSquare : Square;
+
   return (
-    <ScrollView style={[styles.container, { backgroundColor: colors.background }]} contentContainerStyle={styles.content}>
-      <Text style={[styles.title, { color: colors.textPrimary }]}>{t('writeReview')}</Text>
-      <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-        {t('assignedDriver')}: {booking.driverSummary?.name || t('driverLabel')}
-      </Text>
+    <KeyboardAvoidingView
+      style={[styles.container, { backgroundColor: colors.background }]}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+      >
+        <AppCard variant="elevated" padding="lg">
+          <View style={styles.headerRow}>
+            <IconBadge icon={MessageSquareHeart} tone="primary" size="lg" />
+            <View style={styles.headerText}>
+              <Text style={[styles.title, { color: colors.textPrimary }]}>{t('writeReview')}</Text>
+              <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
+                {t('assignedDriver')}: {booking.driverSummary?.name || t('driverLabel')}
+              </Text>
+            </View>
+          </View>
 
-      <RatingInput value={rating} onChange={(val) => { setRating(val); setError(''); }} />
-      {error ? <Text style={[styles.errorText, { color: colors.danger }]}>{error}</Text> : null}
+          <View style={styles.starsRow}>
+            {[1, 2, 3, 4, 5].map((i) => (
+              <StarButton
+                key={i}
+                index={i}
+                filled={i <= rating}
+                activeColor={colors.starActive}
+                inactiveColor={colors.starInactive}
+                label={`${i} / 5`}
+                onPress={(val) => {
+                  setRating(val);
+                  setError('');
+                }}
+              />
+            ))}
+          </View>
+          <Text
+            style={[
+              styles.ratingLabel,
+              { color: rating > 0 ? colors.textPrimary : colors.textSecondary },
+            ]}
+          >
+            {t(RATING_LABEL_KEYS[rating])}
+          </Text>
+          {error ? <Text style={[styles.errorText, { color: colors.danger }]}>{error}</Text> : null}
+        </AppCard>
 
-      <FormInput
-        label={t('reviewOptional')}
-        placeholder={t('howWasRide')}
-        value={reviewText}
-        onChangeText={setReviewText}
-        multiline
-        numberOfLines={4}
-        containerStyle={{ marginTop: theme.spacing.lg }}
-        style={{ height: 100, textAlignVertical: 'top' }}
-      />
+        <Text style={[styles.fieldLabel, { color: colors.textPrimary }]}>{t('reviewOptional')}</Text>
+        <TextInput
+          value={reviewText}
+          onChangeText={setReviewText}
+          placeholder={t('howWasRide')}
+          placeholderTextColor={colors.textMuted}
+          multiline
+          numberOfLines={5}
+          textAlignVertical="top"
+          style={[
+            styles.input,
+            {
+              backgroundColor: colors.surfaceSunken,
+              color: colors.textPrimary,
+              borderColor: colors.borderSubtle,
+            },
+          ]}
+          accessibilityLabel={t('reviewOptional')}
+        />
 
-      {/* PREVIOUS CUSTOMER REFERENCE CONSENT CARD */}
-      <TouchableOpacity
+        {/* PREVIOUS CUSTOMER REFERENCE CONSENT CARD */}
+        <AppCard
+          variant="outlined"
+          padding="md"
+          selected={agreeToReference}
+          onPress={() => setAgreeToReference(!agreeToReference)}
+          style={styles.consentCard}
+          accessibilityLabel={t('agreeToReferenceTitle')}
+        >
+          <View style={styles.consentRow}>
+            <ConsentIcon
+              size={22}
+              color={agreeToReference ? colors.primary : colors.textSecondary}
+              strokeWidth={2}
+            />
+            <View style={styles.consentTextWrap}>
+              <Text style={[styles.consentTitle, { color: colors.textPrimary }]}>
+                {t('agreeToReferenceTitle') || 'Act as a Previous Customer Reference'}
+              </Text>
+              <Text style={[styles.consentDescription, { color: colors.textSecondary }]}>
+                {t('agreeToReferenceDesc') || 'Allow this driver to showcase your rating and testimonial on their profile. Prospective customers can send in-app contact requests. Your phone number is NEVER shared.'}
+              </Text>
+            </View>
+          </View>
+        </AppCard>
+      </ScrollView>
+
+      <View
         style={[
-          styles.referenceConsentCard,
+          styles.footer,
           {
-            backgroundColor: isDark ? colors.surfaceVariant : agreeToReference ? '#F0FDF4' : '#F8FAFC',
-            borderColor: agreeToReference ? '#10B981' : colors.border,
+            backgroundColor: colors.background,
+            borderTopColor: colors.borderSubtle,
+            paddingBottom: insets.bottom + theme.spacing.md,
           },
         ]}
-        onPress={() => setAgreeToReference(!agreeToReference)}
-        activeOpacity={0.8}
       >
-        <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
-          <Text style={{ fontSize: 18, marginRight: 10 }}>
-            {agreeToReference ? '☑️' : '⬜'}
-          </Text>
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.consentTitle, { color: colors.textPrimary }]}>
-              {t('agreeToReferenceTitle') || 'Act as a Previous Customer Reference'}
-            </Text>
-            <Text style={[styles.consentDescription, { color: colors.textSecondary }]}>
-              {t('agreeToReferenceDesc') || 'Allow this driver to showcase your rating and testimonial on their profile. Prospective customers can send in-app contact requests. Your phone number is NEVER shared.'}
-            </Text>
-          </View>
-        </View>
-      </TouchableOpacity>
-
-      <PrimaryButton 
-        title={submitting ? t('loading') : t('submitReview')} 
-        onPress={handleSubmit} 
-        disabled={submitting} 
-        style={styles.btn}
-      />
-    </ScrollView>
+        <PrimaryButton
+          title={submitting ? t('loading') : t('submitReview')}
+          onPress={handleSubmit}
+          disabled={submitting}
+          loading={submitting}
+          fullWidth
+        />
+      </View>
+    </KeyboardAvoidingView>
   );
 };
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { padding: theme.spacing.lg },
-  title: { fontSize: 24, fontWeight: 'bold', textAlign: 'center' },
-  subtitle: { textAlign: 'center', marginTop: 8, marginBottom: theme.spacing.xl, fontSize: 14 },
-  errorText: { textAlign: 'center' },
-  referenceConsentCard: {
-    borderWidth: 1,
-    borderRadius: 8,
-    padding: 12,
+  content: { padding: theme.spacing.md, paddingBottom: theme.spacing.xl },
+  headerRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md },
+  headerText: { flex: 1 },
+  title: { ...theme.typography.heading },
+  subtitle: { ...theme.typography.bodyMd, marginTop: theme.spacing.xxs },
+  starsRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
     marginTop: theme.spacing.lg,
+    gap: theme.spacing.xs,
   },
-  consentTitle: {
-    fontSize: 14,
-    fontWeight: 'bold',
-    marginBottom: 4,
+  starHit: { padding: theme.spacing.xs },
+  ratingLabel: { ...theme.typography.subheading, textAlign: 'center', marginTop: theme.spacing.sm },
+  errorText: { ...theme.typography.small, textAlign: 'center', marginTop: theme.spacing.sm },
+  fieldLabel: { ...theme.typography.label, marginTop: theme.spacing.lg, marginBottom: theme.spacing.sm },
+  input: {
+    ...theme.typography.bodyMd,
+    minHeight: 120,
+    borderWidth: 1,
+    borderRadius: theme.radii.md,
+    padding: theme.spacing.md,
   },
-  consentDescription: {
-    fontSize: 12,
-    lineHeight: 18,
+  consentCard: { marginTop: theme.spacing.lg },
+  consentRow: { flexDirection: 'row', alignItems: 'flex-start', gap: theme.spacing.sm },
+  consentTextWrap: { flex: 1 },
+  consentTitle: { ...theme.typography.label, marginBottom: theme.spacing.xxs },
+  consentDescription: { ...theme.typography.small },
+  footer: {
+    paddingHorizontal: theme.spacing.md,
+    paddingTop: theme.spacing.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
-  btn: { marginTop: theme.spacing.xl },
 });

@@ -647,5 +647,33 @@ service cloud.firestore {
         allow update, delete: if false;
       }
     }
+
+    // ---------- live trip sharing (token-gated public web viewer) ----------
+    // The document ID is an unguessable 32-char token. Anyone holding the exact
+    // link may read that one session (family members are not signed in), but
+    // nobody may list/enumerate sessions. Only privacy-safe keys are allowed.
+    match /liveTripShares/{shareToken} {
+      function liveShareKeysOk() {
+        return request.resource.data.keys().hasOnly([
+          'ownerUid', 'ownerName', 'ownerRole', 'counterpartyName', 'bookingId',
+          'pickupLabel', 'destinationLabel', 'lat', 'lng', 'heading', 'speedKmh',
+          'active', 'startedAt', 'updatedAt', 'expiresAt'
+        ]);
+      }
+
+      allow list: if false;
+      allow get: if true;
+      allow create: if request.auth != null
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.active == true
+        && request.resource.data.bookingId is string
+        && liveShareKeysOk();
+      allow update: if request.auth != null
+        && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && liveShareKeysOk();
+      allow delete: if request.auth != null
+        && resource.data.ownerUid == request.auth.uid;
+    }
   }
 }

@@ -1,7 +1,27 @@
-import React from 'react';
-import { TouchableOpacity, Text, StyleSheet, ViewStyle, TextStyle, StyleProp } from 'react-native';
+import React, { useRef } from 'react';
+import {
+  Animated,
+  Pressable,
+  Text,
+  StyleSheet,
+  View,
+  ActivityIndicator,
+  ViewStyle,
+  TextStyle,
+  StyleProp,
+} from 'react-native';
+import type { LucideIcon } from 'lucide-react-native';
 import { theme } from '../theme';
 import { useAppTheme } from '../context/ThemeContext';
+
+export type PrimaryButtonVariant =
+  | 'primary'
+  | 'secondary'
+  | 'outline'
+  | 'ghost'
+  | 'danger';
+
+export type PrimaryButtonSize = 'md' | 'lg' | 'sm';
 
 interface PrimaryButtonProps {
   title: string;
@@ -9,53 +29,211 @@ interface PrimaryButtonProps {
   style?: StyleProp<ViewStyle>;
   textStyle?: StyleProp<TextStyle>;
   disabled?: boolean;
+  /** Visual variant. Defaults to 'primary'. */
+  variant?: PrimaryButtonVariant;
+  /** Height preset. Defaults to 'md' (52dp). */
+  size?: PrimaryButtonSize;
+  /** Shows a spinner and blocks presses. */
+  loading?: boolean;
+  /** Optional leading lucide icon component. */
+  icon?: LucideIcon;
+  /** Stretch to the parent's width. Defaults to false (keeps legacy layout). */
+  fullWidth?: boolean;
+  accessibilityLabel?: string;
+  testID?: string;
 }
 
-export const PrimaryButton: React.FC<PrimaryButtonProps> = ({ 
-  title, 
-  onPress, 
-  style, 
-  textStyle, 
-  disabled = false 
+const HEIGHT: Record<PrimaryButtonSize, number> = { sm: 40, md: 52, lg: 56 };
+
+/**
+ * Layout keys belong on the animated wrapper (it is the flex child the caller
+ * positions); visual keys stay on the pressable surface.
+ */
+const OUTER_KEYS = new Set([
+  'flex',
+  'flexGrow',
+  'flexShrink',
+  'flexBasis',
+  'alignSelf',
+  'margin',
+  'marginTop',
+  'marginBottom',
+  'marginLeft',
+  'marginRight',
+  'marginHorizontal',
+  'marginVertical',
+  'marginStart',
+  'marginEnd',
+  'position',
+  'top',
+  'bottom',
+  'left',
+  'right',
+  'zIndex',
+  'width',
+  'minWidth',
+  'maxWidth',
+]);
+
+const splitLayoutStyle = (style: StyleProp<ViewStyle>) => {
+  const flat = (StyleSheet.flatten(style) || {}) as Record<string, unknown>;
+  const outer: Record<string, unknown> = {};
+  const inner: Record<string, unknown> = {};
+  Object.keys(flat).forEach(key => {
+    if (OUTER_KEYS.has(key)) {
+      outer[key] = flat[key];
+    } else {
+      inner[key] = flat[key];
+    }
+  });
+  if (outer.flex !== undefined || outer.flexGrow !== undefined) {
+    inner.flexGrow = 1;
+  }
+  return { outer: outer as ViewStyle, inner: inner as ViewStyle };
+};
+
+export const PrimaryButton: React.FC<PrimaryButtonProps> = ({
+  title,
+  onPress,
+  style,
+  textStyle,
+  disabled = false,
+  variant = 'primary',
+  size = 'md',
+  loading = false,
+  icon: Icon,
+  fullWidth = false,
+  accessibilityLabel,
+  testID,
 }) => {
   const { colors } = useAppTheme();
+  const scale = useRef(new Animated.Value(1)).current;
+  const inactive = disabled || loading;
+
+  const animateTo = (toValue: number, duration: number) => {
+    Animated.timing(scale, {
+      toValue,
+      duration,
+      useNativeDriver: true,
+    }).start();
+  };
+
+  let bg = colors.primary;
+  let fg = colors.textOnPrimary;
+  let borderColor = 'transparent';
+
+  switch (variant) {
+    case 'secondary':
+      bg = colors.primarySoft;
+      fg = colors.primarySoftText;
+      break;
+    case 'outline':
+      bg = 'transparent';
+      fg = colors.primarySoftText;
+      borderColor = colors.borderStrong;
+      break;
+    case 'ghost':
+      bg = 'transparent';
+      fg = colors.primarySoftText;
+      break;
+    case 'danger':
+      bg = colors.danger;
+      fg = colors.textOnDanger;
+      break;
+  }
+
+  if (disabled && !loading) {
+    if (variant === 'outline' || variant === 'ghost') {
+      fg = colors.textMuted;
+      borderColor = variant === 'outline' ? colors.border : 'transparent';
+    } else {
+      bg = colors.surfaceVariant;
+      fg = colors.textSecondary;
+    }
+  }
+
+  const fontSize = size === 'sm' ? 14 : 16;
+  const { outer, inner } = splitLayoutStyle(style);
 
   return (
-    <TouchableOpacity 
+    <Animated.View
       style={[
-        styles.button, 
-        { backgroundColor: colors.primary },
-        disabled && { backgroundColor: colors.border },
-        style
-      ]} 
-      onPress={onPress}
-      disabled={disabled}
-      activeOpacity={0.8}
+        fullWidth && styles.fullWidth,
+        outer,
+        { transform: [{ scale }] },
+      ]}
     >
-      <Text style={[styles.text, textStyle]} numberOfLines={2} ellipsizeMode="tail">
-        {title}
-      </Text>
-    </TouchableOpacity>
+      <Pressable
+        onPress={onPress}
+        disabled={inactive}
+        onPressIn={() => animateTo(theme.motion.pressScale, theme.motion.pressInMs)}
+        onPressOut={() => animateTo(1, theme.motion.pressOutMs)}
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel ?? title}
+        accessibilityState={{ disabled: inactive, busy: loading }}
+        testID={testID}
+        style={[
+          styles.button,
+          {
+            minHeight: HEIGHT[size],
+            paddingHorizontal: size === 'sm' ? theme.spacing.md : theme.spacing.lg,
+            backgroundColor: bg,
+            borderColor,
+            borderWidth: variant === 'outline' ? 1.5 : 0,
+          },
+          inner,
+        ]}
+      >
+        {loading ? (
+          <ActivityIndicator color={fg} size="small" />
+        ) : (
+          <View style={styles.row}>
+            {Icon ? (
+              <Icon
+                size={size === 'sm' ? 16 : 20}
+                color={fg}
+                strokeWidth={2.25}
+                style={styles.icon}
+              />
+            ) : null}
+            <Text
+              style={[styles.text, { color: fg, fontSize }, textStyle]}
+              numberOfLines={2}
+              ellipsizeMode="tail"
+            >
+              {title}
+            </Text>
+          </View>
+        )}
+      </Pressable>
+    </Animated.View>
   );
 };
 
 const styles = StyleSheet.create({
+  fullWidth: {
+    alignSelf: 'stretch',
+  },
   button: {
-    minHeight: 48,
-    paddingVertical: theme.spacing.md,
-    paddingHorizontal: theme.spacing.lg,
-    borderRadius: theme.radii.standard,
+    paddingVertical: theme.spacing.sm + 4,
+    borderRadius: theme.radii.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  disabled: {
-    opacity: 0.6,
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    maxWidth: '100%',
+  },
+  icon: {
+    marginRight: theme.spacing.sm,
+    flexShrink: 0,
   },
   text: {
-    color: '#FFFFFF',
-    fontSize: theme.typography.h2.fontSize as number,
-    fontWeight: theme.typography.h2.fontWeight as any,
+    fontWeight: '700',
     textAlign: 'center',
     flexShrink: 1,
-  }
+    letterSpacing: 0.2,
+  },
 });

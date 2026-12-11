@@ -1,17 +1,20 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TextInput, Alert, KeyboardAvoidingView, Platform } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ShieldAlert, ShieldCheck, UserX, FileWarning, Frown, HelpCircle, CircleCheck, Circle } from 'lucide-react-native';
 import { theme } from '../../theme';
-import { FormInput } from '../../components/FormInput';
 import { PrimaryButton } from '../../components/PrimaryButton';
+import { AppCard } from '../../components/AppCard';
+import { IconBadge } from '../../components/IconBadge';
 import { ReportService } from '../../services/reportService';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 
-const CATEGORIES: { id: 'misconduct' | 'incorrect_info' | 'unprofessional' | 'other'; labelKey: string }[] = [
-  { id: 'misconduct', labelKey: 'catMisconduct' },
-  { id: 'incorrect_info', labelKey: 'catIncorrectInfo' },
-  { id: 'unprofessional', labelKey: 'catUnprofessional' },
-  { id: 'other', labelKey: 'catOther' },
+const CATEGORIES: { id: 'misconduct' | 'incorrect_info' | 'unprofessional' | 'other'; labelKey: string; icon: any }[] = [
+  { id: 'misconduct', labelKey: 'catMisconduct', icon: UserX },
+  { id: 'incorrect_info', labelKey: 'catIncorrectInfo', icon: FileWarning },
+  { id: 'unprofessional', labelKey: 'catUnprofessional', icon: Frown },
+  { id: 'other', labelKey: 'catOther', icon: HelpCircle },
 ];
 
 export const ReportUser = ({ route, navigation }: any) => {
@@ -23,6 +26,7 @@ export const ReportUser = ({ route, navigation }: any) => {
 
   const { colors } = useAppTheme();
   const { t } = useLanguage();
+  const insets = useSafeAreaInsets();
 
   const handleSubmit = async () => {
     if (!selectedCategory) {
@@ -48,62 +52,122 @@ export const ReportUser = ({ route, navigation }: any) => {
   };
 
   return (
-    <ScrollView style={[styles.container, { backgroundColor: colors.background }]} contentContainerStyle={styles.content}>
-      <Text style={[styles.title, { color: colors.textPrimary }]}>{t('reportUser')}</Text>
-      <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-        {t('reportConfidential')}
-      </Text>
+    <KeyboardAvoidingView
+      style={[styles.container, { backgroundColor: colors.background }]}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+      <ScrollView
+        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + theme.spacing.xl }]}
+        keyboardShouldPersistTaps="handled"
+      >
+        <AppCard variant="tinted" padding="md">
+          <View style={styles.headerRow}>
+            <IconBadge icon={ShieldAlert} tone="danger" size="lg" />
+            <View style={styles.headerText}>
+              <Text style={[styles.title, { color: colors.textPrimary }]}>{t('reportUser')}</Text>
+              <Text style={[styles.subtitle, { color: colors.textSecondary }]}>{t('reportConfidential')}</Text>
+            </View>
+          </View>
+        </AppCard>
 
-      <View style={styles.categories}>
-        {CATEGORIES.map(cat => (
-          <TouchableOpacity 
-            key={cat.id} 
-            style={[
-              styles.chip,
-              { borderColor: colors.border },
-              selectedCategory === cat.id && [styles.chipActive, { backgroundColor: colors.primary, borderColor: colors.primary }]
-            ]}
-            onPress={() => { setSelectedCategory(cat.id); setError(''); }}
-          >
-            <Text style={[styles.chipText, { color: colors.textSecondary }, selectedCategory === cat.id && styles.chipTextActive]}>
-              {t(cat.labelKey)}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
-      {error ? <Text style={[styles.errorText, { color: colors.danger }]}>{error}</Text> : null}
+        <View style={styles.categories}>
+          {CATEGORIES.map(cat => {
+            const isSelected = selectedCategory === cat.id;
+            return (
+              <AppCard
+                key={cat.id}
+                variant="outlined"
+                padding="md"
+                selected={isSelected}
+                onPress={() => { setSelectedCategory(cat.id); setError(''); }}
+                style={styles.reasonCard}
+                accessibilityLabel={t(cat.labelKey as any)}
+              >
+                <View style={styles.reasonRow}>
+                  <IconBadge icon={cat.icon} tone={isSelected ? 'danger' : 'neutral'} size="sm" />
+                  <Text
+                    style={[
+                      isSelected ? styles.reasonTextActive : styles.reasonText,
+                      { color: colors.textPrimary },
+                    ]}
+                  >
+                    {t(cat.labelKey as any)}
+                  </Text>
+                  {isSelected ? (
+                    <CircleCheck size={22} color={colors.primary} strokeWidth={2.25} />
+                  ) : (
+                    <Circle size={22} color={colors.textMuted} strokeWidth={2} />
+                  )}
+                </View>
+              </AppCard>
+            );
+          })}
+        </View>
+        {error ? <Text style={[styles.errorText, { color: colors.danger }]}>{error}</Text> : null}
 
-      <FormInput
-        label={t('descriptionOptional')}
-        placeholder={t('provideDetails')}
-        value={description}
-        onChangeText={setDescription}
-        multiline
-        numberOfLines={4}
-        containerStyle={{ marginTop: theme.spacing.lg }}
-        style={{ height: 100, textAlignVertical: 'top' }}
-      />
+        <Text style={[styles.fieldLabel, { color: colors.textPrimary }]}>{t('descriptionOptional')}</Text>
+        <TextInput
+          placeholder={t('provideDetails')}
+          placeholderTextColor={colors.textMuted}
+          value={description}
+          onChangeText={setDescription}
+          multiline
+          numberOfLines={4}
+          style={[
+            styles.detailsInput,
+            { backgroundColor: colors.surfaceSunken, color: colors.textPrimary, borderColor: colors.borderSubtle },
+          ]}
+        />
 
-      <PrimaryButton 
-        title={submitting ? t('loading') : t('submitReport')} 
-        onPress={handleSubmit} 
-        disabled={submitting} 
-        style={[styles.btn, { backgroundColor: colors.danger }]}
-      />
-    </ScrollView>
+        <View style={[styles.note, { backgroundColor: colors.successSoft }]}>
+          <ShieldCheck size={18} color={colors.successSoftText} strokeWidth={2.25} />
+          <Text style={[styles.noteText, { color: colors.successSoftText }]}>{t('c5b_reportReassurance')}</Text>
+        </View>
+
+        <PrimaryButton
+          title={submitting ? t('loading') : t('submitReport')}
+          onPress={handleSubmit}
+          disabled={submitting}
+          loading={submitting}
+          variant="danger"
+          fullWidth
+          style={styles.btn}
+        />
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 };
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { padding: theme.spacing.lg },
-  title: { fontSize: 24, fontWeight: 'bold' },
-  subtitle: { marginTop: 8, marginBottom: theme.spacing.xl, fontSize: 13 },
-  categories: { flexDirection: 'row', flexWrap: 'wrap' },
-  chip: { borderWidth: 1, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 8, marginRight: 8, marginBottom: 8 },
-  chipActive: {},
-  chipText: { fontSize: 13 },
-  chipTextActive: { color: '#FFFFFF', fontWeight: 'bold' },
-  errorText: { marginTop: 8 },
-  btn: { marginTop: theme.spacing.xl },
+  content: { padding: theme.spacing.md },
+  headerRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md },
+  headerText: { flex: 1 },
+  title: { ...theme.typography.heading },
+  subtitle: { ...theme.typography.bodyMd, marginTop: theme.spacing.xxs },
+  categories: { marginTop: theme.spacing.lg, gap: theme.spacing.sm },
+  reasonCard: {},
+  reasonRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md },
+  reasonText: { ...theme.typography.bodyLg, flex: 1 },
+  reasonTextActive: { ...theme.typography.subheading, flex: 1 },
+  errorText: { ...theme.typography.small, marginTop: theme.spacing.sm },
+  fieldLabel: { ...theme.typography.label, marginTop: theme.spacing.lg, marginBottom: theme.spacing.sm },
+  detailsInput: {
+    ...theme.typography.bodyMd,
+    minHeight: 110,
+    textAlignVertical: 'top',
+    borderWidth: 1,
+    borderRadius: theme.radii.md,
+    padding: theme.spacing.md,
+  },
+  note: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: theme.spacing.sm,
+    padding: theme.spacing.md,
+    borderRadius: theme.radii.md,
+    marginTop: theme.spacing.lg,
+  },
+  noteText: { ...theme.typography.small, flex: 1 },
+  btn: { marginTop: theme.spacing.lg },
 });

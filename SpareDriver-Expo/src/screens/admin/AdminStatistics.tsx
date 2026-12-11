@@ -1,9 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, ActivityIndicator, RefreshControl } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Users, Navigation, CheckCircle2, ShieldCheck, Flag, BarChart3, LucideIcon } from 'lucide-react-native';
 import { theme } from '../../theme';
 import { AdminService } from '../../services/adminService';
 import { AdminStats } from '../../types';
-import { BaseCard } from '../../components/BaseCard';
+import { AppCard } from '../../components/AppCard';
+import { IconBadge, IconBadgeTone } from '../../components/IconBadge';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 
@@ -11,8 +14,9 @@ export const AdminStatistics = ({ navigation }: any) => {
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
-  const { colors, isDark } = useAppTheme();
+  const { colors } = useAppTheme();
   const { t } = useLanguage();
+  const insets = useSafeAreaInsets();
 
   const loadStats = async () => {
     try {
@@ -47,76 +51,93 @@ export const AdminStatistics = ({ navigation }: any) => {
   const customerPercent = stats.totalUsers > 0 ? (stats.customers / stats.totalUsers) * 100 : 50;
   const driverPercent = stats.totalUsers > 0 ? (stats.drivers / stats.totalUsers) * 100 : 50;
 
+  const renderRow = (
+    icon: LucideIcon,
+    tone: IconBadgeTone,
+    label: string,
+    value: number,
+    valueColor: string,
+    last?: boolean,
+  ) => (
+    <View
+      style={[
+        styles.row,
+        !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.borderSubtle },
+      ]}
+    >
+      <IconBadge icon={icon} tone={tone} size="sm" shape="rounded" />
+      <Text style={[styles.label, { color: colors.textSecondary }]} numberOfLines={2}>
+        {label}
+      </Text>
+      <Text style={[styles.value, theme.tabularNums, { color: valueColor }]}>{value}</Text>
+    </View>
+  );
+
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
-      contentContainerStyle={styles.content}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+      contentContainerStyle={[styles.content, { paddingBottom: 96 + insets.bottom }]}
+      refreshControl={
+        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} colors={[colors.primary]} />
+      }
     >
-      <Text style={[styles.header, { color: colors.textPrimary }]}>{t('platformAnalytics')}</Text>
+      <View style={styles.headerRow}>
+        <IconBadge icon={BarChart3} tone="primary" size="md" shape="rounded" />
+        <Text style={[styles.header, { color: colors.textPrimary }]}>{t('platformAnalytics')}</Text>
+      </View>
 
       {/* USER DISTRIBUTION */}
-      <BaseCard style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <AppCard variant="outlined" style={styles.card}>
         <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>{t('userDistribution')}</Text>
-        <View style={styles.row}>
-          <Text style={[styles.label, { color: colors.textSecondary }]}>{t('totalRegisteredUsers')}</Text>
-          <Text style={[styles.value, { color: colors.textPrimary }]}>{stats.totalUsers}</Text>
-        </View>
+        {renderRow(Users, 'primary', t('totalRegisteredUsers'), stats.totalUsers, colors.textPrimary, true)}
 
-        <View style={[styles.barContainer, { backgroundColor: colors.border }]}>
+        <View style={[styles.barContainer, { backgroundColor: colors.surfaceSunken }]}>
           <View style={[styles.barFill, { width: `${customerPercent}%`, backgroundColor: colors.primary }]} />
-          <View style={[styles.barFill, { width: `${driverPercent}%`, backgroundColor: '#10B981' }]} />
+          <View style={[styles.barFill, { width: `${driverPercent}%`, backgroundColor: colors.success }]} />
         </View>
 
         <View style={styles.legendRow}>
-          <Text style={[styles.legendText, { color: colors.textSecondary }]}>
-            <Text style={{ color: colors.primary }}>■</Text> {t('customersCountLegend', { count: stats.customers })}
-          </Text>
-          <Text style={[styles.legendText, { color: colors.textSecondary }]}>
-            <Text style={{ color: '#10B981' }}>■</Text> {t('driversCountLegend', { count: stats.drivers })}
-          </Text>
+          <View style={styles.legendItem}>
+            <View style={[styles.legendDot, { backgroundColor: colors.primary }]} />
+            <Text style={[styles.legendText, theme.tabularNums, { color: colors.textSecondary }]}>
+              {t('customersCountLegend', { count: stats.customers })}
+            </Text>
+          </View>
+          <View style={styles.legendItem}>
+            <View style={[styles.legendDot, { backgroundColor: colors.success }]} />
+            <Text style={[styles.legendText, theme.tabularNums, { color: colors.textSecondary }]}>
+              {t('driversCountLegend', { count: stats.drivers })}
+            </Text>
+          </View>
         </View>
-      </BaseCard>
+      </AppCard>
 
       {/* BOOKING METRICS */}
-      <BaseCard style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <AppCard variant="outlined" style={styles.card}>
         <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>{t('tripBookingMetrics')}</Text>
-        <View style={styles.row}>
-          <Text style={[styles.label, { color: colors.textSecondary }]}>{t('activeTripsMetricsLabel')}</Text>
-          <Text style={[styles.value, { color: colors.primary }]}>{stats.activeBookings}</Text>
-        </View>
-        <View style={styles.row}>
-          <Text style={[styles.label, { color: colors.textSecondary }]}>{t('completedTripsMetricsLabel')}</Text>
-          <Text style={[styles.value, { color: colors.success }]}>{stats.completedBookings}</Text>
-        </View>
-      </BaseCard>
+        {renderRow(Navigation, 'info', t('activeTripsMetricsLabel'), stats.activeBookings, colors.primary)}
+        {renderRow(CheckCircle2, 'success', t('completedTripsMetricsLabel'), stats.completedBookings, colors.success, true)}
+      </AppCard>
 
       {/* PLATFORM HEALTH */}
-      <BaseCard style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <AppCard variant="outlined" style={styles.card}>
         <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>{t('platformModerationLabel')}</Text>
-        <View style={styles.row}>
-          <Text style={[styles.label, { color: colors.textSecondary }]}>{t('pendingDriverVerifications')}</Text>
-          <Text
-            style={[
-              styles.value,
-              stats.pendingVerifications > 0 ? { color: '#D97706' } : { color: colors.textPrimary },
-            ]}
-          >
-            {stats.pendingVerifications}
-          </Text>
-        </View>
-        <View style={styles.row}>
-          <Text style={[styles.label, { color: colors.textSecondary }]}>{t('openIncidentReports')}</Text>
-          <Text
-            style={[
-              styles.value,
-              stats.openReports > 0 ? { color: colors.danger } : { color: colors.textPrimary },
-            ]}
-          >
-            {stats.openReports}
-          </Text>
-        </View>
-      </BaseCard>
+        {renderRow(
+          ShieldCheck,
+          'warning',
+          t('pendingDriverVerifications'),
+          stats.pendingVerifications,
+          stats.pendingVerifications > 0 ? colors.warning : colors.textPrimary,
+        )}
+        {renderRow(
+          Flag,
+          'danger',
+          t('openIncidentReports'),
+          stats.openReports,
+          stats.openReports > 0 ? colors.danger : colors.textPrimary,
+          true,
+        )}
+      </AppCard>
     </ScrollView>
   );
 };
@@ -126,14 +147,17 @@ const styles = StyleSheet.create({
   content: { padding: theme.spacing.md },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: theme.spacing.lg },
   loadingText: { marginTop: 12, fontSize: 14 },
-  header: { fontSize: 24, fontWeight: 'bold', marginBottom: theme.spacing.lg },
-  card: { borderWidth: 1, marginBottom: theme.spacing.md, padding: theme.spacing.md },
-  cardTitle: { fontSize: 16, fontWeight: 'bold', marginBottom: theme.spacing.md },
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-  label: { fontSize: 14 },
-  value: { fontSize: 16, fontWeight: 'bold' },
-  barContainer: { height: 12, flexDirection: 'row', borderRadius: 6, overflow: 'hidden', marginVertical: 8 },
+  headerRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, marginBottom: theme.spacing.lg },
+  header: { flex: 1, fontSize: 22, fontWeight: '800' },
+  card: { marginBottom: theme.spacing.md },
+  cardTitle: { fontSize: 16, fontWeight: '700', marginBottom: theme.spacing.sm },
+  row: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, paddingVertical: theme.spacing.sm },
+  label: { flex: 1, fontSize: 14 },
+  value: { flexShrink: 0, fontSize: 18, fontWeight: '800' },
+  barContainer: { height: 12, flexDirection: 'row', borderRadius: 6, overflow: 'hidden', marginVertical: theme.spacing.sm },
   barFill: { height: '100%' },
-  legendRow: { flexDirection: 'row', justifyContent: 'space-around', marginTop: 8 },
+  legendRow: { flexDirection: 'row', justifyContent: 'space-around', marginTop: theme.spacing.xs },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs },
+  legendDot: { width: 10, height: 10, borderRadius: 3 },
   legendText: { fontSize: 12 },
 });

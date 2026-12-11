@@ -1,8 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { View, FlatList, StyleSheet, Text, ActivityIndicator } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { RefreshCw, ShieldCheck, AlertTriangle, UserSearch } from 'lucide-react-native';
 import { theme } from '../../theme';
 import { DriverCard } from '../../components/DriverCard';
-import { BaseCard } from '../../components/BaseCard';
+import { AppCard } from '../../components/AppCard';
+import { IconBadge } from '../../components/IconBadge';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { DriverService } from '../../services/driverService';
 import { BookingService } from '../../services/bookingService';
@@ -18,8 +21,9 @@ export const ReplacementDriverDiscovery = ({ route, navigation }: any) => {
   const [privateTrip, setPrivateTrip] = useState<PrivateTripDetails | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const { colors, isDark } = useAppTheme();
+  const { colors } = useAppTheme();
   const { t } = useLanguage();
+  const insets = useSafeAreaInsets();
 
   const priorAttempts = originalBooking.replacementAttemptCount || 0;
   const replacementLimitReached = priorAttempts >= MAX_REPLACEMENT_ATTEMPTS;
@@ -72,72 +76,84 @@ export const ReplacementDriverDiscovery = ({ route, navigation }: any) => {
   if (loading) {
     return (
       <View style={[styles.center, { backgroundColor: colors.background }]}>
-        <ActivityIndicator color={colors.primary} />
+        <ActivityIndicator size="large" color={colors.primary} />
+        <Text style={[styles.loadingText, { color: colors.textSecondary }]}>{t('loading')}</Text>
       </View>
     );
   }
 
   if (replacementLimitReached) {
     return (
-      <View style={[styles.limitContainer, { backgroundColor: colors.background }]}>
-        <BaseCard
-          style={[
-            styles.limitCard,
-            {
-              backgroundColor: isDark ? colors.surface : '#FEF2F2',
-              borderColor: colors.danger,
-            },
-          ]}
-        >
-          <Text style={[styles.limitTitle, { color: colors.danger }]}>
+      <View
+        style={[
+          styles.limitContainer,
+          { backgroundColor: colors.background, paddingBottom: insets.bottom + theme.spacing.md },
+        ]}
+      >
+        <AppCard variant="outlined" padding="lg" style={{ borderColor: colors.danger }}>
+          <IconBadge icon={AlertTriangle} tone="danger" size="lg" />
+          <Text style={[styles.limitTitle, { color: colors.textPrimary }]}>
             {t('replacementLimitReachedTitle')}
           </Text>
-          <Text style={[styles.limitDesc, { color: colors.textPrimary }]}>
+          <Text style={[styles.limitDesc, { color: colors.textSecondary }]}>
             {t('replacementLimitReachedMessage')}
           </Text>
           <PrimaryButton
             title={t('startFreshSearchBtn')}
             onPress={() => navigation.navigate('TripRequirements')}
-            style={{ marginTop: theme.spacing.md }}
+            fullWidth
+            style={{ marginTop: theme.spacing.lg }}
           />
-        </BaseCard>
+        </AppCard>
       </View>
     );
   }
 
+  const header = (
+    <View style={styles.headerWrap}>
+      <AppCard variant="tinted" padding="md">
+        <View style={styles.bannerRow}>
+          <IconBadge icon={RefreshCw} tone="warning" size="md" />
+          <View style={styles.bannerTextWrap}>
+            <Text style={[styles.bannerTitle, { color: colors.textPrimary }]}>
+              {t('replacementBanner', { attempt: attemptCount })}
+            </Text>
+            <Text style={[styles.bannerBody, { color: colors.textSecondary }]}>
+              {t('c5b_replacementSubtitle')}
+            </Text>
+          </View>
+        </View>
+      </AppCard>
+      {hasCarryoverCredit && (
+        <AppCard variant="outlined" padding="md" style={[styles.creditCard, { borderColor: colors.success }]}>
+          <View style={styles.bannerRow}>
+            <IconBadge icon={ShieldCheck} tone="success" size="md" />
+            <View style={styles.bannerTextWrap}>
+              <Text style={[styles.bannerTitle, { color: colors.textPrimary }]}>
+                {t('replacementCreditBannerTitle', {
+                  amount: originalBooking.confirmationDepositAmount ?? 200,
+                })}
+              </Text>
+              <Text style={[styles.bannerBody, { color: colors.textSecondary }]}>
+                {t('replacementCreditBannerBody')}
+              </Text>
+            </View>
+          </View>
+        </AppCard>
+      )}
+    </View>
+  );
+
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <View style={[styles.banner, { backgroundColor: isDark ? colors.surfaceVariant : '#FEF3C7' }]}>
-        <Text style={[styles.bannerText, { color: isDark ? colors.warning : '#D97706' }]}>
-          {t('replacementBanner', { attempt: attemptCount })}
-        </Text>
-      </View>
-      {hasCarryoverCredit && (
-        <View
-          style={[
-            styles.creditBanner,
-            {
-              backgroundColor: isDark ? '#064E3B' : '#ECFDF5',
-              borderColor: '#10B981',
-            },
-          ]}
-        >
-          <Text style={[styles.creditTitle, { color: isDark ? '#6EE7B7' : '#065F46' }]}>
-            {t('replacementCreditBannerTitle', {
-              amount: originalBooking.confirmationDepositAmount ?? 200,
-            })}
-          </Text>
-          <Text style={[styles.creditDesc, { color: isDark ? '#D1FAE5' : '#047857' }]}>
-            {t('replacementCreditBannerBody')}
-          </Text>
-        </View>
-      )}
       <FlatList
         data={drivers}
         keyExtractor={(item) => item.id}
-        contentContainerStyle={styles.list}
+        ListHeaderComponent={header}
+        contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + theme.spacing.xl }]}
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
+            <IconBadge icon={UserSearch} tone="neutral" size="lg" />
             <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
               {t('noReplacementDrivers')}
             </Text>
@@ -203,23 +219,18 @@ export const ReplacementDriverDiscovery = ({ route, navigation }: any) => {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  banner: { padding: theme.spacing.md, alignItems: 'center' },
-  bannerText: { fontWeight: 'bold' },
-  creditBanner: {
-    marginHorizontal: theme.spacing.md,
-    marginTop: theme.spacing.sm,
-    padding: theme.spacing.md,
-    borderRadius: 10,
-    borderWidth: 1,
-  },
-  creditTitle: { fontSize: 14, fontWeight: 'bold', marginBottom: 4 },
-  creditDesc: { fontSize: 12, lineHeight: 17 },
+  headerWrap: { marginBottom: theme.spacing.md },
+  bannerRow: { flexDirection: 'row', alignItems: 'flex-start', gap: theme.spacing.md },
+  bannerTextWrap: { flex: 1 },
+  bannerTitle: { ...theme.typography.label },
+  bannerBody: { ...theme.typography.small, marginTop: theme.spacing.xxs },
+  creditCard: { marginTop: theme.spacing.sm },
   list: { padding: theme.spacing.md },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  emptyContainer: { alignItems: 'center', marginTop: 40 },
-  emptyText: { fontSize: 14 },
+  loadingText: { ...theme.typography.bodyMd, marginTop: theme.spacing.sm },
+  emptyContainer: { alignItems: 'center', paddingVertical: theme.spacing.xxl, paddingHorizontal: theme.spacing.lg },
+  emptyText: { ...theme.typography.bodyMd, marginTop: theme.spacing.md, textAlign: 'center' },
   limitContainer: { flex: 1, padding: theme.spacing.md, justifyContent: 'center' },
-  limitCard: { borderWidth: 1.5, padding: theme.spacing.lg },
-  limitTitle: { fontSize: 17, fontWeight: 'bold', marginBottom: 8 },
-  limitDesc: { fontSize: 14, lineHeight: 20 },
+  limitTitle: { ...theme.typography.heading, marginTop: theme.spacing.md, marginBottom: theme.spacing.sm },
+  limitDesc: { ...theme.typography.bodyMd },
 });

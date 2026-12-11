@@ -1,19 +1,14 @@
 import React, { useMemo, useState } from 'react';
-import {
-  Modal,
-  View,
-  Text,
-  TouchableOpacity,
-  StyleSheet,
-  ScrollView,
-  ActivityIndicator,
-} from 'react-native';
+import { View, Text, Pressable, StyleSheet, ScrollView } from 'react-native';
+import { Check, CircleCheckBig, FlaskConical, ShieldCheck, Clock } from 'lucide-react-native';
 import { theme } from '../theme';
 import { useAppTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
 import { DigiLockerSession } from '../types';
 import { DigiLockerService, SANDBOX_SAMPLE_DL } from '../services/digilockerService';
 import { PrimaryButton } from './PrimaryButton';
+import { BottomSheetModal } from './BottomSheetModal';
+import { IconBadge } from './IconBadge';
 
 interface Props {
   visible: boolean;
@@ -36,7 +31,7 @@ export const DigiLockerSandboxModal: React.FC<Props> = ({
   onSessionCreated,
   onAutoFillSample,
 }) => {
-  const { colors, isDark } = useAppTheme();
+  const { colors } = useAppTheme();
   const { t } = useLanguage();
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
@@ -47,7 +42,8 @@ export const DigiLockerSandboxModal: React.FC<Props> = ({
 
   const oauthPreview = useMemo(
     () => DigiLockerService.buildSandboxAuthorizePreview(driverId || 'drv_demo'),
-    [driverId, visible]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [driverId, visible],
   );
 
   const resetAndClose = () => {
@@ -65,7 +61,7 @@ export const DigiLockerSandboxModal: React.FC<Props> = ({
       const created = await DigiLockerService.runOAuth2SandboxDemo(
         driverId || 'drv_demo',
         driverName || 'Driver',
-        true
+        true,
       );
       setSession(created);
       onSessionCreated(created);
@@ -87,220 +83,282 @@ export const DigiLockerSandboxModal: React.FC<Props> = ({
     resetAndClose();
   };
 
-  return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={resetAndClose}>
-      <View style={styles.backdrop}>
-        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <ScrollView showsVerticalScrollIndicator={false}>
-            <View style={styles.topBanner}>
-              <Text style={styles.topBannerText}>{t('digiSandboxPermanentBadge')}</Text>
-            </View>
+  const progressPct = Math.round((step / 3) * 100);
 
-            <Text style={[styles.title, { color: colors.textPrimary }]}>
+  return (
+    <BottomSheetModal visible={visible} onClose={resetAndClose} showClose={false}>
+      <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+        <View style={styles.headerRow}>
+          <IconBadge icon={ShieldCheck} tone="success" size="lg" />
+          <View style={styles.flexText}>
+            <Text style={[theme.typography.heading, { color: colors.textPrimary }]}>
               {t('digiSandboxModalTitle')}
             </Text>
-            <Text style={[styles.stepIndicator, { color: colors.primary }]}>
+            <Text style={[theme.typography.small, theme.tabularNums, { color: colors.textSecondary }]}>
               {t('digiSandboxStepCounter', { step })}
             </Text>
+          </View>
+        </View>
 
-            {step === 1 && (
-              <View>
-                <Text style={[styles.bodyText, { color: colors.textSecondary }]}>
-                  {t('digiSandboxStep1Desc')}
+        <View style={styles.pillRow}>
+          <View style={[styles.pill, { backgroundColor: colors.infoSoft }]}>
+            <FlaskConical size={14} color={colors.infoSoftText} strokeWidth={2.2} />
+            <Text style={[theme.typography.micro, { color: colors.infoSoftText }]}>
+              {t('d6b_sandboxPill')}
+            </Text>
+          </View>
+        </View>
+        <Text style={[theme.typography.small, styles.badgeNote, { color: colors.textSecondary }]}>
+          {t('digiSandboxPermanentBadge')}
+        </Text>
+
+        <View style={[styles.track, { backgroundColor: colors.surfaceSunken }]}>
+          <View
+            style={[
+              styles.fill,
+              {
+                width: `${progressPct}%`,
+                backgroundColor: step === 3 ? colors.success : colors.primary,
+              },
+            ]}
+          />
+        </View>
+
+        {step === 1 && (
+          <View>
+            <Text style={[theme.typography.bodyMd, styles.body, { color: colors.textSecondary }]}>
+              {t('digiSandboxStep1Desc')}
+            </Text>
+            <View
+              style={[
+                styles.codeBox,
+                { backgroundColor: colors.inputBackground, borderColor: colors.borderSubtle },
+              ]}
+            >
+              <Text style={[theme.typography.micro, { color: colors.textSecondary }]}>
+                {t('d6b_oauthUrlLabel')}
+              </Text>
+              <Text style={[styles.codeVal, { color: colors.inputText }]} numberOfLines={3}>
+                {oauthPreview.authorizeUrl}
+              </Text>
+              <Text style={[theme.typography.micro, styles.codeGap, { color: colors.textSecondary }]}>
+                {t('d6b_scopesLabel')}
+              </Text>
+              <Text style={[styles.codeVal, { color: colors.inputText }]}>
+                {oauthPreview.scopes.join(', ')}
+              </Text>
+              <View style={[styles.inlinePill, { backgroundColor: colors.successSoft }]}>
+                <ShieldCheck size={12} color={colors.successSoftText} strokeWidth={2.4} />
+                <Text style={[theme.typography.micro, styles.pillText, { color: colors.successSoftText }]}>
+                  {oauthPreview.codeChallengeMethod} · {t('d6b_pkceNoAadhaar')}
                 </Text>
-                <View style={[styles.codeBox, { backgroundColor: isDark ? colors.surfaceVariant : '#F8FAFC', borderColor: colors.border }]}>
-                  <Text style={[styles.codeLabel, { color: colors.textSecondary }]}>OAuth2 Authorize URL (Sandbox):</Text>
-                  <Text style={[styles.codeVal, { color: colors.textPrimary }]} numberOfLines={3}>
-                    {oauthPreview.authorizeUrl}
-                  </Text>
-                  <Text style={[styles.codeLabel, { color: colors.textSecondary, marginTop: 8 }]}>Scopes:</Text>
-                  <Text style={[styles.codeVal, { color: '#059669' }]}>
-                    {oauthPreview.scopes.join(', ')} (PKCE {oauthPreview.codeChallengeMethod} • NO Aadhaar)
-                  </Text>
-                </View>
-                <PrimaryButton
-                  title={t('digiSandboxContinueStep2Btn')}
-                  onPress={() => setStep(2)}
-                />
               </View>
-            )}
+            </View>
+            <PrimaryButton title={t('digiSandboxContinueStep2Btn')} onPress={() => setStep(2)} fullWidth />
+          </View>
+        )}
 
-            {step === 2 && (
-              <View>
-                <Text style={[styles.bodyText, { color: colors.textSecondary }]}>
-                  {t('digiSandboxStep2Desc')}
-                </Text>
-                <TouchableOpacity
-                  style={[
-                    styles.consentRow,
-                    {
-                      borderColor: consentChecked ? colors.primary : colors.border,
-                      backgroundColor: isDark ? colors.surfaceVariant : '#F8FAFC',
-                    },
-                  ]}
-                  onPress={() => setConsentChecked((v) => !v)}
-                  activeOpacity={0.8}
-                >
-                  <View
-                    style={[
-                      styles.checkbox,
-                      {
-                        borderColor: consentChecked ? colors.primary : colors.textSecondary,
-                        backgroundColor: consentChecked ? colors.primary : 'transparent',
-                      },
-                    ]}
-                  >
-                    {consentChecked ? <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: 'bold' }}>✓</Text> : null}
-                  </View>
-                  <Text style={[styles.consentText, { color: colors.textPrimary }]}>
-                    {t('digiSandboxConsentCheckbox')}
-                  </Text>
-                </TouchableOpacity>
-
-                {errorMsg ? <Text style={[styles.errorText, { color: colors.danger }]}>{errorMsg}</Text> : null}
-
-                {loading ? (
-                  <ActivityIndicator size="small" color={colors.primary} style={{ marginVertical: 14 }} />
-                ) : (
-                  <PrimaryButton
-                    title={t('digiSandboxFetchDlBtn')}
-                    onPress={handleAuthorizeSandbox}
-                    disabled={!consentChecked}
-                    style={{ opacity: consentChecked ? 1 : 0.55 }}
-                  />
-                )}
+        {step === 2 && (
+          <View>
+            <Text style={[theme.typography.bodyMd, styles.body, { color: colors.textSecondary }]}>
+              {t('digiSandboxStep2Desc')}
+            </Text>
+            <Pressable
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: consentChecked }}
+              accessibilityLabel={t('digiSandboxConsentCheckbox')}
+              onPress={() => setConsentChecked(v => !v)}
+              style={({ pressed }) => [
+                styles.consentRow,
+                {
+                  borderColor: consentChecked ? colors.primary : colors.borderSubtle,
+                  backgroundColor: colors.inputBackground,
+                  transform: [{ scale: pressed ? theme.motion.pressScale : 1 }],
+                },
+              ]}
+            >
+              <View
+                style={[
+                  styles.checkbox,
+                  {
+                    borderColor: consentChecked ? colors.primary : colors.borderStrong,
+                    backgroundColor: consentChecked ? colors.primary : 'transparent',
+                  },
+                ]}
+              >
+                {consentChecked ? <Check size={14} color={colors.textOnPrimary} strokeWidth={3} /> : null}
               </View>
-            )}
+              <Text style={[theme.typography.small, styles.flexText, { color: colors.textPrimary }]}>
+                {t('digiSandboxConsentCheckbox')}
+              </Text>
+            </Pressable>
 
-            {step === 3 && session && (
-              <View>
-                <Text style={[styles.bodyText, { color: '#059669', fontWeight: '600' }]}>
+            {errorMsg ? (
+              <View style={[styles.errorBox, { backgroundColor: colors.dangerSoft }]}>
+                <Text style={[theme.typography.small, { color: colors.dangerSoftText }]}>{errorMsg}</Text>
+              </View>
+            ) : null}
+
+            <PrimaryButton
+              title={t('digiSandboxFetchDlBtn')}
+              onPress={handleAuthorizeSandbox}
+              disabled={!consentChecked}
+              loading={loading}
+              icon={ShieldCheck}
+              fullWidth
+            />
+          </View>
+        )}
+
+        {step === 3 && session && (
+          <View>
+            <View style={[styles.resultCard, { backgroundColor: colors.successSoft }]}>
+              <View style={styles.resultHeader}>
+                <CircleCheckBig size={20} color={colors.successSoftText} strokeWidth={2.4} />
+                <Text style={[theme.typography.label, styles.flexText, { color: colors.successSoftText }]}>
                   {t('digiSandboxStep3Success')}
                 </Text>
-                <View style={[styles.codeBox, { backgroundColor: isDark ? colors.surfaceVariant : '#ECFDF5', borderColor: '#10B981' }]}>
-                  <Text style={[styles.codeVal, { color: colors.textPrimary }]}>
-                    {t('digiSandboxSampleDlLabel')}: {SANDBOX_SAMPLE_DL.documentNumberMasked}
-                  </Text>
-                  <Text style={[styles.codeVal, { color: colors.textSecondary, marginTop: 4 }]}>
-                    {t('dlVehicleClassesLabel')}: {SANDBOX_SAMPLE_DL.vehicleClasses.join(', ')}
-                  </Text>
-                  <Text style={[styles.codeVal, { color: colors.textSecondary, marginTop: 4 }]}>
-                    {t('dlExpiryDateLabel')}: {SANDBOX_SAMPLE_DL.expiryDate}
-                  </Text>
-                  <Text style={[styles.codeVal, { color: '#D97706', marginTop: 6, fontWeight: '700' }]}>
-                    Status: verified_pending_admin
+              </View>
+              <View
+                style={[
+                  styles.resultBody,
+                  { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
+                ]}
+              >
+                <ResultRow
+                  label={t('digiSandboxSampleDlLabel')}
+                  value={SANDBOX_SAMPLE_DL.documentNumberMasked}
+                />
+                <ResultRow
+                  label={t('dlVehicleClassesLabel')}
+                  value={SANDBOX_SAMPLE_DL.vehicleClasses.join(', ')}
+                />
+                <ResultRow label={t('dlExpiryDateLabel')} value={SANDBOX_SAMPLE_DL.expiryDate} />
+                <View style={[styles.inlinePill, { backgroundColor: colors.warningSoft }]}>
+                  <Clock size={12} color={colors.warningSoftText} strokeWidth={2.4} />
+                  <Text style={[theme.typography.micro, styles.pillText, { color: colors.warningSoftText }]}>
+                    {t('d6b_statusPendingAdmin')}
                   </Text>
                 </View>
-
-                <PrimaryButton
-                  title={t('digiSandboxAutoFillBtn')}
-                  onPress={handleApplyAutoFill}
-                  style={{ backgroundColor: '#059669' }}
-                />
               </View>
-            )}
+            </View>
 
-            <TouchableOpacity onPress={resetAndClose} style={styles.closeBtn}>
-              <Text style={[styles.closeBtnText, { color: colors.textSecondary }]}>{t('close')}</Text>
-            </TouchableOpacity>
-          </ScrollView>
-        </View>
-      </View>
-    </Modal>
+            <PrimaryButton title={t('digiSandboxAutoFillBtn')} onPress={handleApplyAutoFill} fullWidth />
+          </View>
+        )}
+
+        <PrimaryButton
+          title={t('close')}
+          onPress={resetAndClose}
+          variant="ghost"
+          fullWidth
+          style={styles.closeBtn}
+        />
+      </ScrollView>
+    </BottomSheetModal>
+  );
+};
+
+const ResultRow: React.FC<{ label: string; value: string }> = ({ label, value }) => {
+  const { colors } = useAppTheme();
+  return (
+    <View style={styles.resultRow}>
+      <Text style={[theme.typography.small, styles.flexText, { color: colors.textSecondary }]}>
+        {label}
+      </Text>
+      <Text
+        style={[theme.typography.label, theme.tabularNums, styles.resultValue, { color: colors.textPrimary }]}
+      >
+        {value}
+      </Text>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.65)',
-    justifyContent: 'center',
-    padding: theme.spacing.md,
+  headerRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md },
+  flexText: { flex: 1, minWidth: 0 },
+  pillRow: { flexDirection: 'row', marginTop: theme.spacing.md },
+  pill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.xs,
+    paddingHorizontal: theme.spacing.sm + 2,
+    paddingVertical: theme.spacing.xs,
+    borderRadius: theme.radii.pill,
   },
-  card: {
-    borderRadius: 12,
-    borderWidth: 1,
-    padding: theme.spacing.lg,
-    maxHeight: '85%',
+  pillText: { flexShrink: 1 },
+  badgeNote: { marginTop: theme.spacing.xs },
+  track: {
+    height: 6,
+    borderRadius: theme.radii.pill,
+    overflow: 'hidden',
+    marginVertical: theme.spacing.md,
   },
-  topBanner: {
-    backgroundColor: '#FEF3C7',
-    borderWidth: 1,
-    borderColor: '#F59E0B',
-    borderRadius: 6,
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    marginBottom: 12,
-  },
-  topBannerText: {
-    color: '#92400E',
-    fontSize: 11,
-    fontWeight: 'bold',
-    textAlign: 'center',
-  },
-  title: {
-    fontSize: 17,
-    fontWeight: 'bold',
-    marginBottom: 4,
-  },
-  stepIndicator: {
-    fontSize: 12,
-    fontWeight: '700',
-    marginBottom: 10,
-  },
-  bodyText: {
-    fontSize: 13,
-    lineHeight: 19,
-    marginBottom: 12,
-  },
+  fill: { height: '100%', borderRadius: theme.radii.pill },
+  body: { marginBottom: theme.spacing.md },
   codeBox: {
     borderWidth: 1,
-    borderRadius: 8,
-    padding: 10,
-    marginBottom: 14,
+    borderRadius: theme.radii.md,
+    padding: theme.spacing.md,
+    marginBottom: theme.spacing.md,
   },
-  codeLabel: {
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  codeVal: {
-    fontSize: 12,
-    marginTop: 2,
+  codeGap: { marginTop: theme.spacing.sm },
+  codeVal: { fontSize: 12, lineHeight: 17, marginTop: theme.spacing.xxs },
+  inlinePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: theme.spacing.xs,
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: theme.spacing.xxs + 1,
+    borderRadius: theme.radii.pill,
+    marginTop: theme.spacing.sm,
+    maxWidth: '100%',
   },
   consentRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    borderWidth: 1,
-    borderRadius: 8,
-    padding: 10,
-    marginBottom: 14,
+    borderWidth: 1.5,
+    borderRadius: theme.radii.md,
+    padding: theme.spacing.md,
+    marginBottom: theme.spacing.md,
+    minHeight: theme.minTouch,
   },
   checkbox: {
-    width: 20,
-    height: 20,
-    borderRadius: 4,
+    width: 22,
+    height: 22,
+    borderRadius: 6,
     borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 10,
-    marginTop: 2,
+    marginRight: theme.spacing.sm + 2,
+    flexShrink: 0,
   },
-  consentText: {
-    flex: 1,
-    fontSize: 12,
-    lineHeight: 17,
+  errorBox: {
+    borderRadius: theme.radii.sm,
+    padding: theme.spacing.sm + 2,
+    marginBottom: theme.spacing.md,
   },
-  errorText: {
-    fontSize: 12,
-    marginBottom: 10,
+  resultCard: {
+    borderRadius: theme.radii.lg,
+    padding: theme.spacing.sm + 2,
+    marginBottom: theme.spacing.md,
   },
-  closeBtn: {
-    marginTop: 12,
+  resultHeader: {
+    flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 8,
+    gap: theme.spacing.sm,
+    padding: theme.spacing.xs,
+    marginBottom: theme.spacing.sm,
   },
-  closeBtnText: {
-    fontSize: 14,
-    fontWeight: '600',
+  resultBody: {
+    borderRadius: theme.radii.md,
+    borderWidth: 1,
+    padding: theme.spacing.md,
+    gap: theme.spacing.sm,
   },
+  resultRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm },
+  resultValue: { flexShrink: 0, maxWidth: '60%', textAlign: 'right' },
+  closeBtn: { marginTop: theme.spacing.sm },
 });

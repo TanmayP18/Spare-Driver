@@ -22,6 +22,8 @@ import { RateCardService } from '../services/rateCardService';
 import { useAppTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
 import { TripEstimate, estimateSubLabel } from '../utils/tripEstimate';
+import { TierPill, AiRecommendedPill } from './ReputationCard';
+import { buildReputationInput, computeReputation } from '../utils/reputationEngine';
 
 interface DriverCardProps {
   driver: DriverSummary;
@@ -66,6 +68,10 @@ export const DriverCard: React.FC<DriverCardProps> = ({
     : (driver.recommendationReasons || []).slice(0, 3);
 
   const selectAction = onSelect ?? onPress;
+  const reputationTier = computeReputation(buildReputationInput(driver)).tier;
+  const aiReason = driver.isAiRecommended && driver.aiReasonKey
+    ? t(driver.aiReasonKey as any, driver.aiReasonParams)
+    : '';
 
   return (
     <AppCard variant="elevated" padding="md" style={styles.container}>
@@ -109,6 +115,7 @@ export const DriverCard: React.FC<DriverCardProps> = ({
                 </Text>
               </View>
             )}
+            <TierPill tier={reputationTier} />
             <View style={[styles.smallPill, { backgroundColor: colors.surfaceSunken }]}>
               <View style={[styles.availDot, { backgroundColor: colors.success }]} />
               <Text style={[styles.smallPillText, { color: colors.textSecondary }]}>
@@ -128,16 +135,23 @@ export const DriverCard: React.FC<DriverCardProps> = ({
         </View>
       </View>
 
-      {/* Recommendation strip */}
-      {(driver.isRecommended || reasonChips.length > 0) && (
+      {/* AI recommendation (max 2 per list) */}
+      {driver.isAiRecommended ? (
+        <View style={styles.aiRow}>
+          <AiRecommendedPill />
+          {aiReason ? (
+            <Text style={[styles.aiReason, { color: colors.textSecondary }]} numberOfLines={2}>
+              {aiReason}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
+
+      {/* Match reasons */}
+      {reasonChips.length > 0 && (
         <View style={styles.reasonsRow}>
           <View style={[styles.reasonChip, { backgroundColor: colors.primarySoft }]}>
             <Sparkles size={12} color={colors.primarySoftText} />
-            {driver.isRecommended && (
-              <Text style={[styles.reasonChipText, { color: colors.primarySoftText }]}>
-                {t('recommended')}
-              </Text>
-            )}
           </View>
           {reasonChips.map((reason, idx) => (
             <View
@@ -345,6 +359,17 @@ const styles = StyleSheet.create({
   },
   priceUnit: {
     ...theme.typography.micro,
+  },
+  aiRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.sm,
+    marginTop: theme.spacing.md,
+  },
+  aiReason: {
+    ...theme.typography.small,
+    flex: 1,
+    minWidth: 0,
   },
   reasonsRow: {
     flexDirection: 'row',

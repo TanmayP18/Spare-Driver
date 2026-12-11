@@ -43,6 +43,9 @@ import { AppCard } from '../../components/AppCard';
 import { IconBadge } from '../../components/IconBadge';
 import { SectionHeader } from '../../components/SectionHeader';
 import { estimateSubLabel, estimateTripFromSearchParams } from '../../utils/tripEstimate';
+import { TierPill, AiRecommendedPill } from '../../components/ReputationCard';
+import { buildReputationInput, computeReputation } from '../../utils/reputationEngine';
+import { computeDriverRecommendation } from '../../utils/driverRecommendationUtils';
 import { getAuth } from '@react-native-firebase/auth';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -139,6 +142,9 @@ export const DriverProfile = ({ route, navigation }: any) => {
   }
 
   const isVerified = driver.verificationStatus === 'verified';
+  const reputationTier = computeReputation(buildReputationInput(driver)).tier;
+  const aiRec = computeDriverRecommendation(driver, { radiusKm: 10 });
+  const aiReason = aiRec.isAiRecommended ? t(aiRec.reasonKey as any, aiRec.reasonParams) : '';
   const locality = driver.baseLocation?.area || driver.serviceArea || '';
   const vehicleClasses = driver.dlVehicleClasses || [];
   const reviewTotal = reviews.length || driver.reviewCount || 0;
@@ -238,14 +244,23 @@ export const DriverProfile = ({ route, navigation }: any) => {
             {driver.name}
           </Text>
 
-          {isVerified && (
-            <View style={[styles.verifiedPill, { backgroundColor: colors.successSoft }]}>
-              <BadgeCheck size={14} color={colors.successSoftText} />
-              <Text style={[styles.verifiedPillText, { color: colors.successSoftText }]}>
-                {t('verified')}
-              </Text>
-            </View>
-          )}
+          <View style={styles.heroPillRow}>
+            {isVerified && (
+              <View style={[styles.verifiedPill, { backgroundColor: colors.successSoft }]}>
+                <BadgeCheck size={14} color={colors.successSoftText} />
+                <Text style={[styles.verifiedPillText, { color: colors.successSoftText }]}>
+                  {t('verified')}
+                </Text>
+              </View>
+            )}
+            <TierPill tier={reputationTier} />
+            {aiRec.isAiRecommended && <AiRecommendedPill />}
+          </View>
+          {aiReason ? (
+            <Text style={[styles.aiReason, { color: colors.textSecondary }]} numberOfLines={2}>
+              {aiReason}
+            </Text>
+          ) : null}
 
           {locality ? (
             <View style={styles.localityRow}>
@@ -596,6 +611,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   heroName: { ...theme.typography.title, textAlign: 'center' },
+  heroPillRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: theme.spacing.sm,
+    marginTop: theme.spacing.sm,
+  },
+  aiReason: { ...theme.typography.small, textAlign: 'center', marginTop: theme.spacing.xs },
   verifiedPill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -603,7 +627,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.spacing.sm,
     paddingVertical: theme.spacing.xxs,
     borderRadius: theme.radii.pill,
-    marginTop: theme.spacing.sm,
+    flexShrink: 0,
   },
   verifiedPillText: { ...theme.typography.label },
   localityRow: {

@@ -7174,6 +7174,161 @@ export const translations: Translations = {
     mr: 'लक्झरी',
     hi: 'लग्ज़री',
   },
+  tierRising: {
+    en: 'Rising',
+    mr: 'उदयोन्मुख',
+    hi: 'उभरते',
+  },
+  tierTrusted: {
+    en: 'Trusted',
+    mr: 'विश्वासू',
+    hi: 'भरोसेमंद',
+  },
+  tierPro: {
+    en: 'Pro Driver',
+    mr: 'प्रो ड्रायव्हर',
+    hi: 'प्रो ड्राइवर',
+  },
+  tierElite: {
+    en: 'Elite Partner',
+    mr: 'एलिट पार्टनर',
+    hi: 'एलीट पार्टनर',
+  },
+  perkRisingListed: {
+    en: 'Listed in customer search',
+    mr: 'ग्राहक शोधात सूचीबद्ध',
+    hi: 'ग्राहक खोज में सूचीबद्ध',
+  },
+  perkTrustedBadge: {
+    en: 'Trusted badge on your profile',
+    mr: 'तुमच्या प्रोफाइलवर विश्वासू बॅज',
+    hi: 'आपकी प्रोफ़ाइल पर भरोसेमंद बैज',
+  },
+  perkProAiEligible: {
+    en: 'Eligible for AI Recommended',
+    mr: 'AI शिफारसीसाठी पात्र',
+    hi: 'AI अनुशंसा के लिए पात्र',
+  },
+  perkElitePriority: {
+    en: 'Priority placement in search',
+    mr: 'शोधात प्राधान्य स्थान',
+    hi: 'खोज में प्राथमिकता स्थान',
+  },
+  reputationGoalTrips: {
+    en: 'Complete {count} more trips to reach {tier}',
+    mr: '{tier} गाठण्यासाठी आणखी {count} ट्रिप पूर्ण करा',
+    hi: '{tier} तक पहुँचने के लिए {count} और ट्रिप पूरी करें',
+  },
+  reputationGoalVerify: {
+    en: 'Complete verification to reach {tier}',
+    mr: '{tier} गाठण्यासाठी पडताळणी पूर्ण करा',
+    hi: '{tier} तक पहुँचने के लिए सत्यापन पूरा करें',
+  },
+  reputationGoalRating: {
+    en: 'Keep earning 5-star reviews to reach {tier}',
+    mr: '{tier} गाठण्यासाठी 5-स्टार रिव्ह्यू मिळवत राहा',
+    hi: '{tier} तक पहुँचने के लिए 5-स्टार रिव्यू पाते रहें',
+  },
+  reputationGoalElite: {
+    en: 'You are at the top tier. Keep it up',
+    mr: 'तुम्ही सर्वोच्च स्तरावर आहात. असेच चालू ठेवा',
+    hi: 'आप सर्वोच्च स्तर पर हैं. ऐसे ही बनाए रखें',
+  },
+  reputationPerformanceTitle: {
+    en: 'Reputation & Performance',
+    mr: 'प्रतिष्ठा आणि कामगिरी',
+    hi: 'प्रतिष्ठा और प्रदर्शन',
+  },
+  reputationProgressTo: {
+    en: 'Progress to {tier}',
+    mr: '{tier} कडे प्रगती',
+    hi: '{tier} की ओर प्रगति',
+  },
+  aiReasonNew: {
+    en: 'New verified driver',
+    mr: 'नवीन पडताळलेला ड्रायव्हर',
+    hi: 'नए सत्यापित ड्राइवर',
+  },
+  aiReasonTopRated: {
+    en: 'Top rated across {trips} trips',
+    mr: '{trips} ट्रिपमध्ये सर्वोच्च रेटिंग',
+    hi: '{trips} ट्रिप में टॉप रेटेड',
+  },
+  aiReasonTripsRating: {
+    en: '{trips} trips · {rating} rating',
+    mr: '{trips} ट्रिप · {rating} रेटिंग',
+    hi: '{trips} ट्रिप · {rating} रेटिंग',
+  },
+  aiReasonTrips: {
+    en: '{trips} completed trips',
+    mr: '{trips} पूर्ण ट्रिप',
+    hi: '{trips} पूरी ट्रिप',
+  },
+  aiRecommended: {
+    en: 'AI Recommended',
+    mr: 'AI शिफारस',
+    hi: 'AI अनुशंसित',
+  },
+  sortAiRecommended: {
+    en: 'AI Recommended',
+    mr: 'AI शिफारस',
+    hi: 'AI अनुशंसित',
+  },
+  upiPayoutTitle: {
+    en: 'UPI payout',
+    mr: 'UPI पेआउट',
+    hi: 'UPI भुगतान',
+  },
+  upiPayoutSection: {
+    en: 'PAYOUTS',
+    mr: 'पेआउट',
+    hi: 'भुगतान',
+  },
+  upiLockedMessage: {
+    en: 'Complete driver verification to add your UPI ID for trip payouts',
+    mr: 'ट्रिप पेआउटसाठी UPI ID जोडण्यासाठी ड्रायव्हर पडताळणी पूर्ण करा',
+    hi: 'ट्रिप भुगतान के लिए UPI ID जोड़ने हेतु ड्राइवर सत्यापन पूरा करें',
+  },
+  upiVerifyCta: {
+    en: 'Complete verification',
+    mr: 'पडताळणी पूर्ण करा',
+    hi: 'सत्यापन पूरा करें',
+  },
+  upiAddCta: {
+    en: 'Add UPI ID',
+    mr: 'UPI ID जोडा',
+    hi: 'UPI ID जोड़ें',
+  },
+  upiPayoutReady: {
+    en: 'Verified · Payout Ready',
+    mr: 'पडताळलेले · पेआउटसाठी तयार',
+    hi: 'सत्यापित · भुगतान के लिए तैयार',
+  },
+  upiLabel: {
+    en: 'UPI ID for payouts',
+    mr: 'पेआउटसाठी UPI ID',
+    hi: 'भुगतान के लिए UPI ID',
+  },
+  upiPlaceholder: {
+    en: 'e.g. name@okaxis',
+    mr: 'उदा. name@okaxis',
+    hi: 'उदा. name@okaxis',
+  },
+  upiInvalid: {
+    en: 'Enter a valid UPI ID, like name@okaxis',
+    mr: 'वैध UPI ID टाका, जसे name@okaxis',
+    hi: 'मान्य UPI ID डालें, जैसे name@okaxis',
+  },
+  upiSavedTitle: {
+    en: 'UPI ID saved',
+    mr: 'UPI ID जतन केला',
+    hi: 'UPI ID सहेजा गया',
+  },
+  upiSavedMessage: {
+    en: 'Trip payouts will be sent to this UPI ID',
+    mr: 'ट्रिप पेआउट या UPI ID वर पाठवले जातील',
+    hi: 'ट्रिप भुगतान इस UPI ID पर भेजे जाएंगे',
+  },
 };
 
 export type TranslationKey = keyof typeof translations & string;

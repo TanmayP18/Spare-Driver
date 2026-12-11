@@ -86,6 +86,13 @@ export interface DriverSummary {
   aiReviewSummaryUpdatedAt?: string;
   aiReviewSummaryReviewCount?: number;
   aiReviewSummarySource?: 'gemini' | 'extractive';
+  // Driver payout UPI ID (only editable once verified)
+  upiId?: string;
+  // AI-Recommended driver ranking (computed client-side, never persisted)
+  aiScore?: number;
+  isAiRecommended?: boolean;
+  aiReasonKey?: string;
+  aiReasonParams?: Record<string, string | number>;
 }
 
 export interface DriverDiscoveryFilters {

@@ -30,6 +30,9 @@ import { useLanguage } from '../../context/LanguageContext';
 import { useAppTheme } from '../../context/ThemeContext';
 import { TrustedContactsModal } from '../../components/TrustedContactsModal';
 import { loadTrustedContacts, MAX_TRUSTED_CONTACTS } from '../../utils/safetyShareUtils';
+import { ReputationCard } from '../../components/ReputationCard';
+import { UpiPayoutCard } from '../../components/UpiPayoutCard';
+import { buildReputationInput, computeReputation } from '../../utils/reputationEngine';
 
 const TAB_BAR_CLEARANCE = 96;
 
@@ -40,6 +43,8 @@ export const DriverProfile = ({ navigation }: any) => {
     completedTrips: 0,
     activeTrips: 0,
     completionRate: 100,
+    cancelledByDriver: 0,
+    recentCompletedLast30Days: 0,
   });
   const { t } = useLanguage();
   const { colors } = useAppTheme();
@@ -229,9 +234,6 @@ export const DriverProfile = ({ navigation }: any) => {
             </Text>
           </View>
         ) : null}
-        <Text style={[styles.metaText, styles.repText, { color: colors.textSecondary }]}>
-          {t('reputation')}: {metrics.completionRate}% {t('reliability')}
-        </Text>
 
         <View style={styles.statsRow}>
           {stats.map(s => (
@@ -244,6 +246,17 @@ export const DriverProfile = ({ navigation }: any) => {
           ))}
         </View>
       </AppCard>
+
+      {/* REPUTATION & PERFORMANCE */}
+      <ReputationCard reputation={computeReputation(buildReputationInput(profile, metrics))} />
+
+      {/* PAYOUT UPI */}
+      <Text style={[styles.groupLabel, { color: colors.textSecondary }]}>{t('upiPayoutSection')}</Text>
+      <UpiPayoutCard
+        driver={profile}
+        onVerify={() => navigation.navigate('VerificationUI')}
+        onEdit={goEdit}
+      />
 
       {/* APPEARANCE & LANGUAGE */}
       <Text style={[styles.groupLabel, { color: colors.textSecondary }]}>{t('c5b_appearanceLanguage')}</Text>
@@ -357,7 +370,6 @@ const styles = StyleSheet.create({
     marginTop: theme.spacing.md,
   },
   metaText: { ...theme.typography.small, flexShrink: 1 },
-  repText: { marginTop: theme.spacing.xs },
   statsRow: { flexDirection: 'row', gap: theme.spacing.sm, marginTop: theme.spacing.md },
   statBox: {
     flex: 1,

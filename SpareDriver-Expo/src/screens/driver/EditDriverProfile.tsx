@@ -26,6 +26,7 @@ import { manualLocation } from '../../utils/locationUtils';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { formatCurrency } from '../../utils/pricingUtils';
+import { isDriverVerifiedForPayouts, isValidIndianUpiId, normalizeUpiId } from '../../utils/upiUtils';
 
 const TAB_BAR_CLEARANCE = 96;
 
@@ -42,9 +43,13 @@ export const EditDriverProfile = ({ route, navigation }: any) => {
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [rateCard, setRateCard] = useState<StandardRateCard>(RateCardService.getCachedRateCard());
   const [saving, setSaving] = useState(false);
+  const [upiId, setUpiId] = useState<string>(profile.upiId || '');
+  const payoutVerified = isDriverVerifiedForPayouts(profile);
+  const upiTrimmed = normalizeUpiId(upiId);
 
   const { colors } = useAppTheme();
   const { t } = useLanguage();
+  const upiError = upiTrimmed && !isValidIndianUpiId(upiTrimmed) ? t('upiInvalid') : undefined;
   const insets = useSafeAreaInsets();
 
   useEffect(() => {
@@ -137,6 +142,17 @@ export const EditDriverProfile = ({ route, navigation }: any) => {
       return;
     }
 
+    const originalUpi = normalizeUpiId(profile.upiId || '');
+    const upiChanged = upiTrimmed !== originalUpi;
+    if (upiChanged && !payoutVerified) {
+      appAlert(t('upiPayoutTitle'), t('upiLockedMessage'), undefined, { variant: 'warning' });
+      return;
+    }
+    if (upiChanged && upiTrimmed && !isValidIndianUpiId(upiTrimmed)) {
+      appAlert(t('error'), t('upiInvalid'), undefined, { variant: 'warning' });
+      return;
+    }
+
     setSaving(true);
     try {
       const resolvedArea = baseLocation?.area || serviceArea.trim() || undefined;
@@ -146,7 +162,15 @@ export const EditDriverProfile = ({ route, navigation }: any) => {
         experienceYears: parseInt(experience, 10) || 0,
         serviceArea: resolvedArea,
         baseLocation: baseLocation ? baseLocation : (resolvedArea ? manualLocation(resolvedArea) : undefined),
+        ...(payoutVerified && upiChanged ? { upiId: upiTrimmed } : {}),
       });
+      if (payoutVerified && upiChanged && upiTrimmed) {
+        setSaving(false);
+        appAlert(t('upiSavedTitle'), t('upiSavedMessage'), [
+          { text: t('ok'), onPress: () => navigation.goBack() },
+        ], { variant: 'success' });
+        return;
+      }
       setSaving(false);
       appAlert(t('success'), t('profileUpdatedMsg'), [
         { text: t('ok'), onPress: () => navigation.goBack() },
@@ -271,6 +295,38 @@ export const EditDriverProfile = ({ route, navigation }: any) => {
           ) : null}
         </AppCard>
 
+        {/* PAYOUT UPI (VERIFIED ONLY) */}
+        <Text style={[styles.groupLabel, { color: colors.textSecondary }]}>{t('upiPayoutSection')}</Text>
+        <AppCard variant="elevated" padding="md">
+          {payoutVerified ? (
+            <FormInput
+              label={t('upiLabel')}
+              placeholder={t('upiPlaceholder')}
+              value={upiId}
+              onChangeText={setUpiId}
+              autoCapitalize="none"
+              autoCorrect={false}
+              keyboardType="email-address"
+              error={upiError}
+              containerStyle={styles.lastInput}
+            />
+          ) : (
+            <Pressable
+              onPress={() => navigation.navigate('VerificationUI')}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.upiLockedRow, { opacity: pressed ? 0.85 : 1 }]}
+            >
+              <View style={[styles.upiLockIcon, { backgroundColor: colors.surfaceSunken }]}>
+                <Lock size={16} color={colors.textSecondary} strokeWidth={2.25} />
+              </View>
+              <View style={styles.upiLockedText}>
+                <Text style={[styles.rateSubtitle, { color: colors.textSecondary }]}>{t('upiLockedMessage')}</Text>
+                <Text style={[styles.photoLink, { color: colors.primary }]}>{t('upiVerifyCta')}</Text>
+              </View>
+            </Pressable>
+          )}
+        </AppCard>
+
         {/* RATE CARD (READ-ONLY) */}
         <Text style={[styles.groupLabel, { color: colors.textSecondary }]}>{t('standardPlatformPricing')}</Text>
         <AppCard variant="outlined" padding="md">
@@ -346,6 +402,9 @@ const styles = StyleSheet.create({
     marginLeft: theme.spacing.xs,
   },
   lastInput: { marginBottom: 0 },
+  upiLockedRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, minHeight: theme.minTouch },
+  upiLockIcon: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  upiLockedText: { flex: 1, minWidth: 0 },
   fieldLabel: { ...theme.typography.label, marginBottom: theme.spacing.sm },
   divider: { height: StyleSheet.hairlineWidth, marginVertical: theme.spacing.md },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm, marginTop: theme.spacing.sm },

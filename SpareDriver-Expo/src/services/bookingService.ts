@@ -58,6 +58,7 @@ import {
 import { bookingLocationFields, privateTripDocument } from '../utils/locationUtils';
 import { FEATURES } from '../config/features';
 import { isActiveBooking, isBookingExpired } from '../utils/bookingLifecycleUtils';
+import { countRecentCompletedTrips } from '../utils/reputationEngine';
 
 export { getCanonicalBookingStatus };
 
@@ -914,6 +915,7 @@ export const BookingService = {
     cancelledByDriver: number;
     completionRate: number;
     reliabilityScore: number;
+    recentCompletedLast30Days: number;
   }> => {
     try {
       const db = getFirestore();
@@ -929,6 +931,7 @@ export const BookingService = {
       const totalHandled = completed + cancelledByDriver;
       const completionRate = totalHandled > 0 ? Math.round((completed / totalHandled) * 100) : 100;
       const reliabilityScore = Math.max(70, Math.min(100, completionRate));
+      const recentCompletedLast30Days = countRecentCompletedTrips(bookings);
 
       return {
         totalTrips: bookings.length,
@@ -938,6 +941,7 @@ export const BookingService = {
         cancelledByDriver,
         completionRate,
         reliabilityScore,
+        recentCompletedLast30Days,
       };
     } catch (e) {
       console.warn('Error fetching driver live metrics:', e);
@@ -949,6 +953,7 @@ export const BookingService = {
         cancelledByDriver: 0,
         completionRate: 100,
         reliabilityScore: 100,
+        recentCompletedLast30Days: 0,
       };
     }
   },

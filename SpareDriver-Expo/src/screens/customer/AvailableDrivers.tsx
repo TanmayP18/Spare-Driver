@@ -30,6 +30,7 @@ import { DriverService } from '../../services/driverService';
 import { DriverSummary, StandardRateCard } from '../../types';
 import { isValidCoordinate } from '../../utils/locationUtils';
 import { rankAndRecommendDrivers } from '../../utils/recommendationUtils';
+import { rankDriversWithAiRecommendation } from '../../utils/driverRecommendationUtils';
 import { formatCurrency } from '../../utils/pricingUtils';
 import { formatRating } from '../../utils/formatters';
 import { PrimaryButton } from '../../components/PrimaryButton';
@@ -144,14 +145,13 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
     if (verif) result = result.filter(d => d.verificationStatus === 'verified');
     if (minE > 0) result = result.filter(d => (d.experienceYears || 0) >= minE);
 
+    // AI ranking (Bayesian-smoothed, max 2 badges) over the filtered set
+    result = rankDriversWithAiRecommendation(result, { radiusKm: 10 });
+
     // Sorting
     result.sort((a, b) => {
       if (sort === 'distance') return (a.distanceKm ?? 9999) - (b.distanceKm ?? 9999);
-      if (sort === 'recommended') {
-        const diff = (b.recommendationScore ?? 0) - (a.recommendationScore ?? 0);
-        if (Math.abs(diff) > 0.001) return diff;
-        return (b.isRecommended ? 1 : 0) - (a.isRecommended ? 1 : 0);
-      }
+      if (sort === 'recommended') return 0; // keep AI order (stable sort)
       if (sort === 'rating') return b.avgRating - a.avgRating;
       if (sort === 'experience') return b.experienceYears - a.experienceYears;
       if (sort === 'rate') return (a.dailyRateLocal || 800) - (b.dailyRateLocal || 800);
@@ -199,7 +199,7 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
   }
 
   const sortPills: { id: SortKey; label: string }[] = [
-    { id: 'recommended', label: t('sortRecommended') },
+    { id: 'recommended', label: t('sortAiRecommended') },
     { id: 'rating', label: t('sortRating') },
     { id: 'experience', label: t('sortExperience') },
     { id: 'distance', label: t('sortNearestDistance') },

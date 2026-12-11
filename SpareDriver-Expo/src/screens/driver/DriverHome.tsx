@@ -30,6 +30,8 @@ import { getAuth } from '@react-native-firebase/auth';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { isActiveBooking, isBookingExpired } from '../../utils/bookingLifecycleUtils';
+import { ReputationCard } from '../../components/ReputationCard';
+import { buildReputationInput, computeReputation } from '../../utils/reputationEngine';
 
 export const DriverHome = ({ navigation }: any) => {
   const [profile, setProfile] = useState<DriverSummary | null>(null);
@@ -42,6 +44,8 @@ export const DriverHome = ({ navigation }: any) => {
     pendingRequests: 0,
     completionRate: 100,
     reliabilityScore: 100,
+    cancelledByDriver: 0,
+    recentCompletedLast30Days: 0,
   });
   const [refreshing, setRefreshing] = useState(false);
 
@@ -208,6 +212,8 @@ export const DriverHome = ({ navigation }: any) => {
       <Text style={[styles.reliabilityText, { color: colors.textSecondary }]}>
         {t('reliability')}: <Text style={styles.tabular}>{metrics.completionRate}%</Text>
       </Text>
+
+      {profile ? <ReputationCard reputation={computeReputation(buildReputationInput(profile, metrics))} /> : null}
 
       {/* MONTHLY EARNINGS CARD */}
       <TouchableOpacity

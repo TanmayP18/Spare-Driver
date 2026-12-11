@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { View, StyleSheet, Text, TouchableOpacity, Platform } from 'react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import { View, StyleSheet, Text, TouchableOpacity, Platform, TextInput } from 'react-native';
 import { KeyboardAvoidingContainer, KeyboardAwareScrollView } from '../../components/KeyboardAwareScrollView';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
@@ -11,10 +11,14 @@ import {
   Calendar,
   ChevronDown,
   ChevronUp,
+  Car,
+  Check,
   CircleDot,
   Clock,
+  Lock,
   MapPin,
   Plus,
+  Search,
   SlidersHorizontal,
   Utensils,
   X,
@@ -31,6 +35,20 @@ import { MAX_INTERMEDIATE_STOPS } from '../../utils/locationUtils';
 import { RateCardService } from '../../services/rateCardService';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { useKeyboardHeight } from '../../hooks/useKeyboardHeight';
+import {
+  CAR_SIZE_OPTIONS,
+  MAX_CUSTOM_CAR_MODEL_LENGTH,
+  carTierToVehicleType,
+  findCarModelById,
+  sanitizeCustomCarModel,
+  searchCarModels,
+} from '../../utils/indianCarModels';
+import {
+  RoadDistanceResult,
+  evaluateTripOutstationRule,
+  fetchRealRoadDistanceKm,
+} from '../../utils/roadDistanceUtils';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -50,6 +68,8 @@ const formatTimeDisplay = (d: Date) => {
 
 const START_SOON_THRESHOLD_MS = 30 * 60 * 1000;
 const DEFAULT_DUTY_HOURS = 8;
+const ROAD_DISTANCE_DEBOUNCE_MS = 600;
+const CAR_CHIPS_WHEN_IDLE = 12;
 
 export const TripRequirements = ({ route, navigation }: any) => {
   const [tripType, setTripType] = useState<'local' | 'outstation'>('local');
@@ -62,7 +82,13 @@ export const TripRequirements = ({ route, navigation }: any) => {
 
   const [time, setTime] = useState<Date | null>(null);
   const [returnTime, setReturnTime] = useState<Date | null>(null);
-  const [distanceKm, setDistanceKm] = useState('');
+  const [roadDistance, setRoadDistance] = useState<RoadDistanceResult | null>(null);
+  const [roadLoading, setRoadLoading] = useState(false);
+  const [carQuery, setCarQuery] = useState('');
+  const [selectedCarId, setSelectedCarId] = useState<string | null>(null);
+  const [isOtherCar, setIsOtherCar] = useState(false);
+  const [customCarModel, setCustomCarModel] = useState('');
+  const [customCarSize, setCustomCarSize] = useState<string | null>(null);
   const [tripDirection, setTripDirection] = useState<TripDirection>('round_trip');
   const [vehicleType, setVehicleType] = useState<VehicleType>('sedan');
   const [transmission, setTransmission] = useState<TransmissionType>('manual');
@@ -96,6 +122,108 @@ export const TripRequirements = ({ route, navigation }: any) => {
   const { colors } = useAppTheme();
   const { t } = useLanguage();
   const insets = useSafeAreaInsets();
+  const { keyboardHeight, keyboardVisible } = useKeyboardHeight();
+
+  // ── Real road distance (OSRM), debounced; stale responses are ignored ────
+  const routeKey = [pickup, ...stops.map((s) => s.location), destinationPlace]
+    .map((loc) => (loc && typeof loc.lat === 'number' && typeof loc.lng === 'number' ? `${loc.lat},${loc.lng}` : '-'))
+    .join('|');
+
+  useEffect(() => {
+    const origin =
+      pickup && typeof pickup.lat === 'number' && typeof pickup.lng === 'number'
+        ? { lat: pickup.lat, lng: pickup.lng }
+        : null;
+    const dest =
+      destinationPlace && typeof destinationPlace.lat === 'number' && typeof destinationPlace.lng === 'number'
+        ? { lat: destinationPlace.lat, lng: destinationPlace.lng }
+        : null;
+    if (!origin || !dest) {
+      setRoadDistance(null);
+      setRoadLoading(false);
+      return;
+    }
+    const waypoints = stops
+      .map((s) => s.location)
+      .filter((loc): loc is TripLocation => !!loc && typeof loc.lat === 'number' && typeof loc.lng === 'number')
+      .map((loc) => ({ lat: loc.lat as number, lng: loc.lng as number }));
+
+    let cancelled = false;
+    setRoadLoading(true);
+    const timer = setTimeout(() => {
+      fetchRealRoadDistanceKm(origin, dest, waypoints)
+        .then((result) => {
+          if (cancelled) return;
+          setRoadDistance(result);
+          setRoadLoading(false);
+        })
+        .catch(() => {
+          if (cancelled) return;
+          setRoadDistance(null);
+          setRoadLoading(false);
+        });
+    }, ROAD_DISTANCE_DEBOUNCE_MS);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+    // routeKey captures every coordinate that matters for the route.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [routeKey]);
+
+  const outstationRule = useMemo(
+    () =>
+      evaluateTripOutstationRule({
+        pickupCoords:
+          pickup && typeof pickup.lat === 'number' && typeof pickup.lng === 'number'
+            ? { lat: pickup.lat, lng: pickup.lng }
+            : null,
+        destinationCoords:
+          destinationPlace && typeof destinationPlace.lat === 'number' && typeof destinationPlace.lng === 'number'
+            ? { lat: destinationPlace.lat, lng: destinationPlace.lng }
+            : null,
+        roadDistanceKm: roadDistance?.distanceKm ?? null,
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [routeKey, roadDistance],
+  );
+  const localLocked = outstationRule.mustBeOutstation;
+
+  useEffect(() => {
+    if (localLocked && tripType !== 'outstation') setTripType('outstation');
+  }, [localLocked, tripType]);
+
+  // ── Car model picker ──────────────────────────────────────────────────────
+  const carMatches = useMemo(() => {
+    const all = searchCarModels(carQuery);
+    return carQuery.trim() ? all : all.slice(0, CAR_CHIPS_WHEN_IDLE);
+  }, [carQuery]);
+  const selectedCar = findCarModelById(selectedCarId);
+
+  const selectCarModel = (id: string) => {
+    const car = findCarModelById(id);
+    if (!car) return;
+    setSelectedCarId(car.id);
+    setIsOtherCar(false);
+    setVehicleType(carTierToVehicleType(car.tier));
+  };
+  const selectOtherCar = () => {
+    setSelectedCarId(null);
+    setIsOtherCar(true);
+  };
+  const selectCustomCarSize = (key: string) => {
+    const opt = CAR_SIZE_OPTIONS.find((o) => o.key === key);
+    if (!opt) return;
+    setCustomCarSize(opt.key);
+    setVehicleType(carTierToVehicleType(opt.tier));
+  };
+  const selectVehicleTypeManually = (veh: VehicleType) => {
+    setVehicleType(veh);
+    // A manual category change no longer matches a picked model.
+    if (selectedCar && carTierToVehicleType(selectedCar.tier) !== veh) setSelectedCarId(null);
+    if (isOtherCar) setCustomCarSize(null);
+  };
+  const resolvedCarModel = isOtherCar ? sanitizeCustomCarModel(customCarModel) : selectedCar?.label ?? '';
 
   const onDateChange = (event: DateTimePickerEvent, selectedDate?: Date) => {
     const currentDate = selectedDate || date;
@@ -223,7 +351,6 @@ export const TripRequirements = ({ route, navigation }: any) => {
     const pickupTimeStr = time ? formatTimeDisplay(time) : '09:00 AM';
     const returnTimeStr = returnTime ? formatTimeDisplay(returnTime) : undefined;
     const foodAllowanceNum = foodArrangement === 'provided_by_customer' ? 0 : foodAllowancePerDay;
-    const distanceKmNum = distanceKm ? parseFloat(distanceKm) || 0 : undefined;
 
     const validStops = stops.map((s) => s.location).filter((loc): loc is TripLocation => !!loc);
 
@@ -244,7 +371,8 @@ export const TripRequirements = ({ route, navigation }: any) => {
       daysCount: finalDaysCount,
       time: pickupTimeStr,
       estimatedReturnTime: returnTimeStr,
-      distanceKm: distanceKmNum,
+      distanceKm: roadDistance ? roadDistance.distanceKm : undefined,
+      ...(resolvedCarModel ? { carModel: resolvedCarModel } : {}),
       foodArrangement,
       foodAllowanceAmount: foodAllowanceNum,
       accommodation,
@@ -295,20 +423,55 @@ export const TripRequirements = ({ route, navigation }: any) => {
   const stopsFull = stops.length >= MAX_INTERMEDIATE_STOPS;
 
   // Selectable pill: primary + textOnPrimary when selected, sunken surface otherwise.
-  const renderPill = (key: string, label: string, selected: boolean, onPress: () => void) => (
+  const renderPill = (
+    key: string,
+    label: string,
+    selected: boolean,
+    onPress: () => void,
+    locked: boolean = false,
+  ) => (
+    <TouchableOpacity
+      key={key}
+      onPress={onPress}
+      disabled={locked}
+      activeOpacity={0.8}
+      accessibilityRole="button"
+      accessibilityState={{ selected, disabled: locked }}
+      style={[
+        styles.pill,
+        locked && styles.pillLocked,
+        selected
+          ? { backgroundColor: colors.primary, borderColor: colors.primary }
+          : { backgroundColor: colors.surfaceSunken, borderColor: colors.borderSubtle },
+      ]}
+    >
+      {locked ? <Lock size={13} color={colors.textSecondary} /> : null}
+      <Text
+        numberOfLines={1}
+        style={[styles.pillText, { color: selected ? colors.textOnPrimary : colors.textSecondary }]}
+      >
+        {label}
+      </Text>
+    </TouchableOpacity>
+  );
+
+  // Wrapping chip used by the car picker (auto width, check mark when selected).
+  const renderChip = (key: string, label: string, selected: boolean, onPress: () => void) => (
     <TouchableOpacity
       key={key}
       onPress={onPress}
       activeOpacity={0.8}
       accessibilityRole="button"
       accessibilityState={{ selected }}
+      hitSlop={theme.hitSlop}
       style={[
-        styles.pill,
+        styles.chip,
         selected
           ? { backgroundColor: colors.primary, borderColor: colors.primary }
           : { backgroundColor: colors.surfaceSunken, borderColor: colors.borderSubtle },
       ]}
     >
+      {selected ? <Check size={13} color={colors.textOnPrimary} /> : null}
       <Text
         numberOfLines={1}
         style={[styles.pillText, { color: selected ? colors.textOnPrimary : colors.textSecondary }]}
@@ -488,7 +651,7 @@ export const TripRequirements = ({ route, navigation }: any) => {
           <View style={styles.pairCol}>
             <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>{t('tripType')}</Text>
             <View style={styles.pillStack}>
-              {renderPill('local', t('localWithinCity'), tripType === 'local', () => setTripType('local'))}
+              {renderPill('local', t('localWithinCity'), tripType === 'local', () => setTripType('local'), localLocked)}
               {renderPill('outstation', t('outstation'), tripType === 'outstation', () => setTripType('outstation'))}
             </View>
           </View>
@@ -505,6 +668,90 @@ export const TripRequirements = ({ route, navigation }: any) => {
           </View>
         </View>
 
+        {roadLoading || roadDistance ? (
+          <Text style={[styles.roadDistanceText, { color: colors.textSecondary }]} numberOfLines={1}>
+            {roadLoading
+              ? t('calculatingRoadDistance')
+              : t('roadDistanceValue', { km: Math.round(roadDistance!.distanceKm).toString() })}
+          </Text>
+        ) : null}
+
+        {localLocked ? (
+          <View
+            style={[styles.infoBanner, { backgroundColor: colors.warningSoft, borderColor: colors.borderSubtle }]}
+            accessibilityRole="alert"
+          >
+            <Lock size={16} color={colors.warningSoftText} />
+            <Text style={[styles.warningText, { color: colors.warningSoftText }]}>{t('autoOutstationBanner')}</Text>
+          </View>
+        ) : null}
+
+        {/* CAR MODEL PICKER */}
+        <AppCard variant="elevated" padding="md" style={styles.cardGap}>
+          <View style={styles.carHeaderRow}>
+            <Car size={18} color={colors.primary} />
+            <Text style={[styles.cardTitle, styles.cardTitleInline, { color: colors.textPrimary }]}>
+              {t('selectYourCar')}
+            </Text>
+          </View>
+          <View
+            style={[styles.searchBox, { backgroundColor: colors.surfaceSunken, borderColor: colors.borderSubtle }]}
+          >
+            <Search size={16} color={colors.textSecondary} />
+            <TextInput
+              value={carQuery}
+              onChangeText={setCarQuery}
+              placeholder={t('searchCarModel')}
+              placeholderTextColor={colors.inputPlaceholder}
+              style={[styles.searchInput, { color: colors.inputText }]}
+              autoCorrect={false}
+              returnKeyType="search"
+            />
+            {carQuery ? (
+              <TouchableOpacity
+                onPress={() => setCarQuery('')}
+                hitSlop={theme.hitSlop}
+                accessibilityRole="button"
+                accessibilityLabel={t('cancel')}
+              >
+                <X size={16} color={colors.textSecondary} />
+              </TouchableOpacity>
+            ) : null}
+          </View>
+          <View style={styles.chipWrap}>
+            {carMatches.map((car) => renderChip(car.id, car.label, selectedCarId === car.id, () => selectCarModel(car.id)))}
+            {renderChip('other', t('otherCar'), isOtherCar, selectOtherCar)}
+          </View>
+          {carMatches.length === 0 ? (
+            <Text style={[styles.hintText, { color: colors.textSecondary }]}>{t('noCarModelMatch')}</Text>
+          ) : null}
+
+          {isOtherCar ? (
+            <View style={styles.otherCarBlock}>
+              <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>{t('enterYourCarModel')}</Text>
+              <TextInput
+                value={customCarModel}
+                onChangeText={setCustomCarModel}
+                placeholder={t('enterYourCarModel')}
+                placeholderTextColor={colors.inputPlaceholder}
+                maxLength={MAX_CUSTOM_CAR_MODEL_LENGTH}
+                autoCapitalize="words"
+                style={[
+                  styles.customCarInput,
+                  { color: colors.inputText, backgroundColor: colors.surfaceSunken, borderColor: colors.borderStrong },
+                ]}
+              />
+              <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>{t('carSizeLabel')}</Text>
+              <View style={styles.chipWrap}>
+                {CAR_SIZE_OPTIONS.map((opt) =>
+                  renderChip(opt.key, t(opt.labelKey), customCarSize === opt.key, () => selectCustomCarSize(opt.key)),
+                )}
+              </View>
+              {keyboardVisible ? <View style={{ height: keyboardHeight / 2 }} /> : null}
+            </View>
+          ) : null}
+        </AppCard>
+
         {/* VEHICLE + TRANSMISSION */}
         <View style={styles.pairRow}>
           <View style={styles.pairCol}>
@@ -512,7 +759,7 @@ export const TripRequirements = ({ route, navigation }: any) => {
             <View style={styles.pillGrid}>
               {vehicleOptions.map((veh) => (
                 <View key={veh.key} style={styles.pillGridCell}>
-                  {renderPill(veh.key, veh.label, vehicleType === veh.key, () => setVehicleType(veh.key))}
+                  {renderPill(veh.key, veh.label, vehicleType === veh.key, () => selectVehicleTypeManually(veh.key))}
                 </View>
               ))}
             </View>
@@ -754,14 +1001,6 @@ export const TripRequirements = ({ route, navigation }: any) => {
                 />
               )}
 
-              <FormInput
-                label={t('distanceKmOptional')}
-                placeholder={t('exampleDistancePlaceholder')}
-                keyboardType="numeric"
-                value={distanceKm}
-                onChangeText={setDistanceKm}
-              />
-
               {tripType === 'outstation' && (
                 <>
                   <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>{t('accommodation')}</Text>
@@ -804,7 +1043,7 @@ export const TripRequirements = ({ route, navigation }: any) => {
         <Text style={[styles.bottomSummary, { color: colors.textSecondary }]} numberOfLines={1}>
           {computedDays} {computedDays === 1 ? (t('day') || 'Day') : (t('days') || 'Days')}
           {'  ·  '}
-          {selectedVehicleLabel}
+          {resolvedCarModel || selectedVehicleLabel}
           {'  ·  '}
           {selectedTransmissionLabel}
         </Text>
@@ -893,6 +1132,53 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   pillText: { ...theme.typography.label, fontSize: 13 },
+  pillLocked: { flexDirection: 'row', gap: 6, opacity: 0.6 },
+
+  // Road distance + outstation lock
+  roadDistanceText: { ...theme.typography.small, ...theme.tabularNums, marginTop: -theme.spacing.sm, marginBottom: theme.spacing.sm },
+  infoBanner: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: theme.spacing.sm,
+    padding: 12,
+    borderRadius: theme.radii.md,
+    borderWidth: 1,
+    marginBottom: theme.spacing.md,
+  },
+
+  // Car picker
+  carHeaderRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, marginBottom: theme.spacing.sm },
+  searchBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.sm,
+    minHeight: 44,
+    paddingHorizontal: 12,
+    borderRadius: theme.radii.md,
+    borderWidth: 1,
+    marginBottom: theme.spacing.sm,
+  },
+  searchInput: { ...theme.typography.bodyMd, flex: 1, paddingVertical: 8 },
+  chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.xs },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    minHeight: 36,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: theme.radii.pill,
+    borderWidth: 1,
+  },
+  otherCarBlock: { marginTop: theme.spacing.md },
+  customCarInput: {
+    ...theme.typography.bodyMd,
+    minHeight: 48,
+    paddingHorizontal: 12,
+    borderRadius: theme.radii.md,
+    borderWidth: 1,
+    marginBottom: theme.spacing.sm,
+  },
 
   // Schedule
   segment: { flexDirection: 'row', borderRadius: theme.radii.pill, padding: 3 },

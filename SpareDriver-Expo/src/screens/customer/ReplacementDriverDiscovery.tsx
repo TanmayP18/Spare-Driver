@@ -13,6 +13,7 @@ import { DriverSummary, PrivateTripDetails, TripLocation } from '../../types';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { manualLocation } from '../../utils/locationUtils';
+import { resolveBookingDepositBreakdown } from '../../utils/pricingUtils';
 import { MAX_REPLACEMENT_ATTEMPTS } from '../../utils/bookingStateMachine';
 
 export const ReplacementDriverDiscovery = ({ route, navigation }: any) => {
@@ -131,7 +132,7 @@ export const ReplacementDriverDiscovery = ({ route, navigation }: any) => {
             <View style={styles.bannerTextWrap}>
               <Text style={[styles.bannerTitle, { color: colors.textPrimary }]}>
                 {t('replacementCreditBannerTitle', {
-                  amount: originalBooking.confirmationDepositAmount ?? 200,
+                  amount: resolveBookingDepositBreakdown(originalBooking, originalBooking.rateCardSnapshot).totalDeposit,
                 })}
               </Text>
               <Text style={[styles.bannerBody, { color: colors.textSecondary }]}>

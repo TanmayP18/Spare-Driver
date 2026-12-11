@@ -24,6 +24,7 @@ import { IconBadge } from '../../components/IconBadge';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { resolveBookingDepositBreakdown } from '../../utils/pricingUtils';
 import {
   ReportStatusPill,
   SeverityPill,
@@ -86,8 +87,9 @@ export const ReportDetails = ({ route, navigation }: any) => {
 
   const handleResolveEscrow = (resolution: 'refunded_to_customer' | 'released_to_driver') => {
     if (actionLoading || !linkedBooking) return;
-    const depositAmt = linkedBooking.confirmationDepositAmount ?? 200;
-    const settleAmt = linkedBooking.driverSettlementAmount ?? 190;
+    const breakdown = resolveBookingDepositBreakdown(linkedBooking, linkedBooking.rateCardSnapshot);
+    const depositAmt = breakdown.totalDeposit;
+    const settleAmt = linkedBooking.driverSettlementAmount ?? breakdown.driverSettlementAdvance;
     const confirmMsg =
       resolution === 'refunded_to_customer'
         ? t('disputeRefundCustomerConfirm', { amount: depositAmt })
@@ -161,8 +163,9 @@ export const ReportDetails = ({ route, navigation }: any) => {
     </AppCard>
   );
 
-  const depositAmt = linkedBooking?.confirmationDepositAmount ?? 200;
-  const settleAmt = linkedBooking?.driverSettlementAmount ?? 190;
+  const depositBreakdown = resolveBookingDepositBreakdown(linkedBooking, linkedBooking?.rateCardSnapshot);
+  const depositAmt = depositBreakdown.totalDeposit;
+  const settleAmt = linkedBooking?.driverSettlementAmount ?? depositBreakdown.driverSettlementAdvance;
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>

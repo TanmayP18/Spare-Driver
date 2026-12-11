@@ -85,6 +85,7 @@ import {
   getBookingFixedAddonsTotal,
   getVehicleMultiplier,
   resolveEscrowTerms,
+  resolveBookingDepositBreakdown,
 } from '../../utils/pricingUtils';
 import {
   buildMultiStopRouteUrl,
@@ -99,6 +100,7 @@ import { doc, getFirestore, onSnapshot } from '@react-native-firebase/firestore'
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { isBookingExpired, isBookingOverdueInProgress } from '../../utils/bookingLifecycleUtils';
+import { formatCarModelWithTransmission } from '../../utils/indianCarModels';
 
 type Tone = 'primary' | 'success' | 'warning' | 'danger' | 'info' | 'neutral';
 
@@ -646,15 +648,21 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
             <InfoRow
               icon={Car}
               label={t('vehicleTypeLabel')}
-              value={`${t(getVehicleLabelKey(booking.vehicleType))}${
-                booking.transmission
-                  ? ` (${
-                      booking.transmission === 'automatic'
-                        ? t('autoTransmission')
-                        : t('manualTransmission')
-                    })`
-                  : ''
-              }`}
+              value={
+                formatCarModelWithTransmission(
+                  booking.carModel,
+                  booking.transmission ? (booking.transmission === 'automatic' ? t('autoTransmission') : t('manualTransmission')) : ''
+                ) ??
+                `${t(getVehicleLabelKey(booking.vehicleType))}${
+                  booking.transmission
+                    ? ` (${
+                        booking.transmission === 'automatic'
+                          ? t('autoTransmission')
+                          : t('manualTransmission')
+                      })`
+                    : ''
+                }`
+              }
             />
           ) : null}
         </AppCard>
@@ -776,7 +784,7 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
           {booking.distanceKm ? (
             <InfoRow
               icon={Gauge}
-              label={t('distanceKmOptional')}
+              label={t('roadDistanceLabel')}
               value={`${booking.distanceKm} km`}
             />
           ) : null}
@@ -937,9 +945,10 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
 
           {booking.status === 'awaiting_confirmation_payment' && !isExpired
             ? (() => {
-                const terms = resolveEscrowTerms(booking.rateCardSnapshot);
-                const depositAmt =
-                  booking.confirmationDepositAmount ?? terms.confirmationDepositAmount;
+                const depositAmt = resolveBookingDepositBreakdown(
+                  booking,
+                  booking.rateCardSnapshot
+                ).totalDeposit;
                 return (
                   <Banner
                     tone="warning"
@@ -1053,12 +1062,14 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
         {/* Payment split */}
         {showPaymentSplit
           ? (() => {
-              const terms = resolveEscrowTerms(booking.rateCardSnapshot);
-              const depositAmt =
-                booking.confirmationDepositAmount ?? terms.confirmationDepositAmount;
-              const feeAmt = booking.platformFeeAmount ?? terms.platformFeeAmount;
+              const depositBreakdown = resolveBookingDepositBreakdown(
+                booking,
+                booking.rateCardSnapshot
+              );
+              const depositAmt = depositBreakdown.totalDeposit;
+              const feeAmt = depositBreakdown.platformFee;
               const settlementAmt =
-                booking.driverSettlementAmount ?? Math.max(0, depositAmt - feeAmt);
+                booking.driverSettlementAmount ?? depositBreakdown.driverSettlementAdvance;
               const agreedTotal =
                 booking.agreedPrice || booking.estimatedRate || booking.indicativePrice || 0;
               const tolls = booking.completionConfirmation?.tollOrExtraCharges || 0;

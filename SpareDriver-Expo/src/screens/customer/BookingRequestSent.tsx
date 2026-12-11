@@ -18,16 +18,18 @@ import { IconBadge } from '../../components/IconBadge';
 import { StatusBadge } from '../../components/StatusBadge';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { formatCurrency, resolveBookingDepositBreakdown } from '../../utils/pricingUtils';
 
 export const BookingRequestSent = ({ route, navigation }: any) => {
   const { booking } = route.params;
   const { colors } = useAppTheme();
   const { t } = useLanguage();
   const insets = useSafeAreaInsets();
+  const deposit = resolveBookingDepositBreakdown(booking);
 
   const steps = [
     { icon: UserCheck, title: t('bk5_stepDriverReviews'), body: t('bk5_stepDriverReviewsBody') },
-    { icon: Wallet, title: t('bk5_stepPayEscrow'), body: t('bk5_stepPayEscrowBody') },
+    { icon: Wallet, title: t('bk5_stepPayEscrow', { amount: formatCurrency(deposit.totalDeposit) }), body: t('bk5_stepPayEscrowBody') },
     { icon: LockOpen, title: t('bk5_stepAddressUnlocks'), body: t('bk5_stepAddressUnlocksBody') },
   ];
 

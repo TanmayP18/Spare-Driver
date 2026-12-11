@@ -62,6 +62,7 @@ import {
   getBookingFixedAddonsTotal,
   getVehicleMultiplier,
   resolveEscrowTerms,
+  resolveBookingDepositBreakdown,
 } from '../../utils/pricingUtils';
 import { evaluateCancellationRefundPolicy } from '../../utils/bookingStateMachine';
 import { isValidCoordinate, manualLocation, mapsUrlFor } from '../../utils/locationUtils';
@@ -69,6 +70,7 @@ import { doc, getFirestore, onSnapshot } from '@react-native-firebase/firestore'
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { isBookingExpired, isBookingOverdueInProgress } from '../../utils/bookingLifecycleUtils';
+import { formatCarModelWithTransmission } from '../../utils/indianCarModels';
 
 const InfoRow = ({ icon: Icon, label, value, valueColor }: { icon: any; label: string; value: string; valueColor?: string }) => {
   const { colors } = useAppTheme();
@@ -237,7 +239,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
       (booking.confirmationDepositAmount || booking.escrowStatus === 'held')
     ) {
       const terms = resolveEscrowTerms(booking.rateCardSnapshot);
-      const depositAmt = booking.confirmationDepositAmount ?? terms.confirmationDepositAmount;
+      const depositAmt = resolveBookingDepositBreakdown(booking, booking.rateCardSnapshot).totalDeposit;
       const preview = evaluateCancellationRefundPolicy(booking, 'customer', new Date().toISOString());
       if (preview.refundAmount > 0) {
         confirmMsg = t('cancelRefundPreviewFull', { amount: preview.refundAmount });
@@ -508,9 +510,10 @@ export const BookingDetails = ({ route, navigation }: any) => {
 
   // Escrow terms (used by the awaiting-payment card and the status hero countdown)
   const terms = resolveEscrowTerms(booking.rateCardSnapshot);
-  const depositAmt = booking.confirmationDepositAmount ?? terms.confirmationDepositAmount;
-  const feeAmt = booking.platformFeeAmount ?? terms.platformFeeAmount;
-  const driverShare = booking.driverSettlementAmount ?? Math.max(0, depositAmt - feeAmt);
+  const depositBreakdown = resolveBookingDepositBreakdown(booking, booking.rateCardSnapshot);
+  const depositAmt = depositBreakdown.totalDeposit;
+  const feeAmt = depositBreakdown.platformFee;
+  const driverShare = booking.driverSettlementAmount ?? depositBreakdown.driverSettlementAdvance;
   const collectRemaining = booking.collectFromCustomerAmount ?? Math.max(0, displayTotal - depositAmt);
   const expiresMs = booking.paymentDeadlineAt ? Date.parse(booking.paymentDeadlineAt) : NaN;
   const minsLeft = !isNaN(expiresMs)
@@ -612,15 +615,18 @@ export const BookingDetails = ({ route, navigation }: any) => {
             <InfoRow
               icon={Car}
               label={t('vehicleTypeLabel')}
-              value={`${t(getVehicleLabelKey(booking.vehicleType))}${
-                booking.transmission
-                  ? ` (${booking.transmission ==='automatic' ? t('autoTransmission') : t('manualTransmission')})`
-                  : ''
-              }`}
+              value={
+                formatCarModelWithTransmission(booking.carModel, booking.transmission ? (booking.transmission === 'automatic' ? t('autoTransmission') : t('manualTransmission')) : '') ??
+                `${t(getVehicleLabelKey(booking.vehicleType))}${
+                  booking.transmission
+                    ? ` (${booking.transmission ==='automatic' ? t('autoTransmission') : t('manualTransmission')})`
+                    : ''
+                }`
+              }
             />
           ) : null}
           {booking.distanceKm ? (
-            <InfoRow icon={MapPin} label={t('distanceKmOptional')} value={`${booking.distanceKm} km`} />
+            <InfoRow icon={MapPin} label={t('roadDistanceLabel')} value={`${booking.distanceKm} km`} />
           ) : null}
           {booking.foodArrangement === 'provided_by_customer' ? (
             <InfoRow icon={CheckCircle2} label={t('foodArrangement')} value={t('foodIncludedZero')} valueColor={colors.success} />
@@ -1019,7 +1025,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
             ) : null}
             {booking.creditCarryoverEligible && booking.status === 'cancelled_by_driver' ? (
               <Text style={[styles.actionBody, { color: colors.successSoftText, backgroundColor: colors.successSoft }, styles.notePill]}>
-                {t('escrowCarryoverEligibleNote', { amount: formatCurrency(booking.confirmationDepositAmount ?? 200) })}
+                {t('escrowCarryoverEligibleNote', { amount: formatCurrency(depositAmt) })}
               </Text>
             ) : null}
           </AppCard>
@@ -1143,7 +1149,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
 
       <RazorpayCheckoutModal
         visible={showRazorpayModal}
-        amountInr={booking.confirmationDepositAmount ?? resolveEscrowTerms(booking.rateCardSnapshot).confirmationDepositAmount}
+        amountInr={depositAmt}
         bookingId={booking.id}
         customerName={booking.customerName}
         onSuccess={handleRazorpaySuccess}

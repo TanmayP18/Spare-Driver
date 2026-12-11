@@ -5879,14 +5879,14 @@ export const translations: Translations = {
     hi: 'रूट',
   },
   bk5_escrowDriverShare: {
-    en: "₹190 counted toward the driver's settlement",
-    mr: '₹190 ड्रायव्हरच्या सेटलमेंटमध्ये जमा होतात',
-    hi: '₹190 ड्राइवर के सेटलमेंट में गिने जाते हैं',
+    en: "{amount} counted toward the driver's settlement",
+    mr: '{amount} ड्रायव्हरच्या सेटलमेंटमध्ये जमा होतात',
+    hi: '{amount} ड्राइवर के सेटलमेंट में गिने जाते हैं',
   },
   bk5_escrowWhen: {
-    en: '₹200 escrow due once the driver accepts',
-    mr: 'ड्रायव्हरने स्वीकारल्यानंतर ₹200 एस्क्रो भरावे लागेल',
-    hi: 'ड्राइवर के स्वीकार करने पर ₹200 एस्क्रो देय है',
+    en: '{amount} escrow due once the driver accepts',
+    mr: 'ड्रायव्हरने स्वीकारल्यानंतर {amount} एस्क्रो भरावे लागेल',
+    hi: 'ड्राइवर के स्वीकार करने पर {amount} एस्क्रो देय है',
   },
   bk5_policyBody: {
     en: 'Free cancellation up to 8 hours before the trip. Same-day bookings get a 15-minute grace window.',
@@ -5904,9 +5904,9 @@ export const translations: Translations = {
     hi: 'वे स्वीकार कर सकते हैं या अलग वेतन प्रस्तावित कर सकते हैं।',
   },
   bk5_stepPayEscrow: {
-    en: 'Pay the ₹200 escrow',
-    mr: '₹200 एस्क्रो भरा',
-    hi: '₹200 एस्क्रो का भुगतान करें',
+    en: 'Pay the {amount} escrow',
+    mr: '{amount} एस्क्रो भरा',
+    hi: '{amount} एस्क्रो का भुगतान करें',
   },
   bk5_stepPayEscrowBody: {
     en: 'This confirms your booking once the driver accepts.',
@@ -7098,6 +7098,81 @@ export const translations: Translations = {
     en: 'No internet connection — some actions may not load',
     mr: 'इंटरनेट कनेक्शन नाही — काही गोष्टी लोड होऊ शकणार नाहीत',
     hi: 'इंटरनेट कनेक्शन नहीं है — कुछ चीज़ें लोड नहीं हो सकतीं',
+  },
+  roadDistanceLabel: {
+    en: 'Road Distance',
+    mr: 'रस्त्याचे अंतर',
+    hi: 'सड़क दूरी',
+  },
+  roadDistanceValue: {
+    en: 'Road Distance: {km} km',
+    mr: 'रस्त्याचे अंतर: {km} किमी',
+    hi: 'सड़क दूरी: {km} किमी',
+  },
+  calculatingRoadDistance: {
+    en: 'Calculating road distance...',
+    mr: 'रस्त्याचे अंतर मोजत आहे...',
+    hi: 'सड़क दूरी की गणना हो रही है...',
+  },
+  autoOutstationBanner: {
+    en: 'Automatically set to Outstation because the destination is over 30 km away',
+    mr: 'गंतव्य ३० किमीपेक्षा जास्त दूर असल्याने आपोआप आउटस्टेशन निवडले आहे',
+    hi: 'गंतव्य 30 किमी से अधिक दूर होने के कारण अपने आप आउटस्टेशन चुना गया है',
+  },
+  selectYourCar: {
+    en: 'Select Your Car',
+    mr: 'तुमची कार निवडा',
+    hi: 'अपनी कार चुनें',
+  },
+  searchCarModel: {
+    en: 'Search car model',
+    mr: 'कार मॉडेल शोधा',
+    hi: 'कार मॉडल खोजें',
+  },
+  noCarModelMatch: {
+    en: 'No matching car. Choose Other Car to type it in.',
+    mr: 'जुळणारी कार नाही. टाइप करण्यासाठी इतर कार निवडा.',
+    hi: 'कोई मेल खाती कार नहीं। टाइप करने के लिए अन्य कार चुनें।',
+  },
+  otherCar: {
+    en: 'Other Car',
+    mr: 'इतर कार',
+    hi: 'अन्य कार',
+  },
+  enterYourCarModel: {
+    en: 'Enter your car model',
+    mr: 'तुमच्या कारचे मॉडेल टाका',
+    hi: 'अपनी कार का मॉडल दर्ज करें',
+  },
+  carSizeLabel: {
+    en: 'Car size',
+    mr: 'कारचा आकार',
+    hi: 'कार का आकार',
+  },
+  carSize_small: {
+    en: 'Small Car',
+    mr: 'लहान कार',
+    hi: 'छोटी कार',
+  },
+  carSize_sedan: {
+    en: 'Sedan',
+    mr: 'सेडान',
+    hi: 'सेडान',
+  },
+  carSize_suv: {
+    en: 'SUV',
+    mr: 'एसयूव्ही',
+    hi: 'एसयूवी',
+  },
+  carSize_7seater: {
+    en: '7-Seater',
+    mr: '७-सीटर',
+    hi: '7-सीटर',
+  },
+  carSize_luxury: {
+    en: 'Luxury',
+    mr: 'लक्झरी',
+    hi: 'लग्ज़री',
   },
 };
 

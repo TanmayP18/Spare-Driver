@@ -93,6 +93,51 @@ export function resolveEscrowTerms(rateCard?: StandardRateCard) {
   };
 }
 
+export interface ConfirmationDepositBreakdown {
+  /** Total amount the customer pays now to confirm the booking. */
+  totalDeposit: number;
+  /** Portion of the deposit that is advanced to the driver's settlement. */
+  driverSettlementAdvance: number;
+  /** Non-refundable platform booking fee contained in the deposit. */
+  platformFee: number;
+}
+
+/**
+ * Single source of truth for the confirmation deposit shown anywhere in the app.
+ *
+ * The deposit is the flat confirmation amount from the rate card (default ₹200),
+ * capped at the estimated trip total. The platform fee is carved out of it and the
+ * remainder is the driver settlement advance, so that
+ * `driverSettlementAdvance + platformFee === totalDeposit` always holds.
+ */
+export function calculateConfirmationDepositBreakdown(
+  estimatedTotal: number,
+  rateCard?: StandardRateCard
+): ConfirmationDepositBreakdown {
+  const terms = resolveEscrowTerms(rateCard);
+  const safeTotal = Number.isFinite(estimatedTotal) ? Math.max(0, Math.round(estimatedTotal)) : 0;
+  const totalDeposit = Math.max(0, Math.min(terms.confirmationDepositAmount, safeTotal));
+  const platformFee = Math.max(0, Math.min(terms.platformFeeAmount, totalDeposit));
+  const driverSettlementAdvance = totalDeposit - platformFee;
+  return { totalDeposit, driverSettlementAdvance, platformFee };
+}
+
+/**
+ * Same split as `calculateConfirmationDepositBreakdown`, but for an existing booking:
+ * prefers the amounts frozen on the booking document and falls back to the rate card.
+ */
+export function resolveBookingDepositBreakdown(
+  booking?: { confirmationDepositAmount?: number; platformFeeAmount?: number } | null,
+  rateCard?: StandardRateCard
+): ConfirmationDepositBreakdown {
+  const terms = resolveEscrowTerms(rateCard);
+  const rawDeposit = booking?.confirmationDepositAmount ?? terms.confirmationDepositAmount;
+  const totalDeposit = Number.isFinite(rawDeposit) ? Math.max(0, Math.round(rawDeposit)) : terms.confirmationDepositAmount;
+  const rawFee = booking?.platformFeeAmount ?? terms.platformFeeAmount;
+  const platformFee = Math.max(0, Math.min(Number.isFinite(rawFee) ? Math.round(rawFee) : 0, totalDeposit));
+  return { totalDeposit, driverSettlementAdvance: totalDeposit - platformFee, platformFee };
+}
+
 /**
  * Returns the wage multiplier for the requested vehicle class.
  * Hatchback/Sedan = 1.0x, SUV/MUV = 1.15x, Luxury = 1.30x.

@@ -42,6 +42,7 @@ import { doc, getFirestore, onSnapshot } from '@react-native-firebase/firestore'
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { isBookingExpired } from '../../utils/bookingLifecycleUtils';
+import { formatCarModelWithTransmission } from '../../utils/indianCarModels';
 
 export const RequestDetails = ({ route, navigation }: any) => {
   const bookingId =
@@ -240,15 +241,17 @@ export const RequestDetails = ({ route, navigation }: any) => {
       key: 'vehicle',
       icon: Car,
       label: t('vehicleTypeLabel'),
-      value: `${t(getVehicleLabelKey(booking.vehicleType))}${
-        booking.transmission
-          ? ` (${booking.transmission === 'automatic' ? t('autoTransmission') : t('manualTransmission')})`
-          : ''
-      }`,
+      value:
+        formatCarModelWithTransmission(booking.carModel, booking.transmission ? (booking.transmission === 'automatic' ? t('autoTransmission') : t('manualTransmission')) : '') ??
+        `${t(getVehicleLabelKey(booking.vehicleType))}${
+          booking.transmission
+            ? ` (${booking.transmission === 'automatic' ? t('autoTransmission') : t('manualTransmission')})`
+            : ''
+        }`,
     });
   }
   if (booking.distanceKm) {
-    specs.push({ key: 'distance', icon: Navigation, label: t('distanceKmOptional'), value: `${booking.distanceKm} km` });
+    specs.push({ key: 'distance', icon: Navigation, label: t('roadDistanceLabel'), value: `${booking.distanceKm} km` });
   }
 
   const foodText = booking.foodArrangement

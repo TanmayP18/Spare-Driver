@@ -11,7 +11,6 @@ import {
   FileText,
   Info,
   MapPin,
-  Route as RouteIcon,
   ShieldCheck,
   Star,
   Wallet,
@@ -25,6 +24,7 @@ import { formatRating } from '../../utils/formatters';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { BookingService } from '../../services/bookingService';
 import {
+  calculateConfirmationDepositBreakdown,
   calculateDaysCount,
   calculateHybridBookingBreakdown,
   formatCurrency,
@@ -37,7 +37,6 @@ import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { createSingleFlight } from '../../utils/submitGuard';
 import { bookingSubmitErrorKey } from '../../utils/bookingRequest';
-import { calculateMultiStopDistanceKm, roundDistanceKm } from '../../utils/locationUtils';
 
 export const BookingReview = ({ route, navigation }: any) => {
   const { driver, searchParams } = route.params;
@@ -49,7 +48,6 @@ export const BookingReview = ({ route, navigation }: any) => {
   const pickup: TripLocation | undefined = searchParams.pickup;
   const stops: TripLocation[] = Array.isArray(searchParams.stops) ? searchParams.stops : [];
   const destinationPlace: TripLocation | undefined = searchParams.destinationPlace;
-  const straightLineKm = calculateMultiStopDistanceKm(pickup, stops, destinationPlace) ?? undefined;
 
   const [rateCard, setRateCard] = useState<StandardRateCard>(RateCardService.getCachedRateCard());
 
@@ -71,9 +69,11 @@ export const BookingReview = ({ route, navigation }: any) => {
   const foodArrangement: 'allowance' | 'provided_by_customer' =
     searchParams.foodArrangement === 'provided_by_customer' ? 'provided_by_customer' : 'allowance';
   const durationHours = parseInt(searchParams.duration, 10) || (daysCount * 8);
-  const resolvedDistanceKm =
-    searchParams.distanceKm ||
-    (straightLineKm !== undefined ? roundDistanceKm(straightLineKm) : undefined);
+  // Only a real road distance (OSRM, measured on TripRequirements) is used; never straight-line.
+  const resolvedDistanceKm: number | undefined =
+    typeof searchParams.distanceKm === 'number' && searchParams.distanceKm > 0 ? searchParams.distanceKm : undefined;
+  const carModel: string | undefined =
+    typeof searchParams.carModel === 'string' && searchParams.carModel.trim() ? searchParams.carModel.trim() : undefined;
 
   let applicableDailyRate = isOutstation
     ? (rateCard.dailyRateOutstation || 1000)
@@ -96,6 +96,7 @@ export const BookingReview = ({ route, navigation }: any) => {
     rateCard,
   });
   const estimatedCost = breakdown.totalEstimatedPrice;
+  const deposit = calculateConfirmationDepositBreakdown(estimatedCost, rateCard);
 
   const sendRequest = async () => {
     const currentUser = getAuth().currentUser;
@@ -139,6 +140,7 @@ export const BookingReview = ({ route, navigation }: any) => {
           tripType: searchParams.tripType || (isOutstation ? 'outstation' : 'local'),
           tripDirection,
           vehicleType,
+          ...(carModel ? { carModel } : {}),
           transmission,
           destination: searchParams.destination || (isOutstation ? 'Outstation' : 'Local'),
           startTime: searchParams.time || '09:00 AM',
@@ -223,7 +225,9 @@ export const BookingReview = ({ route, navigation }: any) => {
     { label: t('tripDirectionLabel'), value: tripDirection === 'one_way' ? t('oneWayOption') : t('roundTripOption') },
     {
       label: t('vehicleTypeLabel'),
-      value: `${t(getVehicleLabelKey(vehicleType))} (${transmission === 'automatic' ? t('autoTransmission') : t('manualTransmission')})`,
+      value: carModel
+        ? `${carModel} · ${transmission === 'automatic' ? t('autoTransmission') : t('manualTransmission')}`
+        : `${t(getVehicleLabelKey(vehicleType))} (${transmission === 'automatic' ? t('autoTransmission') : t('manualTransmission')})`,
     },
     { label: t('schedule'), value: scheduleText },
     { label: t('startTime'), value: searchParams.time || '09:00 AM' },
@@ -231,8 +235,8 @@ export const BookingReview = ({ route, navigation }: any) => {
   if (searchParams.estimatedReturnTime) {
     summaryRows.push({ label: t('estimatedReturnTime'), value: searchParams.estimatedReturnTime });
   }
-  if (searchParams.distanceKm) {
-    summaryRows.push({ label: t('distanceKmOptional'), value: `${searchParams.distanceKm} km` });
+  if (resolvedDistanceKm !== undefined) {
+    summaryRows.push({ label: t('roadDistanceLabel'), value: t('approxKm', { km: resolvedDistanceKm }) });
   }
 
   const ctaTitle =
@@ -242,7 +246,7 @@ export const BookingReview = ({ route, navigation }: any) => {
     <View style={[styles.root, { backgroundColor: colors.background }]}>
       <ScrollView
         style={styles.flex}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 160 }]}
         showsVerticalScrollIndicator={false}
       >
         {/* Driver strip */}
@@ -334,24 +338,6 @@ export const BookingReview = ({ route, navigation }: any) => {
             </View>
           </View>
 
-          {straightLineKm !== undefined ? (
-            <View style={[styles.distanceRow, { backgroundColor: colors.surfaceSunken }]}>
-              <RouteIcon size={16} color={colors.textSecondary} />
-              <View style={styles.flex}>
-                <Text style={[styles.distanceLabel, { color: colors.textSecondary }]}>
-                  {t('straightLineDistance')}
-                </Text>
-                {stops.length > 0 && (
-                  <Text style={[styles.distanceNote, { color: colors.textSecondary }]}>
-                    {t('approxMultiStopRouteNote')}
-                  </Text>
-                )}
-              </View>
-              <Text style={[styles.distanceValue, { color: colors.textPrimary }]}>
-                {t('approxKm', { km: roundDistanceKm(straightLineKm) })}
-              </Text>
-            </View>
-          ) : null}
         </AppCard>
 
         {/* Trip summary */}
@@ -421,18 +407,18 @@ export const BookingReview = ({ route, navigation }: any) => {
               <IconBadge icon={Wallet} tone="primary" size="sm" />
               <Text style={[styles.escrowTitle, { color: colors.textPrimary }]}>{t('advanceDeposit')}</Text>
               <Text style={[styles.escrowAmount, { color: colors.primary }]}>
-                {formatCurrency(breakdown.advanceDeposit)}
+                {formatCurrency(deposit.totalDeposit)}
               </Text>
             </View>
             <View style={styles.escrowSplitRow}>
-              <Text style={[styles.escrowSplitLabel, { color: colors.textSecondary }]}>{t('bk5_escrowDriverShare')}</Text>
-              <Text style={[styles.escrowSplitValue, { color: colors.textPrimary }]}>{formatCurrency(190)}</Text>
+              <Text style={[styles.escrowSplitLabel, { color: colors.textSecondary }]}>{t('bk5_escrowDriverShare', { amount: formatCurrency(deposit.driverSettlementAdvance) })}</Text>
+              <Text style={[styles.escrowSplitValue, { color: colors.textPrimary }]}>{formatCurrency(deposit.driverSettlementAdvance)}</Text>
             </View>
             <View style={styles.escrowSplitRow}>
               <Text style={[styles.escrowSplitLabel, { color: colors.textSecondary }]}>{t('platformFeesShort')}</Text>
-              <Text style={[styles.escrowSplitValue, { color: colors.textPrimary }]}>{formatCurrency(10)}</Text>
+              <Text style={[styles.escrowSplitValue, { color: colors.textPrimary }]}>{formatCurrency(deposit.platformFee)}</Text>
             </View>
-            <Text style={[styles.escrowNote, { color: colors.textSecondary }]}>{t('bk5_escrowWhen')}</Text>
+            <Text style={[styles.escrowNote, { color: colors.textSecondary }]}>{t('bk5_escrowWhen', { amount: formatCurrency(deposit.totalDeposit) })}</Text>
           </View>
         </AppCard>
 

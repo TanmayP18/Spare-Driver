@@ -219,6 +219,7 @@ export interface Booking {
   rateCardSnapshot?: StandardRateCard;
   // Phase 4A Hybrid Pricing Breakdown (immutable snapshots at request creation)
   vehicleType?: VehicleType;
+  carModel?: string;                    // customer-friendly car label, e.g. "Hyundai Creta"
   transmission?: TransmissionType;
   tripDirection?: TripDirection;
   baseDriverWage?: number;

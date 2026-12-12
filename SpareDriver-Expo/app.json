@@ -10,8 +10,8 @@
       "package": "com.sparedriver",
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/icon.png",
-        "backgroundColor": "#ffffff"
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0B1528"
       },
       "config": {
         "googleMaps": {

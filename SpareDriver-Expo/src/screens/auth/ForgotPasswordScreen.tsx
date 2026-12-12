@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { KeyboardAvoidingContainer, KeyboardAwareScrollView } from '../../components/KeyboardAwareScrollView';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ArrowLeft, KeyRound, Mail, MailCheck } from 'lucide-react-native';
+import { ArrowLeft, KeyRound, Mail, CheckCircle2, Info, AlertCircle, LogIn } from 'lucide-react-native';
 import { theme } from '../../theme';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { AppCard } from '../../components/AppCard';
@@ -12,41 +12,112 @@ import { LanguageSelector } from '../../components/LanguageSelector';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAppTheme } from '../../context/ThemeContext';
 import { AuthInput, AuthErrorBanner } from './LoginScreen';
+import {
+  getResendSecondsLeft,
+  getResetEmailValidationKey,
+  mapPasswordResetError,
+  normalizeResetEmail,
+} from '../../utils/forgotPasswordUtils';
 
-export const ForgotPasswordScreen = ({ navigation }: any) => {
-  const [email, setEmail] = useState('');
+export const ForgotPasswordScreen = ({ navigation, route }: any) => {
+  const initialEmail = typeof route?.params?.email === 'string' ? route.params.email : '';
+  const [email, setEmail] = useState<string>(initialEmail);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState(false);
+  const [fieldErrorKey, setFieldErrorKey] = useState<string | null>(null);
+  const [sendErrorKey, setSendErrorKey] = useState<string | null>(null);
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [lastSentAt, setLastSentAt] = useState<number | null>(null);
+  const [now, setNow] = useState<number>(Date.now());
 
   const { t } = useLanguage();
   const { colors } = useAppTheme();
 
+  const secondsLeft = useMemo(() => getResendSecondsLeft(lastSentAt, now), [lastSentAt, now]);
+
+  useEffect(() => {
+    if (!lastSentAt) {
+      return undefined;
+    }
+    const timer = setInterval(() => {
+      const tick = Date.now();
+      setNow(tick);
+      if (getResendSecondsLeft(lastSentAt, tick) === 0) {
+        clearInterval(timer);
+      }
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [lastSentAt]);
+
+  const handleEmailChange = (value: string) => {
+    setEmail(value);
+    if (fieldErrorKey) {
+      setFieldErrorKey(null);
+    }
+    if (sendErrorKey) {
+      setSendErrorKey(null);
+    }
+  };
+
   const handleReset = async () => {
-    if (!email) {
-      setError(t('fillAllRequired'));
+    if (loading || secondsLeft > 0) {
       return;
     }
+    const cleanEmail = normalizeResetEmail(email);
+    const validationKey = getResetEmailValidationKey(cleanEmail);
+    if (validationKey) {
+      setFieldErrorKey(validationKey);
+      return;
+    }
+
+    setLoading(true);
+    setFieldErrorKey(null);
+    setSendErrorKey(null);
     try {
-      setLoading(true);
-      setError('');
-      await AuthService.resetPassword(email);
-      setSuccess(true);
+      await AuthService.resetPassword(cleanEmail);
+      markSent(cleanEmail);
     } catch (e: any) {
-      setError(e.message || t('failedSendResetEmail'));
+      const key = mapPasswordResetError(e);
+      if (key === null) {
+        // Enumeration-safe: an unknown account looks exactly like a successful send.
+        markSent(cleanEmail);
+      } else if (key === 'forgotErrorInvalidEmail' || key === 'forgotErrorMissingEmail') {
+        setFieldErrorKey(key);
+      } else {
+        setSendErrorKey(key);
+      }
     } finally {
       setLoading(false);
     }
   };
 
+  const markSent = (cleanEmail: string) => {
+    const sentAt = Date.now();
+    setEmail(cleanEmail);
+    setSentTo(cleanEmail);
+    setLastSentAt(sentAt);
+    setNow(sentAt);
+  };
+
+  const goToLogin = () => {
+    if (navigation.canGoBack?.()) {
+      navigation.goBack();
+    } else {
+      navigation.navigate('Login');
+    }
+  };
+
+  const submitTitle = sentTo
+    ? secondsLeft > 0
+      ? t('forgotResendIn', { seconds: secondsLeft })
+      : t('forgotResendLink')
+    : t('sendResetLink');
+
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={['top', 'bottom']}>
-      <KeyboardAvoidingContainer
-        style={styles.container}
-      >
+      <KeyboardAvoidingContainer style={styles.container}>
         <View style={styles.header}>
           <Pressable
-            onPress={() => navigation.goBack()}
+            onPress={goToLogin}
             hitSlop={theme.hitSlop}
             accessibilityRole="button"
             accessibilityLabel={t('backToLogin')}
@@ -68,16 +139,24 @@ export const ForgotPasswordScreen = ({ navigation }: any) => {
             <Text style={[styles.subtitle, { color: colors.textSecondary }]}>{t('resetPasswordSub')}</Text>
           </View>
 
-          <AuthErrorBanner message={error} />
+          <AuthErrorBanner message={sendErrorKey ? t(sendErrorKey) : ''} />
 
-          {success ? (
+          {sentTo ? (
             <AppCard variant="tinted" padding="md" style={styles.successCard}>
-              <View style={styles.successRow} accessibilityLiveRegion="polite">
-                <IconBadge icon={MailCheck} tone="success" size="md" />
+              <View style={styles.successRow} accessibilityLiveRegion="polite" testID="forgot-success-card">
+                <View style={[styles.successIcon, { backgroundColor: colors.successSoft }]}>
+                  <CheckCircle2 size={24} color={colors.successSoftText} />
+                </View>
                 <View style={styles.successTextWrap}>
                   <Text style={[styles.successTitle, { color: colors.textPrimary }]}>{t('authV2_checkInbox')}</Text>
-                  <Text style={[styles.successBody, { color: colors.textSecondary }]}>{t('passwordResetSent')}</Text>
+                  <Text style={[styles.successBody, { color: colors.textSecondary }]}>
+                    {t('forgotSuccessBody', { email: sentTo })}
+                  </Text>
                 </View>
+              </View>
+              <View style={[styles.spamRow, { backgroundColor: colors.infoSoft }]}>
+                <Info size={16} color={colors.infoSoftText} />
+                <Text style={[styles.spamText, { color: colors.infoSoftText }]}>{t('forgotSpamReminder')}</Text>
               </View>
             </AppCard>
           ) : null}
@@ -87,31 +166,53 @@ export const ForgotPasswordScreen = ({ navigation }: any) => {
             icon={Mail}
             placeholder={t('exampleEmailPlaceholder')}
             value={email}
-            onChangeText={setEmail}
+            onChangeText={handleEmailChange}
+            onSubmitEditing={handleReset}
+            returnKeyType="send"
             keyboardType="email-address"
             autoCapitalize="none"
+            autoCorrect={false}
             autoComplete="email"
             textContentType="emailAddress"
+            testID="forgot-email-input"
           />
+          {fieldErrorKey ? (
+            <View style={styles.fieldErrorRow} accessibilityLiveRegion="polite">
+              <AlertCircle size={16} color={colors.danger} />
+              <Text style={[styles.fieldErrorText, { color: colors.danger }]}>{t(fieldErrorKey)}</Text>
+            </View>
+          ) : null}
 
           <PrimaryButton
-            title={loading ? t('loading') : t('sendResetLink')}
+            title={submitTitle}
             onPress={handleReset}
             loading={loading}
-            disabled={success}
+            disabled={loading || secondsLeft > 0}
+            variant={sentTo ? 'outline' : 'primary'}
             size="lg"
             fullWidth
             style={styles.submitBtn}
           />
 
-          <Pressable
-            onPress={() => navigation.goBack()}
-            hitSlop={theme.hitSlop}
-            accessibilityRole="link"
-            style={styles.backLink}
-          >
-            <Text style={[styles.linkText, { color: colors.primarySoftText }]}>{t('backToLogin')}</Text>
-          </Pressable>
+          {sentTo ? (
+            <PrimaryButton
+              title={t('backToLogin')}
+              onPress={goToLogin}
+              icon={LogIn}
+              size="lg"
+              fullWidth
+              style={styles.backBtn}
+            />
+          ) : (
+            <Pressable
+              onPress={goToLogin}
+              hitSlop={theme.hitSlop}
+              accessibilityRole="link"
+              style={styles.backLink}
+            >
+              <Text style={[styles.linkText, { color: colors.primarySoftText }]}>{t('backToLogin')}</Text>
+            </Pressable>
+          )}
         </KeyboardAwareScrollView>
       </KeyboardAvoidingContainer>
     </SafeAreaView>
@@ -144,11 +245,36 @@ const styles = StyleSheet.create({
   title: { ...theme.typography.title, textAlign: 'center', marginTop: theme.spacing.md },
   subtitle: { ...theme.typography.bodyMd, textAlign: 'center', marginTop: theme.spacing.xs },
   successCard: { marginBottom: theme.spacing.md },
-  successRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md },
+  successRow: { flexDirection: 'row', alignItems: 'flex-start', gap: theme.spacing.md },
+  successIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: theme.radii.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   successTextWrap: { flex: 1 },
   successTitle: { ...theme.typography.subheading },
   successBody: { ...theme.typography.bodyMd, marginTop: theme.spacing.xxs },
+  spamRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: theme.spacing.sm,
+    marginTop: theme.spacing.md,
+    padding: theme.spacing.sm,
+    borderRadius: theme.radii.md,
+  },
+  spamText: { ...theme.typography.small, flex: 1 },
+  fieldErrorRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.xs,
+    marginTop: -theme.spacing.xs,
+    marginBottom: theme.spacing.sm,
+  },
+  fieldErrorText: { ...theme.typography.small, flex: 1 },
   submitBtn: { marginTop: theme.spacing.sm },
+  backBtn: { marginTop: theme.spacing.md },
   backLink: { alignSelf: 'center', marginTop: theme.spacing.lg, paddingVertical: theme.spacing.xs },
   linkText: { ...theme.typography.label },
 });

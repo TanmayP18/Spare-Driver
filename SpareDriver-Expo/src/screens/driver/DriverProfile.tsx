@@ -14,6 +14,7 @@ import {
   FileBarChart,
   MapPin,
   LogOut,
+  Scale,
 } from 'lucide-react-native';
 import { theme } from '../../theme';
 import { DriverService } from '../../services/driverService';
@@ -29,6 +30,7 @@ import { ThemeSelector } from '../../components/ThemeSelector';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAppTheme } from '../../context/ThemeContext';
 import { TrustedContactsModal } from '../../components/TrustedContactsModal';
+import { LegalTermsModal } from '../../components/LegalTermsModal';
 import { loadTrustedContacts, MAX_TRUSTED_CONTACTS } from '../../utils/safetyShareUtils';
 import { ReputationCard } from '../../components/ReputationCard';
 import { UpiPayoutCard } from '../../components/UpiPayoutCard';
@@ -50,6 +52,7 @@ export const DriverProfile = ({ navigation }: any) => {
   const { colors } = useAppTheme();
   const insets = useSafeAreaInsets();
   const [contactsOpen, setContactsOpen] = useState(false);
+  const [termsOpen, setTermsOpen] = useState(false);
   const [contactCount, setContactCount] = useState(0);
 
   useEffect(() => {
@@ -135,6 +138,13 @@ export const DriverProfile = ({ navigation }: any) => {
       onPress: () => setContactsOpen(true),
       badge: contactCount + '/' + MAX_TRUSTED_CONTACTS,
       badgeActive: contactCount > 0,
+    },
+    {
+      key: 'terms',
+      icon: Scale,
+      tone: 'info',
+      label: t('profileTermsRowTitle'),
+      onPress: () => setTermsOpen(true),
     },
     {
       key: 'verify',
@@ -317,6 +327,8 @@ export const DriverProfile = ({ navigation }: any) => {
         fullWidth
         style={styles.logoutBtn}
       />
+
+      <LegalTermsModal visible={termsOpen} onClose={() => setTermsOpen(false)} />
 
       <TrustedContactsModal
         visible={contactsOpen}

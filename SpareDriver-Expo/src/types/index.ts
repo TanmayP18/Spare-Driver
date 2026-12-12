@@ -270,6 +270,10 @@ export interface Booking {
   cancellationPolicyOutcome?: CancellationPolicyOutcome;
   creditCarryoverEligible?: boolean;
   carriedOverFromBookingId?: string;
+  /** ISO time the customer ticked the Intermediary Terms & Liability Disclaimer. */
+  customerTermsAcceptedAt?: string;
+  /** LEGAL_TERMS_VERSION the customer accepted. */
+  termsVersion?: string;
 }
 
 /** A trip location chosen by search (Places), typed manually, or from map/device. */

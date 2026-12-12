@@ -1,8 +1,25 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, Pressable } from 'react-native';
+import { View, Text, StyleSheet, Pressable, TextInput } from 'react-native';
 import { KeyboardAvoidingContainer, KeyboardAwareScrollView } from '../../components/KeyboardAwareScrollView';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ArrowLeft, BadgeCheck, Briefcase, CarFront, Info, Lock, Mail, Phone, User, UserRound } from 'lucide-react-native';
+import {
+  AlertCircle,
+  ArrowLeft,
+  BadgeCheck,
+  Bell,
+  Briefcase,
+  CarFront,
+  CheckCircle2,
+  Info,
+  KeyRound,
+  Lock,
+  Mail,
+  Phone,
+  Send,
+  ShieldCheck,
+  User,
+  UserRound,
+} from 'lucide-react-native';
 import { theme } from '../../theme';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { AuthService, mapEmailAuthError } from '../../services/authService';
@@ -10,6 +27,15 @@ import { LanguageSelector } from '../../components/LanguageSelector';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAppTheme } from '../../context/ThemeContext';
 import { AuthInput, AuthErrorBanner } from './LoginScreen';
+import {
+  OTP_LENGTH,
+  getOtpResendSecondsLeft,
+  invalidatePhoneOtp,
+  isPhoneOtpVerified,
+  normalizeIndianPhone,
+  sendRegistrationOtp,
+  verifyRegistrationOtp,
+} from '../../utils/phoneOtpService';
 
 export const RegisterFormScreen = ({ route, navigation, pendingGoogleUser }: any) => {
   const { role } = route.params;
@@ -39,6 +65,75 @@ export const RegisterFormScreen = ({ route, navigation, pendingGoogleUser }: any
   const { t } = useLanguage();
   const { colors } = useAppTheme();
 
+  // ── Mobile OTP verification ────────────────────────────────────────────
+  const [otpCode, setOtpCode] = useState('');
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpSending, setOtpSending] = useState(false);
+  const [otpDeliveredVia, setOtpDeliveredVia] = useState<'notification' | 'fallback' | null>(null);
+  const [otpFallbackCode, setOtpFallbackCode] = useState<string | null>(null);
+  const [otpErrorText, setOtpErrorText] = useState('');
+  const [phoneVerified, setPhoneVerified] = useState(false);
+  const [now, setNow] = useState(Date.now());
+
+  const resendSecondsLeft = otpSent ? getOtpResendSecondsLeft(phone, now) : 0;
+  const phoneIsValid = normalizeIndianPhone(phone) !== null;
+
+  useEffect(() => {
+    if (resendSecondsLeft <= 0) return undefined;
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [resendSecondsLeft > 0]);
+
+  const handlePhoneChange = (text: string) => {
+    const next = text.replace(/[^0-9]/g, '');
+    if (next !== phone) {
+      // Any edit to the number voids an earlier OTP / verification.
+      invalidatePhoneOtp(phone);
+      setPhoneVerified(false);
+      setOtpSent(false);
+      setOtpCode('');
+      setOtpDeliveredVia(null);
+      setOtpFallbackCode(null);
+      setOtpErrorText('');
+    }
+    setPhone(next);
+  };
+
+  const handleSendOtp = async () => {
+    setOtpErrorText('');
+    if (!phoneIsValid) {
+      setOtpErrorText(t('otpErrorInvalidPhone'));
+      return;
+    }
+    try {
+      setOtpSending(true);
+      const result = await sendRegistrationOtp(phone, (key, params) => t(key as any, params as any));
+      if (!result.ok) {
+        setOtpErrorText(t(result.errorKey, { seconds: result.retryAfterSeconds ?? 0 }));
+        return;
+      }
+      setOtpSent(true);
+      setOtpCode('');
+      setOtpDeliveredVia(result.deliveredVia);
+      setOtpFallbackCode(result.fallbackCode ?? null);
+      setNow(Date.now());
+    } finally {
+      setOtpSending(false);
+    }
+  };
+
+  const handleVerifyOtp = () => {
+    setOtpErrorText('');
+    const result = verifyRegistrationOtp(phone, otpCode);
+    if (result.ok) {
+      setPhoneVerified(true);
+      setOtpFallbackCode(null);
+      setError('');
+      return;
+    }
+    setOtpErrorText(t(result.errorKey, { attempts: result.attemptsLeft ?? 0 }));
+  };
+
   const handleRegister = async () => {
     const trimmedName = fullName.trim();
     const cleanEmail = email.trim().toLowerCase();
@@ -54,6 +149,10 @@ export const RegisterFormScreen = ({ route, navigation, pendingGoogleUser }: any
     }
     if (mobileClean.length !== 10) {
       setError(t('invalidPhone10'));
+      return;
+    }
+    if (!phoneVerified || !isPhoneOtpVerified(mobileClean)) {
+      setError(t('otpVerifyPhoneFirst'));
       return;
     }
 
@@ -82,6 +181,7 @@ export const RegisterFormScreen = ({ route, navigation, pendingGoogleUser }: any
         await AuthService.completeGoogleRegistration(isDriver ? 'driver' : 'customer', {
           fullName: trimmedName,
           phone: '+91' + mobileClean,
+          phoneVerified: true,
           ...(isDriver ? { experience: parsedExp } : {}),
         });
         return;
@@ -91,6 +191,7 @@ export const RegisterFormScreen = ({ route, navigation, pendingGoogleUser }: any
         fullName: trimmedName,
         email: cleanEmail,
         phone: '+91' + mobileClean,
+        phoneVerified: true,
         password,
         ...(isDriver ? { experience: parsedExp } : {}),
       };
@@ -187,10 +288,115 @@ export const RegisterFormScreen = ({ route, navigation, pendingGoogleUser }: any
             prefixText="+91"
             placeholder="9876543210"
             value={phone.replace(/^\+91/, '')}
-            onChangeText={text => setPhone(text.replace(/[^0-9]/g, ''))}
+            onChangeText={handlePhoneChange}
             keyboardType="phone-pad"
             maxLength={10}
+            testID="register-phone-input"
           />
+
+          <View
+            testID="register-otp-section"
+            style={[styles.otpCard, { backgroundColor: colors.surfaceSunken, borderColor: colors.borderSubtle }]}
+          >
+            {phoneVerified ? (
+              <View
+                testID="register-phone-verified-pill"
+                style={[styles.verifiedPill, { backgroundColor: colors.successSoft }]}
+              >
+                <CheckCircle2 size={16} color={colors.successSoftText} />
+                <Text style={[styles.verifiedPillText, { color: colors.successSoftText }]}>
+                  {t('otpVerifiedPill')}
+                </Text>
+              </View>
+            ) : (
+              <>
+                <View style={styles.otpHeader}>
+                  <ShieldCheck size={18} color={colors.primarySoftText} />
+                  <Text style={[styles.otpTitle, { color: colors.textPrimary }]}>{t('otpSectionTitle')}</Text>
+                </View>
+                <Text style={[styles.otpSub, { color: colors.textSecondary }]}>{t('otpSectionSub')}</Text>
+
+                <PrimaryButton
+                  title={
+                    !otpSent
+                      ? t('otpSendCta')
+                      : resendSecondsLeft > 0
+                        ? t('otpResendIn', { seconds: resendSecondsLeft })
+                        : t('otpResendCta')
+                  }
+                  onPress={handleSendOtp}
+                  loading={otpSending}
+                  disabled={otpSending || !phoneIsValid || resendSecondsLeft > 0}
+                  variant="outline"
+                  size="md"
+                  icon={Send}
+                  fullWidth
+                  testID="register-send-otp"
+                />
+
+                {otpSent && otpDeliveredVia === 'notification' ? (
+                  <View style={[styles.otpNotice, { backgroundColor: colors.infoSoft }]}>
+                    <Bell size={16} color={colors.infoSoftText} />
+                    <Text style={[styles.otpNoticeText, { color: colors.infoSoftText }]}>{t('otpHintNotification')}</Text>
+                  </View>
+                ) : null}
+
+                {otpSent && otpDeliveredVia === 'fallback' && otpFallbackCode ? (
+                  <View testID="register-otp-fallback" style={[styles.otpNotice, { backgroundColor: colors.warningSoft }]}>
+                    <Info size={16} color={colors.warningSoftText} />
+                    <Text style={[styles.otpNoticeText, { color: colors.warningSoftText }]}>
+                      {t('otpFallbackNotice', { code: otpFallbackCode })}
+                    </Text>
+                  </View>
+                ) : null}
+
+                {otpSent ? (
+                  <>
+                    <Text style={[styles.otpLabel, { color: colors.textSecondary }]}>{t('otpCodeLabel')}</Text>
+                    <View
+                      style={[
+                        styles.otpInputRow,
+                        { backgroundColor: colors.inputBackground, borderColor: colors.borderSubtle },
+                      ]}
+                    >
+                      <KeyRound size={20} color={colors.textSecondary} />
+                      <TextInput
+                        testID="register-otp-input"
+                        value={otpCode}
+                        onChangeText={text => setOtpCode(text.replace(/[^0-9]/g, '').slice(0, OTP_LENGTH))}
+                        keyboardType="number-pad"
+                        maxLength={OTP_LENGTH}
+                        placeholder={t('otpCodePlaceholder')}
+                        placeholderTextColor={colors.inputPlaceholder}
+                        accessibilityLabel={t('otpCodeLabel')}
+                        textContentType="oneTimeCode"
+                        autoComplete="sms-otp"
+                        returnKeyType="done"
+                        onSubmitEditing={handleVerifyOtp}
+                        style={[styles.otpInput, theme.tabularNums, { color: colors.inputText }]}
+                      />
+                    </View>
+                    <PrimaryButton
+                      title={t('otpVerifyCta')}
+                      onPress={handleVerifyOtp}
+                      disabled={otpCode.length !== OTP_LENGTH}
+                      size="md"
+                      icon={CheckCircle2}
+                      fullWidth
+                      testID="register-verify-otp"
+                    />
+                  </>
+                ) : null}
+
+                {otpErrorText ? (
+                  <View style={styles.otpErrorRow}>
+                    <AlertCircle size={16} color={colors.danger} />
+                    <Text style={[styles.otpErrorText, { color: colors.danger }]}>{otpErrorText}</Text>
+                  </View>
+                ) : null}
+              </>
+            )}
+          </View>
 
           {isDriver && (
             <>
@@ -246,7 +452,7 @@ export const RegisterFormScreen = ({ route, navigation, pendingGoogleUser }: any
             title={loading ? t('loading') : isProfileCompletion ? t('finishSetup') : t('signUp')}
             onPress={handleRegister}
             loading={loading}
-            disabled={loading}
+            disabled={loading || !phoneVerified}
             size="lg"
             fullWidth
             style={styles.btn}
@@ -304,6 +510,47 @@ const styles = StyleSheet.create({
   infoBody: { ...theme.typography.small },
   infoNote: { ...theme.typography.micro, fontStyle: 'italic', marginTop: theme.spacing.xs },
   btn: { marginTop: theme.spacing.sm },
+  otpCard: {
+    borderWidth: 1,
+    borderRadius: theme.radii.md,
+    padding: theme.spacing.md,
+    marginBottom: theme.spacing.md,
+    gap: theme.spacing.sm,
+  },
+  otpHeader: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs },
+  otpTitle: { ...theme.typography.label, flex: 1 },
+  otpSub: { ...theme.typography.small },
+  otpNotice: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: theme.spacing.xs,
+    padding: theme.spacing.sm,
+    borderRadius: theme.radii.sm,
+  },
+  otpNoticeText: { ...theme.typography.small, flex: 1 },
+  otpLabel: { ...theme.typography.label },
+  otpInputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.sm,
+    borderWidth: 1,
+    borderRadius: theme.radii.md,
+    paddingHorizontal: theme.spacing.md,
+    minHeight: 52,
+  },
+  otpInput: { ...theme.typography.heading, flex: 1, letterSpacing: 6, paddingVertical: theme.spacing.sm },
+  otpErrorRow: { flexDirection: 'row', alignItems: 'flex-start', gap: theme.spacing.xs },
+  otpErrorText: { ...theme.typography.small, flex: 1 },
+  verifiedPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: theme.spacing.xs,
+    paddingHorizontal: theme.spacing.sm + theme.spacing.xs,
+    paddingVertical: theme.spacing.xs,
+    borderRadius: theme.radii.pill,
+  },
+  verifiedPillText: { ...theme.typography.label },
   backLink: { alignSelf: 'center', marginTop: theme.spacing.lg, paddingVertical: theme.spacing.xs },
   linkText: { ...theme.typography.label },
 });

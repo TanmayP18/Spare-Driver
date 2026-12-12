@@ -389,7 +389,7 @@ export const LoginScreen = ({ navigation }: any) => {
           />
 
           <Pressable
-            onPress={() => navigation.navigate('ForgotPassword')}
+            onPress={() => navigation.navigate('ForgotPassword', { email: email.trim() })}
             hitSlop={theme.hitSlop}
             accessibilityRole="link"
             style={styles.forgotBtn}

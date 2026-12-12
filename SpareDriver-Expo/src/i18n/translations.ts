@@ -7329,6 +7329,291 @@ export const translations: Translations = {
     mr: 'ट्रिप पेआउट या UPI ID वर पाठवले जातील',
     hi: 'ट्रिप भुगतान इस UPI ID पर भेजे जाएंगे',
   },
+  legalTermsTitle: {
+    en: 'Terms & Intermediary Disclaimer',
+    mr: 'अटी व मध्यस्थ अस्वीकरण',
+    hi: 'नियम और मध्यस्थ अस्वीकरण',
+  },
+  legalTermsSubtitle: {
+    en: 'Please read before booking or accepting a trip',
+    mr: 'बुकिंग करण्यापूर्वी किंवा ट्रिप स्वीकारण्यापूर्वी कृपया वाचा',
+    hi: 'बुकिंग करने या ट्रिप स्वीकार करने से पहले कृपया पढ़ें',
+  },
+  legalTermsVersionLabel: {
+    en: 'Version {version}',
+    mr: 'आवृत्ती {version}',
+    hi: 'संस्करण {version}',
+  },
+  legalTermsIntro: {
+    en: 'Spare Driver is a technology platform that connects vehicle owners with independent drivers. By using the app you agree to the terms below.',
+    mr: 'Spare Driver हे वाहन मालक आणि स्वतंत्र ड्रायव्हर यांना जोडणारे तंत्रज्ञान प्लॅटफॉर्म आहे. ॲप वापरून तुम्ही खालील अटींना संमती देता.',
+    hi: 'Spare Driver एक तकनीकी प्लेटफ़ॉर्म है जो वाहन मालिकों को स्वतंत्र ड्राइवरों से जोड़ता है। ऐप का उपयोग करके आप नीचे दिए गए नियमों से सहमत होते हैं।',
+  },
+  legalTermsFootNote: {
+    en: 'Your consent is recorded with the terms version and time for every booking request and acceptance.',
+    mr: 'प्रत्येक बुकिंग विनंती आणि स्वीकृतीसाठी तुमची संमती अटींच्या आवृत्ती व वेळेसह नोंदवली जाते.',
+    hi: 'हर बुकिंग अनुरोध और स्वीकृति के लिए आपकी सहमति नियमों के संस्करण और समय के साथ दर्ज की जाती है।',
+  },
+  legalTermsAgreeCta: {
+    en: 'I have read and agree',
+    mr: 'मी वाचले आणि मला मान्य आहे',
+    hi: 'मैंने पढ़ लिया है और सहमत हूं',
+  },
+  legalClause1Title: {
+    en: '1. Neutral intermediary',
+    mr: '१. तटस्थ मध्यस्थ',
+    hi: '1. तटस्थ मध्यस्थ',
+  },
+  legalClause1Body: {
+    en: 'Spare Driver acts only as a neutral intermediary under Section 79 of the Information Technology Act, 2000. We do not employ drivers, own vehicles or control how a trip is carried out.',
+    mr: 'Spare Driver माहिती तंत्रज्ञान कायदा, 2000 च्या कलम 79 अंतर्गत केवळ तटस्थ मध्यस्थ म्हणून काम करते. आम्ही ड्रायव्हरना नोकरीवर ठेवत नाही, वाहनांचे मालक नाही आणि ट्रिप कशी पार पडते यावर नियंत्रण ठेवत नाही.',
+    hi: 'Spare Driver सूचना प्रौद्योगिकी अधिनियम, 2000 की धारा 79 के तहत केवल एक तटस्थ मध्यस्थ के रूप में कार्य करता है। हम ड्राइवरों को नियुक्त नहीं करते, वाहनों के मालिक नहीं हैं और ट्रिप कैसे पूरी होती है इस पर नियंत्रण नहीं रखते।',
+  },
+  legalClause2Title: {
+    en: '2. No liability for incidents',
+    mr: '२. घटनांसाठी कोणतीही जबाबदारी नाही',
+    hi: '2. घटनाओं के लिए कोई दायित्व नहीं',
+  },
+  legalClause2Body: {
+    en: 'Spare Driver is not liable for accidents, injury, death, vehicle damage, theft, loss of belongings, traffic violations or any other loss arising during or from a trip.',
+    mr: 'ट्रिप दरम्यान किंवा ट्रिपमुळे होणारे अपघात, दुखापत, मृत्यू, वाहनाचे नुकसान, चोरी, सामानाचे नुकसान, वाहतूक नियमभंग किंवा इतर कोणत्याही नुकसानीसाठी Spare Driver जबाबदार नाही.',
+    hi: 'ट्रिप के दौरान या उससे होने वाली दुर्घटना, चोट, मृत्यु, वाहन क्षति, चोरी, सामान की हानि, यातायात उल्लंघन या किसी अन्य नुकसान के लिए Spare Driver उत्तरदायी नहीं है।',
+  },
+  legalClause3Title: {
+    en: '3. Customer responsibilities',
+    mr: '३. ग्राहकाच्या जबाबदाऱ्या',
+    hi: '3. ग्राहक की जिम्मेदारियां',
+  },
+  legalClause3Body: {
+    en: 'The customer must provide a roadworthy vehicle with a valid RC, insurance and PUC certificate, pay for fuel, tolls and parking, and inspect the vehicle with the driver before and after the trip.',
+    mr: 'ग्राहकाने वैध RC, विमा आणि PUC प्रमाणपत्रासह रस्त्यावर चालण्यायोग्य वाहन द्यावे, इंधन, टोल व पार्किंगचा खर्च भरावा आणि ट्रिपपूर्वी व नंतर ड्रायव्हरसोबत वाहनाची तपासणी करावी.',
+    hi: 'ग्राहक को वैध RC, बीमा और PUC प्रमाणपत्र के साथ सड़क-योग्य वाहन देना होगा, ईंधन, टोल और पार्किंग का भुगतान करना होगा और ट्रिप से पहले व बाद में ड्राइवर के साथ वाहन की जांच करनी होगी।',
+  },
+  legalClause4Title: {
+    en: '4. Driver responsibilities',
+    mr: '४. ड्रायव्हरच्या जबाबदाऱ्या',
+    hi: '4. ड्राइवर की जिम्मेदारियां',
+  },
+  legalClause4Body: {
+    en: 'The driver is an independent contractor, not an employee of Spare Driver. The driver must hold a valid driving licence, follow the Motor Vehicles Act, drive sober, and is personally liable for any challans or fines incurred.',
+    mr: 'ड्रायव्हर हा स्वतंत्र कंत्राटदार आहे, Spare Driver चा कर्मचारी नाही. ड्रायव्हरकडे वैध वाहन परवाना असावा, त्याने मोटार वाहन कायद्याचे पालन करावे, नशेत गाडी चालवू नये आणि कोणत्याही चलन किंवा दंडासाठी तो वैयक्तिकरित्या जबाबदार आहे.',
+    hi: 'ड्राइवर एक स्वतंत्र ठेकेदार है, Spare Driver का कर्मचारी नहीं। ड्राइवर के पास वैध ड्राइविंग लाइसेंस होना चाहिए, उसे मोटर वाहन अधिनियम का पालन करना होगा, नशे में गाड़ी नहीं चलानी होगी और किसी भी चालान या जुर्माने के लिए वह व्यक्तिगत रूप से उत्तरदायी है।',
+  },
+  legalClause5Title: {
+    en: '5. Direct relationship and pricing',
+    mr: '५. थेट संबंध आणि दर',
+    hi: '5. सीधा संबंध और मूल्य निर्धारण',
+  },
+  legalClause5Body: {
+    en: 'The trip agreement is directly between the customer and the driver. Fares shown in the app are estimates to help both sides agree; any extra charges are settled between them.',
+    mr: 'ट्रिपचा करार थेट ग्राहक आणि ड्रायव्हर यांच्यात असतो. ॲपमध्ये दाखवलेले भाडे दोघांना सहमतीसाठी मदत करणारे अंदाज आहेत; कोणतेही अतिरिक्त शुल्क त्यांच्यातच ठरवले जाते.',
+    hi: 'ट्रिप का समझौता सीधे ग्राहक और ड्राइवर के बीच होता है। ऐप में दिखाया गया किराया दोनों पक्षों की सहमति में मदद के लिए अनुमान है; कोई भी अतिरिक्त शुल्क आपस में तय होता है।',
+  },
+  legalClause6Title: {
+    en: '6. Safety tools are aids only',
+    mr: '६. सुरक्षा साधने केवळ मदतीसाठी',
+    hi: '6. सुरक्षा उपकरण केवल सहायता हैं',
+  },
+  legalClause6Body: {
+    en: 'Ratings, verification badges, live location, SOS and trip-sharing features are aids. They do not guarantee the conduct of any user or the outcome of any trip.',
+    mr: 'रेटिंग, पडताळणी बॅज, थेट लोकेशन, SOS आणि ट्रिप शेअरिंग ही केवळ मदतीची साधने आहेत. ती कोणत्याही वापरकर्त्याच्या वर्तनाची किंवा ट्रिपच्या परिणामाची हमी देत नाहीत.',
+    hi: 'रेटिंग, सत्यापन बैज, लाइव लोकेशन, SOS और ट्रिप-शेयरिंग सुविधाएं केवल सहायता हैं। ये किसी उपयोगकर्ता के आचरण या किसी ट्रिप के परिणाम की गारंटी नहीं देतीं।',
+  },
+  legalClause7Title: {
+    en: '7. Indemnity and jurisdiction',
+    mr: '७. नुकसानभरपाई आणि अधिकारक्षेत्र',
+    hi: '7. क्षतिपूर्ति और क्षेत्राधिकार',
+  },
+  legalClause7Body: {
+    en: 'You agree to indemnify Spare Driver against any claim arising from your use of the platform or your trip. Any dispute is subject to the exclusive jurisdiction of the courts in Kolhapur, Maharashtra.',
+    mr: 'प्लॅटफॉर्मच्या वापरामुळे किंवा तुमच्या ट्रिपमुळे उद्भवणाऱ्या कोणत्याही दाव्यापासून Spare Driver ला नुकसानभरपाई देण्यास तुम्ही सहमत आहात. कोणताही वाद कोल्हापूर, महाराष्ट्र येथील न्यायालयांच्या विशेष अधिकारक्षेत्राच्या अधीन आहे.',
+    hi: 'आप प्लेटफ़ॉर्म के उपयोग या अपनी ट्रिप से उत्पन्न किसी भी दावे के विरुद्ध Spare Driver की क्षतिपूर्ति करने के लिए सहमत हैं। कोई भी विवाद कोल्हापुर, महाराष्ट्र के न्यायालयों के विशेष क्षेत्राधिकार के अधीन है।',
+  },
+  termsConsentTitle: {
+    en: 'I Agree to Terms & Intermediary Disclaimer',
+    mr: 'मला अटी व मध्यस्थ अस्वीकरण मान्य आहे',
+    hi: 'मैं नियमों और मध्यस्थ अस्वीकरण से सहमत हूं',
+  },
+  termsConsentLabel: {
+    en: 'Spare Driver is only an intermediary and is not liable for accidents, damage or losses during the trip.',
+    mr: 'Spare Driver केवळ मध्यस्थ आहे आणि ट्रिप दरम्यान झालेल्या अपघात, नुकसान किंवा तोट्यासाठी जबाबदार नाही.',
+    hi: 'Spare Driver केवल एक मध्यस्थ है और ट्रिप के दौरान दुर्घटना, क्षति या नुकसान के लिए उत्तरदायी नहीं है।',
+  },
+  termsConsentReadFull: {
+    en: 'Read full terms',
+    mr: 'संपूर्ण अटी वाचा',
+    hi: 'पूरे नियम पढ़ें',
+  },
+  termsConsentRequiredTitle: {
+    en: 'Please accept the terms',
+    mr: 'कृपया अटी स्वीकारा',
+    hi: 'कृपया नियम स्वीकार करें',
+  },
+  termsConsentRequiredBody: {
+    en: 'Tick \"I Agree to Terms & Intermediary Disclaimer\" to continue.',
+    mr: 'पुढे जाण्यासाठी \"मला अटी व मध्यस्थ अस्वीकरण मान्य आहे\" वर टिक करा.',
+    hi: 'आगे बढ़ने के लिए \"मैं नियमों और मध्यस्थ अस्वीकरण से सहमत हूं\" पर टिक करें।',
+  },
+  profileTermsRowTitle: {
+    en: 'Terms & Intermediary Disclaimer',
+    mr: 'अटी व मध्यस्थ अस्वीकरण',
+    hi: 'नियम और मध्यस्थ अस्वीकरण',
+  },
+  profileTermsRowSub: {
+    en: 'Liability, responsibilities and jurisdiction',
+    mr: 'जबाबदारी, कर्तव्ये आणि अधिकारक्षेत्र',
+    hi: 'दायित्व, जिम्मेदारियां और क्षेत्राधिकार',
+  },
+  forgotErrorMissingEmail: {
+    en: 'Enter the email you registered with',
+    mr: 'तुम्ही नोंदणी केलेला ईमेल टाका',
+    hi: 'वह ईमेल डालें जिससे आपने पंजीकरण किया था',
+  },
+  forgotErrorInvalidEmail: {
+    en: 'Enter a valid email address, like name@example.com',
+    mr: 'वैध ईमेल पत्ता टाका, जसे name@example.com',
+    hi: 'मान्य ईमेल पता डालें, जैसे name@example.com',
+  },
+  forgotErrorTooManyRequests: {
+    en: 'Too many attempts. Please wait a few minutes and try again.',
+    mr: 'खूप प्रयत्न झाले. कृपया काही मिनिटे थांबून पुन्हा प्रयत्न करा.',
+    hi: 'बहुत अधिक प्रयास। कृपया कुछ मिनट रुककर फिर से प्रयास करें।',
+  },
+  forgotErrorNetwork: {
+    en: 'No internet connection. Check your network and try again.',
+    mr: 'इंटरनेट कनेक्शन नाही. नेटवर्क तपासा आणि पुन्हा प्रयत्न करा.',
+    hi: 'इंटरनेट कनेक्शन नहीं है। नेटवर्क जांचें और फिर से प्रयास करें।',
+  },
+  forgotErrorGeneric: {
+    en: 'We could not send the reset link right now. Please try again.',
+    mr: 'आत्ता रीसेट लिंक पाठवता आली नाही. कृपया पुन्हा प्रयत्न करा.',
+    hi: 'अभी रीसेट लिंक नहीं भेजा जा सका। कृपया फिर से प्रयास करें।',
+  },
+  forgotSuccessBody: {
+    en: 'If an account exists for {email}, a password reset link has been sent to it.',
+    mr: '{email} साठी खाते असल्यास, त्यावर पासवर्ड रीसेट लिंक पाठवली आहे.',
+    hi: 'यदि {email} के लिए खाता मौजूद है, तो उस पर पासवर्ड रीसेट लिंक भेज दिया गया है।',
+  },
+  forgotSpamReminder: {
+    en: 'Not in your inbox? Check the Spam or Promotions folder.',
+    mr: 'इनबॉक्समध्ये नाही? Spam किंवा Promotions फोल्डर तपासा.',
+    hi: 'इनबॉक्स में नहीं है? Spam या Promotions फ़ोल्डर जांचें।',
+  },
+  forgotResendIn: {
+    en: 'Resend in {seconds}s',
+    mr: '{seconds} सेकंदांत पुन्हा पाठवा',
+    hi: '{seconds} सेकंड में फिर भेजें',
+  },
+  forgotResendLink: {
+    en: 'Resend link',
+    mr: 'लिंक पुन्हा पाठवा',
+    hi: 'लिंक फिर भेजें',
+  },
+  otpNotificationTitle: {
+    en: 'Spare Driver Verification Code',
+    mr: 'Spare Driver पडताळणी कोड',
+    hi: 'Spare Driver सत्यापन कोड',
+  },
+  otpNotificationBody: {
+    en: 'Your 6-digit verification code is {code}. Valid for 5 minutes.',
+    mr: 'तुमचा 6-अंकी पडताळणी कोड {code} आहे. 5 मिनिटांसाठी वैध.',
+    hi: 'आपका 6-अंकीय सत्यापन कोड {code} है। 5 मिनट के लिए मान्य।',
+  },
+  otpSectionTitle: {
+    en: 'Verify your mobile number',
+    mr: 'तुमचा मोबाइल नंबर पडताळा',
+    hi: 'अपना मोबाइल नंबर सत्यापित करें',
+  },
+  otpSectionSub: {
+    en: 'We will send a 6-digit code to confirm this number belongs to you.',
+    mr: 'हा नंबर तुमचाच आहे याची खात्री करण्यासाठी आम्ही 6-अंकी कोड पाठवू.',
+    hi: 'यह नंबर आपका है, इसकी पुष्टि के लिए हम 6-अंकीय कोड भेजेंगे।',
+  },
+  otpSendCta: {
+    en: 'Send OTP',
+    mr: 'OTP पाठवा',
+    hi: 'OTP भेजें',
+  },
+  otpResendCta: {
+    en: 'Resend OTP',
+    mr: 'OTP पुन्हा पाठवा',
+    hi: 'OTP फिर भेजें',
+  },
+  otpResendIn: {
+    en: 'Resend in {seconds}s',
+    mr: '{seconds} सेकंदांत पुन्हा पाठवा',
+    hi: '{seconds} सेकंड में फिर भेजें',
+  },
+  otpCodeLabel: {
+    en: '6-digit code',
+    mr: '6-अंकी कोड',
+    hi: '6-अंकीय कोड',
+  },
+  otpCodePlaceholder: {
+    en: 'Enter code',
+    mr: 'कोड टाका',
+    hi: 'कोड डालें',
+  },
+  otpVerifyCta: {
+    en: 'Verify',
+    mr: 'पडताळा',
+    hi: 'सत्यापित करें',
+  },
+  otpVerifiedPill: {
+    en: 'Mobile number verified',
+    mr: 'मोबाइल नंबर पडताळला',
+    hi: 'मोबाइल नंबर सत्यापित',
+  },
+  otpHintNotification: {
+    en: 'Code sent. Check your notification bar for the Spare Driver verification code.',
+    mr: 'कोड पाठवला. Spare Driver पडताळणी कोडसाठी तुमचा नोटिफिकेशन बार तपासा.',
+    hi: 'कोड भेजा गया। Spare Driver सत्यापन कोड के लिए अपना नोटिफ़िकेशन बार देखें।',
+  },
+  otpFallbackNotice: {
+    en: 'Notifications are turned off, so your code is shown here: {code}',
+    mr: 'नोटिफिकेशन बंद आहेत, म्हणून तुमचा कोड येथे दाखवला आहे: {code}',
+    hi: 'नोटिफ़िकेशन बंद हैं, इसलिए आपका कोड यहां दिखाया गया है: {code}',
+  },
+  otpErrorInvalidPhone: {
+    en: 'Enter a valid 10-digit Indian mobile number',
+    mr: 'वैध 10-अंकी भारतीय मोबाइल नंबर टाका',
+    hi: 'मान्य 10-अंकीय भारतीय मोबाइल नंबर डालें',
+  },
+  otpErrorCooldown: {
+    en: 'Please wait {seconds}s before requesting a new code',
+    mr: 'नवीन कोड मागण्यापूर्वी कृपया {seconds} सेकंद थांबा',
+    hi: 'नया कोड मांगने से पहले कृपया {seconds} सेकंड रुकें',
+  },
+  otpErrorNoSession: {
+    en: 'Request a code first',
+    mr: 'आधी कोड मागवा',
+    hi: 'पहले कोड मंगवाएं',
+  },
+  otpErrorExpired: {
+    en: 'This code has expired. Request a new one.',
+    mr: 'हा कोड कालबाह्य झाला आहे. नवीन कोड मागवा.',
+    hi: 'यह कोड समाप्त हो गया है। नया कोड मंगवाएं।',
+  },
+  otpErrorInvalidCode: {
+    en: 'Enter the 6-digit code',
+    mr: '6-अंकी कोड टाका',
+    hi: '6-अंकीय कोड डालें',
+  },
+  otpErrorWrongCode: {
+    en: 'Incorrect code. {attempts} attempts left.',
+    mr: 'चुकीचा कोड. {attempts} प्रयत्न शिल्लक.',
+    hi: 'गलत कोड। {attempts} प्रयास शेष।',
+  },
+  otpErrorLocked: {
+    en: 'Too many wrong attempts. Request a new code.',
+    mr: 'खूप चुकीचे प्रयत्न. नवीन कोड मागवा.',
+    hi: 'बहुत अधिक गलत प्रयास। नया कोड मंगवाएं।',
+  },
+  otpVerifyPhoneFirst: {
+    en: 'Verify your mobile number with the OTP before creating your account',
+    mr: 'खाते तयार करण्यापूर्वी OTP ने तुमचा मोबाइल नंबर पडताळा',
+    hi: 'खाता बनाने से पहले OTP से अपना मोबाइल नंबर सत्यापित करें',
+  },
 };
 
 export type TranslationKey = keyof typeof translations & string;

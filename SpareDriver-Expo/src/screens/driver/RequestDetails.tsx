@@ -43,6 +43,8 @@ import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { isBookingExpired } from '../../utils/bookingLifecycleUtils';
 import { formatCarModelWithTransmission } from '../../utils/indianCarModels';
+import { TermsConsentRow } from '../../components/TermsConsentRow';
+import { recordTermsConsent } from '../../utils/legalTermsContent';
 
 export const RequestDetails = ({ route, navigation }: any) => {
   const bookingId =
@@ -56,6 +58,7 @@ export const RequestDetails = ({ route, navigation }: any) => {
   const [error, setError] = useState<string | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
   const [showChat, setShowChat] = useState(false);
+  const [termsAccepted, setTermsAccepted] = useState(false);
   const [privateTrip, setPrivateTrip] = useState<PrivateTripDetails | null>(null);
 
   const { colors } = useAppTheme();
@@ -139,12 +142,17 @@ export const RequestDetails = ({ route, navigation }: any) => {
 
   const handleAction = async (status: 'accepted' | 'rejected') => {
     if (actionLoading) return;
+    if (status === 'accepted' && !termsAccepted) {
+      appAlert(t('termsConsentRequiredTitle'), t('termsConsentRequiredBody'), undefined, { variant: 'warning' });
+      return;
+    }
     setActionLoading(true);
     try {
       if (!booking || (booking.status !== 'requested' && booking.status !== 'negotiating')) {
         throw new Error(t('bookingNoLongerAwaiting'));
       }
       if (status === 'accepted') {
+        await recordTermsConsent('driver_accept', bookingId);
         await BookingService.acceptBookingViaServer(bookingId);
         appAlert(t('success'), t('tripAcceptedStandardMsg'), [
           { text: t('openTripActionsBtn'), onPress: () => navigation.replace('DriverBookingDetails', { bookingId }) },
@@ -265,7 +273,7 @@ export const RequestDetails = ({ route, navigation }: any) => {
 
   const customerName = booking.customerSummary?.name || booking.customerName || t('customerLabel');
   const showBottomBar = !isLiveTrip && !isExpired;
-  const bottomBarHeight = 132;
+  const bottomBarHeight = 132 + (isActionable ? 132 : 0);
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -530,10 +538,17 @@ export const RequestDetails = ({ route, navigation }: any) => {
             },
           ]}
         >
+          {isActionable && (
+            <TermsConsentRow
+              checked={termsAccepted}
+              onChange={setTermsAccepted}
+              testID="driver-request-terms-consent"
+            />
+          )}
           <PrimaryButton
             title={t('acceptOffer')}
             onPress={() => handleAction('accepted')}
-            disabled={!isActionable || actionLoading}
+            disabled={!isActionable || actionLoading || !termsAccepted}
             loading={actionLoading}
             fullWidth
           />

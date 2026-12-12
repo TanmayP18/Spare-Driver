@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
 import { appAlert } from '../../utils/appDialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Pencil, UserRound, ChevronRight, BarChart3, ShieldCheck, LogOut } from 'lucide-react-native';
+import { Pencil, UserRound, ChevronRight, BarChart3, ShieldCheck, LogOut, Scale } from 'lucide-react-native';
 import { theme } from '../../theme';
 import { AppCard } from '../../components/AppCard';
 import { IconBadge } from '../../components/IconBadge';
@@ -18,6 +18,7 @@ import { getAuth } from '@react-native-firebase/auth';
 import { CustomerService } from '../../services/customerService';
 import { CustomerProfile as CustomerProfileType } from '../../types';
 import { TrustedContactsModal } from '../../components/TrustedContactsModal';
+import { LegalTermsModal } from '../../components/LegalTermsModal';
 import { loadTrustedContacts, MAX_TRUSTED_CONTACTS } from '../../utils/safetyShareUtils';
 
 const TAB_BAR_CLEARANCE = 96;
@@ -28,6 +29,7 @@ export const CustomerProfile = ({ navigation }: any) => {
   const { colors } = useAppTheme();
   const insets = useSafeAreaInsets();
   const [contactsOpen, setContactsOpen] = useState(false);
+  const [termsOpen, setTermsOpen] = useState(false);
   const [contactCount, setContactCount] = useState(0);
 
   useEffect(() => {
@@ -181,6 +183,21 @@ export const CustomerProfile = ({ navigation }: any) => {
           <ChevronRight size={20} color={colors.textMuted} />
         </Pressable>
         <View style={[styles.rowDivider, { backgroundColor: colors.borderSubtle }]} />
+        <Pressable
+          onPress={() => setTermsOpen(true)}
+          accessibilityRole="button"
+          accessibilityLabel={t('profileTermsRowTitle')}
+          style={({ pressed }) => [styles.listRow, pressed && { backgroundColor: colors.surfaceSunken }]}
+          testID="customer-profile-terms-row"
+        >
+          <IconBadge icon={Scale} tone="info" size="sm" />
+          <View style={styles.flex}>
+            <Text style={[styles.listRowText, { color: colors.textPrimary }]}>{t('profileTermsRowTitle')}</Text>
+            <Text style={[styles.bodyText, { color: colors.textSecondary }]}>{t('profileTermsRowSub')}</Text>
+          </View>
+          <ChevronRight size={20} color={colors.textMuted} />
+        </Pressable>
+        <View style={[styles.rowDivider, { backgroundColor: colors.borderSubtle }]} />
         <View style={styles.listRowStatic}>
           <View style={styles.statsHeader}>
             <IconBadge icon={BarChart3} tone="info" size="sm" />
@@ -213,6 +230,8 @@ export const CustomerProfile = ({ navigation }: any) => {
         fullWidth
         style={styles.logoutBtn}
       />
+
+      <LegalTermsModal visible={termsOpen} onClose={() => setTermsOpen(false)} />
 
       <TrustedContactsModal
         visible={contactsOpen}

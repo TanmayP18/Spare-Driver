@@ -37,6 +37,8 @@ import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { createSingleFlight } from '../../utils/submitGuard';
 import { bookingSubmitErrorKey } from '../../utils/bookingRequest';
+import { TermsConsentRow } from '../../components/TermsConsentRow';
+import { buildCustomerConsentFields } from '../../utils/legalTermsContent';
 
 export const BookingReview = ({ route, navigation }: any) => {
   const { driver, searchParams } = route.params;
@@ -44,6 +46,8 @@ export const BookingReview = ({ route, navigation }: any) => {
   const submitting = phase !== 'idle';
   const submitGuard = useRef(createSingleFlight()).current;
   const requestIdRef = useRef<string | null>(null);
+  // Consent starts unticked on every review mount: each request needs a fresh agreement.
+  const [termsAccepted, setTermsAccepted] = useState(false);
 
   const pickup: TripLocation | undefined = searchParams.pickup;
   const stops: TripLocation[] = Array.isArray(searchParams.stops) ? searchParams.stops : [];
@@ -99,6 +103,12 @@ export const BookingReview = ({ route, navigation }: any) => {
   const deposit = calculateConfirmationDepositBreakdown(estimatedCost, rateCard);
 
   const sendRequest = async () => {
+    if (!termsAccepted) {
+      appAlert(t('termsConsentRequiredTitle'), t('termsConsentRequiredBody'), undefined, {
+        variant: 'warning',
+      });
+      return;
+    }
     const currentUser = getAuth().currentUser;
     const uid = currentUser?.uid;
     if (!uid) {
@@ -168,6 +178,7 @@ export const BookingReview = ({ route, navigation }: any) => {
           originalBookingId: searchParams.originalBookingId || undefined,
           replacementAttemptCount: searchParams.replacementAttemptCount,
           carriedOverFromBookingId: searchParams.carriedOverFromBookingId || undefined,
+          ...buildCustomerConsentFields(),
         },
         {
           requestId: requestIdRef.current,
@@ -246,7 +257,7 @@ export const BookingReview = ({ route, navigation }: any) => {
     <View style={[styles.root, { backgroundColor: colors.background }]}>
       <ScrollView
         style={styles.flex}
-        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 160 }]}
+        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 220 }]}
         showsVerticalScrollIndicator={false}
       >
         {/* Driver strip */}
@@ -435,6 +446,13 @@ export const BookingReview = ({ route, navigation }: any) => {
           <Info size={14} color={colors.textSecondary} />
           <Text style={[styles.disclaimer, { color: colors.textSecondary }]}>{t('negotiateDisclaimer')}</Text>
         </View>
+
+        <TermsConsentRow
+          checked={termsAccepted}
+          onChange={setTermsAccepted}
+          style={styles.termsConsentRow}
+          testID="booking-review-terms-consent"
+        />
       </ScrollView>
 
       {/* Pinned CTA */}
@@ -458,7 +476,7 @@ export const BookingReview = ({ route, navigation }: any) => {
         <PrimaryButton
           title={ctaTitle}
           onPress={handleRequest}
-          disabled={submitting}
+          disabled={submitting || !termsAccepted}
           loading={submitting}
           style={styles.footerBtn}
         />
@@ -594,4 +612,5 @@ const styles = StyleSheet.create({
   footerLabel: { ...theme.typography.micro },
   footerValue: { ...theme.typography.heading, ...theme.tabularNums },
   footerBtn: { flex: 1 },
+  termsConsentRow: { marginTop: theme.spacing.lg },
 });

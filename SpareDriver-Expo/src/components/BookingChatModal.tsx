@@ -40,6 +40,8 @@ import { useAppTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IconBadge, IconBadgeTone, resolveTone } from './IconBadge';
+import { TermsConsentRow } from './TermsConsentRow';
+import { recordTermsConsent } from '../utils/legalTermsContent';
 
 interface BookingChatModalProps {
   visible: boolean;
@@ -77,6 +79,8 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
   const [offerAmount, setOfferAmount] = useState('');
   const [offerNote, setOfferNote] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
+  const [driverTermsAccepted, setDriverTermsAccepted] = useState(false);
+  const requiresDriverConsent = currentUserRole === 'driver';
 
   const flatListRef = useRef<FlatList>(null);
   const inputRef = useRef<TextInput>(null);
@@ -176,6 +180,12 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
       return;
     }
 
+    // Drivers must accept the Intermediary Terms before taking on any trip.
+    if (response === 'accept' && requiresDriverConsent && !driverTermsAccepted) {
+      appAlert(t('termsConsentRequiredTitle'), t('termsConsentRequiredBody'), undefined, { variant: 'warning' });
+      return;
+    }
+
     const pendingOfferAmt = booking.currentOffer?.amount || 0;
     const projectedTotalAmt = computeNegotiatedBookingTotal(booking, pendingOfferAmt);
     appAlert(
@@ -191,6 +201,9 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
           onPress: async () => {
             setActionLoading(true);
             try {
+              if (response === 'accept' && requiresDriverConsent) {
+                await recordTermsConsent('driver_accept', booking.id);
+              }
               await ChatService.respondToOffer({
                 bookingId: booking.id,
                 response,
@@ -428,6 +441,14 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
             ) : null}
 
             {/* ACTION CONTROLS */}
+            {negotiationOpen && awaitingMyResponse && requiresDriverConsent ? (
+              <TermsConsentRow
+                checked={driverTermsAccepted}
+                onChange={setDriverTermsAccepted}
+                style={styles.termsRow}
+                testID="chat-offer-terms-consent"
+              />
+            ) : null}
             {negotiationOpen && awaitingMyResponse ? (
               <View style={styles.responseRow}>
                 {renderOfferAction(t('acceptOffer'), Check, 'success', true, () =>
@@ -648,6 +669,7 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
 };
 
 const styles = StyleSheet.create({
+  termsRow: { marginTop: theme.spacing.sm },
   container: { flex: 1 },
   header: {
     flexDirection: 'row',

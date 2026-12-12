@@ -14,6 +14,7 @@ import {
   isSuccessResponse,
   statusCodes,
 } from '@react-native-google-signin/google-signin';
+import { normalizeResetEmail } from '../utils/forgotPasswordUtils';
 
 export interface GoogleUserPrefill {
   uid: string;
@@ -91,9 +92,9 @@ export function buildUserProfilePayload(
   uid: string,
   email: string,
   role: 'customer' | 'driver',
-  data: { fullName: string; phone: string; experience?: number; basicRate?: number }
+  data: { fullName: string; phone: string; experience?: number; basicRate?: number; phoneVerified?: boolean }
 ): Record<string, any> {
-  const baseDoc = {
+  const baseDoc: Record<string, any> = {
     id: uid,
     email: email.trim().toLowerCase(),
     role,
@@ -106,6 +107,9 @@ export function buildUserProfilePayload(
     level: 1,
     createdAt: new Date().toISOString(),
   };
+  if (data.phoneVerified === true) {
+    baseDoc.phoneVerified = true;
+  }
 
   if (role === 'driver') {
     return {
@@ -317,7 +321,7 @@ export const AuthService = {
 
   completeGoogleRegistration: async (
     role: 'customer' | 'driver',
-    data: { fullName: string; phone: string; experience?: number; basicRate?: number }
+    data: { fullName: string; phone: string; experience?: number; basicRate?: number; phoneVerified?: boolean }
   ): Promise<void> => {
     const auth = getAuth();
     const currentUser = auth.currentUser;
@@ -332,7 +336,13 @@ export const AuthService = {
 
   resetPassword: async (email: string): Promise<void> => {
     const auth = getAuth();
-    await sendPasswordResetEmail(auth, email.trim());
+    const cleanEmail = normalizeResetEmail(email);
+    if (!cleanEmail) {
+      const err: any = new Error('auth/missing-email');
+      err.code = 'auth/missing-email';
+      throw err;
+    }
+    await sendPasswordResetEmail(auth, cleanEmail);
   },
 
   logout: async (): Promise<void> => {

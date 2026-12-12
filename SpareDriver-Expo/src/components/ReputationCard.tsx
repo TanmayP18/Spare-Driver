@@ -99,7 +99,7 @@ export const ReputationCard = ({ reputation }: { reputation: ReputationResult })
         <View style={styles.stat}>
           <Star size={16} color={colors.starActive} />
           <Text style={[styles.statValue, { color: colors.textPrimary }]}>
-            {reputation.displayRating !== null ? reputation.displayRating.toFixed(1) : '-'}
+            {reputation.displayRating !== null ? reputation.displayRating.toFixed(1) : t('ratingNewLabel')}
           </Text>
           <Text style={[styles.statLabel, { color: colors.textSecondary }]} numberOfLines={1}>
             {t('rating')}

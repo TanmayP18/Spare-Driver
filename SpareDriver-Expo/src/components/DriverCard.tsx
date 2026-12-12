@@ -185,13 +185,15 @@ export const DriverCard: React.FC<DriverCardProps> = ({
         <View style={[styles.metricTile, { backgroundColor: colors.surfaceSunken }]}>
           <Star size={16} color={colors.starActive} fill={colors.starActive} />
           <Text style={[styles.metricValue, theme.tabularNums, { color: colors.textPrimary }]} numberOfLines={1}>
-            {formatRating(driver.avgRating)}
-            <Text style={[styles.metricSub, { color: colors.textSecondary }]}>
-              {` (${driver.reviewCount || 0})`}
-            </Text>
+            {(driver.reviewCount || 0) > 0 ? formatRating(driver.avgRating) : t('ratingNewLabel')}
+            {(driver.reviewCount || 0) > 0 && (
+              <Text style={[styles.metricSub, { color: colors.textSecondary }]}>
+                {` (${driver.reviewCount})`}
+              </Text>
+            )}
           </Text>
           <Text style={[styles.metricLabel, { color: colors.textSecondary }]} numberOfLines={2}>
-            {t('rating')}
+            {(driver.reviewCount || 0) > 0 ? t('rating') : t('noReviewsYet')}
           </Text>
         </View>
         <View style={[styles.metricTile, { backgroundColor: colors.surfaceSunken }]}>

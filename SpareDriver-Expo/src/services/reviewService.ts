@@ -52,7 +52,8 @@ export const ReviewService = {
           const newAvg = currentReviewCount === 0
             ? rating
             : ((currentRating * currentReviewCount) + rating) / newReviewCount;
-          const newCompletedTrips = Math.max(rData.completedTrips || 0, newReviewCount);
+          // Trip counts come only from completed bookings; a review never inflates them.
+          const newCompletedTrips = rData.completedTrips || 0;
 
           transaction.update(revieweeRef, {
             rating: Math.round(newAvg * 10) / 10,

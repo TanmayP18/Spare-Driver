@@ -311,11 +311,11 @@ export const DriverProfile = ({ route, navigation }: any) => {
             <View style={styles.kpiValueRow}>
               <Star size={14} color={colors.starActive} fill={colors.starActive} />
               <Text style={[styles.kpiValue, theme.tabularNums, { color: colors.textPrimary }]} numberOfLines={1}>
-                {formatRating(driver.avgRating)}
+                {(driver.reviewCount || 0) > 0 ? formatRating(driver.avgRating) : t('ratingNewLabel')}
               </Text>
             </View>
             <Text style={[styles.kpiLabel, { color: colors.textSecondary }]} numberOfLines={2}>
-              {t('drv4_avgRating')}
+              {(driver.reviewCount || 0) > 0 ? t('drv4_avgRating') : t('noReviewsYet')}
             </Text>
             <Text style={[styles.kpiMeta, theme.tabularNums, { color: colors.textSecondary }]} numberOfLines={1}>
               {t('reviewsCountBadge', { count: reviewTotal })}

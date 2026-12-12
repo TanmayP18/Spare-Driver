@@ -7614,6 +7614,56 @@ export const translations: Translations = {
     mr: 'खाते तयार करण्यापूर्वी OTP ने तुमचा मोबाइल नंबर पडताळा',
     hi: 'खाता बनाने से पहले OTP से अपना मोबाइल नंबर सत्यापित करें',
   },
+  ratingNewLabel: {
+    en: 'New',
+    mr: 'नवीन',
+    hi: 'नया',
+  },
+  reputationStandingBuilding: {
+    en: 'You are building your reputation. Complete trips on time to move up.',
+    mr: 'तुम्ही तुमची प्रतिष्ठा तयार करत आहात. पुढे जाण्यासाठी वेळेवर ट्रिप पूर्ण करा.',
+    hi: 'आप अपनी प्रतिष्ठा बना रहे हैं। आगे बढ़ने के लिए समय पर ट्रिप पूरी करें।',
+  },
+  reputationStandingSolid: {
+    en: 'Good standing. Customers can trust your record.',
+    mr: 'चांगली स्थिती. ग्राहक तुमच्या रेकॉर्डवर विश्वास ठेवू शकतात.',
+    hi: 'अच्छी स्थिति। ग्राहक आपके रिकॉर्ड पर भरोसा कर सकते हैं।',
+  },
+  repBreakdownTitle: {
+    en: 'Score breakdown',
+    mr: 'गुणांचे तपशील',
+    hi: 'स्कोर का विवरण',
+  },
+  repBreakdownTrips: {
+    en: 'Completed trips',
+    mr: 'पूर्ण झालेल्या ट्रिप',
+    hi: 'पूरी हुई ट्रिप',
+  },
+  repBreakdownRating: {
+    en: 'Customer rating',
+    mr: 'ग्राहक रेटिंग',
+    hi: 'ग्राहक रेटिंग',
+  },
+  repBreakdownRecent: {
+    en: 'Activity in last 30 days',
+    mr: 'मागील ३० दिवसांतील सक्रियता',
+    hi: 'पिछले 30 दिनों की गतिविधि',
+  },
+  repBreakdownReliability: {
+    en: 'Reliability',
+    mr: 'विश्वासार्हता',
+    hi: 'विश्वसनीयता',
+  },
+  repBreakdownVerified: {
+    en: 'Verified documents',
+    mr: 'पडताळलेली कागदपत्रे',
+    hi: 'सत्यापित दस्तावेज़',
+  },
+  repMilestoneElite: {
+    en: 'Reach Elite tier',
+    mr: 'एलिट स्तर गाठा',
+    hi: 'एलीट स्तर तक पहुंचें',
+  },
 };
 
 export type TranslationKey = keyof typeof translations & string;

@@ -1068,6 +1068,29 @@ export const BookingService = {
     const bookingRef = doc(db, 'bookings', bookingId);
     let updatedBooking!: Booking;
 
+    // Anti-fraud overlapping active trip guard: a driver cannot run two in_progress trips simultaneously.
+    try {
+      const preSnap = await getDoc(bookingRef);
+      if (preSnap.exists()) {
+        const pre = preSnap.data() as Booking;
+        const activeSnap = await getDocs(
+          query(
+            collection(db, 'bookings'),
+            where('driverId', '==', pre.driverId),
+            where('status', '==', 'in_progress')
+          )
+        );
+        if (activeSnap.docs.some((d) => d.id !== bookingId)) {
+          throw new BookingRuleError(
+            'overlapping_active_trip',
+            'You already have another trip currently in progress. Please complete it before starting a new trip.'
+          );
+        }
+      }
+    } catch (overlapErr) {
+      if (overlapErr instanceof BookingRuleError) throw overlapErr;
+    }
+
     await runTransaction(db, async (tx) => {
       const snap = await tx.get(bookingRef);
       if (!snap.exists()) throw new BookingRuleError('not_found', 'Booking not found.');
@@ -1120,6 +1143,29 @@ export const BookingService = {
 
     const bookingRef = doc(db, 'bookings', bookingId);
     let updatedBooking!: Booking;
+
+    // Anti-fraud overlapping active trip guard: driver cannot hold two simultaneous in_progress trips.
+    try {
+      const preSnap = await getDoc(bookingRef);
+      if (preSnap.exists()) {
+        const pre = preSnap.data() as Booking;
+        const activeSnap = await getDocs(
+          query(
+            collection(db, 'bookings'),
+            where('driverId', '==', pre.driverId),
+            where('status', '==', 'in_progress')
+          )
+        );
+        if (activeSnap.docs.some((d) => d.id !== bookingId)) {
+          throw new BookingRuleError(
+            'overlapping_active_trip',
+            'This driver already has another trip currently in progress.'
+          );
+        }
+      }
+    } catch (overlapErr) {
+      if (overlapErr instanceof BookingRuleError) throw overlapErr;
+    }
 
     await runTransaction(db, async (tx) => {
       const snap = await tx.get(bookingRef);

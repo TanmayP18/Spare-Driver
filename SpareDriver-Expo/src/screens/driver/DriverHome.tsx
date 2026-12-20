@@ -17,6 +17,7 @@ import {
 } from 'lucide-react-native';
 import { theme } from '../../theme';
 import { BookingService } from '../../services/bookingService';
+import { TwoWayReviewService } from '../../services/twoWayReviewService';
 import { DriverService } from '../../services/driverService';
 import { formatRating } from '../../utils/formatters';
 import { formatCurrency } from '../../utils/pricingUtils';
@@ -63,13 +64,14 @@ export const DriverHome = ({ navigation }: any) => {
     setProfile(activeProfile || null);
 
     if (activeProfile) {
-      const [pendingReqs, allBookings, liveMetrics] = await Promise.all([
+      const [pendingReqs, allBookings, liveMetrics, avoided] = await Promise.all([
         BookingService.getDriverRequests(activeProfile.id),
         BookingService.getDriverBookings(activeProfile.id),
         BookingService.getDriverLiveMetrics(activeProfile.id),
+        TwoWayReviewService.getDriverAvoidedCustomerIds(activeProfile.id),
       ]);
-      // Expired requests (date passed, never started) are not actionable.
-      setPendingItems(pendingReqs.filter((b) => !isBookingExpired(b)));
+      // Expired requests and avoided customers are silently omitted from pending requests.
+      setPendingItems(pendingReqs.filter((b) => !isBookingExpired(b) && !avoided.has(b.customerId)));
       setMetrics(liveMetrics);
 
       const active = sortBookingsAscending(

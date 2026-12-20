@@ -83,6 +83,9 @@ import { OutstationHaltCard } from '../../components/OutstationHaltCard';
 import { LiveTripMeterCard } from '../../components/LiveTripMeterCard';
 import { PostTripHandoverModal, PostTripHandoverSubmission } from '../../components/PostTripHandoverModal';
 import { PostTripSignOffCard } from '../../components/PostTripSignOffCard';
+import { RateCustomerModal, RateCustomerSubmission } from '../../components/RateCustomerModal';
+import { TwoWayReviewService } from '../../services/twoWayReviewService';
+import { isBlindReviewRevealed, isTripEligibleForReviewAndReputation } from '../../utils/twoWayReviewUtils';
 import { isHaltAgreementLocked } from '../../utils/haltAgreementUtils';
 import { resolveStartOdometerKm } from '../../utils/liveTripMeterUtils';
 
@@ -140,6 +143,10 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
   const [showStartOtp, setShowStartOtp] = useState(false);
   const [showCompletionModal, setShowCompletionModal] = useState(false);
   const [showPostTripHandoverModal, setShowPostTripHandoverModal] = useState(false);
+  const [showRateCustomerModal, setShowRateCustomerModal] = useState(false);
+  const [driverRatedCustomer, setDriverRatedCustomer] = useState(false);
+  const [customerRatedDriver, setCustomerRatedDriver] = useState(false);
+  const [ratingSubmitting, setRatingSubmitting] = useState(false);
   const [odometerInput, setOdometerInput] = useState('');
   const [tollsInput, setTollsInput] = useState('');
   const [completionNoteInput, setCompletionNoteInput] = useState('');
@@ -247,9 +254,45 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
   useEffect(() => {
     if (booking?.status !== 'completed') return;
     setNowTick(Date.now());
+    let active = true;
+    Promise.all([
+      TwoWayReviewService.getDriverReviewForBooking(booking.id),
+      TwoWayReviewService.getCustomerReviewForBooking(booking.id, booking.customerId),
+    ])
+      .then(([drvRev, custRev]) => {
+        if (!active) return;
+        setDriverRatedCustomer(Boolean(drvRev));
+        setCustomerRatedDriver(custRev);
+      })
+      .catch(() => {});
     const id = setInterval(() => setNowTick(Date.now()), 60000);
-    return () => clearInterval(id);
-  }, [booking?.status]);
+    return () => {
+      active = false;
+      clearInterval(id);
+    };
+  }, [booking?.status, booking?.id, booking?.customerId]);
+
+  const handleSubmitCustomerReview = async (payload: RateCustomerSubmission) => {
+    if (!booking || ratingSubmitting) return;
+    setRatingSubmitting(true);
+    try {
+      await TwoWayReviewService.submitDriverCustomerReview({
+        bookingId: booking.id,
+        rating: payload.rating,
+        positiveTags: payload.positiveTags,
+        cautionTags: payload.cautionTags,
+        privateAdminNote: payload.privateAdminNote,
+        avoidCustomer: payload.avoidCustomer,
+      });
+      setDriverRatedCustomer(true);
+      setShowRateCustomerModal(false);
+      appAlert(t('success'), t('rateCustSubmittedMsg'), undefined, { variant: 'success' });
+    } catch (e: any) {
+      appAlert(t('error'), e?.message || t('rateCustSubmitFailed'), undefined, { variant: 'danger' });
+    } finally {
+      setRatingSubmitting(false);
+    }
+  };
 
   const handlePickProofPhoto = async (kind: 'receipt' | 'odometer') => {
     const uri = await promptForPhoto(t);
@@ -1199,7 +1242,30 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
           ) : null}
 
           {booking.status === 'completed' ? (
-            <Banner tone="success" icon={CheckCircle} title={t('tripCompleteInfo')} />
+            <>
+              <Banner tone="success" icon={CheckCircle} title={t('tripCompleteInfo')} />
+              {isTripEligibleForReviewAndReputation(booking) && !driverRatedCustomer ? (
+                <PrimaryButton
+                  title={t('rateCustomerBtn')}
+                  onPress={() => setShowRateCustomerModal(true)}
+                  testID="driver-rate-customer-btn"
+                  fullWidth
+                  style={styles.actionBtn}
+                />
+              ) : driverRatedCustomer &&
+                !isBlindReviewRevealed({
+                  hasCustomerReview: customerRatedDriver,
+                  hasDriverReview: driverRatedCustomer,
+                  tripCompletedAt: booking.completedAt || booking.completionConfirmation?.confirmedAt,
+                }) ? (
+                <View style={[styles.privacyPill, styles.proofPill, { backgroundColor: colors.infoSoft }]}>
+                  <Clock size={14} color={colors.infoSoftText} />
+                  <Text style={[styles.privacyPillText, { color: colors.infoSoftText }]}>
+                    {t('blindRevealPendingBanner')}
+                  </Text>
+                </View>
+              ) : null}
+            </>
           ) : null}
           {booking.status === 'completed' && hasCompletionProof(completionProof) ? (
             <View
@@ -1535,6 +1601,14 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
           onSaved={setHandoverRecord}
         />
       ) : null}
+
+      <RateCustomerModal
+        visible={showRateCustomerModal}
+        onClose={() => setShowRateCustomerModal(false)}
+        customerName={customerName}
+        submitting={ratingSubmitting}
+        onSubmit={handleSubmitCustomerReview}
+      />
 
       <PostTripHandoverModal
         visible={showPostTripHandoverModal}

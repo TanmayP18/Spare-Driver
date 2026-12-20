@@ -12,6 +12,7 @@ import {
 import {
   ArrowRight,
   CalendarDays,
+  Heart,
   List as ListIcon,
   Map as MapIcon,
   MapPin,
@@ -27,6 +28,10 @@ import { RateCardService } from '../../services/rateCardService';
 import { estimateSubLabel, estimateTripFromSearchParams } from '../../utils/tripEstimate';
 import { TripMapView } from '../../components/TripMapView';
 import { DriverService } from '../../services/driverService';
+import { TwoWayReviewService } from '../../services/twoWayReviewService';
+import { PreferredDriversService, PreferredDriverWithStatus } from '../../services/preferredDriversService';
+import { filterVisibleDriversExcludingAvoided } from '../../utils/preferredDriversUtils';
+import { getAuth } from '@react-native-firebase/auth';
 import { DriverSummary, StandardRateCard } from '../../types';
 import { isValidCoordinate } from '../../utils/locationUtils';
 import { rankAndRecommendDrivers } from '../../utils/recommendationUtils';
@@ -49,6 +54,7 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
   const { searchParams } = route.params;
   const [drivers, setDrivers] = useState<DriverSummary[]>([]);
   const [filteredDrivers, setFilteredDrivers] = useState<DriverSummary[]>([]);
+  const [preferredDrivers, setPreferredDrivers] = useState<PreferredDriverWithStatus[]>([]);
   const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
   const [selectedDriver, setSelectedDriver] = useState<DriverSummary | null>(null);
@@ -101,21 +107,38 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
     const duration = searchParams.serviceType === 'Full Day'
       ? 8
       : (parseInt(searchParams.duration, 10) || 4);
-    const results = await DriverService.getAvailableDrivers(
-      searchParams.date,
-      searchParams.time,
-      duration,
-      searchParams.endDate,
-      searchParams.pickup,
-      10,
-      {
-        tripType: searchParams.tripType,
-        vehicleType: searchParams.vehicleType,
-      }
-    );
+    const uid = getAuth().currentUser?.uid;
+    const [rawResults, avoidedIds] = await Promise.all([
+      DriverService.getAvailableDrivers(
+        searchParams.date,
+        searchParams.time,
+        duration,
+        searchParams.endDate,
+        searchParams.pickup,
+        10,
+        {
+          tripType: searchParams.tripType,
+          vehicleType: searchParams.vehicleType,
+        }
+      ),
+      uid ? TwoWayReviewService.getCustomerAvoidedByDriverIds(uid) : Promise.resolve(new Set<string>()),
+    ]);
+    // Silently omit any driver who marked "Avoid This Customer" — zero toast/badge/explanation.
+    const results = filterVisibleDriversExcludingAvoided(rawResults, avoidedIds);
     setDrivers(results);
     setSortBy('recommended');
     applyFiltersAndSort(results, 'recommended', 0, false, '', 0);
+    if (uid) {
+      PreferredDriversService.getPreferredDriversWithLiveStatus({
+        customerId: uid,
+        avoidedDriverIds: avoidedIds,
+        tripDateIso: searchParams.startDate || searchParams.date,
+      })
+        .then(setPreferredDrivers)
+        .catch(() => setPreferredDrivers([]));
+    } else {
+      setPreferredDrivers([]);
+    }
     setLoading(false);
   };
 
@@ -446,6 +469,83 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
     </View>
   ) : null;
 
+  const trustedStrip = preferredDrivers.length > 0 ? (
+    <View style={{ marginBottom: theme.spacing.md }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: theme.spacing.xs }}>
+        <Heart size={15} color={colors.danger} fill={colors.danger} />
+        <Text style={{ ...theme.typography.subheading, color: colors.textPrimary }}>
+          {t('prefStripTitle')}
+        </Text>
+      </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: theme.spacing.sm }}>
+        {preferredDrivers.map(({ driver: pref, availability }) => {
+          const isAvail = availability === 'available';
+          return (
+            <Pressable
+              key={`pref-${pref.id}`}
+              testID={`pref-driver-card-${pref.id}`}
+              disabled={!isAvail}
+              onPress={() => {
+                if (!isAvail) return;
+                navigation.navigate('BookingReview', {
+                  driver: pref,
+                  searchParams,
+                  isPriorityPreferredRequest: true,
+                });
+              }}
+              style={{
+                width: 172,
+                padding: theme.spacing.sm,
+                borderRadius: theme.radii.md,
+                backgroundColor: colors.surface,
+                borderWidth: 1,
+                borderColor: isAvail ? colors.primary : colors.borderSubtle,
+                opacity: isAvail ? 1 : 0.72,
+                gap: 6,
+              }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Avatar initials={pref.initials} name={pref.name} photoUrl={pref.photoUrl} size={36} />
+                <View style={{ flex: 1 }}>
+                  <Text style={{ ...theme.typography.small, fontWeight: '700', color: colors.textPrimary }} numberOfLines={1}>
+                    {pref.name}
+                  </Text>
+                  <Text style={{ ...theme.typography.micro, color: colors.textSecondary }}>
+                    {pref.reviewCount > 0 ? `★ ${formatRating(pref.avgRating)}` : t('newLabel')}
+                  </Text>
+                </View>
+              </View>
+              <View
+                style={{
+                  alignSelf: 'flex-start',
+                  paddingHorizontal: 8,
+                  paddingVertical: 2,
+                  borderRadius: theme.radii.pill,
+                  backgroundColor: isAvail ? colors.successSoft : colors.warningSoft,
+                }}
+              >
+                <Text
+                  style={{
+                    ...theme.typography.micro,
+                    fontWeight: '700',
+                    color: isAvail ? colors.successSoftText : colors.warningSoftText,
+                  }}
+                >
+                  {isAvail ? t('prefStatusAvailable') : t('prefStatusBusy')}
+                </Text>
+              </View>
+              {isAvail ? (
+                <Text style={{ ...theme.typography.micro, fontWeight: '600', color: colors.primary }}>
+                  {t('prefPriorityCta')}
+                </Text>
+              ) : null}
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+    </View>
+  ) : null;
+
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       {topBar}
@@ -453,7 +553,12 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
         data={filteredDrivers}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.list}
-        ListHeaderComponent={mapSection}
+        ListHeaderComponent={
+          <>
+            {trustedStrip}
+            {mapSection}
+          </>
+        }
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         ListEmptyComponent={
           <View style={styles.emptyContainer}>

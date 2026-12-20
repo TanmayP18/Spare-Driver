@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
 import { appAlert } from '../../utils/appDialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Pencil, UserRound, ChevronRight, BarChart3, ShieldCheck, LogOut, Scale } from 'lucide-react-native';
+import { Pencil, UserRound, ChevronRight, BarChart3, ShieldCheck, LogOut, Scale, Star } from 'lucide-react-native';
 import { theme } from '../../theme';
 import { AppCard } from '../../components/AppCard';
 import { IconBadge } from '../../components/IconBadge';
@@ -16,7 +16,8 @@ import { useAppTheme } from '../../context/ThemeContext';
 
 import { getAuth } from '@react-native-firebase/auth';
 import { CustomerService } from '../../services/customerService';
-import { CustomerProfile as CustomerProfileType } from '../../types';
+import { CustomerProfile as CustomerProfileType, CustomerReputationSummary } from '../../types';
+import { TwoWayReviewService } from '../../services/twoWayReviewService';
 import { TrustedContactsModal } from '../../components/TrustedContactsModal';
 import { LegalTermsModal } from '../../components/LegalTermsModal';
 import { loadTrustedContacts, MAX_TRUSTED_CONTACTS } from '../../utils/safetyShareUtils';
@@ -31,6 +32,7 @@ export const CustomerProfile = ({ navigation }: any) => {
   const [contactsOpen, setContactsOpen] = useState(false);
   const [termsOpen, setTermsOpen] = useState(false);
   const [contactCount, setContactCount] = useState(0);
+  const [myRating, setMyRating] = useState<CustomerReputationSummary | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -49,8 +51,12 @@ export const CustomerProfile = ({ navigation }: any) => {
       const auth = getAuth();
       const uid = auth.currentUser?.uid;
       if (uid) {
-        const data = await CustomerService.getCustomerProfile(uid);
+        const [data, rep] = await Promise.all([
+          CustomerService.getCustomerProfile(uid),
+          TwoWayReviewService.getCustomerReputationSummary(uid),
+        ]);
         if (data) setProfile(data);
+        setMyRating(rep);
       }
     };
     const unsub = navigation.addListener('focus', fetchProfile);
@@ -112,6 +118,15 @@ export const CustomerProfile = ({ navigation }: any) => {
             ) : null}
             <View style={[styles.rolePill, { backgroundColor: colors.accentSoft }]}>
               <Text style={[styles.rolePillText, { color: colors.accentSoftText }]}>{t('customerLabel')}</Text>
+            </View>
+            {/* Uber-style own overall average only (never individual driver reviews, caution tags, or notes) */}
+            <View style={[styles.rolePill, { backgroundColor: colors.surfaceSunken, flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 6 }]}>
+              <Star size={12} color={myRating?.averageRating ? colors.warning : colors.textSecondary} fill={myRating?.averageRating ? colors.warning : 'transparent'} />
+              <Text style={[styles.rolePillText, { color: colors.textPrimary }]}>
+                {myRating?.averageRating !== null && myRating?.averageRating !== undefined && myRating.ratedTripsCount > 0
+                  ? `${myRating.averageRating.toFixed(1)} · ${t('custOwnRatingTrips', { count: myRating.ratedTripsCount })}`
+                  : t('newCustomerLabel')}
+              </Text>
             </View>
           </View>
           <Pressable

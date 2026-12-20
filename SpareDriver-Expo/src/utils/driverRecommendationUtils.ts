@@ -35,6 +35,8 @@ export interface RecommendableDriver {
   verificationStatus?: string;
   isVerified?: boolean;
   distanceKm?: number;
+  /** V2 Sprint 4 anti-fraud: distinct eligible unique customers completed. */
+  uniqueCustomerCount?: number | null;
 }
 
 export const AI_WEIGHTS = { trips: 35, rating: 25, reputation: 20, verified: 12, proximity: 8 };
@@ -64,6 +66,13 @@ function realRating(driver: RecommendableDriver): number {
 
 export function isEligibleForAiBadge(driver: RecommendableDriver): boolean {
   if (!driver) return false;
+  if (
+    driver.uniqueCustomerCount !== undefined &&
+    driver.uniqueCustomerCount !== null &&
+    num(driver.uniqueCustomerCount) < 1
+  ) {
+    return false;
+  }
   return isVerified(driver) && num(driver.completedTrips) >= 1 && realRating(driver) >= 4.0;
 }
 

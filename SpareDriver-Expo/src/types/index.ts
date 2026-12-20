@@ -103,11 +103,13 @@ export interface DriverSummary {
   aiReviewSummarySource?: 'gemini' | 'extractive';
   // Driver payout UPI ID (only editable once verified)
   upiId?: string;
+  isAvailable?: boolean;
   // AI-Recommended driver ranking (computed client-side, never persisted)
   aiScore?: number;
   isAiRecommended?: boolean;
   aiReasonKey?: string;
   aiReasonParams?: Record<string, string | number>;
+  uniqueCustomerCount?: number;
 }
 
 export interface DriverDiscoveryFilters {
@@ -132,6 +134,7 @@ export interface CustomerProfile {
   status: string;
   rating: number;
   completedTrips: number;
+  preferredDriverIds?: string[];
 }
 
 export type BookingStatus = 
@@ -265,6 +268,7 @@ export interface Booking {
   startConfirmation?: TripConfirmationAudit;
   completionConfirmation?: TripConfirmationAudit | null;
   tripStartedAt?: string;
+  completedAt?: string;
   startOdometerKm?: number;
   midTripCancelRequest?: MidTripCancelRequest;
   safetyEscalation?: boolean;
@@ -298,6 +302,51 @@ export interface Booking {
   haltAgreement?: OutstationHaltAgreement;
   postTripHandover?: PostTripHandover | null;
   finalSettlement?: FinalSettlementSnapshot | null;
+  // V2 Sprint 4 Priority Preferred Driver Request
+  isPriorityPreferredRequest?: boolean;
+  priorityRequestExpiresAt?: string;
+  priorityDriverId?: string;
+}
+
+export type CustomerPositiveTag =
+  | 'paid_on_time'
+  | 'respectful'
+  | 'good_car_condition'
+  | 'clear_schedule';
+
+export type CustomerCautionTag =
+  | 'payment_dispute'
+  | 'rude_behavior'
+  | 'excessive_unpaid_wait'
+  | 'unsafe_car';
+
+export interface CustomerReview {
+  id: string;
+  bookingId: string;
+  customerId: string;
+  driverId: string;
+  rating: number;
+  positiveTags: CustomerPositiveTag[];
+  cautionTags: CustomerCautionTag[];
+  tripCompletedAt?: string;
+  tripDurationMinutes?: number | null;
+  createdAt: string;
+}
+
+export interface CustomerReviewNote {
+  bookingId: string;
+  customerId: string;
+  driverId: string;
+  note: string;
+  createdAt: string;
+}
+
+export interface CustomerReputationSummary {
+  averageRating: number | null;
+  ratedTripsCount: number;
+  completedTripsCount: number;
+  positiveTags: { tag: CustomerPositiveTag; count: number }[];
+  visibleCautionTags: { tag: CustomerCautionTag; count: number }[];
 }
 
 export interface OutstationHaltAgreement {
@@ -522,6 +571,8 @@ export interface Review {
   createdAt: string;
   isVerifiedTrip?: boolean;
   customerReferenceConsent?: boolean;
+  tripCompletedAt?: string;
+  tripDurationMinutes?: number | null;
 }
 
 export interface TripConfirmationAudit {

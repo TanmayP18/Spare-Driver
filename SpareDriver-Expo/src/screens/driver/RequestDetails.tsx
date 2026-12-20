@@ -34,6 +34,10 @@ import {
 import { FareBreakdownRows, getVehicleLabelKey } from '../../components/FareBreakdownRows';
 import { OutstationHaltCard } from '../../components/OutstationHaltCard';
 import { isHaltAgreementLocked } from '../../utils/haltAgreementUtils';
+import { formatIsoToDisplay } from '../../utils/scheduleUtils';
+import { TwoWayReviewService } from '../../services/twoWayReviewService';
+import { CustomerReputationBadge } from '../../components/CustomerReputationBadge';
+import { CustomerReputationSummary } from '../../types';
 import { buildPickupNavigationUrl, canViewExactTripLocation, manualLocation } from '../../utils/locationUtils';
 import { AppCard } from '../../components/AppCard';
 import { IconBadge } from '../../components/IconBadge';
@@ -62,6 +66,7 @@ export const RequestDetails = ({ route, navigation }: any) => {
   const [showChat, setShowChat] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [privateTrip, setPrivateTrip] = useState<PrivateTripDetails | null>(null);
+  const [customerRep, setCustomerRep] = useState<CustomerReputationSummary | null>(null);
 
   const { colors } = useAppTheme();
   const { t } = useLanguage();
@@ -107,6 +112,9 @@ export const RequestDetails = ({ route, navigation }: any) => {
                   reliabilityScore: cust.rating,
                 };
               }
+              TwoWayReviewService.getCustomerReputationSummary(b.customerId)
+                .then(setCustomerRep)
+                .catch(() => {});
             } catch (custErr) {
               console.warn('Customer profile hydration skipped:', custErr);
             }
@@ -196,9 +204,11 @@ export const RequestDetails = ({ route, navigation }: any) => {
   const isActionable = (booking.status === 'requested' || booking.status === 'negotiating') && !isExpired;
   const isLiveTrip = booking.status === 'accepted' || booking.status === 'in_progress';
   const isMultiDay = booking.isMultiDay || (booking.startDate && booking.endDate && booking.startDate !== booking.endDate);
-  const dateSpanDisplay = isMultiDay && booking.endDate && booking.endDate !== booking.date
-    ? `${booking.date} - ${booking.endDate} (${booking.daysCount || 2} ${t('daysCount')})`
-    : `${booking.date} (1 ${t('day')})`;
+  const displayStartDate = formatIsoToDisplay(booking.startDate || booking.date);
+  const displayEndDate = formatIsoToDisplay(booking.endDate || booking.startDate || booking.date);
+  const dateSpanDisplay = isMultiDay && booking.endDate && displayEndDate !== displayStartDate
+    ? `${displayStartDate} - ${displayEndDate} (${booking.daysCount || 2} ${t('daysCount')})`
+    : `${displayStartDate} (1 ${t('day')})`;
 
   const currentOffer = booking.currentOffer;
   const isOfferPending = currentOffer && currentOffer.status === 'pending' && !isExpired;
@@ -295,10 +305,13 @@ export const RequestDetails = ({ route, navigation }: any) => {
               <Text style={[styles.overline, { color: colors.textSecondary }]}>{t('customerProfile')}</Text>
               <Text style={[styles.name, { color: colors.textPrimary }]} numberOfLines={1}>{customerName}</Text>
               <View style={styles.ratingRow}>
-                <Star size={14} color={colors.starActive} fill={colors.starActive} />
-                <Text style={[styles.ratingText, { color: colors.textSecondary }]}>
-                  {t('reliability')} {formatRating(booking.customerSummary?.reliabilityScore || booking.customerReliability)}
-                </Text>
+                {customerRep ? (
+                  <CustomerReputationBadge summary={customerRep} showTags />
+                ) : (
+                  <Text style={[styles.ratingText, { color: colors.textSecondary }]}>
+                    {t('newCustomerLabel')}
+                  </Text>
+                )}
               </View>
             </View>
             <StatusBadge status={booking.status} booking={booking} size="sm" />

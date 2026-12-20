@@ -78,8 +78,157 @@ import { TripExtensionModal } from '../../components/TripExtensionModal';
 import { OutstationHaltCard } from '../../components/OutstationHaltCard';
 import { LiveTripMeterCard } from '../../components/LiveTripMeterCard';
 import { PostTripSignOffCard } from '../../components/PostTripSignOffCard';
+import { PreferredDriverHeart } from '../../components/PreferredDriverHeart';
+import { PreferredDriversService } from '../../services/preferredDriversService';
+import { TwoWayReviewService } from '../../services/twoWayReviewService';
+import { getPriorityRequestState } from '../../utils/preferredDriversUtils';
+import { isBlindReviewRevealed, isTripEligibleForReviewAndReputation } from '../../utils/twoWayReviewUtils';
 import { isHaltAgreementLocked } from '../../utils/haltAgreementUtils';
 import { CalendarPlus } from 'lucide-react-native';
+
+const BookingDetailsPreferredRow = ({ driverId }: { driverId: string }) => {
+  const { t } = useLanguage();
+  const { colors } = useAppTheme();
+  const [saved, setSaved] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    const uid = getAuth().currentUser?.uid;
+    if (!uid) return;
+    PreferredDriversService.getPreferredDriverIds(uid)
+      .then((ids) => setSaved(ids.includes(driverId)))
+      .catch(() => {});
+  }, [driverId]);
+
+  return (
+    <AppCard variant="outlined" padding="sm">
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing.sm }}>
+        <Text style={{ ...theme.typography.small, fontWeight: '600', color: colors.textPrimary, flex: 1 }}>
+          {t('prefBookAgainPrompt')}
+        </Text>
+        <PreferredDriverHeart
+          saved={saved}
+          disabled={busy}
+          testID="booking-details-heart"
+          onPress={async () => {
+            const uid = getAuth().currentUser?.uid;
+            if (!uid || busy) return;
+            setBusy(true);
+            try {
+              const res = await PreferredDriversService.togglePreferredDriver(uid, driverId);
+              setSaved(res.saved);
+            } catch (e: any) {
+              appAlert(t('error'), e?.message || t('prefDriverSaveFailed'), undefined, { variant: 'warning' });
+            } finally {
+              setBusy(false);
+            }
+          }}
+        />
+      </View>
+    </AppCard>
+  );
+};
+
+const BookingDetailsBlindPill = ({ booking, role }: { booking: Booking; role: 'customer' | 'driver' }) => {
+  const { t } = useLanguage();
+  const { colors } = useAppTheme();
+  const [state, setState] = useState<{ cust: boolean; drv: boolean } | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      TwoWayReviewService.getCustomerReviewForBooking(booking.id, booking.customerId),
+      TwoWayReviewService.getDriverReviewForBooking(booking.id),
+    ])
+      .then(([cust, drv]) => {
+        if (active) setState({ cust, drv: Boolean(drv) });
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [booking.id, booking.customerId]);
+
+  if (!state) return null;
+  const submitted = role === 'customer' ? state.cust : state.drv;
+  if (!submitted) return null;
+  const revealed = isBlindReviewRevealed({
+    hasCustomerReview: state.cust,
+    hasDriverReview: state.drv,
+    tripCompletedAt: booking.completedAt || booking.completionConfirmation?.confirmedAt,
+  });
+  if (revealed) return null;
+
+  return (
+    <View style={{ backgroundColor: colors.infoSoft, padding: theme.spacing.sm, borderRadius: theme.radii.md, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+      <Clock size={14} color={colors.infoSoftText} />
+      <Text style={{ ...theme.typography.micro, fontWeight: '600', color: colors.infoSoftText, flex: 1 }}>
+        {t('blindRevealPendingBanner')}
+      </Text>
+    </View>
+  );
+};
+
+const PriorityRequestFallbackCard = ({
+  booking,
+  onSwitchDrivers,
+}: {
+  booking: Booking;
+  onSwitchDrivers: () => void;
+}) => {
+  const { t } = useLanguage();
+  const { colors } = useAppTheme();
+  const priority = getPriorityRequestState(booking);
+  if (!priority.isPriority) return null;
+  if (booking.status === 'accepted' || booking.status === 'in_progress' || booking.status === 'completed') {
+    return null;
+  }
+
+  return (
+    <AppCard
+      variant="outlined"
+      padding="md"
+      style={[
+        styles.cardGap,
+        {
+          backgroundColor: priority.shouldShowFallback ? colors.warningSoft : colors.infoSoft,
+          borderColor: priority.shouldShowFallback ? colors.warning : colors.info,
+        },
+      ]}
+    >
+      <Text
+        style={{
+          ...theme.typography.small,
+          fontWeight: '700',
+          color: priority.shouldShowFallback ? colors.warningSoftText : colors.infoSoftText,
+          marginBottom: 4,
+        }}
+      >
+        {priority.shouldShowFallback
+          ? t('prefPriorityExpiredTitle')
+          : t('prefPriorityWaitingTitle', { mins: priority.remainingMinutes })}
+      </Text>
+      <Text
+        style={{
+          ...theme.typography.micro,
+          color: priority.shouldShowFallback ? colors.warningSoftText : colors.infoSoftText,
+          marginBottom: theme.spacing.sm,
+        }}
+      >
+        {priority.shouldShowFallback
+          ? t('prefPriorityExpiredBody')
+          : t('prefPriorityWaitingBody')}
+      </Text>
+      <PrimaryButton
+        title={t('prefSwitchDriversBtn')}
+        variant={priority.shouldShowFallback ? 'primary' : 'outline'}
+        onPress={onSwitchDrivers}
+        testID="priority-switch-drivers-btn"
+        fullWidth
+      />
+    </AppCard>
+  );
+};
 
 const InfoRow = ({ icon: Icon, label, value, valueColor }: { icon: any; label: string; value: string; valueColor?: string }) => {
   const { colors } = useAppTheme();
@@ -1230,14 +1379,57 @@ export const BookingDetails = ({ route, navigation }: any) => {
           </AppCard>
         )}
 
-        {/* COMPLETED: REVIEW */}
+        {/* COMPLETED: REVIEW, PREFERRED HEART & BLIND REVEAL */}
         {booking.status === 'completed' && (
-          <PrimaryButton
-            title={t('writeReview')}
-            icon={Star}
-            onPress={handleWriteReview}
-            fullWidth
-            style={styles.cardGap}
+          <View style={[styles.cardGap, { gap: theme.spacing.sm }]}>
+            {booking.driverId ? (
+              <BookingDetailsPreferredRow driverId={booking.driverId} />
+            ) : null}
+            <BookingDetailsBlindPill booking={booking} role="customer" />
+            {isTripEligibleForReviewAndReputation(booking) ? (
+              <PrimaryButton
+                title={t('writeReview')}
+                icon={Star}
+                onPress={handleWriteReview}
+                fullWidth
+              />
+            ) : null}
+          </View>
+        )}
+
+        {/* PRIORITY PREFERRED REQUEST BANNER & ONE-TAP FALLBACK */}
+        {booking.isPriorityPreferredRequest && (
+          <PriorityRequestFallbackCard
+            booking={booking}
+            onSwitchDrivers={async () => {
+              if (booking.status === 'requested' || booking.status === 'negotiating') {
+                try {
+                  await BookingService.updateStatus(booking.id, 'cancelled_by_customer');
+                } catch {}
+              }
+              navigation.navigate('AvailableDrivers', {
+                searchParams: {
+                  date: booking.startDate || booking.date,
+                  startDate: booking.startDate || booking.date,
+                  endDate: booking.endDate || booking.startDate || booking.date,
+                  isMultiDay: booking.isMultiDay,
+                  daysCount: booking.daysCount,
+                  time: booking.startTime,
+                  duration: String(booking.durationHours || 8),
+                  tripType: booking.tripType || 'local',
+                  tripDirection: booking.tripDirection || 'round_trip',
+                  vehicleType: booking.vehicleType || 'sedan',
+                  transmission: booking.transmission || 'manual',
+                  carModel: booking.carModel,
+                  foodArrangement: booking.foodArrangement,
+                  destination: booking.destination,
+                  location: booking.pickupLocation,
+                  pickup: privateTrip?.pickup,
+                  destinationPlace: privateTrip?.destination,
+                  stops: privateTrip?.stops,
+                },
+              });
+            }}
           />
         )}
 

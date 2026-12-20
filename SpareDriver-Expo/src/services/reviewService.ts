@@ -1,6 +1,11 @@
 import { getFirestore, collection, doc, setDoc, query, where, getDocs, runTransaction } from '@react-native-firebase/firestore';
 import { Review, Booking } from '../types';
 import { getAuth } from '@react-native-firebase/auth';
+import {
+  getActiveTripDurationMinutes,
+  isSelfBooking,
+  isTripEligibleForReviewAndReputation,
+} from '../utils/twoWayReviewUtils';
 
 export const ReviewService = {
   submitReview: async (
@@ -26,6 +31,12 @@ export const ReviewService = {
         if (booking.status !== 'completed') throw new Error("Only completed bookings can be reviewed.");
         if (booking.customerId !== reviewerUid && booking.driverId !== reviewerUid) {
           throw new Error("You did not participate in this booking.");
+        }
+        if (isSelfBooking(booking)) {
+          throw new Error("Self-bookings cannot be reviewed.");
+        }
+        if (!isTripEligibleForReviewAndReputation(booking)) {
+          throw new Error("Trips must run at least 4 hours to qualify for verified reviews.");
         }
 
         const revieweeUid = booking.customerId === reviewerUid ? booking.driverId : booking.customerId;
@@ -62,7 +73,10 @@ export const ReviewService = {
           });
         }
 
-        // 4. Create review with deterministic ID and verified trip badge
+        // 4. Create review with deterministic ID, duration metadata, and verified trip badge
+        const tripCompletedAt =
+          booking.completedAt || booking.completionConfirmation?.confirmedAt || booking.updatedAt || new Date().toISOString();
+        const tripDurationMinutes = getActiveTripDurationMinutes(booking);
         const newReview: Review = {
           id: reviewId,
           bookingId,
@@ -74,6 +88,8 @@ export const ReviewService = {
           createdAt: new Date().toISOString(),
           isVerifiedTrip: true,
           customerReferenceConsent,
+          tripCompletedAt,
+          ...(tripDurationMinutes !== null ? { tripDurationMinutes } : {}),
         };
         transaction.set(reviewRef, newReview);
         

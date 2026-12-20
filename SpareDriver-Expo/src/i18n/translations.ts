@@ -8496,6 +8496,211 @@ export const translations: Translations = {
     mr: 'कृपया सबमिट करण्यापूर्वी समस्येचे किमान 5 अक्षरांचे वर्णन लिहा.',
     hi: 'कृपया सबमिट करने से पहले समस्या का कम से कम 5 अक्षरों में विवरण लिखें।',
   },
+  custTag_paid_on_time: {
+    en: 'Paid on time',
+    mr: 'वेळेवर पैसे दिले',
+    hi: 'समय पर भुगतान किया',
+  },
+  custTag_respectful: {
+    en: 'Respectful',
+    mr: 'आदरणीय वर्तन',
+    hi: 'सम्मानजनक व्यवहार',
+  },
+  custTag_good_car_condition: {
+    en: 'Good car condition',
+    mr: 'गाडीची स्थिती उत्तम',
+    hi: 'कार की स्थिति अच्छी',
+  },
+  custTag_clear_schedule: {
+    en: 'Clear schedule',
+    mr: 'स्पष्ट वेळापत्रक',
+    hi: 'स्पष्ट समय-सारणी',
+  },
+  custTag_payment_dispute: {
+    en: 'Payment dispute',
+    mr: 'पेमेंट वाद',
+    hi: 'भुगतान विवाद',
+  },
+  custTag_rude_behavior: {
+    en: 'Rude behavior',
+    mr: 'उद्धट वर्तन',
+    hi: 'अशिष्ट व्यवहार',
+  },
+  custTag_excessive_unpaid_wait: {
+    en: 'Excessive unpaid wait',
+    mr: 'जास्त विनावेतन प्रतीक्षा',
+    hi: 'अधिक बिना भुगतान प्रतीक्षा',
+  },
+  custTag_unsafe_car: {
+    en: 'Unsafe car condition',
+    mr: 'असुरक्षित गाडीची स्थिती',
+    hi: 'असुरक्षित कार स्थिति',
+  },
+  rateCustModalTitle: {
+    en: 'Rate Your Customer',
+    mr: 'ग्राहकाला रेटिंग द्या',
+    hi: 'ग्राहक को रेट करें',
+  },
+  rateCustModalSubtitle: {
+    en: 'Share informational feedback for {name}. Revealed mutually after both review or 48 hours.',
+    mr: '{name} साठी माहितीपर अभिप्राय द्या. दोन्ही बाजूंनी रेटिंग दिल्यानंतर किंवा 48 तासांनी दिसेल.',
+    hi: '{name} के लिए जानकारीपूर्ण फीडबैक दें। दोनों द्वारा रेटिंग या 48 घंटे बाद दिखेगा।',
+  },
+  rateCustPositiveLabel: {
+    en: 'Positive Highlights (Optional)',
+    mr: 'सकारात्मक मुद्दे (पर्यायी)',
+    hi: 'सकारात्मक बातें (वैकल्पिक)',
+  },
+  rateCustCautionLabel: {
+    en: 'Caution Flags (Shown only if 2+ drivers report)',
+    mr: 'सावधानता मुद्दे (2+ चालकांनी नोंदवल्यासच दिसतील)',
+    hi: 'सावधानी संकेत (2+ चालकों की रिपोर्ट पर ही दिखेंगे)',
+  },
+  rateCustAvoidToggleTitle: {
+    en: "Don't show me future requests from this customer",
+    mr: 'या ग्राहकाच्या पुढील विनंत्या मला दाखवू नका',
+    hi: 'इस ग्राहक के भविष्य के अनुरोध मुझे न दिखाएँ',
+  },
+  rateCustAvoidToggleDesc: {
+    en: 'Silent preference — no notification or blocked message is ever shown to the customer.',
+    mr: 'गुपचूप पसंती — ग्राहकाला कोणतीही सूचना किंवा ब्लॉक संदेश दाखवला जाणार नाही.',
+    hi: 'गोपनीय प्राथमिकता — ग्राहक को कोई सूचना या ब्लॉक संदेश नहीं दिखेगा।',
+  },
+  rateCustPrivateNoteLabel: {
+    en: 'Private Note for Admin Only (Optional)',
+    mr: 'फक्त अॅडमिनसाठी खाजगी टीप (पर्यायी)',
+    hi: 'केवल एडमिन के लिए निजी नोट (वैकल्पिक)',
+  },
+  rateCustPrivateNotePlaceholder: {
+    en: 'Never shown to the customer or other drivers',
+    mr: 'ग्राहकाला किंवा इतर चालकांना कधीही दाखवले जात नाही',
+    hi: 'ग्राहक या अन्य चालकों को कभी नहीं दिखाया जाता',
+  },
+  rateCustInformationalDisclaimer: {
+    en: 'User-submitted informational feedback — not a platform guarantee or automated penalty.',
+    mr: 'वापरकर्त्याने दिलेला माहितीपर अभिप्राय — ही प्लॅटफॉर्मची हमी किंवा स्वयंचलित दंड नाही.',
+    hi: 'उपयोगकर्ता द्वारा दिया गया जानकारीपूर्ण फीडबैक — यह प्लेटफॉर्म की गारंटी या स्वचालित दंड नहीं है।',
+  },
+  rateCustSubmitBtn: {
+    en: 'Submit Rating',
+    mr: 'रेटिंग सबमिट करा',
+    hi: 'रेटिंग सबमिट करें',
+  },
+  rateCustSubmittedMsg: {
+    en: 'Thank you! Your feedback has been saved.',
+    mr: 'धन्यवाद! तुमचा अभिप्राय जतन झाला आहे.',
+    hi: 'धन्यवाद! आपका फीडबैक सहेज लिया गया है।',
+  },
+  rateCustSubmitFailed: {
+    en: 'Could not submit customer rating. Please try again.',
+    mr: 'ग्राहक रेटिंग सबमिट करता आली नाही. कृपया पुन्हा प्रयत्न करा.',
+    hi: 'ग्राहक रेटिंग सबमिट नहीं हो सकी। कृपया पुनः प्रयास करें।',
+  },
+  rateCustomerBtn: {
+    en: 'Rate Customer',
+    mr: 'ग्राहकाला रेटिंग द्या',
+    hi: 'ग्राहक को रेट करें',
+  },
+  blindRevealPendingBanner: {
+    en: 'Feedback submitted · Mutual reveal once both review or after 48 hours.',
+    mr: 'अभिप्राय सबमिट झाला · दोन्ही बाजूंनी दिल्यानंतर किंवा 48 तासांनी दिसेल.',
+    hi: 'फीडबैक सबमिट हुआ · दोनों द्वारा देने या 48 घंटे बाद दिखेगा।',
+  },
+  newCustomerLabel: {
+    en: 'New Customer',
+    mr: 'नवीन ग्राहक',
+    hi: 'नया ग्राहक',
+  },
+  newLabel: {
+    en: 'New',
+    mr: 'नवीन',
+    hi: 'नया',
+  },
+  custTripsCountShort: {
+    en: '{count} trips',
+    mr: '{count} प्रवास',
+    hi: '{count} यात्राएँ',
+  },
+  custOwnRatingTrips: {
+    en: '{count} rated trip(s)',
+    mr: '{count} रेट केलेल्या सहली',
+    hi: '{count} रेट की गई यात्राएँ',
+  },
+  prefDriverSaveLabel: {
+    en: 'Save Trusted',
+    mr: 'विश्वासू म्हणून जतन करा',
+    hi: 'विश्वसनीय में सहेजें',
+  },
+  prefDriverSavedLabel: {
+    en: 'Saved Trusted',
+    mr: 'विश्वासू यादीत जतन',
+    hi: 'विश्वसनीय सूची में सहेजा',
+  },
+  prefDriverSaveA11y: {
+    en: 'Save as preferred driver',
+    mr: 'पसंतीचा चालक म्हणून जतन करा',
+    hi: 'पसंदीदा चालक के रूप में सहेजें',
+  },
+  prefDriverSavedA11y: {
+    en: 'Remove from preferred drivers',
+    mr: 'पसंतीच्या चालकांच्या यादीतून काढा',
+    hi: 'पसंदीदा चालकों की सूची से हटाएँ',
+  },
+  prefDriverSaveFailed: {
+    en: 'Could not update your trusted drivers list.',
+    mr: 'विश्वासू चालकांची यादी अद्यतनित करता आली नाही.',
+    hi: 'विश्वसनीय चालकों की सूची अपडेट नहीं हो सकी।',
+  },
+  prefBookAgainPrompt: {
+    en: 'Happy with this trip? Save this driver to book again easily.',
+    mr: 'प्रवास आवडला का? पुन्हा सहज बुक करण्यासाठी हा चालक जतन करा.',
+    hi: 'यात्रा पसंद आई? दोबारा आसानी से बुक करने के लिए इस चालक को सहेजें।',
+  },
+  prefStripTitle: {
+    en: 'My Trusted Drivers',
+    mr: 'माझे विश्वासू चालक',
+    hi: 'मेरे विश्वसनीय चालक',
+  },
+  prefStatusAvailable: {
+    en: 'Available',
+    mr: 'उपलब्ध',
+    hi: 'उपलब्ध',
+  },
+  prefStatusBusy: {
+    en: 'Busy / Unavailable',
+    mr: 'व्यस्त / अनुपलब्ध',
+    hi: 'व्यस्त / अनुपलब्ध',
+  },
+  prefPriorityCta: {
+    en: 'Priority Request →',
+    mr: 'प्राधान्य विनंती →',
+    hi: 'प्राथमिकता अनुरोध →',
+  },
+  prefPriorityWaitingTitle: {
+    en: 'Priority Trusted-Driver Request ({mins} min window)',
+    mr: 'प्राधान्य विश्वासू-चालक विनंती ({mins} मि. वेळ)',
+    hi: 'प्राथमिकता विश्वसनीय-चालक अनुरोध ({mins} मि. समय)',
+  },
+  prefPriorityWaitingBody: {
+    en: 'Your saved driver gets priority to respond. You can switch to other available drivers anytime with all details kept.',
+    mr: 'तुमच्या जतन केलेल्या चालकाला प्रथम प्राधान्य दिले आहे. सर्व तपशील ठेवून कधीही इतर उपलब्ध चालकांकडे स्विच करा.',
+    hi: 'आपके सहेजे गए चालक को प्राथमिकता दी गई है। पूरा विवरण सुरक्षित रखकर कभी भी अन्य उपलब्ध चालकों पर स्विच करें।',
+  },
+  prefPriorityExpiredTitle: {
+    en: 'Preferred Driver Unavailable',
+    mr: 'पसंतीचा चालक उपलब्ध नाही',
+    hi: 'पसंदीदा चालक उपलब्ध नहीं है',
+  },
+  prefPriorityExpiredBody: {
+    en: 'Switch in one tap to other available drivers without re-entering your trip details.',
+    mr: 'प्रवास तपशील पुन्हा न भरता एका टॅपवर इतर उपलब्ध चालकांकडे स्विच करा.',
+    hi: 'यात्रा विवरण दोबारा भरे बिना एक टैप में अन्य उपलब्ध चालकों पर स्विच करें।',
+  },
+  prefSwitchDriversBtn: {
+    en: 'Switch to Other Available Drivers',
+    mr: 'इतर उपलब्ध चालकांकडे स्विच करा',
+    hi: 'अन्य उपलब्ध चालकों पर स्विच करें',
+  },
   extBlockConfirmCompletionCust: {
     en: 'Withdraw your pending trip extension request before confirming completion.',
     mr: 'प्रवास पूर्ण झाल्याची खात्री करण्यापूर्वी तुमची प्रलंबित वाढ विनंती मागे घ्या.',

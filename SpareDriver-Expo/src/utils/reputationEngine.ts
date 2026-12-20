@@ -25,6 +25,8 @@ export interface ReputationInput {
   isVerified?: boolean | null;
   recentTripsLast30Days?: number | null;
   activeStreakDays?: number | null;
+  /** V2 Sprint 4 anti-fraud floor: unique distinct customers completed. */
+  uniqueCustomerCount?: number | null;
 }
 
 export interface ReputationGoal {
@@ -159,10 +161,34 @@ function buildGoal(input: ReputationInput, score: number, tier: ReputationTier):
   return { key: 'reputationGoalRating', tierLabelKey: next.labelKey };
 }
 
+export const UNIQUE_CUSTOMER_TIER_FLOORS: Record<ReputationTier, number> = {
+  rising: 0,
+  trusted: 3,
+  pro: 7,
+  elite: 15,
+};
+
+export function applyUniqueCustomerTierFloor(
+  scoreTier: ReputationTier,
+  uniqueCustomerCount?: number | null
+): ReputationTier {
+  if (uniqueCustomerCount === undefined || uniqueCustomerCount === null) {
+    return scoreTier;
+  }
+  const u = Math.max(0, Math.floor(uniqueCustomerCount));
+  const order: ReputationTier[] = ['rising', 'trusted', 'pro', 'elite'];
+  let idx = order.indexOf(scoreTier);
+  while (idx > 0 && u < UNIQUE_CUSTOMER_TIER_FLOORS[order[idx]]) {
+    idx -= 1;
+  }
+  return order[idx];
+}
+
 export function computeReputation(input: ReputationInput = {}): ReputationResult {
   const safe = input || {};
   const { score, breakdown } = rawScore(safe);
-  const tier = getTierForScore(score);
+  const rawTier = getTierForScore(score);
+  const tier = applyUniqueCustomerTierFloor(rawTier, safe.uniqueCustomerCount);
   const idx = REPUTATION_TIERS.findIndex((t) => t.tier === tier);
   const current = REPUTATION_TIERS[idx];
   const next = REPUTATION_TIERS[idx + 1] || null;

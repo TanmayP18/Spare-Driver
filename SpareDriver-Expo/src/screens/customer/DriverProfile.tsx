@@ -29,6 +29,8 @@ import { DriverService } from '../../services/driverService';
 import { ReviewService } from '../../services/reviewService';
 import { ReferenceService } from '../../services/referenceService';
 import { RateCardService } from '../../services/rateCardService';
+import { PreferredDriversService } from '../../services/preferredDriversService';
+import { PreferredDriverHeart } from '../../components/PreferredDriverHeart';
 import {
   DriverReviewSummaryResult,
   MIN_REVIEWS_FOR_SUMMARY,
@@ -62,6 +64,8 @@ export const DriverProfile = ({ route, navigation }: any) => {
   const [reviewSummary, setReviewSummary] = useState<DriverReviewSummaryResult | null>(null);
   const [summaryLoading, setSummaryLoading] = useState(false);
   const [contactRequested, setContactRequested] = useState<Record<string, boolean>>({});
+  const [isPreferred, setIsPreferred] = useState(false);
+  const [prefBusy, setPrefBusy] = useState(false);
 
   const { colors } = useAppTheme();
   const { t, language } = useLanguage();
@@ -80,6 +84,14 @@ export const DriverProfile = ({ route, navigation }: any) => {
         if (!active) return;
         if (driverData) setDriver(driverData);
         if (activeCard) setRateCard(activeCard);
+        const uid = getAuth().currentUser?.uid;
+        if (uid) {
+          PreferredDriversService.getPreferredDriverIds(uid)
+            .then((ids) => {
+              if (active) setIsPreferred(ids.includes(driverId));
+            })
+            .catch(() => {});
+        }
         setReviews(reviewList);
         setReferences(refList);
 
@@ -257,6 +269,26 @@ export const DriverProfile = ({ route, navigation }: any) => {
             )}
             <TierPill tier={reputationTier} />
             {aiRec.isAiRecommended && <AiRecommendedPill />}
+          </View>
+          <View style={{ marginTop: theme.spacing.sm }}>
+            <PreferredDriverHeart
+              saved={isPreferred}
+              disabled={prefBusy}
+              testID="driver-profile-heart"
+              onPress={async () => {
+                const uid = getAuth().currentUser?.uid;
+                if (!uid || prefBusy) return;
+                setPrefBusy(true);
+                try {
+                  const res = await PreferredDriversService.togglePreferredDriver(uid, driverId);
+                  setIsPreferred(res.saved);
+                } catch (err: any) {
+                  appAlert(t('error'), err?.message || t('prefDriverSaveFailed'), undefined, { variant: 'warning' });
+                } finally {
+                  setPrefBusy(false);
+                }
+              }}
+            />
           </View>
           {aiReason ? (
             <Text style={[styles.aiReason, { color: colors.textSecondary }]} numberOfLines={2}>

@@ -66,6 +66,16 @@ export const BookingRequestSent = ({ route, navigation }: any) => {
             <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>{t('tripSummary')}</Text>
             <StatusBadge status={booking.status} booking={booking} size="sm" />
           </View>
+          {booking.isPriorityPreferredRequest ? (
+            <View style={{ backgroundColor: colors.infoSoft, borderRadius: theme.radii.md, padding: theme.spacing.sm, marginBottom: theme.spacing.sm }}>
+              <Text style={{ ...theme.typography.small, fontWeight: '700', color: colors.infoSoftText }}>
+                {t('prefPriorityWaitingTitle', { mins: 15 })}
+              </Text>
+              <Text style={{ ...theme.typography.micro, color: colors.infoSoftText, marginTop: 2 }}>
+                {t('prefPriorityWaitingBody')}
+              </Text>
+            </View>
+          ) : null}
           <View style={styles.summaryRow}>
             <CalendarDays size={16} color={colors.textSecondary} />
             <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>{t('date')}</Text>

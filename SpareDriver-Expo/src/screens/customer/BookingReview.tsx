@@ -43,6 +43,7 @@ import {
   validateHaltAgreement,
 } from '../../utils/haltAgreementUtils';
 import { OutstationHaltAgreement } from '../../types';
+import { PRIORITY_REQUEST_WINDOW_MS } from '../../utils/preferredDriversUtils';
 import { getAuth } from '@react-native-firebase/auth';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -52,7 +53,7 @@ import { TermsConsentRow } from '../../components/TermsConsentRow';
 import { buildCustomerConsentFields } from '../../utils/legalTermsContent';
 
 export const BookingReview = ({ route, navigation }: any) => {
-  const { driver, searchParams } = route.params;
+  const { driver, searchParams, isPriorityPreferredRequest } = route.params;
   const [phase, setPhase] = useState<'idle' | 'sending' | 'confirming'>('idle');
   const submitting = phase !== 'idle';
   const submitGuard = useRef(createSingleFlight()).current;
@@ -227,6 +228,13 @@ export const BookingReview = ({ route, navigation }: any) => {
           originalBookingId: searchParams.originalBookingId || undefined,
           replacementAttemptCount: searchParams.replacementAttemptCount,
           carriedOverFromBookingId: searchParams.carriedOverFromBookingId || undefined,
+          ...(isPriorityPreferredRequest
+            ? {
+                isPriorityPreferredRequest: true,
+                priorityDriverId: driverId,
+                priorityRequestExpiresAt: new Date(Date.now() + PRIORITY_REQUEST_WINDOW_MS).toISOString(),
+              }
+            : {}),
           ...buildCustomerConsentFields(),
         },
         {

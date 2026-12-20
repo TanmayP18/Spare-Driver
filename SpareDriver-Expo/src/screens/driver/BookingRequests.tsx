@@ -4,7 +4,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CalendarDays, Car, ChevronRight, History, Inbox, Star, CircleDot, MapPin } from 'lucide-react-native';
 import { theme } from '../../theme';
 import { BookingService } from '../../services/bookingService';
-import { Booking } from '../../types';
+import { TwoWayReviewService } from '../../services/twoWayReviewService';
+import { CustomerReputationBadge } from '../../components/CustomerReputationBadge';
+import { Booking, CustomerReputationSummary } from '../../types';
 import { formatRating } from '../../utils/formatters';
 import { formatCurrency } from '../../utils/pricingUtils';
 import { AppCard } from '../../components/AppCard';
@@ -24,6 +26,8 @@ export const BookingRequests = ({ navigation }: any) => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [filterTab, setFilterTab] = useState<FilterTab>('all');
+  const [avoidedCustomerIds, setAvoidedCustomerIds] = useState<Set<string>>(new Set());
+  const [customerReps, setCustomerReps] = useState<Record<string, CustomerReputationSummary>>({});
 
   const { colors } = useAppTheme();
   const { t } = useLanguage();
@@ -33,8 +37,24 @@ export const BookingRequests = ({ navigation }: any) => {
     setLoading(true);
     const uid = getAuth().currentUser?.uid;
     if (uid) {
-      const reqs = await BookingService.getDriverRequests(uid);
-      setRequests(reqs);
+      const [reqs, avoided] = await Promise.all([
+        BookingService.getDriverRequests(uid),
+        TwoWayReviewService.getDriverAvoidedCustomerIds(uid),
+      ]);
+      setAvoidedCustomerIds(avoided);
+      // Silently omit incoming pending requests from customers in driver_avoid_pairs.
+      const visible = reqs.filter((r) => !avoided.has(r.customerId));
+      setRequests(visible);
+      const uniqueCustIds = Array.from(new Set(visible.map((r) => r.customerId).filter(Boolean)));
+      Promise.all(
+        uniqueCustIds.map(async (cid) => [cid, await TwoWayReviewService.getCustomerReputationSummary(cid)] as const)
+      )
+        .then((pairs) => {
+          const map: Record<string, CustomerReputationSummary> = {};
+          for (const [cid, rep] of pairs) map[cid] = rep;
+          setCustomerReps(map);
+        })
+        .catch(() => {});
     }
     setLoading(false);
   };
@@ -117,12 +137,16 @@ export const BookingRequests = ({ navigation }: any) => {
             </Text>
             <View style={styles.badgeRow}>
               <StatusBadge status={item.status} booking={item} size="sm" />
-              <View style={styles.ratingRow}>
-                <Star size={12} color={colors.starActive} fill={colors.starActive} />
-                <Text style={[styles.ratingText, { color: colors.textSecondary }]}>
-                  {formatRating(item.customerReliability || item.customerSummary?.reliabilityScore || 5.0)}
-                </Text>
-              </View>
+              {customerReps[item.customerId] ? (
+                <CustomerReputationBadge summary={customerReps[item.customerId]} />
+              ) : (
+                <View style={styles.ratingRow}>
+                  <Star size={12} color={colors.starActive} fill={colors.starActive} />
+                  <Text style={[styles.ratingText, { color: colors.textSecondary }]}>
+                    {t('newCustomerLabel')}
+                  </Text>
+                </View>
+              )}
             </View>
           </View>
           <View style={styles.priceCol}>

@@ -4,6 +4,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ClipboardList, History } from 'lucide-react-native';
 import { theme } from '../../theme';
 import { BookingService } from '../../services/bookingService';
+import { PreferredDriversService } from '../../services/preferredDriversService';
+import { PreferredDriverHeart } from '../../components/PreferredDriverHeart';
 import { Booking } from '../../types';
 import { BookingCard } from '../../components/BookingCard';
 import { IconBadge } from '../../components/IconBadge';
@@ -20,6 +22,7 @@ export const BookingHistory = ({ navigation }: any) => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [activeTab, setActiveTab] = useState<'active' | 'history'>('active');
+  const [preferredIds, setPreferredIds] = useState<string[]>([]);
 
   const { colors } = useAppTheme();
   const { t } = useLanguage();
@@ -28,8 +31,12 @@ export const BookingHistory = ({ navigation }: any) => {
   const loadBookings = async () => {
     const uid = getAuth().currentUser?.uid;
     if (uid) {
-      const results = await BookingService.getCustomerBookings(uid);
+      const [results, pref] = await Promise.all([
+        BookingService.getCustomerBookings(uid),
+        PreferredDriversService.getPreferredDriverIds(uid),
+      ]);
       setBookings(results);
+      setPreferredIds(pref);
     }
     setLoading(false);
     setRefreshing(false);
@@ -111,10 +118,29 @@ export const BookingHistory = ({ navigation }: any) => {
             />
           }
           renderItem={({ item }) => (
-            <BookingCard
-              booking={item}
-              onPress={() => navigation.navigate('BookingDetails', { bookingId: item.id })}
-            />
+            <View style={{ position: 'relative' }}>
+              <BookingCard
+                booking={item}
+                onPress={() => navigation.navigate('BookingDetails', { bookingId: item.id })}
+              />
+              {item.status === 'completed' && item.driverId ? (
+                <View style={{ position: 'absolute', top: 12, right: 12 }}>
+                  <PreferredDriverHeart
+                    compact
+                    saved={preferredIds.includes(item.driverId)}
+                    testID={`history-heart-${item.driverId}`}
+                    onPress={async () => {
+                      const uid = getAuth().currentUser?.uid;
+                      if (!uid) return;
+                      try {
+                        const res = await PreferredDriversService.togglePreferredDriver(uid, item.driverId);
+                        setPreferredIds(res.ids);
+                      } catch {}
+                    }}
+                  />
+                </View>
+              ) : null}
+            </View>
           )}
           ListEmptyComponent={
             <View style={styles.empty}>

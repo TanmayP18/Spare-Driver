@@ -991,6 +991,7 @@ export function buildTripCompletionConfirmation(
 
   return {
     status: 'completed',
+    completedAt: nowIso,
     completionConfirmation,
     ...(nextHandover ? { postTripHandover: nextHandover } : {}),
     ...(options?.finalSettlement ? { finalSettlement: options.finalSettlement } : {}),

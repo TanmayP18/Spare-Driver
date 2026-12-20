@@ -5,6 +5,8 @@ import { MapPin, Navigation, Clock, Route, Users } from 'lucide-react-native';
 import { theme, makeShadow } from '../theme';
 import { TripLocation, DriverSummary } from '../types';
 import { isValidCoordinate } from '../utils/locationUtils';
+import { getAdminMinRates, resolveDriverRateCard } from '../utils/rateCardUtils';
+import { RateCardService } from '../services/rateCardService';
 import { useAppTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
 import { IconBadge } from './IconBadge';
@@ -329,13 +331,17 @@ export const TripMapView: React.FC<TripMapViewProps> = ({
           if (!base || !isValidCoordinate(base.lat, base.lng)) return null;
 
           const isSelected = selectedDriverId === driver.id;
+          const driverDaily = resolveDriverRateCard(
+            driver,
+            getAdminMinRates(RateCardService.getCachedRateCard())
+          ).local;
 
           return (
             <Marker
               key={driver.id}
               coordinate={{ latitude: base.lat as number, longitude: base.lng as number }}
               title={driver.name}
-              description={`★ ${driver.avgRating} • ₹${driver.dailyRateLocal || 800}${t('perDay')} • ~${driver.distanceKm || 0} km`}
+              description={`★ ${driver.avgRating} • ₹${driverDaily}${t('perDay')} • ~${driver.distanceKm || 0} km`}
               pinColor={isSelected ? 'yellow' : 'blue'}
               onPress={() => onSelectDriver && onSelectDriver(driver)}
             >
@@ -351,7 +357,7 @@ export const TripMapView: React.FC<TripMapViewProps> = ({
                     </Text>
                   )}
                   <Text style={[styles.calloutRate, { color: colors.textPrimary }]}>
-                    ₹{driver.dailyRateLocal || 800}{t('perDay')}
+                    ₹{driverDaily}{t('perDay')}
                   </Text>
                   <Text style={[styles.calloutAction, { color: colors.primary }]}>
                     {t('mapTapViewProfile')}

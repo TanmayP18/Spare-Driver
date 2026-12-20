@@ -32,6 +32,7 @@ import { isValidCoordinate } from '../../utils/locationUtils';
 import { rankAndRecommendDrivers } from '../../utils/recommendationUtils';
 import { rankDriversWithAiRecommendation } from '../../utils/driverRecommendationUtils';
 import { formatCurrency } from '../../utils/pricingUtils';
+import { getResolvedDailyRateForTrip } from '../../utils/rateCardUtils';
 import { formatRating } from '../../utils/formatters';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { AppCard } from '../../components/AppCard';
@@ -83,6 +84,8 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
     () => estimateTripFromSearchParams(searchParams, rateCard),
     [searchParams, rateCard],
   );
+  const estimateForDriver = (d: DriverSummary) =>
+    estimateTripFromSearchParams(searchParams, rateCard, d);
   const estimateLabel = useMemo(() => {
     const sub = estimateSubLabel(estimate);
     return t(sub.key as any, sub.params);
@@ -154,7 +157,17 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
       if (sort === 'recommended') return 0; // keep AI order (stable sort)
       if (sort === 'rating') return b.avgRating - a.avgRating;
       if (sort === 'experience') return b.experienceYears - a.experienceYears;
-      if (sort === 'rate') return (a.dailyRateLocal || 800) - (b.dailyRateLocal || 800);
+      if (sort === 'rate') {
+        const ra = getResolvedDailyRateForTrip(a, rateCard, {
+          tripType: searchParams.tripType,
+          daysCount: searchParams.daysCount,
+        });
+        const rb = getResolvedDailyRateForTrip(b, rateCard, {
+          tripType: searchParams.tripType,
+          daysCount: searchParams.daysCount,
+        });
+        return ra - rb;
+      }
       return 0;
     });
 
@@ -396,7 +409,7 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
                       {formatRating(selectedDriver.avgRating)}
                     </Text>
                     <Text style={[styles.overlayPrice, theme.tabularNums, { color: colors.textPrimary }]}>
-                      {formatCurrency(estimate.total)}
+                      {formatCurrency(estimateForDriver(selectedDriver).total)}
                       <Text style={[styles.overlayMeta, { color: colors.textSecondary }]}>{`  ${estimateLabel}`}</Text>
                     </Text>
                   </View>
@@ -471,7 +484,7 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
             driver={item}
             onPress={() => openProfile(item)}
             onSelect={() => selectDriver(item)}
-            estimate={estimate}
+            estimate={estimateForDriver(item)}
             extraHourRate={rateCard.extraHourRate}
           />
         )}

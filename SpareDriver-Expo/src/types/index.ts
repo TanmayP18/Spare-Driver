@@ -2,25 +2,33 @@ export type VehicleType = 'hatchback' | 'sedan' | 'suv_muv' | 'luxury';
 export type TransmissionType = 'manual' | 'automatic';
 export type TripDirection = 'round_trip' | 'one_way';
 
+export interface DailyRateCard {
+  local: number;
+  multiDay: number;
+  outstation: number;
+}
+
 export interface StandardRateCard {
   version: string;
   effectiveDate: string;
   updatedAt: string;
   updatedBy: string;
-  dailyRateLocal: number;         // Platform standard rate: e.g. 800
-  dailyRateOutstation: number;    // Platform standard outstation: e.g. 1000
+  dailyRateLocal: number;         // Platform minimum floor (Local): e.g. 800
+  dailyRateOutstation: number;    // Platform minimum floor (Outstation): e.g. 1000
   standardDutyHours: number;      // e.g. 8
-  extraHourRate: number;          // e.g. 100/hr
-  multiDayDiscountDailyRate?: number; // e.g. 900
-  nightAllowance: number;         // e.g. 300
-  foodAllowancePerDay: number;    // e.g. 500
+  extraHourRate: number;          // Standardized: 100/hr
+  multiDayDiscountDailyRate?: number; // Platform minimum floor (Multi-day): e.g. 900
+  nightAllowance: number;         // Discontinued (0)
+  foodAllowancePerDay: number;    // Standardized: 500
   advanceDepositPercent?: number; // e.g. 20
   cancellationPolicyHours?: number; // e.g. 24
   termsAndConditions?: string;
   // Phase 4A Hybrid Pricing Policy additions
   outstationOneWayReturnAllowance?: number; // e.g. 500
-  outstationIncludedKmPerDay?: number;      // e.g. 250
-  outstationExtraKmRate?: number;           // e.g. 3/km
+  /** @deprecated Removed in V2 Sprint 1 (flat daily outstation rate; kept at 0 for schema compatibility). */
+  outstationIncludedKmPerDay?: number;
+  /** @deprecated Removed in V2 Sprint 1 (no ₹3/km extra distance surcharge; kept at 0 for schema compatibility). */
+  outstationExtraKmRate?: number;
   suvMultiplier?: number;                   // e.g. 1.15
   luxuryMultiplier?: number;                // e.g. 1.30
   // Phase 6A Deposit Escrow & Cancellation Window Defaults
@@ -29,6 +37,12 @@ export interface StandardRateCard {
   freeCancellationHours?: number;           // e.g. 8
   sameDayGraceMinutes?: number;             // e.g. 15
   paymentWindowMinutes?: number;            // e.g. 30
+  // V2 Sprint 1 immutable booking rate snapshot fields
+  local?: number;
+  multiDay?: number;
+  outstation?: number;
+  overtimePerHour?: number;
+  capturedAt?: string;
 }
 
 export interface RecommendationReasonDescriptor {
@@ -65,10 +79,11 @@ export interface DriverSummary {
   // DigiLocker verification (Phase 4)
   digiLockerStatus?: 'not_started' | 'awaiting_credentials' | 'consent_pending' | 'verified_pending_admin' | 'verified' | 'failed' | 'expired';
   digiLockerSessionId?: string;
-  // Daily pricing additions
+  // Daily pricing additions (V2 Sprint 1 driver-editable 3 base daily rates)
+  rateCard?: DailyRateCard;
   dailyRateLocal?: number;       // e.g. 800 (Local day rate)
   dailyRateOutstation?: number;  // e.g. 1000 (Outstation day rate)
-  multiDayDailyRate?: number;    // optional discounted rate for multi-day trips
+  multiDayDailyRate?: number;    // per-day rate for multi-day trips
   extraHourRate?: number;        // optional hourly extension rate
   advanceDepositRequired?: number; // optional advance deposit
   foodAllowancePerDay?: number;  // optional default food allowance

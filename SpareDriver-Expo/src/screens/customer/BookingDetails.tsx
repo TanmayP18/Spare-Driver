@@ -682,7 +682,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
               <View style={styles.flex1}>
                 <Text style={[styles.actionTitle, { color: colors.textPrimary }]}>{t('awaitingDepositTitle')}</Text>
                 <Text style={[styles.actionBody, { color: colors.textSecondary }]}>
-                  {t('awaitingDepositSubtitle', { deposit: formatCurrency(depositAmt) })}
+                  {t('awaitingDepositSubtitle', { deposit: depositAmt })}
                 </Text>
               </View>
             </View>
@@ -690,7 +690,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
             <View style={[styles.moneyBox, { backgroundColor: colors.surface, borderColor: colors.border }]}>
               <MoneyRow label={t('agreedBookingTotalLabel')} value={formatCurrency(displayTotal)} />
               <MoneyRow
-                label={t('confirmationDepositNowLabel', { driverShare: formatCurrency(driverShare), fee: formatCurrency(feeAmt) })}
+                label={t('confirmationDepositNowLabel', { driverShare, fee: feeAmt })}
                 value={formatCurrency(depositAmt)}
                 strong
               />
@@ -713,9 +713,9 @@ export const BookingDetails = ({ route, navigation }: any) => {
                 {t('depositPolicyDisclosure', {
                   hours: terms.freeCancellationHours,
                   graceMins: terms.sameDayGraceMinutes,
-                  deposit: formatCurrency(depositAmt),
-                  driverShare: formatCurrency(driverShare),
-                  fee: formatCurrency(feeAmt),
+                  deposit: depositAmt,
+                  driverShare,
+                  fee: feeAmt,
                 })}
               </Text>
             </TouchableOpacity>
@@ -723,8 +723,8 @@ export const BookingDetails = ({ route, navigation }: any) => {
             <PrimaryButton
               title={
                 isCarryover
-                  ? t('confirmWithCreditBtn', { amount: formatCurrency(depositAmt) })
-                  : t('payDepositTestModeBtn', { amount: formatCurrency(depositAmt) })
+                  ? t('confirmWithCreditBtn', { amount: depositAmt })
+                  : t('payDepositTestModeBtn', { amount: depositAmt })
               }
               icon={Shield}
               onPress={isCarryover ? handleConfirmCarryoverCredit : () => setShowRazorpayModal(true)}
@@ -1020,12 +1020,12 @@ export const BookingDetails = ({ route, navigation }: any) => {
             <MoneyRow label={t('escrowStatusLabel')} value={booking.escrowStatus.replace(/_/g, ' ').toUpperCase()} />
             {booking.refundAmount !== undefined && booking.refundAmount !== null ? (
               <Text style={[styles.actionBody, { color: colors.textSecondary }]}>
-                {t('escrowRefundAmountLine', { amount: formatCurrency(booking.refundAmount) })}
+                {t('escrowRefundAmountLine', { amount: booking.refundAmount })}
               </Text>
             ) : null}
             {booking.creditCarryoverEligible && booking.status === 'cancelled_by_driver' ? (
               <Text style={[styles.actionBody, { color: colors.successSoftText, backgroundColor: colors.successSoft }, styles.notePill]}>
-                {t('escrowCarryoverEligibleNote', { amount: formatCurrency(depositAmt) })}
+                {t('escrowCarryoverEligibleNote', { amount: depositAmt })}
               </Text>
             ) : null}
           </AppCard>

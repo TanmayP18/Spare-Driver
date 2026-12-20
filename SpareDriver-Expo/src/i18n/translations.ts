@@ -2458,6 +2458,11 @@ export const translations: Translations = {
     mr: 'हा ईमेल आधीच नोंदणीकृत आहे. कृपया लॉगिन करा.',
     hi: 'यह ईमेल पहले से पंजीकृत है। कृपया लॉगिन करें।',
   },
+  authErrorPhoneAlreadyRegistered: {
+    en: 'This mobile number is already registered as a {role}. Each mobile number can only hold one role.',
+    mr: 'हा मोबाईल नंबर आधीच {role} म्हणून नोंदणीकृत आहे. एका मोबाईल नंबरवर फक्त एकच भूमिका ठेवता येते.',
+    hi: 'यह मोबाइल नंबर पहले से {role} के रूप में पंजीकृत है। एक मोबाइल नंबर से केवल एक ही भूमिका हो सकती है।',
+  },
   authErrorWeakPassword: {
     en: 'Password must be at least 6 characters long.',
     mr: 'पासवर्ड किमान ६ अक्षरांचा असावा.',
@@ -4006,9 +4011,9 @@ export const translations: Translations = {
     hi: 'अंतिम अपडेट: {date}',
   },
   adminRateBannerNotice: {
-    en: 'All drivers across the platform uniformly follow these central rates. Custom driver rate overrides are strictly disabled.',
-    mr: 'प्लॅटफॉर्मवरील सर्व चालक एकसमान या केंद्रीय दरांचे पालन करतात.',
-    hi: 'प्लेटफ़ॉर्म के सभी चालक समान रूप से इन केंद्रीय दरों का पालन करते हैं।',
+    en: 'These settings define platform minimum daily rate floors and standardized add-ons. Drivers can set their own daily rates at or above these minimums (max ₹5,000/day).',
+    mr: 'या सेटिंग्ज प्लॅटफॉर्मचे किमान दैनिक दर आणि मानक भत्ते ठरवतात. चालक या किमान दरांपेक्षा जास्त किंवा समान स्वतःचे दर ठरवू शकतात (कमाल ₹५,०००/दिवस).',
+    hi: 'ये सेटिंग्स प्लेटफ़ॉर्म की न्यूनतम दैनिक दरें और मानक भत्ते तय करती हैं। ड्राइवर इन न्यूनतम दरों या इससे अधिक पर अपनी दरें सेट कर सकते हैं (अधिकतम ₹5,000/दिन)।',
   },
   adminRateSec1: {
     en: '1. Core Daily Rates (₹)',
@@ -4768,9 +4773,9 @@ export const translations: Translations = {
     hi: 'एकतरफा वापसी ट्रांजिट शुल्क',
   },
   distanceFatigueLabel: {
-    en: 'Long-Drive Surcharge (>250 km/day)',
-    mr: 'लांब पल्ला अधिभार (>२५० किमी/दिवस)',
-    hi: 'लंबी दूरी अधिभार (>250 किमी/दिन)',
+    en: 'Long-Drive Adjustment (Legacy)',
+    mr: 'लांब पल्ला समायोजन (मागील)',
+    hi: 'लंबी दूरी समायोजन (पूर्व)',
   },
   vehicleMultiplierApplied: {
     en: 'Includes {mult}× vehicle class wage adjustment',
@@ -7663,6 +7668,127 @@ export const translations: Translations = {
     en: 'Reach Elite tier',
     mr: 'एलिट स्तर गाठा',
     hi: 'एलीट स्तर तक पहुंचें',
+  },
+  // V2 Sprint 1 — Admin Minimum Rate Floors & Driver-Editable Rate Card
+  adminMinRateFloorsTitle: {
+    en: '1. Minimum Rate Floors (₹ / day)',
+    mr: '१. किमान दैनिक दर मर्यादा (₹ / दिवस)',
+    hi: '1. न्यूनतम दैनिक दर सीमाएँ (₹ / दिन)',
+  },
+  adminMinRateFloorsSub: {
+    en: 'Drivers can set daily rates at or above these minimums, up to ₹{max}/day. Allowed floor range: ₹{min}–₹{max}.',
+    mr: 'चालक या किमान दरांपासून ₹{max}/दिवस पर्यंत स्वतःचे दर ठेवू शकतात. अनुमत मर्यादा: ₹{min}–₹{max}.',
+    hi: 'ड्राइवर इन न्यूनतम दरों से लेकर ₹{max}/दिन तक अपनी दरें सेट कर सकते हैं। मान्य सीमा: ₹{min}–₹{max}।',
+  },
+  adminLocalMinField: {
+    en: 'Local Min (₹ / day)',
+    mr: 'स्थानिक किमान दर (₹ / दिवस)',
+    hi: 'स्थानीय न्यूनतम (₹ / दिन)',
+  },
+  adminMultiDayMinField: {
+    en: 'Multi-Day Min (₹ / day)',
+    mr: 'बहु-दिवसीय किमान दर (₹ / दिवस)',
+    hi: 'बहु-दिवसीय न्यूनतम (₹ / दिन)',
+  },
+  adminOutstationMinField: {
+    en: 'Outstation Min (₹ / day)',
+    mr: 'बाहेरगाव किमान दर (₹ / दिवस)',
+    hi: 'आउटस्टेशन न्यूनतम (₹ / दिन)',
+  },
+  errAdminMinFloorRange: {
+    en: 'Each minimum rate floor must be a whole number between ₹{min} and ₹{max}.',
+    mr: 'प्रत्येक किमान दर ₹{min} ते ₹{max} मधील पूर्णांक असणे आवश्यक आहे.',
+    hi: 'प्रत्येक न्यूनतम दर ₹{min} और ₹{max} के बीच पूर्ण संख्या होनी चाहिए।',
+  },
+  driverRateCardTitle: {
+    en: 'My Daily Rate Card',
+    mr: 'माझे दैनिक दरपत्रक',
+    hi: 'मेरा दैनिक दर कार्ड',
+  },
+  driverRateCardSub: {
+    en: 'Set your 3 base daily rates. Existing bookings keep their locked rate snapshot.',
+    mr: 'तुमचे ३ मुख्य दैनिक दर सेट करा. आधीच्या बुकिंगचे दर बदलणार नाहीत.',
+    hi: 'अपनी 3 मुख्य दैनिक दरें सेट करें। मौजूदा बुकिंग की दरें लॉक रहेंगी।',
+  },
+  driverRateLocalLabel: {
+    en: 'Local (8-hr duty)',
+    mr: 'स्थानिक (८ तास ड्यूटी)',
+    hi: 'स्थानीय (8 घंटे ड्यूटी)',
+  },
+  driverRateMultiDayLabel: {
+    en: 'Multi-day (per day)',
+    mr: 'बहु-दिवसीय (प्रति दिवस)',
+    hi: 'बहु-दिवसीय (प्रति दिन)',
+  },
+  driverRateOutstationLabel: {
+    en: 'Outstation (per day)',
+    mr: 'बाहेरगाव (प्रति दिवस)',
+    hi: 'आउटस्टेशन (प्रति दिन)',
+  },
+  driverRateBoundsHelper: {
+    en: 'Min ₹{min} · Max ₹{max}',
+    mr: 'किमान ₹{min} · कमाल ₹{max}',
+    hi: 'न्यूनतम ₹{min} · अधिकतम ₹{max}',
+  },
+  driverRateFloorLiftedNotice: {
+    en: 'Platform minimum floors were updated. One or more of your rates were automatically adjusted to the new minimum.',
+    mr: 'प्लॅटफॉर्मचे किमान दर वाढवले गेले आहेत. तुमचे एक किंवा अधिक दर नवीन किमान दरावर समायोजित केले गेले आहेत.',
+    hi: 'प्लेटफ़ॉर्म की न्यूनतम दरें अपडेट हुई हैं। आपकी एक या अधिक दरें नई न्यूनतम सीमा पर समायोजित की गई हैं।',
+  },
+  driverRateFixedSectionLabel: {
+    en: 'Standardized platform charges (fixed)',
+    mr: 'मानक प्लॅटफॉर्म शुल्क (स्थिर)',
+    hi: 'मानक प्लेटफ़ॉर्म शुल्क (स्थिर)',
+  },
+  driverRateFixedOvertime: {
+    en: 'Overtime: ₹{rate}/hr',
+    mr: 'ओव्हरटाइम: ₹{rate}/तास',
+    hi: 'ओवरटाइम: ₹{rate}/घंटा',
+  },
+  driverRateFixedFood: {
+    en: 'Food: ₹{rate}/day or ₹0 if provided',
+    mr: 'भोजन: ₹{rate}/दिवस किंवा दिले असल्यास ₹0',
+    hi: 'भोजन: ₹{rate}/दिन या देने पर ₹0',
+  },
+  driverRateFixedNight: {
+    en: 'Night: ₹{rate}',
+    mr: 'रात्र भत्ता: ₹{rate}',
+    hi: 'रात्रि शुल्क: ₹{rate}',
+  },
+  driverRateErrInvalid: {
+    en: 'Enter a valid whole number.',
+    mr: 'वैध पूर्णांक प्रविष्ट करा.',
+    hi: 'मान्य पूर्ण संख्या दर्ज करें।',
+  },
+  driverRateErrBelowMin: {
+    en: 'Must be at least ₹{min}.',
+    mr: 'किमान ₹{min} असणे आवश्यक आहे.',
+    hi: 'कम से कम ₹{min} होना चाहिए।',
+  },
+  driverRateErrAboveMax: {
+    en: 'Cannot exceed ₹{max}/day.',
+    mr: '₹{max}/दिवस पेक्षा जास्त असू शकत नाही.',
+    hi: '₹{max}/दिन से अधिक नहीं हो सकता।',
+  },
+  driverRateFixErrors: {
+    en: 'Please fix the highlighted rate errors before saving.',
+    mr: 'जतन करण्यापूर्वी कृपया दर्शवलेल्या दर त्रुटी सुधारा.',
+    hi: 'सहेजने से पहले कृपया दिखाई गई दर त्रुटियों को सुधारें।',
+  },
+  driverRateSavedMsg: {
+    en: 'Your daily rate card has been updated. New bookings will use these rates.',
+    mr: 'तुमचे दैनिक दरपत्रक अद्यतनित झाले आहे. नवीन बुकिंगसाठी हे दर लागू होतील.',
+    hi: 'आपका दैनिक दर कार्ड अपडेट हो गया है। नई बुकिंग में ये दरें लागू होंगी।',
+  },
+  driverRateSaveFailed: {
+    en: 'Could not save your rate card. Please try again.',
+    mr: 'दरपत्रक जतन करता आले नाही. कृपया पुन्हा प्रयत्न करा.',
+    hi: 'दर कार्ड सहेजा नहीं जा सका। कृपया पुनः प्रयास करें।',
+  },
+  driverRateSaveBtn: {
+    en: 'Save My Rate Card',
+    mr: 'माझे दरपत्रक जतन करा',
+    hi: 'मेरा दर कार्ड सहेजें',
   },
 };
 

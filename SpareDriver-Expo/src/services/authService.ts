@@ -16,6 +16,44 @@ import {
 } from '@react-native-google-signin/google-signin';
 import { normalizeResetEmail } from '../utils/forgotPasswordUtils';
 
+/** Normalises an Indian mobile number to 10 digits (`^[6-9]\d{9}$`) without native imports. */
+export function normalizeIndianPhone(raw: string | null | undefined): string | null {
+  if (typeof raw !== 'string') return null;
+  let digits = raw.replace(/[^0-9]/g, '');
+  if (digits.length === 12 && digits.startsWith('91')) digits = digits.slice(2);
+  else if (digits.length === 11 && digits.startsWith('0')) digits = digits.slice(1);
+  return /^[6-9]\d{9}$/.test(digits) ? digits : null;
+}
+
+/** Privacy-safe non-PII record stored under `phone_registry/{normalizedPhone}`. */
+export interface PhoneRegistryRecord {
+  role: 'customer' | 'driver';
+  createdAt: string;
+}
+
+/** Pure check: blocks any new signup when a normalized phone already holds a role. */
+export function checkPhoneRegistryConflict(
+  existingRole: unknown,
+  _requestedRole: 'customer' | 'driver'
+): { blocked: boolean; existingRole?: 'customer' | 'driver' } {
+  if (existingRole === 'customer' || existingRole === 'driver') {
+    return { blocked: true, existingRole };
+  }
+  return { blocked: false };
+}
+
+function createPhoneRegisteredError(existingRole: 'customer' | 'driver'): Error & {
+  code: string;
+  existingRole: 'customer' | 'driver';
+} {
+  const err = new Error(
+    `This mobile number is already registered as a ${existingRole}. Each mobile number can only hold one role.`
+  ) as Error & { code: string; existingRole: 'customer' | 'driver' };
+  err.code = 'auth/phone-already-registered';
+  err.existingRole = existingRole;
+  return err;
+}
+
 export interface GoogleUserPrefill {
   uid: string;
   email: string;
@@ -146,6 +184,9 @@ export function mapEmailAuthError(err: any): { translationKey: string } {
   if (code === 'auth/email-already-in-use') {
     return { translationKey: 'authErrorEmailInUse' };
   }
+  if (code === 'auth/phone-already-registered') {
+    return { translationKey: 'authErrorPhoneAlreadyRegistered' };
+  }
   if (code === 'auth/weak-password') {
     return { translationKey: 'authErrorWeakPassword' };
   }
@@ -224,10 +265,38 @@ export const AuthService = {
     await signInWithEmailAndPassword(auth, email.trim(), password);
   },
 
+  /**
+   * Single exact-phone lookup against `phone_registry/{normalizedPhone}` (never lists).
+   * Used exclusively during new account registration to enforce one role per mobile number.
+   */
+  checkPhoneRegistered: async (
+    rawPhone: string
+  ): Promise<{ registered: boolean; role?: 'customer' | 'driver'; normalizedPhone: string | null }> => {
+    const normalizedPhone = normalizeIndianPhone(rawPhone);
+    if (!normalizedPhone) return { registered: false, normalizedPhone: null };
+    const db = getFirestore();
+    const snap = await getDoc(doc(db, 'phone_registry', normalizedPhone));
+    if (snap.exists()) {
+      const existingRole = snap.data()?.role;
+      const conflict = checkPhoneRegistryConflict(existingRole, 'customer');
+      if (conflict.blocked) {
+        return { registered: true, role: conflict.existingRole, normalizedPhone };
+      }
+    }
+    return { registered: false, normalizedPhone };
+  },
+
   registerCustomer: async (data: any): Promise<void> => {
     const auth = getAuth();
     const db = getFirestore();
     const cleanEmail = String(data.email || '').trim().toLowerCase();
+    const normalizedPhone = normalizeIndianPhone(data.phone);
+    if (normalizedPhone) {
+      const check = await AuthService.checkPhoneRegistered(normalizedPhone);
+      if (check.registered && check.role) {
+        throw createPhoneRegisteredError(check.role);
+      }
+    }
     emailSignupInFlight = true;
     let createdUser: any = null;
     try {
@@ -235,6 +304,13 @@ export const AuthService = {
       createdUser = creds.user;
       const payload = buildUserProfilePayload(creds.user.uid, cleanEmail, 'customer', data);
       await setDoc(doc(db, 'users', creds.user.uid), payload);
+      if (normalizedPhone) {
+        const registryPayload: PhoneRegistryRecord = {
+          role: 'customer',
+          createdAt: new Date().toISOString(),
+        };
+        await setDoc(doc(db, 'phone_registry', normalizedPhone), registryPayload);
+      }
     } catch (e) {
       if (createdUser) {
         try {
@@ -253,6 +329,13 @@ export const AuthService = {
     const auth = getAuth();
     const db = getFirestore();
     const cleanEmail = String(data.email || '').trim().toLowerCase();
+    const normalizedPhone = normalizeIndianPhone(data.phone);
+    if (normalizedPhone) {
+      const check = await AuthService.checkPhoneRegistered(normalizedPhone);
+      if (check.registered && check.role) {
+        throw createPhoneRegisteredError(check.role);
+      }
+    }
     emailSignupInFlight = true;
     let createdUser: any = null;
     try {
@@ -260,6 +343,13 @@ export const AuthService = {
       createdUser = creds.user;
       const payload = buildUserProfilePayload(creds.user.uid, cleanEmail, 'driver', data);
       await setDoc(doc(db, 'users', creds.user.uid), payload);
+      if (normalizedPhone) {
+        const registryPayload: PhoneRegistryRecord = {
+          role: 'driver',
+          createdAt: new Date().toISOString(),
+        };
+        await setDoc(doc(db, 'phone_registry', normalizedPhone), registryPayload);
+      }
     } catch (e) {
       if (createdUser) {
         try {
@@ -329,9 +419,24 @@ export const AuthService = {
       throw new Error('No authenticated user found.');
     }
 
+    const normalizedPhone = normalizeIndianPhone(data.phone);
+    if (normalizedPhone) {
+      const check = await AuthService.checkPhoneRegistered(normalizedPhone);
+      if (check.registered && check.role) {
+        throw createPhoneRegisteredError(check.role);
+      }
+    }
+
     const db = getFirestore();
     const payload = buildUserProfilePayload(currentUser.uid, currentUser.email || '', role, data);
     await setDoc(doc(db, 'users', currentUser.uid), payload);
+    if (normalizedPhone) {
+      const registryPayload: PhoneRegistryRecord = {
+        role,
+        createdAt: new Date().toISOString(),
+      };
+      await setDoc(doc(db, 'phone_registry', normalizedPhone), registryPayload);
+    }
   },
 
   resetPassword: async (email: string): Promise<void> => {

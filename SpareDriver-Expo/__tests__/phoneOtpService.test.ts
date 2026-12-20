@@ -12,6 +12,7 @@ jest.mock('@react-native-async-storage/async-storage', () => {
 });
 
 import * as Notifications from 'expo-notifications';
+import { __resetLocalNotificationStateForTests } from '../src/utils/localNotificationService';
 import {
   OTP_EXPIRY_MS,
   OTP_LENGTH,
@@ -50,6 +51,7 @@ describe('phoneOtpService', () => {
     jest.useFakeTimers();
     jest.setSystemTime(new Date('2026-12-12T10:00:00.000Z'));
     mockedNotifications.__resetMock?.();
+    __resetLocalNotificationStateForTests();
     jest.clearAllMocks();
     resetOtpSessions();
   });
@@ -165,7 +167,7 @@ describe('phoneOtpService', () => {
   });
 
   it('falls back to an in-app code when notification permission is denied', async () => {
-    (mockedNotifications.getPermissionsAsync as jest.Mock).mockResolvedValue({
+    (mockedNotifications.getPermissionsAsync as jest.Mock).mockResolvedValueOnce({
       granted: false,
       status: 'denied',
       canAskAgain: false,
@@ -183,5 +185,55 @@ describe('phoneOtpService', () => {
     const res = await sendRegistrationOtp(PHONE, translate);
     expect(res).toMatchObject({ ok: true, deliveredVia: 'fallback' });
     expect((res as any).fallbackCode).toMatch(/^\d{6}$/);
+    expect(mockedNotifications.scheduleNotificationAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it('configures handler and Android channels before requesting permission or scheduling on cold start', async () => {
+    const { Platform } = require('react-native');
+    const prevOS = Platform.OS;
+    Platform.OS = 'android';
+    try {
+      const order: string[] = [];
+      (mockedNotifications.setNotificationHandler as jest.Mock).mockImplementationOnce(() => {
+        order.push('handler');
+      });
+      (mockedNotifications.setNotificationChannelAsync as jest.Mock).mockImplementation(async (id: string) => {
+        order.push(`channel:${id}`);
+        return null;
+      });
+      (mockedNotifications.getPermissionsAsync as jest.Mock).mockImplementationOnce(async () => {
+        order.push('getPermissions');
+        return { granted: false, status: 'undetermined', canAskAgain: true };
+      });
+      (mockedNotifications.requestPermissionsAsync as jest.Mock).mockImplementationOnce(async () => {
+        order.push('requestPermissions');
+        return { granted: true, status: 'granted', canAskAgain: true };
+      });
+      (mockedNotifications.scheduleNotificationAsync as jest.Mock).mockImplementationOnce(async () => {
+        order.push('schedule');
+        return 'notif-1';
+      });
+
+      const res = await sendRegistrationOtp(PHONE, translate);
+      expect(res).toMatchObject({ ok: true, deliveredVia: 'notification' });
+
+      const handlerIdx = order.indexOf('handler');
+      const tripChannelIdx = order.indexOf('channel:trip-updates');
+      const reqPermIdx = order.indexOf('requestPermissions');
+      const scheduleIdx = order.indexOf('schedule');
+
+      expect(handlerIdx).toBe(0);
+      expect(tripChannelIdx).toBeGreaterThan(handlerIdx);
+      expect(reqPermIdx).toBeGreaterThan(tripChannelIdx);
+      expect(scheduleIdx).toBeGreaterThan(reqPermIdx);
+      expect(mockedNotifications.scheduleNotificationAsync).toHaveBeenCalledWith(
+        expect.objectContaining({
+          trigger: { channelId: 'trip-updates' },
+        })
+      );
+    } finally {
+      Platform.OS = prevOS;
+      (mockedNotifications.setNotificationChannelAsync as jest.Mock).mockImplementation(async () => null);
+    }
   });
 });

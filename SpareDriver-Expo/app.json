@@ -5,6 +5,11 @@
     "version": "0.0.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0B1528"
+    },
     "userInterfaceStyle": "light",
     "android": {
       "package": "com.sparedriver",

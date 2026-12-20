@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, ActivityIndicator, StyleSheet } from 'react-native';
+import { View, Text, Image, ActivityIndicator, StyleSheet } from 'react-native';
 import { NavigationContainer, DefaultTheme, DarkTheme } from '@react-navigation/native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -25,11 +25,21 @@ import { OfflineBanner } from './src/components/OfflineBanner';
 import { detachLiveTrackingOnAuthChange } from './src/utils/liveTrackingManager';
 import { navigationRef } from './src/navigation/navigationRef';
 import { useNativeNotifications } from './src/hooks/useNativeNotifications';
+import { darkColors } from './src/theme';
+import { configureNotificationHandler, ensureNotificationChannels } from './src/utils/localNotificationService';
+
+// Register foreground notification behavior unconditionally before login so
+// fresh-install registration OTP banners always display in the foreground.
+configureNotificationHandler();
+
+const SPLASH_MIN_DURATION_MS = 1200;
+const SPLASH_LOGO = require('./assets/icon.png');
 
 const RootStack = createNativeStackNavigator();
 
 function MainNavigation(): React.JSX.Element {
   const [initializing, setInitializing] = useState(true);
+  const [minSplashDone, setMinSplashDone] = useState(false);
   const [user, setUser] = useState<any>(null);
   const [role, setRole] = useState<string | null>(null);
   const [pendingProfile, setPendingProfile] = useState<GoogleUserPrefill | null>(null);
@@ -38,6 +48,14 @@ function MainNavigation(): React.JSX.Element {
   const { isDark, colors } = useAppTheme();
   const { t } = useLanguage();
   useNativeNotifications(user?.uid ?? null, role, t);
+
+  useEffect(() => {
+    ensureNotificationChannels().catch(() => {});
+    const timer = setTimeout(() => {
+      setMinSplashDone(true);
+    }, SPLASH_MIN_DURATION_MS);
+    return () => clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     const auth = getAuth();
@@ -134,10 +152,15 @@ function MainNavigation(): React.JSX.Element {
         },
       };
 
-  if (initializing) {
+  if (initializing || !minSplashDone) {
     return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.background }}>
-        <ActivityIndicator size="large" color={colors.primary} />
+      <View style={[styles.splashContainer, { backgroundColor: darkColors.surfaceSunken }]}>
+        <StatusBar style="light" />
+        <Image source={SPLASH_LOGO} style={styles.splashLogo} resizeMode="contain" />
+        <Text style={[styles.splashTitle, { color: darkColors.textPrimary }]}>
+          Spare <Text style={{ color: darkColors.accent }}>Driver</Text>
+        </Text>
+        <ActivityIndicator size="small" color={darkColors.accent} style={styles.splashSpinner} />
       </View>
     );
   }
@@ -200,6 +223,26 @@ function MainNavigation(): React.JSX.Element {
 }
 
 const styles = StyleSheet.create({
+  splashContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 24,
+  },
+  splashLogo: {
+    width: 180,
+    height: 180,
+    borderRadius: 36,
+  },
+  splashTitle: {
+    fontSize: 28,
+    fontWeight: '800',
+    letterSpacing: -0.4,
+    marginTop: 12,
+  },
+  splashSpinner: {
+    marginTop: 28,
+  },
   errorContainer: {
     flex: 1,
     justifyContent: 'center',

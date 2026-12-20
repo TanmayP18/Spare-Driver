@@ -36,6 +36,7 @@ import {
 } from '../../services/aiSummaryService';
 import { CustomerReference, DriverSummary, Review, StandardRateCard } from '../../types';
 import { formatCurrency } from '../../utils/pricingUtils';
+import { getAdminMinRates, resolveDriverRateCard } from '../../utils/rateCardUtils';
 import { formatRating } from '../../utils/formatters';
 import { Avatar } from '../../components/Avatar';
 import { PrimaryButton } from '../../components/PrimaryButton';
@@ -148,8 +149,9 @@ export const DriverProfile = ({ route, navigation }: any) => {
   const locality = driver.baseLocation?.area || driver.serviceArea || '';
   const vehicleClasses = driver.dlVehicleClasses || [];
   const reviewTotal = reviews.length || driver.reviewCount || 0;
-  // Same live estimate as DriverCard and BookingReview (customer's TripRequirements + rate card).
-  const estimate = estimateTripFromSearchParams(searchParams, rateCard);
+  // Same live estimate as DriverCard and BookingReview (customer's TripRequirements + driver's resolved rates).
+  const resolvedRates = resolveDriverRateCard(driver, getAdminMinRates(rateCard));
+  const estimate = estimateTripFromSearchParams(searchParams, rateCard, driver);
   const estimateLabelKey = estimateSubLabel(estimate);
   const estimateLabel = t(estimateLabelKey.key as any, estimateLabelKey.params);
 
@@ -167,12 +169,12 @@ export const DriverProfile = ({ route, navigation }: any) => {
     {
       key: 'local',
       label: t('localDayRate'),
-      value: `${formatCurrency(driver.dailyRateLocal || rateCard.dailyRateLocal)}${t('perDay')}`,
+      value: `${formatCurrency(resolvedRates.local)}${t('perDay')}`,
     },
     {
       key: 'outstation',
       label: t('outstationDayRate'),
-      value: `${formatCurrency(driver.dailyRateOutstation || rateCard.dailyRateOutstation)}${t('perDay')}`,
+      value: `${formatCurrency(resolvedRates.outstation)}${t('perDay')}`,
     },
     {
       key: 'food',
@@ -180,7 +182,7 @@ export const DriverProfile = ({ route, navigation }: any) => {
       value: `${formatCurrency(rateCard.foodAllowancePerDay)}${t('perDay')}`,
     },
   ];
-  const multiDay = driver.multiDayDailyRate || rateCard.multiDayDiscountDailyRate;
+  const multiDay = resolvedRates.multiDay;
   if (multiDay) {
     rateRows.push({
       key: 'multiDay',

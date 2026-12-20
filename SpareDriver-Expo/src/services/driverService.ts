@@ -3,6 +3,7 @@ import { DriverSummary, DriverVerificationDocument, ScheduleBlock, TripLocation,
 import { createTimeInterval, hasIntervalOverlap, blockToInterval } from '../utils/scheduleUtils';
 import { approximateDistanceKm, isWithinRadiusKm, isValidCoordinate, roundDistanceKm } from '../utils/locationUtils';
 import { DEFAULT_RATES } from '../utils/pricingUtils';
+import { DailyRateCard } from '../types';
 import { rankAndRecommendDrivers } from '../utils/recommendationUtils';
 
 export const DriverService = {
@@ -51,7 +52,9 @@ export const DriverService = {
           completionRate: data.completionRate,
           experienceYears: data.experienceYears || 0,
           indicativeRate: data.indicativeRate || DEFAULT_RATES.EXTRA_HOUR,
+          rateCard: data.rateCard,
           dailyRateLocal,
+          multiDayDailyRate: data.multiDayDailyRate,
           dailyRateOutstation,
           extraHourRate: data.extraHourRate || DEFAULT_RATES.EXTRA_HOUR,
           distanceRatePerKm: data.distanceRatePerKm || 0,
@@ -161,7 +164,9 @@ export const DriverService = {
         completionRate: data.completionRate,
         experienceYears: data.experienceYears || 0,
         indicativeRate: data.indicativeRate || DEFAULT_RATES.EXTRA_HOUR,
+        rateCard: data.rateCard,
         dailyRateLocal,
+        multiDayDailyRate: data.multiDayDailyRate,
         dailyRateOutstation,
         extraHourRate: data.extraHourRate || DEFAULT_RATES.EXTRA_HOUR,
         distanceRatePerKm: data.distanceRatePerKm || 0,
@@ -200,6 +205,24 @@ export const DriverService = {
       console.error("Error updating profile", e);
       throw e;
     }
+  },
+
+  /** Saves a driver's custom 3-tier daily rate card (validated against Admin floors + ₹5,000 cap). */
+  updateDriverRateCard: async (id: string, rates: DailyRateCard): Promise<DriverSummary> => {
+    const db = getFirestore();
+    const payload = {
+      rateCard: {
+        local: Math.round(rates.local),
+        multiDay: Math.round(rates.multiDay),
+        outstation: Math.round(rates.outstation),
+      },
+      dailyRateLocal: Math.round(rates.local),
+      multiDayDailyRate: Math.round(rates.multiDay),
+      dailyRateOutstation: Math.round(rates.outstation),
+    };
+    await updateDoc(doc(db, 'users', id), payload);
+    const updated = await DriverService.getDriverById(id);
+    return updated!;
   },
 
   /**

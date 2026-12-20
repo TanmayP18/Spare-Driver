@@ -15,6 +15,7 @@ import { AppCard } from '../../components/AppCard';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { IconBadge, IconBadgeTone } from '../../components/IconBadge';
 import { RateCardService, DEFAULT_STANDARD_RATE_CARD } from '../../services/rateCardService';
+import { MAX_DAILY_RATE_CAP, MIN_ADMIN_FLOOR_RATE, validateAdminMinRates } from '../../utils/rateCardUtils';
 import { StandardRateCard } from '../../types';
 import { getAuth } from '@react-native-firebase/auth';
 import { useAppTheme } from '../../context/ThemeContext';
@@ -35,8 +36,6 @@ export const AdminRateCard = ({ navigation }: any) => {
   const [advanceDepositPercent, setAdvanceDepositPercent] = useState('20');
   const [cancellationPolicyHours, setCancellationPolicyHours] = useState('24');
   const [outstationOneWayReturnAllowance, setOutstationOneWayReturnAllowance] = useState('500');
-  const [outstationIncludedKmPerDay, setOutstationIncludedKmPerDay] = useState('250');
-  const [outstationExtraKmRate, setOutstationExtraKmRate] = useState('3');
   const [suvMultiplier, setSuvMultiplier] = useState('1.15');
   const [luxuryMultiplier, setLuxuryMultiplier] = useState('1.3');
   const [confirmationDepositAmount, setConfirmationDepositAmount] = useState('200');
@@ -78,8 +77,6 @@ export const AdminRateCard = ({ navigation }: any) => {
     setAdvanceDepositPercent(String(card.advanceDepositPercent ?? 20));
     setCancellationPolicyHours(String(card.cancellationPolicyHours ?? 24));
     setOutstationOneWayReturnAllowance(String(card.outstationOneWayReturnAllowance ?? 500));
-    setOutstationIncludedKmPerDay(String(card.outstationIncludedKmPerDay ?? 250));
-    setOutstationExtraKmRate(String(card.outstationExtraKmRate ?? 3));
     setSuvMultiplier(String(card.suvMultiplier ?? 1.15));
     setLuxuryMultiplier(String(card.luxuryMultiplier ?? 1.3));
     setConfirmationDepositAmount(String(card.confirmationDepositAmount ?? 200));
@@ -100,8 +97,6 @@ export const AdminRateCard = ({ navigation }: any) => {
     const deposit = parseFloat(advanceDepositPercent);
     const cancelWindow = parseFloat(cancellationPolicyHours);
     const oneWayReturn = parseFloat(outstationOneWayReturnAllowance);
-    const includedKm = parseFloat(outstationIncludedKmPerDay);
-    const extraKmRateVal = parseFloat(outstationExtraKmRate);
     const suvMultVal = parseFloat(suvMultiplier);
     const luxuryMultVal = parseFloat(luxuryMultiplier);
     const depositAmtVal = parseFloat(confirmationDepositAmount);
@@ -110,13 +105,19 @@ export const AdminRateCard = ({ navigation }: any) => {
     const graceMinsVal = parseFloat(sameDayGraceMinutes);
     const payWinMinsVal = parseFloat(paymentWindowMinutes);
 
-    // Strict validation
-    if (isNaN(local) || local <= 0) {
-      appAlert(t('error'), t('errLocalRatePositive'), undefined, { variant: 'warning' });
-      return;
-    }
-    if (isNaN(outstation) || outstation <= 0) {
-      appAlert(t('error'), t('errOutstationRatePositive'), undefined, { variant: 'warning' });
+    // Strict validation for Admin minimum rate floors (>= ₹300 and <= ₹5,000, integers)
+    const floorCheck = validateAdminMinRates({
+      local: dailyRateLocal,
+      multiDay: multiDayDiscountDailyRate,
+      outstation: dailyRateOutstation,
+    });
+    if (!floorCheck.ok || !floorCheck.values) {
+      appAlert(
+        t('error'),
+        t('errAdminMinFloorRange', { min: MIN_ADMIN_FLOOR_RATE, max: MAX_DAILY_RATE_CAP }),
+        undefined,
+        { variant: 'warning' }
+      );
       return;
     }
     if (isNaN(dutyHours) || dutyHours < 1 || dutyHours > 24) {
@@ -139,7 +140,7 @@ export const AdminRateCard = ({ navigation }: any) => {
       appAlert(t('error'), t('errCancelWindowNegative'), undefined, { variant: 'warning' });
       return;
     }
-    if (isNaN(oneWayReturn) || oneWayReturn < 0 || isNaN(includedKm) || includedKm < 0 || isNaN(extraKmRateVal) || extraKmRateVal < 0) {
+    if (isNaN(oneWayReturn) || oneWayReturn < 0) {
       appAlert(t('error'), t('errNonNegativeNumber'), undefined, { variant: 'warning' });
       return;
     }
@@ -180,8 +181,8 @@ export const AdminRateCard = ({ navigation }: any) => {
           advanceDepositPercent: Math.round(deposit),
           cancellationPolicyHours: Math.round(cancelWindow),
           outstationOneWayReturnAllowance: Math.round(oneWayReturn),
-          outstationIncludedKmPerDay: Math.round(includedKm),
-          outstationExtraKmRate: Math.round(extraKmRateVal * 100) / 100,
+          outstationIncludedKmPerDay: 0,
+          outstationExtraKmRate: 0,
           suvMultiplier: Math.round(suvMultVal * 100) / 100,
           luxuryMultiplier: Math.round(luxuryMultVal * 100) / 100,
           confirmationDepositAmount: Math.round(depositAmtVal),
@@ -287,11 +288,14 @@ export const AdminRateCard = ({ navigation }: any) => {
           </View>
         </AppCard>
 
-        {renderSection(t('adminRateSec1'), IndianRupee, 'primary', (
+        {renderSection(t('adminMinRateFloorsTitle'), IndianRupee, 'primary', (
           <>
-            {renderField(t('localDailyRateField'), dailyRateLocal, setDailyRateLocal, '800')}
-            {renderField(t('outstationDailyRateField'), dailyRateOutstation, setDailyRateOutstation, '1000')}
-            {renderField(t('multiDayDailyRateField'), multiDayDiscountDailyRate, setMultiDayDiscountDailyRate, '900')}
+            <Text style={[styles.sectionHelper, { color: colors.textSecondary }]}>
+              {t('adminMinRateFloorsSub', { min: MIN_ADMIN_FLOOR_RATE, max: MAX_DAILY_RATE_CAP })}
+            </Text>
+            {renderField(t('adminLocalMinField'), dailyRateLocal, setDailyRateLocal, '800')}
+            {renderField(t('adminMultiDayMinField'), multiDayDiscountDailyRate, setMultiDayDiscountDailyRate, '900')}
+            {renderField(t('adminOutstationMinField'), dailyRateOutstation, setDailyRateOutstation, '1000')}
           </>
         ))}
 
@@ -314,8 +318,6 @@ export const AdminRateCard = ({ navigation }: any) => {
         {renderSection(t('adminRateSec4'), Route, 'warning', (
           <>
             {renderField(t('outstationOneWayReturnField'), outstationOneWayReturnAllowance, setOutstationOneWayReturnAllowance, '500')}
-            {renderField(t('outstationIncludedKmField'), outstationIncludedKmPerDay, setOutstationIncludedKmPerDay, '250')}
-            {renderField(t('outstationExtraKmRateField'), outstationExtraKmRate, setOutstationExtraKmRate, '3')}
             {renderField(t('suvMultiplierField'), suvMultiplier, setSuvMultiplier, '1.15')}
             {renderField(t('luxuryMultiplierField'), luxuryMultiplier, setLuxuryMultiplier, '1.3')}
           </>
@@ -371,6 +373,7 @@ const styles = StyleSheet.create({
   sectionCard: { gap: theme.spacing.sm },
   sectionHead: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, marginBottom: theme.spacing.xs },
   sectionTitle: { flex: 1, fontSize: 16, fontWeight: '700' },
+  sectionHelper: { ...theme.typography.small, marginBottom: theme.spacing.xs },
   field: { gap: theme.spacing.xs },
   fieldLabel: { fontSize: 13, fontWeight: '600' },
   input: {

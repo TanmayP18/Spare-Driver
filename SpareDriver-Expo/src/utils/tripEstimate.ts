@@ -1,10 +1,11 @@
-import { StandardRateCard, TransmissionType, TripDirection, TripLocation, VehicleType } from '../types';
+import { DriverSummary, StandardRateCard, TransmissionType, TripDirection, TripLocation, VehicleType } from '../types';
 import {
   calculateDaysCount,
   calculateHybridBookingBreakdown,
   HybridBookingBreakdown,
 } from './pricingUtils';
 import { calculateMultiStopDistanceKm, roundDistanceKm } from './locationUtils';
+import { buildDriverRateCardSnapshot } from './rateCardUtils';
 
 /**
  * Live trip estimate built from the customer's TripRequirements (`searchParams`).
@@ -28,7 +29,9 @@ export interface TripEstimate {
 export function estimateTripFromSearchParams(
   searchParams: any,
   rateCard: StandardRateCard,
+  driver?: Partial<DriverSummary> | null,
 ): TripEstimate {
+  const effectiveRateCard = driver ? buildDriverRateCardSnapshot(driver, rateCard) : rateCard;
   const params = searchParams || {};
   const pickup: TripLocation | undefined = params.pickup;
   const stops: TripLocation[] = Array.isArray(params.stops) ? params.stops : [];
@@ -58,7 +61,7 @@ export function estimateTripFromSearchParams(
     tripDirection,
     distanceKm,
     foodArrangement,
-    rateCard,
+    rateCard: effectiveRateCard,
   });
 
   return {

@@ -29,6 +29,7 @@ import {
   calculateHybridBookingBreakdown,
   formatCurrency,
 } from '../../utils/pricingUtils';
+import { buildDriverRateCardSnapshot, resolveDriverRateCard, getAdminMinRates } from '../../utils/rateCardUtils';
 import { RateCardService } from '../../services/rateCardService';
 import { StandardRateCard, TransmissionType, TripDirection, TripLocation, VehicleType } from '../../types';
 import { FareBreakdownRows, getVehicleLabelKey } from '../../components/FareBreakdownRows';
@@ -79,12 +80,15 @@ export const BookingReview = ({ route, navigation }: any) => {
   const carModel: string | undefined =
     typeof searchParams.carModel === 'string' && searchParams.carModel.trim() ? searchParams.carModel.trim() : undefined;
 
-  let applicableDailyRate = isOutstation
-    ? (rateCard.dailyRateOutstation || 1000)
-    : (rateCard.dailyRateLocal || 800);
+  const resolvedDriverRates = resolveDriverRateCard(driver, getAdminMinRates(rateCard));
+  const driverRateSnapshot = buildDriverRateCardSnapshot(driver, rateCard);
 
-  if (daysCount > 1 && rateCard.multiDayDiscountDailyRate && rateCard.multiDayDiscountDailyRate > 0) {
-    applicableDailyRate = rateCard.multiDayDiscountDailyRate;
+  let applicableDailyRate = isOutstation
+    ? resolvedDriverRates.outstation
+    : resolvedDriverRates.local;
+
+  if (daysCount > 1) {
+    applicableDailyRate = resolvedDriverRates.multiDay;
   }
 
   const breakdown = calculateHybridBookingBreakdown({
@@ -97,10 +101,10 @@ export const BookingReview = ({ route, navigation }: any) => {
     tripDirection,
     distanceKm: resolvedDistanceKm,
     foodArrangement,
-    rateCard,
+    rateCard: driverRateSnapshot,
   });
   const estimatedCost = breakdown.totalEstimatedPrice;
-  const deposit = calculateConfirmationDepositBreakdown(estimatedCost, rateCard);
+  const deposit = calculateConfirmationDepositBreakdown(estimatedCost, driverRateSnapshot);
 
   const sendRequest = async () => {
     if (!termsAccepted) {
@@ -173,7 +177,7 @@ export const BookingReview = ({ route, navigation }: any) => {
           serviceType: isOutstation ? 'outstation_daily' : 'local_daily',
           indicativePrice: estimatedCost,
           estimatedRate: estimatedCost,
-          rateCardSnapshot: rateCard,
+          rateCardSnapshot: driverRateSnapshot,
           isReplacement: searchParams.isReplacement ? true : undefined,
           originalBookingId: searchParams.originalBookingId || undefined,
           replacementAttemptCount: searchParams.replacementAttemptCount,

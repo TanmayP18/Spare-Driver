@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, Pressable, Image, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, Pressable, Image, ActivityIndicator } from 'react-native';
+import { KeyboardAvoidingContainer, KeyboardAwareScrollView } from '../../components/KeyboardAwareScrollView';
 import { appAlert } from '../../utils/appDialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getAuth } from '@react-native-firebase/auth';
@@ -34,6 +35,7 @@ import { LegalTermsModal } from '../../components/LegalTermsModal';
 import { loadTrustedContacts, MAX_TRUSTED_CONTACTS } from '../../utils/safetyShareUtils';
 import { ReputationCard } from '../../components/ReputationCard';
 import { UpiPayoutCard } from '../../components/UpiPayoutCard';
+import { DriverRateCardEditor } from '../../components/DriverRateCardEditor';
 import { buildReputationInput, computeReputation } from '../../utils/reputationEngine';
 
 const TAB_BAR_CLEARANCE = 96;
@@ -177,13 +179,15 @@ export const DriverProfile = ({ navigation }: any) => {
   ];
 
   return (
-    <ScrollView
-      style={[styles.container, { backgroundColor: colors.background }]}
-      contentContainerStyle={[
-        styles.content,
-        { paddingTop: insets.top + theme.spacing.md, paddingBottom: insets.bottom + TAB_BAR_CLEARANCE },
-      ]}
-    >
+    <KeyboardAvoidingContainer style={[styles.container, { backgroundColor: colors.background }]}>
+      <KeyboardAwareScrollView
+        style={styles.container}
+        contentContainerStyle={[
+          styles.content,
+          { paddingTop: insets.top + theme.spacing.md, paddingBottom: insets.bottom + TAB_BAR_CLEARANCE },
+        ]}
+        keyboardShouldPersistTaps="handled"
+      >
       {/* HERO */}
       <AppCard variant="elevated" padding="lg">
         <View style={styles.heroRow}>
@@ -268,6 +272,13 @@ export const DriverProfile = ({ navigation }: any) => {
         onEdit={goEdit}
       />
 
+      {/* MY DAILY RATE CARD */}
+      <Text style={[styles.groupLabel, { color: colors.textSecondary }]}>{t('driverRateCardTitle')}</Text>
+      <DriverRateCardEditor
+        driver={profile}
+        onSaved={(updated) => setProfile(updated)}
+      />
+
       {/* APPEARANCE & LANGUAGE */}
       <Text style={[styles.groupLabel, { color: colors.textSecondary }]}>{t('c5b_appearanceLanguage')}</Text>
       <AppCard variant="elevated" padding="md">
@@ -335,7 +346,8 @@ export const DriverProfile = ({ navigation }: any) => {
         onClose={() => setContactsOpen(false)}
         onContactsChange={list => setContactCount(list.length)}
       />
-    </ScrollView>
+      </KeyboardAwareScrollView>
+    </KeyboardAvoidingContainer>
   );
 };
 

@@ -107,6 +107,16 @@ export const RegisterFormScreen = ({ route, navigation, pendingGoogleUser }: any
     }
     try {
       setOtpSending(true);
+      try {
+        const regCheck = await AuthService.checkPhoneRegistered(phone);
+        if (regCheck.registered && regCheck.role) {
+          const roleLabel = regCheck.role === 'driver' ? t('driverLabel') : t('customerLabel');
+          setOtpErrorText(t('authErrorPhoneAlreadyRegistered', { role: roleLabel }));
+          return;
+        }
+      } catch {
+        // Proceed cleanly if offline/rule-unavailable; registration submit re-checks.
+      }
       const result = await sendRegistrationOtp(phone, (key, params) => t(key as any, params as any));
       if (!result.ok) {
         setOtpErrorText(t(result.errorKey, { seconds: result.retryAfterSeconds ?? 0 }));
@@ -203,7 +213,12 @@ export const RegisterFormScreen = ({ route, navigation, pendingGoogleUser }: any
       }
     } catch (e: any) {
       const mapped = mapEmailAuthError(e);
-      setError(t(mapped.translationKey as any));
+      if (e?.code === 'auth/phone-already-registered') {
+        const roleLabel = e?.existingRole === 'driver' ? t('driverLabel') : t('customerLabel');
+        setError(t('authErrorPhoneAlreadyRegistered', { role: roleLabel }));
+      } else {
+        setError(t(mapped.translationKey as any));
+      }
     } finally {
       setLoading(false);
     }

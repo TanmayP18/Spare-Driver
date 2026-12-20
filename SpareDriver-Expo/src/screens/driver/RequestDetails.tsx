@@ -273,14 +273,14 @@ export const RequestDetails = ({ route, navigation }: any) => {
 
   const customerName = booking.customerSummary?.name || booking.customerName || t('customerLabel');
   const showBottomBar = !isLiveTrip && !isExpired;
-  const bottomBarHeight = 132 + (isActionable ? 132 : 0);
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <ScrollView
+        style={styles.container}
         contentContainerStyle={[
           styles.content,
-          { paddingBottom: (showBottomBar ? bottomBarHeight : theme.spacing.lg) + insets.bottom },
+          { paddingBottom: showBottomBar ? theme.spacing.lg : theme.spacing.lg + insets.bottom },
         ]}
       >
         {/* STATUS + CUSTOMER */}
@@ -491,6 +491,15 @@ export const RequestDetails = ({ route, navigation }: any) => {
           )}
         </AppCard>
 
+        {isActionable && (
+          <TermsConsentRow
+            checked={termsAccepted}
+            onChange={setTermsAccepted}
+            style={styles.termsConsentCard}
+            testID="driver-request-terms-consent"
+          />
+        )}
+
         {/* LIVE TRIP HANDOFF */}
         {isLiveTrip && (
           <AppCard variant="tinted" padding="md" style={styles.card}>
@@ -538,13 +547,6 @@ export const RequestDetails = ({ route, navigation }: any) => {
             },
           ]}
         >
-          {isActionable && (
-            <TermsConsentRow
-              checked={termsAccepted}
-              onChange={setTermsAccepted}
-              testID="driver-request-terms-consent"
-            />
-          )}
           <PrimaryButton
             title={t('acceptOffer')}
             onPress={() => handleAction('accepted')}
@@ -559,6 +561,7 @@ export const RequestDetails = ({ route, navigation }: any) => {
               variant="secondary"
               onPress={() => setShowChat(true)}
               style={styles.bottomHalf}
+              textStyle={styles.bottomActionLabel}
             />
             <TouchableOpacity
               style={[
@@ -570,7 +573,7 @@ export const RequestDetails = ({ route, navigation }: any) => {
               accessibilityRole="button"
               accessibilityLabel={t('declineOffer')}
             >
-              <Text style={[styles.declineText, { color: colors.danger }]} numberOfLines={1}>
+              <Text style={[styles.declineText, { color: colors.danger }]}>
                 {t('declineOffer')}
               </Text>
             </TouchableOpacity>
@@ -614,7 +617,7 @@ const styles = StyleSheet.create({
   },
   inlineNoticeText: { ...theme.typography.small, flex: 1, fontWeight: '600' },
   sectionTitle: { ...theme.typography.subheading, marginBottom: theme.spacing.sm },
-  sectionTitleInline: { ...theme.typography.subheading, flex: 1 },
+  sectionTitleInline: { ...theme.typography.subheading, flexShrink: 1 },
   routeBlock: { borderRadius: theme.radii.md, padding: theme.spacing.md },
   routeItem: { flexDirection: 'row', alignItems: 'flex-start' },
   routeIconCol: { width: 24, alignItems: 'center', marginRight: theme.spacing.sm },
@@ -654,15 +657,27 @@ const styles = StyleSheet.create({
   specValue: { ...theme.typography.bodyMd, fontWeight: '600' },
   foodRow: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     gap: theme.spacing.sm,
     borderRadius: theme.radii.md,
     padding: theme.spacing.sm,
   },
-  foodLabel: { ...theme.typography.small, flexShrink: 0 },
-  foodValue: { ...theme.typography.small, fontWeight: '600', flex: 1, textAlign: 'right' },
-  priceHeader: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm },
-  priceBadge: { paddingHorizontal: theme.spacing.sm, paddingVertical: theme.spacing.xxs, borderRadius: theme.radii.pill, flexShrink: 0 },
+  foodLabel: { ...theme.typography.small, flexShrink: 1, maxWidth: '48%' },
+  foodValue: { ...theme.typography.small, fontWeight: '600', flex: 1, flexShrink: 1, textAlign: 'right' },
+  priceHeader: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: theme.spacing.xs,
+  },
+  priceBadge: {
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: theme.spacing.xxs,
+    borderRadius: theme.radii.pill,
+    flexShrink: 1,
+    alignSelf: 'flex-start',
+  },
   priceBadgeText: { ...theme.typography.micro, fontWeight: '700' },
   rateValue: { ...theme.typography.title, fontVariant: ['tabular-nums'], marginVertical: theme.spacing.xs },
   offerBanner: { borderRadius: theme.radii.md, padding: theme.spacing.sm, marginTop: theme.spacing.sm },
@@ -674,26 +689,25 @@ const styles = StyleSheet.create({
   liveTitle: { ...theme.typography.subheading },
   liveSub: { ...theme.typography.small, marginTop: theme.spacing.xxs },
   liveBtn: { marginBottom: theme.spacing.xs },
+  termsConsentCard: { marginBottom: theme.spacing.md },
   bottomBar: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
     paddingHorizontal: theme.spacing.md,
     paddingTop: theme.spacing.sm,
     borderTopWidth: StyleSheet.hairlineWidth,
     gap: theme.spacing.sm,
   },
-  bottomRow: { flexDirection: 'row', gap: theme.spacing.sm },
-  bottomHalf: { flex: 1 },
+  bottomRow: { flexDirection: 'row', alignItems: 'stretch', gap: theme.spacing.sm },
+  bottomHalf: { flex: 1.7, paddingHorizontal: theme.spacing.sm },
+  bottomActionLabel: { fontSize: 14 },
   declineBtn: {
     flex: 1,
-    minHeight: theme.minTouch,
+    minHeight: 52,
     borderWidth: 1.5,
     borderRadius: theme.radii.md,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: theme.spacing.sm,
+    paddingVertical: theme.spacing.xs,
   },
-  declineText: { ...theme.typography.label, fontWeight: '700' },
+  declineText: { ...theme.typography.label, fontWeight: '700', textAlign: 'center' },
 });

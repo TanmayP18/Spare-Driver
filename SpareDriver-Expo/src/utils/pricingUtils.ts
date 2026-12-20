@@ -24,8 +24,9 @@ export const DEFAULT_STANDARD_RATE_CARD: StandardRateCard = {
   cancellationPolicyHours: 24,
   termsAndConditions: 'Platform standard daily rates. Fuel, parking, and toll taxes are borne by customer. Working duty 8 hours/day.',
   outstationOneWayReturnAllowance: 500,
-  outstationIncludedKmPerDay: 250,
-  outstationExtraKmRate: 3,
+  // Extra-distance surcharge beyond 250 km/day removed in V2 Sprint 1 (flat daily outstation rate).
+  outstationIncludedKmPerDay: 0,
+  outstationExtraKmRate: 0,
   suvMultiplier: 1.15,
   luxuryMultiplier: 1.3,
   confirmationDepositAmount: 200,
@@ -251,34 +252,17 @@ export function calculateOneWayReturnFee(params: {
 }
 
 /**
- * Calculates outstation long-drive fatigue surcharge beyond 250 km/day.
- * Only applies to outstation trips with valid distanceKm.
+ * Outstation long-drive extra-distance surcharge removed in V2 Sprint 1.
+ * Outstation pricing is now strictly a flat daily driver rate (kept exported as 0
+ * for backward compatibility with legacy booking records and callers).
  */
-export function calculateOutstationFatigueSurcharge(params: {
+export function calculateOutstationFatigueSurcharge(_params: {
   tripType: 'local' | 'outstation';
   daysCount: number;
   distanceKm?: number;
   rateCard?: StandardRateCard;
 }): number {
-  if (
-    params.tripType !== 'outstation' ||
-    params.distanceKm === undefined ||
-    params.distanceKm === null ||
-    !isFinite(params.distanceKm) ||
-    params.distanceKm <= 0
-  ) {
-    return 0;
-  }
-  const days = Math.max(1, params.daysCount || 1);
-  const includedPerDay =
-    params.rateCard?.outstationIncludedKmPerDay ??
-    DEFAULT_STANDARD_RATE_CARD.outstationIncludedKmPerDay ??
-    250;
-  const extraKmRate =
-    params.rateCard?.outstationExtraKmRate ??
-    DEFAULT_STANDARD_RATE_CARD.outstationExtraKmRate ??
-    3;
-  return Math.round(Math.max(0, params.distanceKm - includedPerDay * days) * extraKmRate);
+  return 0;
 }
 
 export interface HybridBookingBreakdownParams {
@@ -332,7 +316,7 @@ export interface HybridBookingBreakdown {
  * - Overtime (> standardDutyHours on 1-day trips)
  * - Night allowance is no longer charged (always 0; nightCount kept as informational)
  * - One-way return transit fee (local & outstation)
- * - Outstation long-drive fatigue surcharge (> 250 km/day)
+ * - Outstation flat daily driver rate (no extra-km surcharge beyond 250 km/day)
  * - Customer food-provided opt-out (₹0) vs allowance (daysCount × ₹500)
  */
 export function calculateHybridBookingBreakdown(
@@ -400,12 +384,8 @@ export function calculateHybridBookingBreakdown(
     rateCard: params.rateCard,
   });
 
-  const distanceSurchargeAmount = calculateOutstationFatigueSurcharge({
-    tripType: params.tripType,
-    daysCount: days,
-    distanceKm: params.distanceKm,
-    rateCard: params.rateCard,
-  });
+  // V2 Sprint 1: Outstation pricing is strictly flat daily rate (no ₹3/km extra distance surcharge).
+  const distanceSurchargeAmount = 0;
 
   const foodArrangement = params.foodArrangement || 'allowance';
   let foodAllowanceAmount = 0;

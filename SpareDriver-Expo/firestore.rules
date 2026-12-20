@@ -87,11 +87,30 @@ service cloud.firestore {
         && (!('dlVehicleClasses' in d) || (d.dlVehicleClasses is list && d.dlVehicleClasses.size() >= 1));
     }
 
+    // V2 Sprint 1: Validate driver-editable 3-tier daily rate card against Admin floors & ₹5,000 cap.
+    function validDriverRateCardUpdate() {
+      let d = request.resource.data;
+      let ratePath = /databases/$(database)/documents/system_settings/rate_card;
+      let minLocal = exists(ratePath) ? get(ratePath).data.get('dailyRateLocal', 800) : 800;
+      let minMulti = exists(ratePath) ? get(ratePath).data.get('multiDayDiscountDailyRate', 900) : 900;
+      let minOut = exists(ratePath) ? get(ratePath).data.get('dailyRateOutstation', 1000) : 1000;
+      return !changed().hasAny(['rateCard'])
+        || (resource.data.role == 'driver'
+            && d.rateCard is map
+            && d.rateCard.keys().hasOnly(['local', 'multiDay', 'outstation'])
+            && d.rateCard.local is number && d.rateCard.local >= minLocal && d.rateCard.local <= 5000
+            && d.rateCard.multiDay is number && d.rateCard.multiDay >= minMulti && d.rateCard.multiDay <= 5000
+            && d.rateCard.outstation is number && d.rateCard.outstation >= minOut && d.rateCard.outstation <= 5000);
+    }
+
     match /users/{userId} {
       allow read: if signedIn();
       allow create: if signedIn() && me() == userId && validNewUser(userId) && validVerificationProfileFields();
       allow update: if signedIn() && validVerificationProfileFields() && (
-        (me() == userId && !changed().hasAny(privilegedUserFields()))
+        (me() == userId
+          && request.resource.data.role == resource.data.role
+          && !changed().hasAny(privilegedUserFields())
+          && validDriverRateCardUpdate())
         || (me() == userId && ownerVerificationSubmission())
         // Spark-mode client transaction allowance; tighten once Cloud Functions are deployed:
         // Allow the reviewing counter-party to atomically update driver rating aggregates during ReviewService.submitReview.
@@ -206,6 +225,7 @@ service cloud.firestore {
         && (!('returnTransitAmount' in b) || (b.returnTransitAmount is number && b.returnTransitAmount >= 0))
         && (!('distanceSurchargeAmount' in b) || (b.distanceSurchargeAmount is number && b.distanceSurchargeAmount >= 0))
         && (!('foodAllowanceAmount' in b) || (b.foodAllowanceAmount is number && b.foodAllowanceAmount >= 0))
+        && (!('rateCardSnapshot' in b) || b.rateCardSnapshot is map)
         && b.pickupLocation is string && b.pickupLocation.size() > 0
         && b.date is string && b.date.size() > 0
         && (!('hasPrivateTripDetails' in b) || b.hasPrivateTripDetails is bool)
@@ -634,6 +654,21 @@ service cloud.firestore {
       allow create: if signedIn() && request.resource.data.requesterCustomerId == me();
       allow update: if signedIn() && (resource.data.driverId == me() || isAdmin());
       allow delete: if isAdmin();
+    }
+
+    // ---------- phone registry (V2 Sprint 1 single-role lock) ----------
+    // Privacy-safe index: normalized 10-digit Indian phone -> { role, createdAt } only.
+    // Single exact-phone `get` allowed during signup; listing/enumeration strictly forbidden.
+    match /phone_registry/{phone} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if request.auth != null
+        && phone.matches('^[6-9][0-9]{9}$')
+        && !exists(/databases/$(database)/documents/phone_registry/$(phone))
+        && request.resource.data.keys().hasOnly(['role', 'createdAt'])
+        && request.resource.data.role in ['driver', 'customer']
+        && request.resource.data.createdAt is string;
+      allow update, delete: if false;
     }
 
     // ---------- platform configuration (central rate card) ----------

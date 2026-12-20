@@ -19,6 +19,7 @@ import { FareBreakdownRows } from './FareBreakdownRows';
 import { formatRating } from '../utils/formatters';
 import { formatCurrency } from '../utils/pricingUtils';
 import { RateCardService } from '../services/rateCardService';
+import { getAdminMinRates, resolveDriverRateCard } from '../utils/rateCardUtils';
 import { useAppTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
 import { TripEstimate, estimateSubLabel } from '../utils/tripEstimate';
@@ -41,8 +42,8 @@ interface DriverCardProps {
 const MIN_DISPLAY_DAILY_RATE = 800;
 
 export const getDisplayDailyRate = (driver: DriverSummary): number => {
-  const cardRate = RateCardService.getCachedRateCard()?.dailyRateLocal || 0;
-  return Math.max(MIN_DISPLAY_DAILY_RATE, driver.dailyRateLocal || 0, cardRate);
+  const adminFloors = getAdminMinRates(RateCardService.getCachedRateCard());
+  return Math.max(MIN_DISPLAY_DAILY_RATE, resolveDriverRateCard(driver, adminFloors).local);
 };
 
 export const DriverCard: React.FC<DriverCardProps> = ({

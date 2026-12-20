@@ -125,11 +125,11 @@ describe('Phase 4A: Hybrid Pricing Engine, Food Opt-Out & Wage-Only Negotiation'
     expect(calculateOneWayReturnFee({ tripType: 'outstation', tripDirection: 'one_way', distanceKm: 120, rateCard })).toBe(500);
   });
 
-  test('Rule 5: Outstation long-drive fatigue surcharge beyond 250 km/day × daysCount', () => {
+  test('Rule 5: V2 Sprint 1 removes outstation extra-distance surcharge beyond 250 km/day (flat daily rate)', () => {
     expect(calculateOutstationFatigueSurcharge({ tripType: 'local', daysCount: 1, distanceKm: 400, rateCard })).toBe(0);
     expect(calculateOutstationFatigueSurcharge({ tripType: 'outstation', daysCount: 1, distanceKm: 250, rateCard })).toBe(0);
-    expect(calculateOutstationFatigueSurcharge({ tripType: 'outstation', daysCount: 1, distanceKm: 350, rateCard })).toBe(300);
-    expect(calculateOutstationFatigueSurcharge({ tripType: 'outstation', daysCount: 2, distanceKm: 550, rateCard })).toBe(150);
+    expect(calculateOutstationFatigueSurcharge({ tripType: 'outstation', daysCount: 1, distanceKm: 350, rateCard })).toBe(0);
+    expect(calculateOutstationFatigueSurcharge({ tripType: 'outstation', daysCount: 2, distanceKm: 550, rateCard })).toBe(0);
   });
 
   test('Rule 6: Deterministic night window overlap (22:00-06:00) for HH:MM and hh:mm AM/PM', () => {

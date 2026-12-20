@@ -18,6 +18,7 @@ import { DriverService } from '../src/services/driverService';
 import {
   AuthService,
   buildUserProfilePayload,
+  checkPhoneRegistryConflict,
   getGoogleWebClientId,
   isEmailPasswordSignupInFlight,
   isGoogleAuthUser,
@@ -29,6 +30,7 @@ import { translations } from '../src/i18n/translations';
 
 const mockUsersDb = new Map<string, any>();
 const mockDocsDb = new Map<string, any>();
+const mockPhoneRegistryDb = new Map<string, any>();
 
 let mockFirebaseCurrentUser: any = null;
 const mockDeleteUser = jest.fn(async () => {
@@ -72,6 +74,8 @@ jest.mock('@react-native-firebase/auth', () => ({
 const mockSetDoc = jest.fn(async (docRef: any, data: any) => {
   if (docRef.path?.includes('driverVerifications')) {
     mockDocsDb.set(docRef.path, { ...data, id: docRef.id });
+  } else if (docRef.path?.startsWith('phone_registry/')) {
+    mockPhoneRegistryDb.set(docRef.id, { ...data });
   } else {
     mockUsersDb.set(docRef.id, { ...data, id: docRef.id });
   }
@@ -82,7 +86,9 @@ jest.mock('@react-native-firebase/firestore', () => ({
   collection: (_db: any, ...parts: string[]) => ({ name: parts[parts.length - 1], path: parts.join('/') }),
   doc: (_db: any, ...parts: string[]) => ({ id: parts[parts.length - 1], path: parts.join('/') }),
   getDoc: jest.fn(async (docRef: any) => {
-    const data = mockUsersDb.get(docRef.id);
+    const data = docRef.path?.startsWith('phone_registry/')
+      ? mockPhoneRegistryDb.get(docRef.id)
+      : mockUsersDb.get(docRef.id);
     return {
       exists: () => !!data,
       data: () => data,
@@ -499,6 +505,47 @@ describe('Phase 1: Manual Driver Verification & Google Sign-In', () => {
       expect(isEmailPasswordSignupInFlight()).toBe(false);
     });
 
+    test('V2 Sprint 1: Single-role phone_registry blocks duplicate signup across roles while keeping existing logins working', async () => {
+      expect(checkPhoneRegistryConflict(undefined, 'driver')).toEqual({ blocked: false });
+      expect(checkPhoneRegistryConflict('customer', 'driver')).toEqual({ blocked: true, existingRole: 'customer' });
+      expect(checkPhoneRegistryConflict('driver', 'driver')).toEqual({ blocked: true, existingRole: 'driver' });
+
+      // Existing account without a phone_registry entry can still log in cleanly
+      mockPhoneRegistryDb.clear();
+      await AuthService.login('test_driver1@gmail.com', 'TestPass@2026');
+      expect(mockSignInWithEmail).toHaveBeenCalled();
+
+      // Seed registry entry as 'customer' using minimal non-PII fields
+      mockPhoneRegistryDb.set('9822999888', { role: 'customer', createdAt: '2026-12-20T00:00:00.000Z' });
+      mockCreateUserWithEmail.mockClear();
+
+      // Attempt new driver signup with the same phone -> blocked BEFORE creating Auth user
+      await expect(
+        AuthService.registerDriver({
+          fullName: 'Duplicate Driver',
+          email: 'dup_driver@example.com',
+          phone: '+91 98229-99888',
+          password: 'StrongPassword123',
+          experience: 5,
+        })
+      ).rejects.toMatchObject({ code: 'auth/phone-already-registered', existingRole: 'customer' });
+      expect(mockCreateUserWithEmail).not.toHaveBeenCalled();
+
+      // Fresh phone succeeds and writes ONLY { role, createdAt } to phone_registry
+      await AuthService.registerDriver({
+        fullName: 'Fresh Driver',
+        email: 'fresh_driver@example.com',
+        phone: '+919822777666',
+        password: 'StrongPassword123',
+        experience: 5,
+      });
+      expect(mockPhoneRegistryDb.get('9822777666')).toEqual({
+        role: 'driver',
+        createdAt: expect.any(String),
+      });
+      expect(Object.keys(mockPhoneRegistryDb.get('9822777666')).sort()).toEqual(['createdAt', 'role']);
+    });
+
     test('mapEmailAuthError maps auth and Firestore errors to valid trilingual keys', () => {
       const codes = [
         'auth/invalid-credential',
@@ -507,6 +554,7 @@ describe('Phase 1: Manual Driver Verification & Google Sign-In', () => {
         'auth/invalid-email',
         'auth/user-disabled',
         'auth/email-already-in-use',
+        'auth/phone-already-registered',
         'auth/weak-password',
         'auth/too-many-requests',
         'auth/network-request-failed',

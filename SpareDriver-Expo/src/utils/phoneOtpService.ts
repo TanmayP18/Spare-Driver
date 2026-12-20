@@ -15,7 +15,12 @@
  */
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
-import { NOTIFICATION_CHANNELS, ensureNotificationPermissions } from './localNotificationService';
+import {
+  NOTIFICATION_CHANNELS,
+  configureNotificationHandler,
+  ensureNotificationChannels,
+  ensureNotificationPermissions,
+} from './localNotificationService';
 
 export const OTP_LENGTH = 6;
 export const OTP_EXPIRY_MS = 5 * 60 * 1000;
@@ -89,6 +94,10 @@ export function getOtpResendSecondsLeft(rawPhone: string, now: number = Date.now
 }
 
 async function deliverCode(code: string, translate: OtpTranslate): Promise<boolean> {
+  // Always ensure the foreground handler and Android MAX channel exist before
+  // requesting POST_NOTIFICATIONS or scheduling on a fresh logged-out install.
+  configureNotificationHandler();
+  await ensureNotificationChannels();
   const granted = await ensureNotificationPermissions();
   if (!granted) return false;
   try {

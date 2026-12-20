@@ -264,6 +264,8 @@ export interface Booking {
   // Two-party Trip Start & Completion Confirmations (Phase 4)
   startConfirmation?: TripConfirmationAudit;
   completionConfirmation?: TripConfirmationAudit | null;
+  tripStartedAt?: string;
+  startOdometerKm?: number;
   midTripCancelRequest?: MidTripCancelRequest;
   safetyEscalation?: boolean;
   cancellationPenaltyFrozen?: boolean;
@@ -292,6 +294,60 @@ export interface Booking {
   // V2 Sprint 2 Mutual Trip Extension
   pendingExtension?: TripExtensionRequest | null;
   extensionHistory?: TripExtensionHistoryEntry[];
+  // V2 Sprint 3 Billing Transparency & Handover Loop
+  haltAgreement?: OutstationHaltAgreement;
+  postTripHandover?: PostTripHandover | null;
+  finalSettlement?: FinalSettlementSnapshot | null;
+}
+
+export interface OutstationHaltAgreement {
+  mealsArrangement: 'customer_provides' | 'allowance_500';
+  overnightStay?: 'customer_arranges' | 'driver_arranges';
+  overnightHaltNote?: string;
+  returnType: 'round_trip' | 'one_way_drop';
+  returnTravelNote?: string;
+  lockedAtAcceptance?: boolean;
+}
+
+export interface PostTripHandover {
+  startOdometerKm?: number | null;
+  endOdometerKm: number;
+  totalDistanceKm?: number | null;
+  odometerPhotoUri: string;
+  exteriorPhotoUris?: string[];
+  driverNote?: string;
+  submittedAt: string;
+  submittedBy: string;
+  customerSignOffStatus: 'pending' | 'confirmed_ok' | 'issue_reported';
+  customerRespondedAt?: string;
+  customerIssueNote?: string;
+  customerIssuePhotoUri?: string;
+}
+
+export interface FinalSettlementSnapshot {
+  baseTripTotal: number;
+  baseWageExcludingFood: number;
+  extensionExtraTotal: number;
+  extensionAddedDays: number;
+  overtimeHours: number;
+  overtimeAmount: number;
+  foodAllowanceAmount: number;
+  mealsProvidedByCustomer: boolean;
+  nightCharges: number;
+  extraKmCharge: number;
+  grossTotal: number;
+  depositTotal: number;
+  driverDepositAdvance: number;
+  platformFeePaid: number;
+  balancePayableToDriver: number;
+  elapsedMinutes: number;
+  dutyThresholdMinutes: number;
+  startOdometerKm?: number | null;
+  endOdometerKm?: number | null;
+  totalDistanceDrivenKm?: number | null;
+  startedAt?: string | null;
+  completedAt: string;
+  isIndicativeIntermediarySummary: true;
 }
 
 export interface TripExtensionRequest {
@@ -323,6 +379,7 @@ export interface TripExtensionHistoryEntry {
   newTotalAmount: number;
   addedAmount: number;
   extraBonusAmount: number;
+  foodAllowanceAdded?: number;
   newBalanceDue: number;
   note?: string;
   requestedAt: string;

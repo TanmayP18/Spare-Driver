@@ -79,6 +79,18 @@ import {
 } from '../../utils/trustHandoverUtils';
 import { TripMapView } from '../../components/TripMapView';
 import { FareBreakdownRows, getVehicleLabelKey } from '../../components/FareBreakdownRows';
+import { OutstationHaltCard } from '../../components/OutstationHaltCard';
+import { LiveTripMeterCard } from '../../components/LiveTripMeterCard';
+import { PostTripHandoverModal, PostTripHandoverSubmission } from '../../components/PostTripHandoverModal';
+import { PostTripSignOffCard } from '../../components/PostTripSignOffCard';
+import { isHaltAgreementLocked } from '../../utils/haltAgreementUtils';
+import { resolveStartOdometerKm } from '../../utils/liveTripMeterUtils';
+
+const parseStartOdoFromRecord = (rec: CarHandoverRecord | null | undefined): number | null => {
+  if (!rec?.startOdometerKm) return null;
+  const n = Number(String(rec.startOdometerKm).replace(/[^\d]/g, ''));
+  return Number.isFinite(n) && n >= 0 ? Math.round(n) : null;
+};
 import {
   computeNegotiatedBookingTotal,
   formatCurrency,
@@ -127,6 +139,7 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
   const [actionLoading, setActionLoading] = useState(false);
   const [showStartOtp, setShowStartOtp] = useState(false);
   const [showCompletionModal, setShowCompletionModal] = useState(false);
+  const [showPostTripHandoverModal, setShowPostTripHandoverModal] = useState(false);
   const [odometerInput, setOdometerInput] = useState('');
   const [tollsInput, setTollsInput] = useState('');
   const [completionNoteInput, setCompletionNoteInput] = useState('');
@@ -290,7 +303,35 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
         return;
       }
     }
-    setShowCompletionModal(true);
+    setShowPostTripHandoverModal(true);
+  };
+
+  const handleSubmitPostTripHandover = async (payload: PostTripHandoverSubmission) => {
+    if (!bookingId || actionLoading) return;
+    setActionLoading(true);
+    try {
+      const startOdo = resolveStartOdometerKm(booking) ?? parseStartOdoFromRecord(handoverRecord);
+      await BookingService.requestTripCompletion(bookingId, {
+        odometerReading: payload.endOdometerKm,
+        postTripHandover: {
+          endOdometerKm: payload.endOdometerKm,
+          odometerPhotoUri: payload.odometerPhotoUri,
+          exteriorPhotoUris: payload.exteriorPhotoUris,
+          driverNote: payload.driverNote,
+          startOdometerKm: startOdo,
+        },
+      });
+      setShowPostTripHandoverModal(false);
+      appAlert(t('completionRequestedTitle'), t('completionRequestedMessage'), undefined, {
+        variant: 'success',
+      });
+    } catch (e: any) {
+      appAlert(t('error'), e?.message || t('failedRequestTripCompletion'), undefined, {
+        variant: 'danger',
+      });
+    } finally {
+      setActionLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -1135,6 +1176,7 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
                   )}
                   <PrimaryButton
                     title={actionLoading ? t('loading') : t('requestCompleteTrip')}
+                    icon={Flag}
                     onPress={handleRequestTripCompletion}
                     disabled={actionLoading || !endGate.allowed || hasPendingExt}
                     fullWidth
@@ -1254,6 +1296,32 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
               </View>
             ))}
           </AppCard>
+        ) : null}
+
+        {/* Feature 7: Upfront Outstation & Halt Agreement (read-only) */}
+        {booking.haltAgreement ? (
+          <OutstationHaltCard
+            mode="readonly"
+            agreement={booking.haltAgreement}
+            isMultiDay={Boolean(booking.isMultiDay || (booking.daysCount ?? 1) > 1)}
+            locked={isHaltAgreementLocked(booking)}
+            style={styles.card}
+          />
+        ) : null}
+
+        {/* Feature 3: Live Shared Trip Meter / Locked Final Settlement Receipt */}
+        {booking.status === 'in_progress' || booking.status === 'completed' ? (
+          <LiveTripMeterCard booking={booking} role="driver" style={styles.card} />
+        ) : null}
+
+        {/* Feature 6: Post-Trip Car Handover Status Card */}
+        {booking.postTripHandover ? (
+          <PostTripSignOffCard
+            handover={booking.postTripHandover}
+            role="driver"
+            canCustomerAct={false}
+            style={styles.card}
+          />
         ) : null}
 
         {/* Payment split */}
@@ -1467,6 +1535,14 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
           onSaved={setHandoverRecord}
         />
       ) : null}
+
+      <PostTripHandoverModal
+        visible={showPostTripHandoverModal}
+        onClose={() => setShowPostTripHandoverModal(false)}
+        startOdometerKm={resolveStartOdometerKm(booking) ?? parseStartOdoFromRecord(handoverRecord)}
+        submitting={actionLoading}
+        onSubmit={handleSubmitPostTripHandover}
+      />
 
       <BottomSheetModal
         visible={showCompletionModal}

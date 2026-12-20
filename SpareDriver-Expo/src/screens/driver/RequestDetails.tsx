@@ -32,6 +32,8 @@ import {
   getVehicleMultiplier,
 } from '../../utils/pricingUtils';
 import { FareBreakdownRows, getVehicleLabelKey } from '../../components/FareBreakdownRows';
+import { OutstationHaltCard } from '../../components/OutstationHaltCard';
+import { isHaltAgreementLocked } from '../../utils/haltAgreementUtils';
 import { buildPickupNavigationUrl, canViewExactTripLocation, manualLocation } from '../../utils/locationUtils';
 import { AppCard } from '../../components/AppCard';
 import { IconBadge } from '../../components/IconBadge';
@@ -420,6 +422,17 @@ export const RequestDetails = ({ route, navigation }: any) => {
             </View>
           ) : null}
         </AppCard>
+
+        {/* Feature 7: Upfront Outstation & Halt Agreement (read-only) */}
+        {booking.haltAgreement && (
+          <OutstationHaltCard
+            mode="readonly"
+            agreement={booking.haltAgreement}
+            isMultiDay={Boolean(isMultiDay)}
+            locked={isHaltAgreementLocked(booking)}
+            style={styles.card}
+          />
+        )}
 
         {/* PRICING & NEGOTIATION */}
         <AppCard variant="elevated" padding="md" style={styles.card}>

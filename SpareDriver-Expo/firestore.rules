@@ -232,7 +232,16 @@ service cloud.firestore {
         && (!('isReplacement' in b) || b.isReplacement is bool)
         && (!('replacementAttemptCount' in b) || (b.replacementAttemptCount is number && b.replacementAttemptCount >= 0 && b.replacementAttemptCount <= 2))
         && (!('stopAreas' in b) || (b.stopAreas is list && b.stopAreas.size() <= 5))
-        && (!('stopsCount' in b) || (b.stopsCount is number && b.stopsCount >= 0 && b.stopsCount <= 5));
+        && (!('stopsCount' in b) || (b.stopsCount is number && b.stopsCount >= 0 && b.stopsCount <= 5))
+        && (!('haltAgreement' in b) || (
+            b.haltAgreement is map
+            && b.haltAgreement.mealsArrangement in ['customer_provides', 'allowance_500']
+            && b.haltAgreement.returnType in ['round_trip', 'one_way_drop']
+            && (!('overnightStay' in b.haltAgreement) || b.haltAgreement.overnightStay in ['customer_arranges', 'driver_arranges'])
+            && (!('overnightHaltNote' in b.haltAgreement) || (b.haltAgreement.overnightHaltNote is string && b.haltAgreement.overnightHaltNote.size() <= 120))
+            && (!('returnTravelNote' in b.haltAgreement) || (b.haltAgreement.returnTravelNote is string && b.haltAgreement.returnTravelNote.size() <= 120))
+            && b.haltAgreement.get('lockedAtAcceptance', false) == false
+        ));
     }
 
     // Valid price negotiation fields
@@ -400,14 +409,14 @@ service cloud.firestore {
       let s0 = before.status;
       let s1 = after.status;
 
-      // Price fields never mutate once established
+      // Price & locked halt agreement fields never mutate once established
       let priceUntouched = !changed().hasAny([
         'agreedPrice', 'agreedDriverWage', 'agreedVia', 'estimatedRate', 'indicativePrice',
         'rateCardSnapshot', 'currentOffer',
         'foodAllowanceAmount', 'foodArrangement', 'baseDriverWage',
         'overtimeHours', 'overtimeAmount', 'nightCount', 'nightAllowanceAmount',
         'returnTransitAmount', 'distanceSurchargeAmount',
-        'vehicleType', 'transmission', 'tripDirection'
+        'vehicleType', 'transmission', 'tripDirection', 'haltAgreement'
       ]);
 
       return (
@@ -415,7 +424,8 @@ service cloud.firestore {
         (role == 'customer' && s0 == 'accepted' && s1 == 'in_progress' && priceUntouched
             && 'startConfirmation' in before && before.startConfirmation.status == 'pending'
             && after.startConfirmation.status == 'confirmed'
-            && changed().hasOnly(['status', 'startConfirmation', 'updatedAt']))
+            && changed().hasOnly(['status', 'startConfirmation', 'tripStartedAt', 'startOdometerKm', 'updatedAt'])
+            && (!('startOdometerKm' in after) || (after.startOdometerKm is number && after.startOdometerKm >= 0)))
         // driver requests start / customer reports safety concern (status remains accepted)
         || (role == 'driver' && s0 == 'accepted' && s1 == 'accepted' && priceUntouched
             && after.startConfirmation.status == 'pending'
@@ -428,9 +438,29 @@ service cloud.firestore {
             && 'completionConfirmation' in before && before.completionConfirmation.status == 'pending'
             && after.completionConfirmation.status == 'confirmed'
             && (!('escrowStatus' in after) || after.escrowStatus in ['released_to_driver', 'not_required'])
-            && changed().hasOnly(['status', 'completionConfirmation', 'escrowStatus', 'driverCompensationAmount', 'driverSettlementAmount', 'updatedAt']))
-        // driver requests completion with optional odometer, tolls/extras, and note (status remains in_progress)
+            && (!changed().hasAny(['postTripHandover']) || (
+                'postTripHandover' in before && before.postTripHandover is map
+                && after.postTripHandover is map
+                && after.postTripHandover.endOdometerKm == before.postTripHandover.endOdometerKm
+                && after.postTripHandover.odometerPhotoUri == before.postTripHandover.odometerPhotoUri
+                && after.postTripHandover.submittedBy == before.postTripHandover.submittedBy
+                && after.postTripHandover.customerSignOffStatus in ['confirmed_ok', 'issue_reported']
+                && (!('customerIssueNote' in after.postTripHandover)
+                    || (after.postTripHandover.customerIssueNote is string && after.postTripHandover.customerIssueNote.size() <= 300))
+            ))
+            && (!changed().hasAny(['finalSettlement']) || (
+                after.finalSettlement is map
+                && after.finalSettlement.nightCharges == 0
+                && after.finalSettlement.extraKmCharge == 0
+                && after.finalSettlement.isIndicativeIntermediarySummary == true
+                && after.finalSettlement.grossTotal is number && after.finalSettlement.grossTotal >= 0
+                && after.finalSettlement.balancePayableToDriver is number && after.finalSettlement.balancePayableToDriver >= 0
+            ))
+            && changed().hasOnly(['status', 'completionConfirmation', 'postTripHandover', 'finalSettlement',
+                                  'escrowStatus', 'driverCompensationAmount', 'driverSettlementAmount', 'updatedAt']))
+        // driver requests completion with optional odometer, tolls/extras, note, and Feature 6 postTripHandover
         || (role == 'driver' && s0 == 'in_progress' && s1 == 'in_progress' && priceUntouched
+            && (!('pendingExtension' in before) || before.pendingExtension == null || before.pendingExtension.status != 'pending')
             && after.completionConfirmation.status == 'pending'
             && (!('odometerReading' in after.completionConfirmation)
                 || (after.completionConfirmation.odometerReading is number && after.completionConfirmation.odometerReading >= 0))
@@ -438,7 +468,21 @@ service cloud.firestore {
                 || (after.completionConfirmation.tollOrExtraCharges is number && after.completionConfirmation.tollOrExtraCharges >= 0))
             && (!('notes' in after.completionConfirmation)
                 || (after.completionConfirmation.notes is string && after.completionConfirmation.notes.size() <= 200))
-            && changed().hasOnly(['completionConfirmation', 'updatedAt']))
+            && (!changed().hasAny(['postTripHandover']) || (
+                after.postTripHandover is map
+                && after.postTripHandover.submittedBy == me()
+                && after.postTripHandover.customerSignOffStatus == 'pending'
+                && after.postTripHandover.endOdometerKm is number && after.postTripHandover.endOdometerKm >= 0
+                && after.postTripHandover.odometerPhotoUri is string && after.postTripHandover.odometerPhotoUri.size() > 0
+                && (!('startOdometerKm' in after.postTripHandover)
+                    || after.postTripHandover.startOdometerKm == null
+                    || (after.postTripHandover.startOdometerKm is number && after.postTripHandover.endOdometerKm >= after.postTripHandover.startOdometerKm))
+                && (!('exteriorPhotoUris' in after.postTripHandover)
+                    || (after.postTripHandover.exteriorPhotoUris is list && after.postTripHandover.exteriorPhotoUris.size() <= 3))
+                && (!('driverNote' in after.postTripHandover)
+                    || (after.postTripHandover.driverNote is string && after.postTripHandover.driverNote.size() <= 200))
+            ))
+            && changed().hasOnly(['completionConfirmation', 'postTripHandover', 'updatedAt']))
         // split mid-trip cancellation — Path A: customer requests early end (stays in_progress)
         || (role == 'customer' && s0 == 'in_progress' && s1 == 'in_progress' && priceUntouched
             && 'midTripCancelRequest' in after

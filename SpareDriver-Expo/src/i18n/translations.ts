@@ -1963,9 +1963,9 @@ export const translations: Translations = {
     hi: '🚗 ड्राइवर पहुंच गया / शुरू करने का अनुरोध करें',
   },
   requestCompleteTrip: {
-    en: '🏁 Request Trip Completion',
-    mr: '🏁 सहल पूर्ण करण्याची विनंती करा',
-    hi: '🏁 यात्रा पूरी करने का अनुरोध करें',
+    en: 'Request Trip Completion',
+    mr: 'सहल पूर्ण करण्याची विनंती करा',
+    hi: 'यात्रा पूरी करने का अनुरोध करें',
   },
   waitingCustomerConfirmation: {
     en: 'Waiting for Customer Confirmation...',
@@ -2244,9 +2244,9 @@ export const translations: Translations = {
     hi: 'चालक ने {date} की यात्रा को पूर्ण चिह्नित किया है। कृपया सुरक्षित आगमन की पुष्टि करें।',
   },
   status_confirm_arrival: {
-    en: '🏁 Confirm Arrival',
-    mr: '🏁 आगमन पुष्टी करा',
-    hi: '🏁 आगमन की पुष्टि करें',
+    en: 'Confirm Arrival',
+    mr: 'आगमन पुष्टी करा',
+    hi: 'आगमन की पुष्टि करें',
   },
   status_driver_arrived: {
     en: '🚖 Driver Arrived',
@@ -2794,9 +2794,9 @@ export const translations: Translations = {
     hi: '🚗 चालक पहुंच गए हैं! यात्रा शुरू करने के लिए पुष्टि करें।',
   },
   completionReqBannerHome: {
-    en: '🏁 Driver requested completion! Tap to confirm arrival.',
-    mr: '🏁 चालकाने प्रवास पूर्ण विनंती पाठवली आहे! आगमन पुष्टी करा.',
-    hi: '🏁 चालक ने यात्रा समाप्ति का अनुरोध भेजा है! आगमन की पुष्टि करें।',
+    en: 'Driver requested completion! Tap to confirm arrival.',
+    mr: 'चालकाने प्रवास पूर्ण विनंती पाठवली आहे! आगमन पुष्टी करा.',
+    hi: 'चालक ने यात्रा समाप्ति का अनुरोध भेजा है! आगमन की पुष्टि करें।',
   },
   bookingStatistics: {
     en: 'Booking Statistics',
@@ -3019,9 +3019,9 @@ export const translations: Translations = {
     hi: '🚗 यात्रा नियंत्रण देखें',
   },
   completeTripBtn: {
-    en: '🏁 Complete Trip',
-    mr: '🏁 प्रवास पूर्ण करा',
-    hi: '🏁 यात्रा पूरी करें',
+    en: 'Complete Trip',
+    mr: 'प्रवास पूर्ण करा',
+    hi: 'यात्रा पूरी करें',
   },
   failedUpdateBookingStatus: {
     en: 'Failed to update booking status.',
@@ -3084,9 +3084,9 @@ export const translations: Translations = {
     hi: 'बुकिंग अनुरोध स्थिति: {status}।',
   },
   navigateToPickupBtn: {
-    en: '🧭 Navigate to Pickup (Google Maps Turn-by-Turn)',
-    mr: '🧭 पिकअपकडे नेव्हिगेट करा (Google Maps)',
-    hi: '🧭 पिकअप पर नेविगेट करें (Google Maps)',
+    en: 'Navigate to Pickup (Google Maps Turn-by-Turn)',
+    mr: 'पिकअपकडे नेव्हिगेट करा (Google Maps)',
+    hi: 'पिकअप पर नेविगेट करें (Google Maps)',
   },
   pickupPrivacyNotice: {
     en: '🔒 Exact pickup address & turn-by-turn navigation will unlock once you accept this trip request.',
@@ -3099,9 +3099,9 @@ export const translations: Translations = {
     hi: '🚗 यात्रा पक्की व स्वीकृत',
   },
   tripInProgressTitle: {
-    en: '🏁 Trip In Progress',
-    mr: '🏁 प्रवास सुरू आहे',
-    hi: '🏁 यात्रा प्रगति पर है',
+    en: 'Trip In Progress',
+    mr: 'प्रवास सुरू आहे',
+    hi: 'यात्रा प्रगति पर है',
   },
   arrivalRequestPendingNote: {
     en: '⏳ Arrival request sent. Waiting for customer confirmation.',
@@ -4607,19 +4607,19 @@ export const translations: Translations = {
     hi: 'यात्रा मार्ग पूर्वावलोकन',
   },
   navigateToPickupCta: {
-    en: '🧭 Navigate to Pickup',
-    mr: '🧭 पिकअपकडे नेव्हिगेट करा',
-    hi: '🧭 पिकअप के लिए नेविगेट करें',
+    en: 'Navigate to Pickup',
+    mr: 'पिकअपकडे नेव्हिगेट करा',
+    hi: 'पिकअप के लिए नेविगेट करें',
   },
   previewFullRouteBtn: {
-    en: '🗺️ Preview Full Route in Maps',
-    mr: '🗺️ मॅप्समध्ये पूर्ण मार्ग पहा',
-    hi: '🗺️ मैप्स में पूरा मार्ग देखें',
+    en: 'Preview Full Route in Maps',
+    mr: 'मॅप्समध्ये पूर्ण मार्ग पहा',
+    hi: 'मैप्स में पूरा मार्ग देखें',
   },
   navigateFullRouteCta: {
-    en: '🧭 Navigate Full Route',
-    mr: '🧭 पूर्ण मार्गावर नेव्हिगेट करा',
-    hi: '🧭 पूरे मार्ग पर नेविगेट करें',
+    en: 'Navigate Full Route',
+    mr: 'पूर्ण मार्गावर नेव्हिगेट करा',
+    hi: 'पूरे मार्ग पर नेविगेट करें',
   },
   goToLegBtn: {
     en: 'Go',
@@ -8085,6 +8085,416 @@ export const translations: Translations = {
     en: 'Approve or decline the pending trip extension request before ending this trip.',
     mr: 'प्रवास संपवण्यापूर्वी प्रलंबित प्रवास वाढ विनंती मंजूर किंवा नाकारा.',
     hi: 'इस यात्रा को समाप्त करने से पहले लंबित विस्तार अनुरोध को मंजूर या अस्वीकार करें।',
+  },
+  haltCardTitle: {
+    en: 'Outstation & Halt Agreement',
+    mr: 'बाहेरगाव आणि मुक्काम करार',
+    hi: 'आउटस्टेशन और ठहराव समझौता',
+  },
+  haltCardSubtitleEdit: {
+    en: 'Confirm upfront before requesting; locked once driver accepts.',
+    mr: 'विनंती करण्यापूर्वी आगाऊ निश्चित करा; चालकाने स्वीकारल्यावर लॉक होईल.',
+    hi: 'अनुरोध से पहले स्पष्ट तय करें; चालक की स्वीकृति के बाद लॉक होगा।',
+  },
+  haltCardSubtitleReadonly: {
+    en: 'Agreed upfront trip terms for meals, stay, and return.',
+    mr: 'जेवण, मुक्काम आणि परतीच्या प्रवासाच्या पूर्व-निश्चित अटी.',
+    hi: 'भोजन, ठहराव और वापसी की पूर्व-निर्धारित शर्तें।',
+  },
+  haltLockedBadge: {
+    en: 'Locked',
+    mr: 'लॉक केले',
+    hi: 'लॉक किया गया',
+  },
+  haltUpfrontBadge: {
+    en: 'Upfront Terms',
+    mr: 'पूर्व-निश्चित अटी',
+    hi: 'पूर्व शर्तें',
+  },
+  haltMealsLabel: {
+    en: 'Driver Meals',
+    mr: 'चालकाचे जेवण',
+    hi: 'चालक का भोजन',
+  },
+  haltMealsCustomer: {
+    en: 'Customer provides (₹0)',
+    mr: 'ग्राहक देणार (₹0)',
+    hi: 'ग्राहक देगा (₹0)',
+  },
+  haltMealsAllowance: {
+    en: '₹500/day allowance',
+    mr: '₹500/दिवस भत्ता',
+    hi: '₹500/दिन भत्ता',
+  },
+  haltStayLabel: {
+    en: 'Overnight Stay',
+    mr: 'रात्रीचा मुक्काम',
+    hi: 'रात का ठहराव',
+  },
+  haltStayCustomer: {
+    en: 'Customer arranges',
+    mr: 'ग्राहक व्यवस्था करेल',
+    hi: 'ग्राहक व्यवस्था करेगा',
+  },
+  haltStayDriver: {
+    en: 'Driver arranges',
+    mr: 'चालक व्यवस्था करेल',
+    hi: 'चालक व्यवस्था करेगा',
+  },
+  haltStayNotePlaceholder: {
+    en: 'Optional halt note (e.g. lodge/rest room details)',
+    mr: 'पर्यायी मुक्काम टीप (उदा. राहण्याची व्यवस्था)',
+    hi: 'वैकल्पिक ठहराव नोट (जैसे लॉज/आराम कक्ष)',
+  },
+  haltReturnLabel: {
+    en: 'Return Type',
+    mr: 'परतीचा प्रकार',
+    hi: 'वापसी प्रकार',
+  },
+  haltReturnRound: {
+    en: 'Round-Trip',
+    mr: 'जाण्या-येण्याचा (राउंड-ट्रिप)',
+    hi: 'राउंड-ट्रिप (आना-जाना)',
+  },
+  haltReturnOneWay: {
+    en: 'One-Way Drop',
+    mr: 'एकतर्फी ड्रॉप',
+    hi: 'वन-वे ड्रॉप',
+  },
+  haltReturnNotePlaceholder: {
+    en: 'Required: return travel note (e.g. bus/train fare ₹400 settled separately)',
+    mr: 'आवश्यक: परतीच्या प्रवासाची टीप (उदा. बस/रेल्वे भाडे ₹400 वेगळे)',
+    hi: 'आवश्यक: वापसी यात्रा नोट (जैसे बस/ट्रेन किराया ₹400 अलग से)',
+  },
+  haltErrOvernightRequired: {
+    en: 'Please select who arranges the driver overnight stay.',
+    mr: 'कृपया चालकाच्या रात्रीच्या मुक्कामाची व्यवस्था कोण करेल ते निवडा.',
+    hi: 'कृपया चुनें कि चालक के रात के ठहराव की व्यवस्था कौन करेगा।',
+  },
+  haltErrReturnNoteRequired: {
+    en: 'Please enter a short return travel note for a One-Way Drop trip.',
+    mr: 'कृपया एकतर्फी ड्रॉप प्रवासासाठी परतीच्या प्रवासाची थोडक्यात टीप लिहा.',
+    hi: 'कृपया वन-वे ड्रॉप यात्रा के लिए वापसी यात्रा का संक्षिप्त नोट दर्ज करें।',
+  },
+  meterTitleLive: {
+    en: 'Live Shared Trip Meter',
+    mr: 'लाइव्ह सामायिक प्रवास मीटर',
+    hi: 'लाइव साझा यात्रा मीटर',
+  },
+  meterTitleFinal: {
+    en: 'Final Settlement Receipt',
+    mr: 'अंतिम सेटलमेंट पावती',
+    hi: 'अंतिम निपटान रसीद',
+  },
+  meterStartedAt: {
+    en: 'Started: {time}',
+    mr: 'सुरू वेळ: {time}',
+    hi: 'शुरू समय: {time}',
+  },
+  meterStartTimePending: {
+    en: 'Start timestamp syncing…',
+    mr: 'सुरू वेळ सिंक होत आहे…',
+    hi: 'प्रारंभ समय सिंक हो रहा है…',
+  },
+  meterBadgeLive: {
+    en: 'LIVE',
+    mr: 'लाइव्ह',
+    hi: 'लाइव',
+  },
+  meterBadgeLocked: {
+    en: 'LOCKED',
+    mr: 'लॉक',
+    hi: 'लॉक',
+  },
+  meterElapsedDutyLabel: {
+    en: 'Elapsed Duty Time',
+    mr: 'झालेला ड्युटी वेळ',
+    hi: 'बीता ड्यूटी समय',
+  },
+  meterDutyLimitLabel: {
+    en: 'Included Limit (+ grace)',
+    mr: 'समाविष्ट मर्यादा (+ सवलत)',
+    hi: 'शामिल सीमा (+ ग्रेस)',
+  },
+  meterBaseTripLabel: {
+    en: 'Agreed Base Driver Fare',
+    mr: 'ठरलेले मूळ चालक भाडे',
+    hi: 'निर्धारित मूल चालक किराया',
+  },
+  meterBaseAndExtLabel: {
+    en: 'Base Fare + Extensions (+{days}d)',
+    mr: 'मूळ भाडे + वाढीव दिवस (+{days} दि.)',
+    hi: 'मूल किराया + विस्तार (+{days} दिन)',
+  },
+  meterFoodProvidedLabel: {
+    en: 'Driver Meals (Provided by customer)',
+    mr: 'चालकाचे जेवण (ग्राहक देणार)',
+    hi: 'चालक का भोजन (ग्राहक द्वारा)',
+  },
+  meterFoodAllowanceLabel: {
+    en: 'Food Allowance ({days} day(s))',
+    mr: 'जेवण भत्ता ({days} दिवस)',
+    hi: 'भोजन भत्ता ({days} दिन)',
+  },
+  meterOvertimeGraceLabel: {
+    en: 'Overtime (15 min grace active)',
+    mr: 'ओव्हरटाइम (15 मि. सवलत)',
+    hi: 'ओवरटाइम (15 मि. ग्रेस लागू)',
+  },
+  meterOvertimeChargedLabel: {
+    en: 'Overtime ({hours} hr × ₹100/hr)',
+    mr: 'ओव्हरटाइम ({hours} तास × ₹100/तास)',
+    hi: 'ओवरटाइम ({hours} घंटे × ₹100/घंटा)',
+  },
+  meterNightLabel: {
+    en: 'Night Charges',
+    mr: 'रात्रीचे शुल्क',
+    hi: 'रात्रि शुल्क',
+  },
+  meterExtraKmLabel: {
+    en: 'Extra Distance Charge',
+    mr: 'अतिरिक्त अंतर शुल्क',
+    hi: 'अतिरिक्त दूरी शुल्क',
+  },
+  meterExtraKmWithDistLabel: {
+    en: 'Extra Distance Charge ({km} km driven)',
+    mr: 'अतिरिक्त अंतर शुल्क ({km} किमी प्रवास)',
+    hi: 'अतिरिक्त दूरी शुल्क ({km} किमी चले)',
+  },
+  meterAdvancePaidLabel: {
+    en: 'Less Deposit Advance ({deposit} − {fee} fee)',
+    mr: 'वजा ठेव आगाऊ ({deposit} − {fee} शुल्क)',
+    hi: 'घटाएं जमा अग्रिम ({deposit} − {fee} शुल्क)',
+  },
+  meterBalanceCollectDriver: {
+    en: 'Collect Direct from Customer',
+    mr: 'ग्राहकाकडून थेट घ्यायची रक्कम',
+    hi: 'ग्राहक से सीधे लेने योग्य',
+  },
+  meterBalancePayCustomer: {
+    en: 'Balance Payable Direct to Driver',
+    mr: 'चालकाला थेट द्यायची बाकी रक्कम',
+    hi: 'चालक को सीधे देय शेष',
+  },
+  meterGrossTotalHint: {
+    en: 'Indicative gross total: {amount}',
+    mr: 'अंदाजित एकूण रक्कम: {amount}',
+    hi: 'सांकेतिक कुल राशि: {amount}',
+  },
+  meterIntermediaryDisclaimer: {
+    en: 'Indicative settlement summary (IT Act Sec 79 intermediary); final payment settles directly between customer and driver.',
+    mr: 'अंदाजित सेटलमेंट सारांश (IT कायदा कलम 79 मध्यस्थ); अंतिम रक्कम ग्राहक व चालक यांच्यात थेट सेटल होते.',
+    hi: 'सांकेतिक निपटान सारांश (IT अधिनियम धारा 79 मध्यस्थ); अंतिम भुगतान ग्राहक और चालक के बीच सीधे होता है।',
+  },
+  handoverModalTitle: {
+    en: 'Post-Trip Car Handover',
+    mr: 'प्रवासानंतर कार हँडओव्हर',
+    hi: 'यात्रा उपरांत कार हैंडओवर',
+  },
+  handoverModalSubtitle: {
+    en: 'Record the ending odometer reading and 1 odometer photo before requesting trip completion.',
+    mr: 'प्रवास समाप्तीची विनंती करण्यापूर्वी शेवटचे ओडोमीटर वाचन व 1 फोटो नोंदवा.',
+    hi: 'यात्रा समाप्ति का अनुरोध करने से पहले अंतिम ओडोमीटर रीडिंग और 1 फोटो दर्ज करें।',
+  },
+  handoverLockedStartLabel: {
+    en: 'Locked Start Odometer: {km} km',
+    mr: 'लॉक केलेले सुरुवातीचे ओडोमीटर: {km} किमी',
+    hi: 'लॉक किया गया प्रारंभिक ओडोमीटर: {km} किमी',
+  },
+  handoverEndOdoLabel: {
+    en: 'Ending Odometer (km) *',
+    mr: 'शेवटचे ओडोमीटर (किमी) *',
+    hi: 'अंतिम ओडोमीटर (किमी) *',
+  },
+  handoverEndOdoPlaceholder: {
+    en: 'e.g. 42180',
+    mr: 'उदा. 42180',
+    hi: 'जैसे 42180',
+  },
+  handoverDistancePreview: {
+    en: 'Distance driven: {km} km (₹0 extra km charge)',
+    mr: 'एकूण प्रवास अंतर: {km} किमी (₹0 अतिरिक्त किमी शुल्क)',
+    hi: 'कुल चली दूरी: {km} किमी (₹0 अतिरिक्त किमी शुल्क)',
+  },
+  handoverOdoPhotoLabel: {
+    en: 'Ending Odometer Photo *',
+    mr: 'शेवटच्या ओडोमीटरचा फोटो *',
+    hi: 'अंतिम ओडोमीटर फोटो *',
+  },
+  handoverTapToCaptureOdo: {
+    en: 'Tap to take or choose odometer photo',
+    mr: 'ओडोमीटर फोटो घेण्यासाठी किंवा निवडण्यासाठी टॅप करा',
+    hi: 'ओडोमीटर फोटो लेने या चुनने के लिए टैप करें',
+  },
+  handoverPhotoRetake: {
+    en: 'Tap to retake',
+    mr: 'पुन्हा घेण्यासाठी टॅप करा',
+    hi: 'दोबारा लेने के लिए टैप करें',
+  },
+  handoverExteriorOptionalLabel: {
+    en: 'Exterior Photos (Optional, up to {max})',
+    mr: 'बाहेरील फोटो (पर्यायी, कमाल {max})',
+    hi: 'बाहरी फोटो (वैकल्पिक, अधिकतम {max})',
+  },
+  handoverAddPhoto: {
+    en: 'Add',
+    mr: 'जोडा',
+    hi: 'जोड़ें',
+  },
+  handoverRemovePhoto: {
+    en: 'Remove photo',
+    mr: 'फोटो काढा',
+    hi: 'फोटो हटाएं',
+  },
+  handoverDriverNoteLabel: {
+    en: 'Handover Note (Optional)',
+    mr: 'हँडओव्हर टीप (पर्यायी)',
+    hi: 'हैंडओवर नोट (वैकल्पिक)',
+  },
+  handoverDriverNotePlaceholder: {
+    en: 'e.g. Car parked safely at gate; keys handed over',
+    mr: 'उदा. कार सुरक्षित पार्क केली; चाव्या सुपूर्द केल्या',
+    hi: 'जैसे कार सुरक्षित पार्क की गई; चाबी सौंप दी गई',
+  },
+  handoverSubmitCompletionBtn: {
+    en: 'Submit Handover & Request Completion',
+    mr: 'हँडओव्हर सबमिट करा आणि समाप्तीची विनंती करा',
+    hi: 'हैंडओवर सबमिट करें और समाप्ति का अनुरोध करें',
+  },
+  handoverErrOdoRequired: {
+    en: 'Please enter the ending odometer reading.',
+    mr: 'कृपया शेवटचे ओडोमीटर वाचन टाका.',
+    hi: 'कृपया अंतिम ओडोमीटर रीडिंग दर्ज करें।',
+  },
+  handoverErrOdoInvalid: {
+    en: 'Enter a valid whole-number odometer reading.',
+    mr: 'कृपया वैध पूर्ण संख्या ओडोमीटर वाचन टाका.',
+    hi: 'कृपया मान्य पूर्ण संख्या ओडोमीटर रीडिंग दर्ज करें।',
+  },
+  handoverErrOdoLessThanStart: {
+    en: 'Ending odometer cannot be less than starting odometer ({start} km).',
+    mr: 'शेवटचे ओडोमीटर सुरुवातीच्या ओडोमीटरपेक्षा ({start} किमी) कमी असू शकत नाही.',
+    hi: 'अंतिम ओडोमीटर प्रारंभिक ओडोमीटर ({start} किमी) से कम नहीं हो सकता।',
+  },
+  handoverErrPhotoRequired: {
+    en: 'Please add 1 ending odometer photo before submitting.',
+    mr: 'सबमिट करण्यापूर्वी कृपया 1 शेवटच्या ओडोमीटरचा फोटो जोडा.',
+    hi: 'सबमिट करने से पहले कृपया 1 अंतिम ओडोमीटर फोटो जोड़ें।',
+  },
+  handoverPhotoRequiredTitle: {
+    en: 'Odometer Photo Required',
+    mr: 'ओडोमीटर फोटो आवश्यक',
+    hi: 'ओडोमीटर फोटो आवश्यक',
+  },
+  handoverPhotoTooLargeTitle: {
+    en: 'Photo Too Large',
+    mr: 'फोटो खूप मोठा आहे',
+    hi: 'फोटो बहुत बड़ा है',
+  },
+  handoverPhotoTooLargeBody: {
+    en: 'This photo is {kb} KB. Please take a closer photo or choose a smaller image under 140 KB.',
+    mr: 'हा फोटो {kb} KB चा आहे. कृपया 140 KB पेक्षा लहान फोटो निवडा.',
+    hi: 'यह फोटो {kb} KB का है। कृपया 140 KB से छोटा फोटो चुनें।',
+  },
+  handoverSignOffTitle: {
+    en: 'Post-Trip Car Handover',
+    mr: 'प्रवासानंतर कार हँडओव्हर',
+    hi: 'यात्रा उपरांत कार हैंडओवर',
+  },
+  handoverZeroKmChargeNote: {
+    en: 'Odometer is informational only — ₹0 extra km charge.',
+    mr: 'ओडोमीटर फक्त माहितीसाठी — ₹0 अतिरिक्त किमी शुल्क.',
+    hi: 'ओडोमीटर केवल जानकारी हेतु — ₹0 अतिरिक्त किमी शुल्क।',
+  },
+  handoverStartKmLabel: {
+    en: 'Start',
+    mr: 'सुरुवात',
+    hi: 'प्रारंभ',
+  },
+  handoverEndKmLabel: {
+    en: 'End',
+    mr: 'शेवट',
+    hi: 'अंत',
+  },
+  handoverDrivenLabel: {
+    en: 'Driven',
+    mr: 'प्रवास',
+    hi: 'दूरी',
+  },
+  handoverStatusConfirmedOk: {
+    en: 'Car Returned OK — Confirmed by Customer',
+    mr: 'कार व्यवस्थित परत मिळाली — ग्राहकाने पुष्टी केली',
+    hi: 'कार सुरक्षित वापस मिली — ग्राहक द्वारा पुष्ट',
+  },
+  handoverStatusAutoClosed: {
+    en: 'Handover Auto-Closed — No issue reported within 2 hours',
+    mr: 'हँडओव्हर आपोआप बंद — 2 तासांत कोणतीही तक्रार नाही',
+    hi: 'हैंडओवर स्वतः बंद — 2 घंटे में कोई शिकायत नहीं',
+  },
+  handoverStatusIssueReported: {
+    en: 'Issue Reported at Handover',
+    mr: 'हँडओव्हरदरम्यान तक्रार नोंदवली',
+    hi: 'हैंडओवर पर समस्या रिपोर्ट की गई',
+  },
+  handoverStatusPendingTimer: {
+    en: 'Awaiting sign-off · Auto-closes in {mins} min',
+    mr: 'पुष्टीची प्रतीक्षा · {mins} मि. मध्ये आपोआप बंद होईल',
+    hi: 'पुष्टि की प्रतीक्षा · {mins} मि. में स्वतः बंद होगा',
+  },
+  handoverDriverNoteReadonly: {
+    en: 'Driver note',
+    mr: 'चालकाची टीप',
+    hi: 'चालक का नोट',
+  },
+  handoverIssueLoggedTitle: {
+    en: 'Reported Handover Issue (Proof Saved)',
+    mr: 'नोंदवलेली हँडओव्हर तक्रार (पुरावा जतन)',
+    hi: 'दर्ज हैंडओवर समस्या (प्रमाण सुरक्षित)',
+  },
+  handoverConfirmOkBtn: {
+    en: 'Car Returned OK & Confirm',
+    mr: 'कार व्यवस्थित मिळाली आणि पुष्टी करा',
+    hi: 'कार सही मिली और पुष्टि करें',
+  },
+  handoverReportIssueBtn: {
+    en: 'Report an Issue',
+    mr: 'समस्या नोंदवा',
+    hi: 'समस्या रिपोर्ट करें',
+  },
+  handoverIssueNoteLabel: {
+    en: 'Describe the issue *',
+    mr: 'समस्येचे वर्णन करा *',
+    hi: 'समस्या का विवरण दें *',
+  },
+  handoverIssueNotePlaceholder: {
+    en: 'e.g. Minor scratch on left bumper noted at return',
+    mr: 'उदा. परत करताना डाव्या बंपरवर ओरखडा आढळला',
+    hi: 'जैसे वापसी पर बाएँ बम्पर पर खरोंच दिखी',
+  },
+  handoverAddIssuePhoto: {
+    en: 'Attach Issue Photo (Optional)',
+    mr: 'समस्येचा फोटो जोडा (पर्यायी)',
+    hi: 'समस्या का फोटो संलग्न करें (वैकल्पिक)',
+  },
+  handoverIssuePhotoAdded: {
+    en: 'Issue photo attached (tap to replace)',
+    mr: 'फोटो जोडला (बदलण्यासाठी टॅप करा)',
+    hi: 'फोटो संलग्न (बदलने के लिए टैप करें)',
+  },
+  handoverSubmitIssueBtn: {
+    en: 'Submit Issue & Close Trip',
+    mr: 'समस्या नोंदवा व प्रवास पूर्ण करा',
+    hi: 'समस्या भेजें और यात्रा बंद करें',
+  },
+  handoverIssueRequiredTitle: {
+    en: 'Issue Description Required',
+    mr: 'समस्येचे वर्णन आवश्यक',
+    hi: 'समस्या का विवरण आवश्यक',
+  },
+  handoverIssueRequiredBody: {
+    en: 'Please enter at least 5 characters describing the issue before submitting.',
+    mr: 'कृपया सबमिट करण्यापूर्वी समस्येचे किमान 5 अक्षरांचे वर्णन लिहा.',
+    hi: 'कृपया सबमिट करने से पहले समस्या का कम से कम 5 अक्षरों में विवरण लिखें।',
   },
   extBlockConfirmCompletionCust: {
     en: 'Withdraw your pending trip extension request before confirming completion.',

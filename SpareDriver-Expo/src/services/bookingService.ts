@@ -66,7 +66,9 @@ import {
   hasDriverDateConflict,
   resolveBookingStartEndIso,
 } from '../utils/tripExtensionUtils';
-import { TripExtensionHistoryEntry } from '../types';
+import { PostTripHandover, TripExtensionHistoryEntry } from '../types';
+import { buildFinalSettlementSnapshot, resolveStartOdometerKm } from '../utils/liveTripMeterUtils';
+import { MAX_EXTERIOR_PHOTOS, validateEndOdometer } from '../utils/postTripHandoverUtils';
 
 export { getCanonicalBookingStatus };
 
@@ -1107,7 +1109,11 @@ export const BookingService = {
   /**
    * Two-Party Trip Start: Customer confirms driver arrival and begins trip.
    */
-  confirmTripStart: async (bookingId: string, location?: { lat: number; lng: number }): Promise<Booking> => {
+  confirmTripStart: async (
+    bookingId: string,
+    location?: { lat: number; lng: number },
+    options?: { startOdometerKm?: number }
+  ): Promise<Booking> => {
     const db = getFirestore();
     const uid = getAuth().currentUser?.uid;
     if (!uid) throw new BookingRuleError('unauthenticated', 'User must be signed in.');
@@ -1130,7 +1136,7 @@ export const BookingService = {
         );
       }
 
-      const update = buildTripStartConfirmation(b, uid, new Date().toISOString(), location);
+      const update = buildTripStartConfirmation(b, uid, new Date().toISOString(), location, options);
       tx.update(bookingRef, update);
       updatedBooking = { ...b, ...update };
     });
@@ -1204,6 +1210,13 @@ export const BookingService = {
       tollOrExtraCharges?: number;
       notes?: string;
       location?: { lat: number; lng: number };
+      postTripHandover?: {
+        endOdometerKm: number;
+        odometerPhotoUri: string;
+        exteriorPhotoUris?: string[];
+        driverNote?: string;
+        startOdometerKm?: number | null;
+      };
     }
   ): Promise<Booking> => {
     const db = getFirestore();
@@ -1235,7 +1248,51 @@ export const BookingService = {
         );
       }
 
-      const update = buildTripCompletionRequest(b, uid, new Date().toISOString(), details);
+      const nowIso = new Date().toISOString();
+      let handoverPayload: PostTripHandover | undefined;
+      if (details?.postTripHandover) {
+        const startOdo =
+          resolveStartOdometerKm(b) ??
+          (typeof details.postTripHandover.startOdometerKm === 'number' &&
+          Number.isFinite(details.postTripHandover.startOdometerKm)
+            ? Math.round(details.postTripHandover.startOdometerKm)
+            : null);
+        const odoCheck = validateEndOdometer(details.postTripHandover.endOdometerKm, startOdo);
+        if (!odoCheck.ok) {
+          throw new BookingRuleError(
+            'invalid_odometer',
+            odoCheck.errorKey === 'handoverErrOdoLessThanStart'
+              ? `Ending odometer cannot be less than starting odometer (${startOdo} km).`
+              : 'Please enter a valid ending odometer reading.'
+          );
+        }
+        if (!details.postTripHandover.odometerPhotoUri) {
+          throw new BookingRuleError('missing_odometer_photo', 'An ending odometer photo is required.');
+        }
+        const trimmedNote = details.postTripHandover.driverNote?.trim();
+        const extPhotos = Array.isArray(details.postTripHandover.exteriorPhotoUris)
+          ? details.postTripHandover.exteriorPhotoUris.filter(Boolean).slice(0, MAX_EXTERIOR_PHOTOS)
+          : [];
+        handoverPayload = sanitizeForFirestore({
+          startOdometerKm: startOdo,
+          endOdometerKm: odoCheck.value,
+          totalDistanceKm: odoCheck.distanceDrivenKm,
+          odometerPhotoUri: details.postTripHandover.odometerPhotoUri,
+          ...(extPhotos.length > 0 ? { exteriorPhotoUris: extPhotos } : {}),
+          ...(trimmedNote ? { driverNote: trimmedNote.slice(0, 200) } : {}),
+          submittedAt: nowIso,
+          submittedBy: uid,
+          customerSignOffStatus: 'pending' as const,
+        });
+      }
+
+      const update = buildTripCompletionRequest(b, uid, nowIso, {
+        odometerReading: handoverPayload ? handoverPayload.endOdometerKm : details?.odometerReading,
+        tollOrExtraCharges: details?.tollOrExtraCharges,
+        notes: details?.notes,
+        location: details?.location,
+        ...(handoverPayload ? { postTripHandover: handoverPayload } : {}),
+      });
       tx.update(bookingRef, update);
       updatedBooking = { ...b, ...update };
     });
@@ -1262,7 +1319,15 @@ export const BookingService = {
   /**
    * Two-Party Trip Completion: Customer confirms arrival and marks trip completed.
    */
-  confirmTripCompletion: async (bookingId: string, location?: { lat: number; lng: number }): Promise<Booking> => {
+  confirmTripCompletion: async (
+    bookingId: string,
+    location?: { lat: number; lng: number },
+    handoverSignOff?: {
+      status: 'confirmed_ok' | 'issue_reported';
+      note?: string;
+      photoUri?: string;
+    }
+  ): Promise<Booking> => {
     const db = getFirestore();
     const uid = getAuth().currentUser?.uid;
     if (!uid) throw new BookingRuleError('unauthenticated', 'User must be signed in.');
@@ -1292,8 +1357,16 @@ export const BookingService = {
         );
       }
 
-      const update = buildTripCompletionConfirmation(b, uid, new Date().toISOString(), location);
-      tx.update(bookingRef, update);
+      const nowIso = new Date().toISOString();
+      const endOdo =
+        b.postTripHandover?.endOdometerKm ?? b.completionConfirmation?.odometerReading ?? null;
+      const finalSettlement = buildFinalSettlementSnapshot(b, nowIso, endOdo);
+
+      const update = buildTripCompletionConfirmation(b, uid, nowIso, location, {
+        handoverSignOff,
+        finalSettlement,
+      });
+      tx.update(bookingRef, sanitizeForFirestore(update));
       updatedBooking = { ...b, ...update };
     });
 
@@ -1509,6 +1582,9 @@ export const BookingService = {
       newTotalAmount: pending.proposedTotalAmount,
       addedAmount: pending.proposedExtraAmount,
       extraBonusAmount: pending.extraBonusAmount,
+      ...(typeof pending.foodAllowanceAdded === 'number'
+        ? { foodAllowanceAdded: pending.foodAllowanceAdded }
+        : {}),
       newBalanceDue: pending.newBalanceDue,
       ...(pending.note ? { note: pending.note } : {}),
       requestedAt: pending.requestedAt,

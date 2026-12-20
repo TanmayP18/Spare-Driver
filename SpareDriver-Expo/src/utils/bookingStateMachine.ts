@@ -3,7 +3,9 @@ import {
   BookingStatus,
   CancellationPolicyOutcome,
   EscrowStatus,
+  FinalSettlementSnapshot,
   PaymentMode,
+  PostTripHandover,
   PriceOffer,
 } from '../types';
 import {
@@ -351,6 +353,7 @@ export function buildOfferAcceptanceUpdate(
     agreedAt: nowIso,
     agreedVia: 'negotiated',
     ...escrowFields,
+    ...(b.haltAgreement ? { haltAgreement: { ...b.haltAgreement, lockedAtAcceptance: true } } : {}),
     currentOffer: accepted,
     negotiationHistory: replaceInHistory(b.negotiationHistory || [], accepted),
   };
@@ -396,6 +399,7 @@ export function buildStandardAcceptanceUpdate(
     agreedAt: nowIso,
     agreedVia: 'standard',
     ...escrowFields,
+    ...(b.haltAgreement ? { haltAgreement: { ...b.haltAgreement, lockedAtAcceptance: true } } : {}),
   };
   if (b.currentOffer?.status === 'pending') {
     const superseded: PriceOffer = { ...b.currentOffer, status: 'superseded' };
@@ -667,7 +671,8 @@ export function buildTripStartConfirmation(
   b: Booking,
   actorUid: string,
   nowIso: string,
-  location?: { lat: number; lng: number }
+  location?: { lat: number; lng: number },
+  options?: { startOdometerKm?: number }
 ): Partial<Booking> {
   if (b.status !== 'accepted') {
     throw new BookingRuleError('invalid_status', `Trip can only be confirmed from accepted status (current: ${b.status}).`);
@@ -686,9 +691,18 @@ export function buildTripStartConfirmation(
   };
   if (location) startConfirmation.customerLocation = location;
 
+  const startOdo =
+    typeof options?.startOdometerKm === 'number' &&
+    Number.isFinite(options.startOdometerKm) &&
+    options.startOdometerKm >= 0
+      ? Math.round(options.startOdometerKm)
+      : undefined;
+
   return {
     status: 'in_progress',
     startConfirmation,
+    tripStartedAt: nowIso,
+    ...(startOdo !== undefined ? { startOdometerKm: startOdo } : {}),
     updatedAt: nowIso,
   };
 }
@@ -730,6 +744,7 @@ export function buildTripCompletionRequest(
     tollOrExtraCharges?: number;
     notes?: string;
     location?: { lat: number; lng: number };
+    postTripHandover?: PostTripHandover;
   }
 ): Partial<Booking> {
   if (b.status !== 'in_progress') {
@@ -753,7 +768,11 @@ export function buildTripCompletionRequest(
     requestedBy: 'driver',
     requestedAt: nowIso,
   };
-  if (details?.odometerReading !== undefined) completionConfirmation.odometerReading = details.odometerReading;
+  if (details?.odometerReading !== undefined) {
+    completionConfirmation.odometerReading = details.odometerReading;
+  } else if (details?.postTripHandover?.endOdometerKm !== undefined) {
+    completionConfirmation.odometerReading = details.postTripHandover.endOdometerKm;
+  }
   if (details?.tollOrExtraCharges !== undefined) {
     completionConfirmation.tollOrExtraCharges = Math.round(details.tollOrExtraCharges);
   }
@@ -764,6 +783,7 @@ export function buildTripCompletionRequest(
 
   return {
     completionConfirmation,
+    ...(details?.postTripHandover ? { postTripHandover: details.postTripHandover } : {}),
     updatedAt: nowIso,
   };
 }
@@ -927,7 +947,15 @@ export function buildTripCompletionConfirmation(
   b: Booking,
   actorUid: string,
   nowIso: string,
-  location?: { lat: number; lng: number }
+  location?: { lat: number; lng: number },
+  options?: {
+    handoverSignOff?: {
+      status: 'confirmed_ok' | 'issue_reported';
+      note?: string;
+      photoUri?: string;
+    };
+    finalSettlement?: FinalSettlementSnapshot;
+  }
 ): Partial<Booking> {
   if (b.status !== 'in_progress') {
     throw new BookingRuleError('invalid_status', `Trip can only be confirmed from in_progress status (current: ${b.status}).`);
@@ -946,9 +974,26 @@ export function buildTripCompletionConfirmation(
   };
   if (location) completionConfirmation.customerLocation = location;
 
+  let nextHandover: PostTripHandover | undefined;
+  if (b.postTripHandover && options?.handoverSignOff) {
+    nextHandover = {
+      ...b.postTripHandover,
+      customerSignOffStatus: options.handoverSignOff.status,
+      customerRespondedAt: nowIso,
+      ...(options.handoverSignOff.note?.trim()
+        ? { customerIssueNote: options.handoverSignOff.note.trim().slice(0, 300) }
+        : {}),
+      ...(options.handoverSignOff.photoUri
+        ? { customerIssuePhotoUri: options.handoverSignOff.photoUri }
+        : {}),
+    };
+  }
+
   return {
     status: 'completed',
     completionConfirmation,
+    ...(nextHandover ? { postTripHandover: nextHandover } : {}),
+    ...(options?.finalSettlement ? { finalSettlement: options.finalSettlement } : {}),
     ...(b.escrowStatus === 'held'
       ? {
           escrowStatus: 'released_to_driver' as EscrowStatus,

@@ -75,6 +75,10 @@ import { canEndTripToday, canStartTripToday } from '../../utils/tripDateGateUtil
 import { canRequestTripExtension, getEffectiveBookingPricing, resolveBookingStartEndIso } from '../../utils/tripExtensionUtils';
 import { formatIsoToDisplay } from '../../utils/scheduleUtils';
 import { TripExtensionModal } from '../../components/TripExtensionModal';
+import { OutstationHaltCard } from '../../components/OutstationHaltCard';
+import { LiveTripMeterCard } from '../../components/LiveTripMeterCard';
+import { PostTripSignOffCard } from '../../components/PostTripSignOffCard';
+import { isHaltAgreementLocked } from '../../utils/haltAgreementUtils';
 import { CalendarPlus } from 'lucide-react-native';
 
 const InfoRow = ({ icon: Icon, label, value, valueColor }: { icon: any; label: string; value: string; valueColor?: string }) => {
@@ -435,11 +439,15 @@ export const BookingDetails = ({ route, navigation }: any) => {
     ], { variant: 'warning' });
   };
 
-  const handleConfirmTripCompletion = async () => {
+  const handleConfirmTripCompletion = async (handoverSignOff?: {
+    status: 'confirmed_ok' | 'issue_reported';
+    note?: string;
+    photoUri?: string;
+  }) => {
     if (!bookingId || actionLoading) return;
     setActionLoading(true);
     try {
-      await BookingService.confirmTripCompletion(bookingId);
+      await BookingService.confirmTripCompletion(bookingId, undefined, handoverSignOff);
       appAlert(
         t('tripCompletedTitle') || 'Trip Completed!',
         t('tripCompletedPrompt') || 'Thank you for riding with Spare Driver! Please take a moment to rate and review your driver.',
@@ -839,8 +847,32 @@ export const BookingDetails = ({ route, navigation }: any) => {
           </AppCard>
         )}
 
-        {/* PRIMARY ACTION: CONFIRM COMPLETION */}
-        {isCompletionPending && (
+        {/* Feature 6: Two-Sided Post-Trip Car Handover Sign-Off (when submitted by driver) */}
+        {booking.postTripHandover && (
+          <PostTripSignOffCard
+            handover={booking.postTripHandover}
+            role="customer"
+            canCustomerAct={isCompletionPending}
+            actionBlockedReason={
+              hasPendingExt
+                ? t('extBlockConfirmCompletionCust')
+                : !endGate.allowed
+                ? endGate.isMultiDay
+                  ? t('gateEndMultiDayOnOrAfter', { date: endGate.effectiveEndDateDisplay })
+                  : t('gateEndNotBeforeStart', { date: endGate.effectiveEndDateDisplay })
+                : null
+            }
+            submitting={actionLoading}
+            onConfirmOk={() => handleConfirmTripCompletion({ status: 'confirmed_ok' })}
+            onReportIssue={(note, photoUri) =>
+              handleConfirmTripCompletion({ status: 'issue_reported', note, photoUri })
+            }
+            style={styles.cardGap}
+          />
+        )}
+
+        {/* PRIMARY ACTION: CONFIRM COMPLETION (legacy trips without postTripHandover) */}
+        {isCompletionPending && !booking.postTripHandover && (
           <AppCard variant="tinted" padding="md" style={styles.cardGap}>
             <View style={styles.actionHeader}>
               <IconBadge icon={CheckCircle2} tone="success" size="md" />
@@ -894,7 +926,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
             <PrimaryButton
               title={t('confirmTripCompleted')}
               icon={CheckCircle2}
-              onPress={handleConfirmTripCompletion}
+              onPress={() => handleConfirmTripCompletion()}
               disabled={actionLoading || !endGate.allowed || hasPendingExt}
               loading={actionLoading}
               fullWidth
@@ -1087,6 +1119,22 @@ export const BookingDetails = ({ route, navigation }: any) => {
             />
           )}
         </AppCard>
+
+        {/* Feature 7: Upfront Outstation & Halt Agreement (read-only) */}
+        {booking.haltAgreement && (
+          <OutstationHaltCard
+            mode="readonly"
+            agreement={booking.haltAgreement}
+            isMultiDay={Boolean(booking.isMultiDay || (booking.daysCount ?? 1) > 1)}
+            locked={isHaltAgreementLocked(booking)}
+            style={styles.cardGap}
+          />
+        )}
+
+        {/* Feature 3: Live Shared Trip Meter / Locked Final Settlement Receipt */}
+        {(booking.status === 'in_progress' || booking.status === 'completed') && (
+          <LiveTripMeterCard booking={booking} role="customer" style={styles.cardGap} />
+        )}
 
         {/* ESCROW / SETTLEMENT */}
         {booking.escrowStatus && !isAwaitingPayment && (booking.confirmationDepositAmount ?? 0) > 0 && (

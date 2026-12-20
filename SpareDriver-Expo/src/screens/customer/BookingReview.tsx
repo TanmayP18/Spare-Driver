@@ -33,6 +33,16 @@ import { buildDriverRateCardSnapshot, resolveDriverRateCard, getAdminMinRates } 
 import { RateCardService } from '../../services/rateCardService';
 import { StandardRateCard, TransmissionType, TripDirection, TripLocation, VehicleType } from '../../types';
 import { FareBreakdownRows, getVehicleLabelKey } from '../../components/FareBreakdownRows';
+import { OutstationHaltCard } from '../../components/OutstationHaltCard';
+import {
+  createInitialHaltAgreement,
+  haltMealsToFoodArrangement,
+  haltReturnToTripDirection,
+  normalizeHaltAgreement,
+  shouldShowHaltAgreement,
+  validateHaltAgreement,
+} from '../../utils/haltAgreementUtils';
+import { OutstationHaltAgreement } from '../../types';
 import { getAuth } from '@react-native-firebase/auth';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -68,11 +78,30 @@ export const BookingReview = ({ route, navigation }: any) => {
 
   const isOutstation = searchParams.tripType === 'outstation';
   const daysCount = searchParams.daysCount || calculateDaysCount(searchParams.startDate || searchParams.date, searchParams.endDate);
+  const isMultiDayTrip = Boolean(searchParams.isMultiDay) || daysCount > 1;
+  const showHaltAgreement = shouldShowHaltAgreement({
+    tripType: searchParams.tripType || (isOutstation ? 'outstation' : 'local'),
+    isMultiDay: isMultiDayTrip,
+    daysCount,
+  });
+  const [haltAgreement, setHaltAgreement] = useState<OutstationHaltAgreement>(() =>
+    createInitialHaltAgreement({
+      foodArrangement: searchParams.foodArrangement === 'provided_by_customer' ? 'provided_by_customer' : 'allowance',
+      tripDirection: searchParams.tripDirection || 'round_trip',
+      isMultiDay: isMultiDayTrip,
+      daysCount,
+    })
+  );
   const vehicleType: VehicleType = searchParams.vehicleType || 'sedan';
   const transmission: TransmissionType = searchParams.transmission || 'manual';
-  const tripDirection: TripDirection = searchParams.tripDirection || 'round_trip';
-  const foodArrangement: 'allowance' | 'provided_by_customer' =
-    searchParams.foodArrangement === 'provided_by_customer' ? 'provided_by_customer' : 'allowance';
+  const tripDirection: TripDirection = showHaltAgreement
+    ? haltReturnToTripDirection(haltAgreement.returnType)
+    : searchParams.tripDirection || 'round_trip';
+  const foodArrangement: 'allowance' | 'provided_by_customer' = showHaltAgreement
+    ? haltMealsToFoodArrangement(haltAgreement.mealsArrangement)
+    : searchParams.foodArrangement === 'provided_by_customer'
+    ? 'provided_by_customer'
+    : 'allowance';
   const durationHours = parseInt(searchParams.duration, 10) || (daysCount * 8);
   // Only a real road distance (OSRM, measured on TripRequirements) is used; never straight-line.
   const resolvedDistanceKm: number | undefined =
@@ -107,6 +136,13 @@ export const BookingReview = ({ route, navigation }: any) => {
   const deposit = calculateConfirmationDepositBreakdown(estimatedCost, driverRateSnapshot);
 
   const sendRequest = async () => {
+    if (showHaltAgreement) {
+      const haltCheck = validateHaltAgreement(haltAgreement, { isMultiDay: isMultiDayTrip, daysCount });
+      if (!haltCheck.valid && haltCheck.errorKey) {
+        appAlert(t('haltCardTitle'), t(haltCheck.errorKey), undefined, { variant: 'warning' });
+        return;
+      }
+    }
     if (!termsAccepted) {
       appAlert(t('termsConsentRequiredTitle'), t('termsConsentRequiredBody'), undefined, {
         variant: 'warning',
@@ -163,6 +199,15 @@ export const BookingReview = ({ route, navigation }: any) => {
           distanceKm: resolvedDistanceKm,
           foodArrangement,
           foodAllowanceAmount: breakdown.foodAllowanceAmount,
+          ...(showHaltAgreement
+            ? {
+                haltAgreement: normalizeHaltAgreement(haltAgreement, {
+                  isMultiDay: isMultiDayTrip,
+                  daysCount,
+                  lockedAtAcceptance: false,
+                }),
+              }
+            : {}),
           baseDriverWage: breakdown.baseDriverWage,
           overtimeHours: breakdown.overtimeHours,
           overtimeAmount: breakdown.overtimeAmount,
@@ -383,6 +428,16 @@ export const BookingReview = ({ route, navigation }: any) => {
             </View>
           ))}
         </AppCard>
+
+        {/* Feature 7: Upfront Outstation & Halt Agreement */}
+        {showHaltAgreement && (
+          <OutstationHaltCard
+            mode="edit"
+            agreement={haltAgreement}
+            isMultiDay={isMultiDayTrip}
+            onChange={setHaltAgreement}
+          />
+        )}
 
         {/* Fare */}
         <SectionHeader title={t('estimatedIndicativeAmount')} />

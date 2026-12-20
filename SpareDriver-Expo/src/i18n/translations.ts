@@ -7790,6 +7790,307 @@ export const translations: Translations = {
     mr: 'माझे दरपत्रक जतन करा',
     hi: 'मेरा दर कार्ड सहेजें',
   },
+  // V2 Sprint 2 — Strict IST Trip Start/End Date Gates & Mutual Trip Extension
+  gateStartLockedTitle: {
+    en: 'Start Date Not Active',
+    mr: 'प्रवासाची तारीख अद्याप सुरू झाली नाही',
+    hi: 'यात्रा की तारीख अभी सक्रिय नहीं है',
+  },
+  gateStartOnlyOnDate: {
+    en: 'Trip can only start on {date} (IST).',
+    mr: 'प्रवास फक्त {date} रोजी सुरू करता येईल (IST).',
+    hi: 'यात्रा केवल {date} को शुरू हो सकती है (IST)।',
+  },
+  gateEndLockedTitle: {
+    en: 'End Date Not Reached',
+    mr: 'समाप्तीची तारीख अद्याप आली नाही',
+    hi: 'समाप्ति की तारीख अभी नहीं आई है',
+  },
+  gateEndMultiDayOnOrAfter: {
+    en: 'Multi-day trip can only end on or after {date} (IST).',
+    mr: 'बहु-दिवसीय प्रवास फक्त {date} रोजी किंवा त्यानंतर संपवता येईल (IST).',
+    hi: 'बहु-दिवसीय यात्रा केवल {date} को या उसके बाद समाप्त हो सकती है (IST)।',
+  },
+  gateEndNotBeforeStart: {
+    en: 'Trip cannot end before its start date ({date}).',
+    mr: 'प्रवास सुरू होण्याच्या तारखेपूर्वी ({date}) संपवता येणार नाही.',
+    hi: 'यात्रा अपनी शुरुआत की तारीख ({date}) से पहले समाप्त नहीं हो सकती।',
+  },
+  extModalTitle: {
+    en: 'Extend Trip',
+    mr: 'प्रवास वाढवा',
+    hi: 'यात्रा बढ़ाएँ',
+  },
+  extModalSubtitle: {
+    en: 'Current end date: {date}. Choose a later end date; your driver must approve it.',
+    mr: 'सध्याची समाप्ती तारीख: {date}. पुढील तारीख निवडा; चालकाची मंजुरी आवश्यक आहे.',
+    hi: 'वर्तमान समाप्ति तिथि: {date}। बाद की तारीख चुनें; ड्राइवर की मंजूरी आवश्यक है।',
+  },
+  extSelectNewEndDate: {
+    en: 'New End Date',
+    mr: 'नवीन समाप्ती तारीख',
+    hi: 'नई समाप्ति तिथि',
+  },
+  extQuickAddDays: {
+    en: '+{count}d',
+    mr: '+{count} दि.',
+    hi: '+{count} दिन',
+  },
+  extPickDate: {
+    en: 'Pick Date',
+    mr: 'तारीख निवडा',
+    hi: 'तारीख चुनें',
+  },
+  extOptionalBonusLabel: {
+    en: 'Optional Extra Amount Increase (₹)',
+    mr: 'ऐच्छिक अतिरिक्त रक्कम वाढ (₹)',
+    hi: 'वैकल्पिक अतिरिक्त राशि वृद्धि (₹)',
+  },
+  extOptionalBonusHelper: {
+    en: 'Optional agreed increase on top of your locked daily rate.',
+    mr: 'लॉक केलेल्या दैनिक दराव्यतिरिक्त ऐच्छिक वाढ.',
+    hi: 'लॉक की गई दैनिक दर के ऊपर वैकल्पिक वृद्धि।',
+  },
+  extNoteLabel: {
+    en: 'Note for Driver (Optional)',
+    mr: 'चालकासाठी नोंद (ऐच्छिक)',
+    hi: 'ड्राइवर के लिए नोट (वैकल्पिक)',
+  },
+  extNotePlaceholder: {
+    en: 'e.g. Adding one more day for sightseeing',
+    mr: 'उदा. फिरण्यासाठी एक दिवस वाढवत आहोत',
+    hi: 'उदा. घूमने के लिए एक और दिन जोड़ रहे हैं',
+  },
+  extBreakdownTitle: {
+    en: 'Extension Fare Breakdown',
+    mr: 'वाढीव भाडे तपशील',
+    hi: 'विस्तार किराया विवरण',
+  },
+  extExtraDaysLabel: {
+    en: '{count} extra day(s) × {rate}',
+    mr: '{count} अतिरिक्त दिवस × {rate}',
+    hi: '{count} अतिरिक्त दिन × {rate}',
+  },
+  extFoodAddedLabel: {
+    en: 'Food allowance ({count} × {rate})',
+    mr: 'भोजन भत्ता ({count} × {rate})',
+    hi: 'भोजन भत्ता ({count} × {rate})',
+  },
+  extBonusAddedLabel: {
+    en: 'Extra amount increase',
+    mr: 'अतिरिक्त रक्कम वाढ',
+    hi: 'अतिरिक्त राशि वृद्धि',
+  },
+  extCurrentTotalLabel: {
+    en: 'Current Total',
+    mr: 'सध्याचे एकूण',
+    hi: 'वर्तमान कुल',
+  },
+  extNewTotalLabel: {
+    en: 'Updated Total',
+    mr: 'नवीन एकूण',
+    hi: 'अपडेटेड कुल',
+  },
+  extDepositPaidLabel: {
+    en: 'Deposit paid ({advance} adv. + {fee} fee)',
+    mr: 'भरलेली ठेव ({advance} अग्रीम + {fee} शुल्क)',
+    hi: 'जमा राशि ({advance} अग्रिम + {fee} शुल्क)',
+  },
+  extNewBalanceLabel: {
+    en: 'Updated Balance to Driver',
+    mr: 'चालकाला देय नवीन उर्वरित रक्कम',
+    hi: 'ड्राइवर को देय अपडेटेड शेष राशि',
+  },
+  extSendRequestBtn: {
+    en: 'Send Extension Request',
+    mr: 'वाढीची विनंती पाठवा',
+    hi: 'विस्तार अनुरोध भेजें',
+  },
+  extRequestSentSuccess: {
+    en: 'Extension request sent! Your trip updates once the driver approves.',
+    mr: 'वाढीची विनंती पाठवली! चालकाने मंजूर करताच प्रवास अद्यतनित होईल.',
+    hi: 'विस्तार अनुरोध भेजा गया! ड्राइवर की मंजूरी पर यात्रा अपडेट होगी।',
+  },
+  extCardTitle: {
+    en: 'Need More Time?',
+    mr: 'अधिक वेळ हवा आहे का?',
+    hi: 'क्या और समय चाहिए?',
+  },
+  extCardSub: {
+    en: 'Currently ends on {date}. Request an extension with driver approval.',
+    mr: 'सध्याची समाप्ती तारीख {date}. चालकाच्या मंजुरीने प्रवास वाढवा.',
+    hi: 'वर्तमान समाप्ति तिथि {date}। ड्राइवर की मंजूरी से यात्रा बढ़ाएँ।',
+  },
+  extOpenBtn: {
+    en: 'Extend Trip',
+    mr: 'प्रवास वाढवा',
+    hi: 'यात्रा बढ़ाएँ',
+  },
+  extPendingCustomerTitle: {
+    en: 'Extension Pending Driver Approval',
+    mr: 'वाढीची विनंती चालक मंजुरीसाठी प्रलंबित',
+    hi: 'विस्तार ड्राइवर की मंजूरी के लिए लंबित',
+  },
+  extPendingCustomerDesc: {
+    en: 'Requested until {date} (+{days} day(s), +{amount}). Dates update after approval.',
+    mr: '{date} पर्यंत विनंती (+{days} दिवस, +{amount}). मंजुरीनंतर तारखा बदलतील.',
+    hi: '{date} तक अनुरोध (+{days} दिन, +{amount})। मंजूरी के बाद तारीखें अपडेट होंगी।',
+  },
+  extWithdrawTitle: {
+    en: 'Withdraw Extension Request',
+    mr: 'वाढीची विनंती मागे घ्या',
+    hi: 'विस्तार अनुरोध वापस लें',
+  },
+  extWithdrawConfirm: {
+    en: 'Cancel this pending trip extension request?',
+    mr: 'ही प्रलंबित प्रवास वाढ विनंती रद्द करायची का?',
+    hi: 'क्या यह लंबित विस्तार अनुरोध रद्द करें?',
+  },
+  extWithdrawBtn: {
+    en: 'Withdraw Request',
+    mr: 'विनंती मागे घ्या',
+    hi: 'अनुरोध वापस लें',
+  },
+  extDriverCardTitle: {
+    en: 'Trip Extension Request',
+    mr: 'प्रवास वाढ विनंती',
+    hi: 'यात्रा विस्तार अनुरोध',
+  },
+  extDriverDateChange: {
+    en: 'End date: {from} → {to} (+{days} day(s))',
+    mr: 'समाप्ती तारीख: {from} → {to} (+{days} दिवस)',
+    hi: 'समाप्ति तिथि: {from} → {to} (+{days} दिन)',
+  },
+  extDriverAmountLine: {
+    en: 'Extra: +{extra}  ·  New Total: {total}',
+    mr: 'अतिरिक्त: +{extra}  ·  नवीन एकूण: {total}',
+    hi: 'अतिरिक्त: +{extra}  ·  नया कुल: {total}',
+  },
+  extDriverConflictTitle: {
+    en: 'Schedule Conflict',
+    mr: 'वेळापत्रक अडचण',
+    hi: 'शेड्यूल टकराव',
+  },
+  extDriverConflictErr: {
+    en: 'You already have another booking on those dates.',
+    mr: 'त्या तारखांना तुमचे आधीच दुसरे बुकिंग आहे.',
+    hi: 'उन तारीखों पर आपकी पहले से कोई अन्य बुकिंग है।',
+  },
+  extApproveBtn: {
+    en: 'Approve Extension',
+    mr: 'वाढ मंजूर करा',
+    hi: 'विस्तार मंजूर करें',
+  },
+  extDeclineBtn: {
+    en: 'Decline',
+    mr: 'नकारा',
+    hi: 'अस्वीकार',
+  },
+  extApprovedSuccess: {
+    en: 'Extension approved! Trip dates, fare, and calendar block are updated.',
+    mr: 'वाढ मंजूर झाली! तारखा, भाडे आणि कॅलेंडर अद्यतनित झाले.',
+    hi: 'विस्तार मंजूर! तारीखें, किराया और कैलेंडर ब्लॉक अपडेट हो गए।',
+  },
+  extDeclinedSuccess: {
+    en: 'Extension request declined. Original trip dates remain unchanged.',
+    mr: 'वाढीची विनंती नाकारली. मूळ तारखा कायम राहतील.',
+    hi: 'विस्तार अनुरोध अस्वीकार किया गया। मूल तारीखें अपरिवर्तित रहेंगी।',
+  },
+  extHistoryTitle: {
+    en: 'Extension History',
+    mr: 'वाढ इतिहास',
+    hi: 'विस्तार इतिहास',
+  },
+  extHistoryRow: {
+    en: '{from} → {to} (+{days}d)',
+    mr: '{from} → {to} (+{days} दि.)',
+    hi: '{from} → {to} (+{days} दिन)',
+  },
+  extErrBonusMax: {
+    en: 'Extra amount increase cannot exceed {max}.',
+    mr: 'अतिरिक्त रक्कम वाढ {max} पेक्षा जास्त असू शकत नाही.',
+    hi: 'अतिरिक्त राशि वृद्धि {max} से अधिक नहीं हो सकती।',
+  },
+  extErrBonusInvalid: {
+    en: 'Enter a valid whole number for extra increase.',
+    mr: 'अतिरिक्त वाढीसाठी वैध पूर्णांक प्रविष्ट करा.',
+    hi: 'अतिरिक्त वृद्धि के लिए मान्य पूर्ण संख्या दर्ज करें।',
+  },
+  extErrDateNotLater: {
+    en: 'New end date must be after the current end date.',
+    mr: 'नवीन समाप्ती तारीख सध्याच्या तारखेनंतरची असावी.',
+    hi: 'नई समाप्ति तिथि वर्तमान तिथि के बाद होनी चाहिए।',
+  },
+  extErrTooManyDays: {
+    en: 'Extensions cannot add more than 30 days at once.',
+    mr: 'एका वेळी ३० दिवसांपेक्षा जास्त वाढ करता येत नाही.',
+    hi: 'एक बार में 30 दिनों से अधिक का विस्तार नहीं किया जा सकता।',
+  },
+  extErrGeneric: {
+    en: 'Could not update trip extension. Please try again.',
+    mr: 'प्रवास वाढ अद्यतनित करता आली नाही. कृपया पुन्हा प्रयत्न करा.',
+    hi: 'यात्रा विस्तार अपडेट नहीं हो सका। कृपया पुनः प्रयास करें।',
+  },
+  notif_ext_requested_title: {
+    en: 'Trip Extension Requested',
+    mr: 'प्रवास वाढीची विनंती',
+    hi: 'यात्रा विस्तार का अनुरोध',
+  },
+  notif_ext_requested_body: {
+    en: 'Customer requested to extend your trip to {date}.',
+    mr: 'ग्राहकाने प्रवास {date} पर्यंत वाढवण्याची विनंती केली आहे.',
+    hi: 'ग्राहक ने आपकी यात्रा {date} तक बढ़ाने का अनुरोध किया है।',
+  },
+  notif_ext_approved_title: {
+    en: 'Trip Extension Approved',
+    mr: 'प्रवास वाढ मंजूर झाली',
+    hi: 'यात्रा विस्तार मंजूर',
+  },
+  notif_ext_approved_body: {
+    en: 'Your trip is now extended through {date}.',
+    mr: 'तुमचा प्रवास आता {date} पर्यंत वाढला आहे.',
+    hi: 'आपकी यात्रा अब {date} तक बढ़ा दी गई है।',
+  },
+  notif_ext_declined_title: {
+    en: 'Trip Extension Declined',
+    mr: 'प्रवास वाढ नाकारली',
+    hi: 'यात्रा विस्तार अस्वीकार',
+  },
+  notif_ext_declined_body: {
+    en: 'Driver declined your extension request to {date}.',
+    mr: 'चालकाने {date} पर्यंतची वाढ विनंती नाकारली आहे.',
+    hi: 'ड्राइवर ने {date} तक का विस्तार अनुरोध अस्वीकार कर दिया है।',
+  },
+  extBreakdownRow: {
+    en: 'Approved trip extension',
+    mr: 'मंजूर प्रवास वाढ',
+    hi: 'स्वीकृत यात्रा विस्तार',
+  },
+  extBreakdownRowDays: {
+    en: 'Approved extension (+{count} day(s))',
+    mr: 'मंजूर प्रवास वाढ (+{count} दिवस)',
+    hi: 'स्वीकृत यात्रा विस्तार (+{count} दिन)',
+  },
+  extCancelsCompletionTitle: {
+    en: 'Pending Completion Will Be Cancelled',
+    mr: 'प्रलंबित समाप्ती विनंती रद्द होईल',
+    hi: 'लंबित समाप्ति अनुरोध रद्द होगा',
+  },
+  extCancelsCompletionBanner: {
+    en: 'Approving this extension will cancel the pending trip-completion request and keep the trip active until {date}.',
+    mr: 'ही वाढ मंजूर केल्यास प्रलंबित प्रवास-समाप्ती विनंती रद्द होईल आणि प्रवास {date} पर्यंत सुरू राहील.',
+    hi: 'यह विस्तार मंजूर करने से लंबित यात्रा-समाप्ति अनुरोध रद्द हो जाएगा और यात्रा {date} तक सक्रिय रहेगी।',
+  },
+  extBlockRequestCompletionDriver: {
+    en: 'Approve or decline the pending trip extension request before ending this trip.',
+    mr: 'प्रवास संपवण्यापूर्वी प्रलंबित प्रवास वाढ विनंती मंजूर किंवा नाकारा.',
+    hi: 'इस यात्रा को समाप्त करने से पहले लंबित विस्तार अनुरोध को मंजूर या अस्वीकार करें।',
+  },
+  extBlockConfirmCompletionCust: {
+    en: 'Withdraw your pending trip extension request before confirming completion.',
+    mr: 'प्रवास पूर्ण झाल्याची खात्री करण्यापूर्वी तुमची प्रलंबित वाढ विनंती मागे घ्या.',
+    hi: 'समाप्ति की पुष्टि करने से पहले अपना लंबित विस्तार अनुरोध वापस लें।',
+  },
 };
 
 export type TranslationKey = keyof typeof translations & string;

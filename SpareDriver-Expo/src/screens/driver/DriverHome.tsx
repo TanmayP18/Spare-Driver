@@ -30,6 +30,8 @@ import { getAuth } from '@react-native-firebase/auth';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { isActiveBooking, isBookingExpired } from '../../utils/bookingLifecycleUtils';
+import { getEffectiveBookingPricing } from '../../utils/tripExtensionUtils';
+import { sortBookingsAscending } from '../../utils/scheduleUtils';
 import { ReputationCard } from '../../components/ReputationCard';
 import { buildReputationInput, computeReputation } from '../../utils/reputationEngine';
 
@@ -70,8 +72,10 @@ export const DriverHome = ({ navigation }: any) => {
       setPendingItems(pendingReqs.filter((b) => !isBookingExpired(b)));
       setMetrics(liveMetrics);
 
-      const active = allBookings.filter(
-        (b) => (b.status === 'accepted' || b.status === 'in_progress') && isActiveBooking(b),
+      const active = sortBookingsAscending(
+        allBookings.filter(
+          (b) => (b.status === 'accepted' || b.status === 'in_progress') && isActiveBooking(b),
+        ),
       );
       setNextBooking(active.length > 0 ? active[0] : null);
     }
@@ -254,7 +258,7 @@ export const DriverHome = ({ navigation }: any) => {
               {nextBooking.customerSummary?.name || nextBooking.customerName || t('customerLabel')}
             </Text>
             <Text style={[styles.cardPrice, { color: colors.textPrimary }]}>
-              {formatCurrency(nextBooking.agreedPrice || nextBooking.estimatedRate || 0)}
+              {formatCurrency(getEffectiveBookingPricing(nextBooking).effectiveTotal)}
             </Text>
           </View>
           <View style={styles.badgeRow}>
@@ -310,11 +314,12 @@ export const DriverHome = ({ navigation }: any) => {
         ? renderEmpty(Inbox, t('noPendingRequests'))
         : pendingItems.map((item) => {
             const isNegotiating = item.status === 'negotiating';
-            const price = item.agreedPrice
-              ? formatCurrency(item.agreedPrice)
+            const pricing = getEffectiveBookingPricing(item);
+            const price = pricing.isAgreed
+              ? formatCurrency(pricing.effectiveTotal)
               : item.currentOffer
               ? formatCurrency(item.currentOffer.amount)
-              : formatCurrency(item.estimatedRate || item.indicativePrice || 0);
+              : formatCurrency(pricing.effectiveTotal);
             const btnLabel =
               item.status === 'accepted'
                 ? t('viewTripActionsBtn')

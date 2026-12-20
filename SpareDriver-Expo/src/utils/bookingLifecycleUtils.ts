@@ -33,6 +33,7 @@ export const PRE_TRIP_STATUSES: readonly string[] = [
   'awaiting_payment',
   'awaiting_confirmation_payment',
   'accepted',
+  'confirmed',
 ];
 
 /** Statuses that are live work (before date-based expiry is applied). */
@@ -83,7 +84,22 @@ export function parseBookingCalendarDate(dateStr?: string | null): Date | null {
   return null;
 }
 
-const startOfLocalDay = (d: Date): Date => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const IST_OFFSET_MS = (5 * 60 + 30) * 60 * 1000;
+
+const todayIsoIST = (now: Date): string => {
+  const ist = new Date(now.getTime() + IST_OFFSET_MS);
+  const y = ist.getUTCFullYear();
+  const m = String(ist.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(ist.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+};
+
+const toIsoDate = (dt: Date): string => {
+  const y = dt.getFullYear();
+  const m = String(dt.getMonth() + 1).padStart(2, '0');
+  const d = String(dt.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+};
 
 /**
  * The last calendar day of the booking: `endDate` when it is valid and not
@@ -96,11 +112,11 @@ export function getBookingEffectiveEndDate(b: BookingDateLike): Date | null {
   return start;
 }
 
-/** True only if the booking's last day is strictly before today (local). */
+/** True only if the booking's effective last day is strictly before today (IST). */
 export function isBookingDatePassed(b: BookingDateLike, now: Date = new Date()): boolean {
   const end = getBookingEffectiveEndDate(b);
   if (!end) return false;
-  return end.getTime() < startOfLocalDay(now).getTime();
+  return toIsoDate(end) < todayIsoIST(now);
 }
 
 /** Date passed while the trip never started. */

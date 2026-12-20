@@ -485,6 +485,41 @@ service cloud.firestore {
             && s1 == 'rejected' && priceUntouched
             && (!('rejectionReason' in after) || (after.rejectionReason is string && after.rejectionReason.size() > 0))
             && changed().hasOnly(['status', 'rejectionReason', 'updatedAt']))
+        // V2 Sprint 2: Customer requests or withdraws mutual trip extension (cannot mutate price/dates)
+        || (role == 'customer' && s0 in ['accepted', 'in_progress'] && s1 == s0 && priceUntouched
+            && changed().hasOnly(['pendingExtension', 'updatedAt'])
+            && (after.pendingExtension == null
+                || (after.pendingExtension is map
+                    && after.pendingExtension.status in ['pending', 'withdrawn']
+                    && after.pendingExtension.requestedBy == 'customer'
+                    && after.pendingExtension.proposedTotalAmount is number
+                    && after.pendingExtension.proposedTotalAmount > before.get('agreedPrice', before.estimatedRate))))
+        // V2 Sprint 2: Driver approves or declines pending trip extension (cannot lower price or touch deposit)
+        || (role == 'driver' && s0 in ['accepted', 'in_progress'] && s1 == s0
+            && 'pendingExtension' in before && before.pendingExtension != null
+            && before.pendingExtension.status == 'pending'
+            && !changed().hasAny(['confirmationDepositAmount', 'platformFeeAmount', 'driverSettlementAmount',
+                                  'rateCardSnapshot', 'customerId', 'driverId', 'foodAllowanceAmount',
+                                  'foodArrangement', 'baseDriverWage'])
+            && (
+              (changed().hasOnly(['pendingExtension', 'updatedAt'])
+                && after.pendingExtension is map
+                && after.pendingExtension.status == 'declined')
+              || (changed().hasOnly(['status', 'endDate', 'daysCount', 'isMultiDay', 'agreedPrice',
+                                     'estimatedRate', 'indicativePrice', 'collectFromCustomerAmount',
+                                     'completionConfirmation', 'extensionHistory', 'pendingExtension', 'updatedAt'])
+                && after.pendingExtension == null
+                && after.endDate == before.pendingExtension.newEndDate
+                && after.endDate is string
+                && after.endDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+                && (!before.get('endDate', before.startDate).matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+                    || after.endDate > before.get('endDate', before.startDate))
+                && after.agreedPrice == before.pendingExtension.proposedTotalAmount
+                && after.agreedPrice > before.get('agreedPrice', before.estimatedRate)
+                && (!changed().hasAny(['estimatedRate']) || after.estimatedRate == after.agreedPrice)
+                && (!changed().hasAny(['indicativePrice']) || after.indicativePrice == after.agreedPrice)
+                && (!changed().hasAny(['completionConfirmation']) || after.completionConfirmation == null))
+            ))
       );
     }
 

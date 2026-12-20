@@ -11,6 +11,7 @@ import { getAuth } from '@react-native-firebase/auth';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { isActiveBooking } from '../../utils/bookingLifecycleUtils';
+import { getEffectiveBookingPricing } from '../../utils/tripExtensionUtils';
 
 export const DriverBookingHistory = ({ navigation }: any) => {
   const [history, setHistory] = useState<Booking[]>([]);
@@ -33,9 +34,19 @@ export const DriverBookingHistory = ({ navigation }: any) => {
 
   useEffect(() => {
     setLoading(true);
-    const unsubscribe = navigation.addListener('focus', loadData);
+    const uid = getAuth().currentUser?.uid;
+    const unsubscribeFocus = navigation.addListener('focus', loadData);
+    const unsubscribeLive = uid
+      ? BookingService.subscribeToUserBookings(uid, 'driver', (live) => {
+          setHistory(live.filter((b) => b.status !== 'requested'));
+          setLoading(false);
+        })
+      : () => {};
     loadData();
-    return unsubscribe;
+    return () => {
+      unsubscribeFocus();
+      unsubscribeLive();
+    };
   }, [navigation]);
 
   const onRefresh = () => {
@@ -132,11 +143,12 @@ export const DriverBookingHistory = ({ navigation }: any) => {
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.primary]} />
           }
           renderItem={({ item }) => {
-            const price = item.agreedPrice
-              ? `${formatCurrency(item.agreedPrice)} (${t('agreedPrice')})`
+            const pricing = getEffectiveBookingPricing(item);
+            const price = pricing.isAgreed
+              ? `${formatCurrency(pricing.effectiveTotal)} (${t('agreedPrice')})`
               : item.currentOffer
               ? `${formatCurrency(item.currentOffer.amount)} (${t('pendingOffer')})`
-              : `${t('estimatedPrefix')}${formatCurrency(item.estimatedRate || item.indicativePrice || 0)}`;
+              : `${t('estimatedPrefix')}${formatCurrency(pricing.effectiveTotal)}`;
 
             return (
               <TouchableOpacity

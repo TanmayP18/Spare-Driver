@@ -101,6 +101,12 @@ import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { isBookingExpired, isBookingOverdueInProgress } from '../../utils/bookingLifecycleUtils';
 import { formatCarModelWithTransmission } from '../../utils/indianCarModels';
+import { canEndTripToday, canStartTripToday } from '../../utils/tripDateGateUtils';
+import { getEffectiveBookingPricing, hasDriverDateConflict, resolveBookingStartEndIso } from '../../utils/tripExtensionUtils';
+import { formatIsoToDisplay } from '../../utils/scheduleUtils';
+import { collection, getDocs, query, where } from '@react-native-firebase/firestore';
+import { ScheduleBlock } from '../../types';
+import { CalendarPlus } from 'lucide-react-native';
 
 type Tone = 'primary' | 'success' | 'warning' | 'danger' | 'info' | 'neutral';
 
@@ -130,6 +136,7 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
   const [showHandover, setShowHandover] = useState(false);
   const [handoverRecord, setHandoverRecord] = useState<CarHandoverRecord | null>(null);
   const [nowTick, setNowTick] = useState(() => Date.now());
+  const [extConflict, setExtConflict] = useState(false);
 
   const { colors } = useAppTheme();
   const { t } = useLanguage();
@@ -265,7 +272,75 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
 
   const handleRequestTripCompletion = () => {
     if (!bookingId || actionLoading) return;
+    if (booking?.pendingExtension?.status === 'pending') {
+      appAlert(t('error'), t('extBlockRequestCompletionDriver'), undefined, { variant: 'warning' });
+      return;
+    }
+    if (booking) {
+      const gate = canEndTripToday(booking);
+      if (!gate.allowed) {
+        appAlert(
+          t('error'),
+          gate.isMultiDay
+            ? t('gateEndMultiDayOnOrAfter', { date: gate.effectiveEndDateDisplay })
+            : t('gateEndNotBeforeStart', { date: gate.effectiveEndDateDisplay }),
+          undefined,
+          { variant: 'warning' }
+        );
+        return;
+      }
+    }
     setShowCompletionModal(true);
+  };
+
+  useEffect(() => {
+    let active = true;
+    const pending = booking?.pendingExtension;
+    const uid = getAuth().currentUser?.uid;
+    if (!booking || !pending || pending.status !== 'pending' || !uid) {
+      setExtConflict(false);
+      return;
+    }
+    const { endIso } = resolveBookingStartEndIso(booking);
+    if (!endIso) {
+      setExtConflict(false);
+      return;
+    }
+    getDocs(query(collection(getFirestore(), 'blocks'), where('driverId', '==', uid)))
+      .then((snap) => {
+        if (!active) return;
+        const blocks = snap.docs.map((d) => ({ ...d.data(), id: d.id } as ScheduleBlock));
+        setExtConflict(hasDriverDateConflict(blocks, booking.id, endIso, pending.newEndDate).conflict);
+      })
+      .catch(() => {
+        if (active) setExtConflict(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [booking?.id, booking?.pendingExtension?.status, booking?.pendingExtension?.newEndDate]);
+
+  const handleRespondExtension = async (decision: 'approve' | 'decline') => {
+    const uid = getAuth().currentUser?.uid;
+    if (!bookingId || !uid || actionLoading) return;
+    setActionLoading(true);
+    try {
+      await BookingService.respondToTripExtension(bookingId, uid, decision);
+      appAlert(
+        t('success'),
+        decision === 'approve' ? t('extApprovedSuccess') : t('extDeclinedSuccess'),
+        undefined,
+        { variant: decision === 'approve' ? 'success' : 'info' }
+      );
+    } catch (e: any) {
+      const msg =
+        e?.code === 'extension_date_conflict'
+          ? t('extDriverConflictErr')
+          : e?.message || t('extErrGeneric');
+      appAlert(t('error'), msg, undefined, { variant: 'danger' });
+    } finally {
+      setActionLoading(false);
+    }
   };
 
   const handleSubmitCompletionWithExtras = async () => {
@@ -479,12 +554,13 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
 
   // --- Derived values ------------------------------------------------------------------
 
+  const { startIso: bkStartIso, endIso: bkEndIso } = resolveBookingStartEndIso(booking);
   const isMultiDay =
     booking.isMultiDay ||
-    (booking.startDate && booking.endDate && booking.startDate !== booking.endDate);
+    (bkStartIso && bkEndIso && bkEndIso > bkStartIso);
   const dateSpanDisplay =
-    isMultiDay && booking.endDate && booking.endDate !== booking.date
-      ? `${booking.date} - ${booking.endDate} (${booking.daysCount || 2} ${t('daysCount')})`
+    isMultiDay && bkStartIso && bkEndIso && bkEndIso > bkStartIso
+      ? `${formatIsoToDisplay(bkStartIso)} - ${formatIsoToDisplay(bkEndIso)} (${booking.daysCount || 2} ${t('daysCount')})`
       : `${booking.date} (1 ${t('day')})`;
 
   const currentOffer = booking.currentOffer;
@@ -583,7 +659,8 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
       booking.escrowStatus === 'held_under_dispute') &&
     ((booking.confirmationDepositAmount ?? 0) > 0 || Boolean(booking.escrowStatus));
 
-  const priceAmount = booking.agreedPrice || booking.estimatedRate || booking.indicativePrice || 0;
+  const effectivePricing = getEffectiveBookingPricing(booking);
+  const priceAmount = effectivePricing.effectiveTotal;
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
@@ -979,15 +1056,28 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
                   t('safetyPauseDefaultDesc')
                 }
               />
-            ) : (
-              <PrimaryButton
-                title={actionLoading ? t('loading') : t('driverArrivedStart')}
-                onPress={() => setShowStartOtp(true)}
-                disabled={actionLoading}
-                fullWidth
-                style={styles.actionBtn}
-              />
-            )
+            ) : (() => {
+              const startGate = canStartTripToday(booking);
+              return (
+                <>
+                  {!startGate.allowed && (
+                    <Banner
+                      tone="info"
+                      icon={Clock}
+                      title={t('gateStartLockedTitle')}
+                      body={t('gateStartOnlyOnDate', { date: startGate.startDateDisplay || booking.date })}
+                    />
+                  )}
+                  <PrimaryButton
+                    title={actionLoading ? t('loading') : t('driverArrivedStart')}
+                    onPress={() => setShowStartOtp(true)}
+                    disabled={actionLoading || !startGate.allowed}
+                    fullWidth
+                    style={styles.actionBtn}
+                  />
+                </>
+              );
+            })()
           ) : null}
 
           {booking.status === 'in_progress' &&
@@ -1018,15 +1108,41 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
                 title={t('waitingCompletionConfirmation')}
                 body={t('completionSentDesc')}
               />
-            ) : (
-              <PrimaryButton
-                title={actionLoading ? t('loading') : t('requestCompleteTrip')}
-                onPress={handleRequestTripCompletion}
-                disabled={actionLoading}
-                fullWidth
-                style={styles.actionBtn}
-              />
-            )
+            ) : (() => {
+              const endGate = canEndTripToday(booking);
+              const hasPendingExt = booking.pendingExtension?.status === 'pending';
+              return (
+                <>
+                  {hasPendingExt && (
+                    <Banner
+                      tone="warning"
+                      icon={AlertTriangle}
+                      title={t('extDriverCardTitle')}
+                      body={t('extBlockRequestCompletionDriver')}
+                    />
+                  )}
+                  {!endGate.allowed && (
+                    <Banner
+                      tone="info"
+                      icon={Clock}
+                      title={t('gateEndLockedTitle')}
+                      body={
+                        endGate.isMultiDay
+                          ? t('gateEndMultiDayOnOrAfter', { date: endGate.effectiveEndDateDisplay })
+                          : t('gateEndNotBeforeStart', { date: endGate.effectiveEndDateDisplay })
+                      }
+                    />
+                  )}
+                  <PrimaryButton
+                    title={actionLoading ? t('loading') : t('requestCompleteTrip')}
+                    onPress={handleRequestTripCompletion}
+                    disabled={actionLoading || !endGate.allowed || hasPendingExt}
+                    fullWidth
+                    style={styles.actionBtn}
+                  />
+                </>
+              );
+            })()
           ) : null}
 
           {(booking.status === 'accepted' && !isExpired) || booking.status === 'in_progress' ? (
@@ -1059,6 +1175,87 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
           ) : null}
         </AppCard>
 
+        {/* Pending Trip Extension Request (Driver approval) */}
+        {booking.pendingExtension?.status === 'pending' ? (
+          <AppCard variant="elevated" padding="md" style={[styles.card, { borderColor: colors.warning, borderWidth: 1.5 }]}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, marginBottom: theme.spacing.xs }}>
+              <IconBadge icon={CalendarPlus} tone="warning" size="sm" />
+              <Text style={[styles.cardTitle, { color: colors.textPrimary, flex: 1 }]}>{t('extDriverCardTitle')}</Text>
+            </View>
+            <Text style={[styles.escrowLabel, { color: colors.textSecondary, marginBottom: theme.spacing.xs }]}>
+              {t('extDriverDateChange', {
+                from: formatIsoToDisplay(resolveBookingStartEndIso(booking).endIso || booking.date),
+                to: formatIsoToDisplay(booking.pendingExtension.newEndDate),
+                days: booking.pendingExtension.addedDays,
+              })}
+            </Text>
+            <Text style={[styles.escrowLabel, theme.tabularNums, { color: colors.textPrimary, fontWeight: '700' }]}>
+              {t('extDriverAmountLine', {
+                extra: formatCurrency(booking.pendingExtension.proposedExtraAmount),
+                total: formatCurrency(booking.pendingExtension.proposedTotalAmount),
+              })}
+            </Text>
+            {booking.pendingExtension.note ? (
+              <Text style={[styles.escrowLabel, { color: colors.textSecondary, fontStyle: 'italic', marginTop: theme.spacing.xxs }]}>
+                {`"${booking.pendingExtension.note}"`}
+              </Text>
+            ) : null}
+            {booking.completionConfirmation?.status === 'pending' ? (
+              <Banner
+                tone="info"
+                icon={AlertTriangle}
+                title={t('extCancelsCompletionTitle')}
+                body={t('extCancelsCompletionBanner', { date: formatIsoToDisplay(booking.pendingExtension.newEndDate) })}
+              />
+            ) : null}
+            {extConflict ? (
+              <Banner
+                tone="danger"
+                icon={AlertTriangle}
+                title={t('extDriverConflictTitle')}
+                body={t('extDriverConflictErr')}
+              />
+            ) : null}
+            <View style={{ flexDirection: 'row', gap: theme.spacing.sm, marginTop: theme.spacing.sm }}>
+              <PrimaryButton
+                title={t('extApproveBtn')}
+                onPress={() => handleRespondExtension('approve')}
+                disabled={actionLoading || extConflict}
+                fullWidth
+                style={{ flex: 1.3 }}
+              />
+              <PrimaryButton
+                title={t('extDeclineBtn')}
+                variant="outline"
+                onPress={() => handleRespondExtension('decline')}
+                disabled={actionLoading}
+                fullWidth
+                style={{ flex: 1 }}
+              />
+            </View>
+          </AppCard>
+        ) : null}
+
+        {Array.isArray(booking.extensionHistory) && booking.extensionHistory.length > 0 ? (
+          <AppCard variant="outlined" padding="md" style={styles.card}>
+            <Text style={[styles.cardTitle, { color: colors.textPrimary, marginBottom: theme.spacing.xs }]}>{t('extHistoryTitle')}</Text>
+            {booking.extensionHistory.map((h, idx) => (
+              <View key={`drv-ext-hist-${idx}`} style={styles.escrowRow}>
+                <Text style={[styles.escrowLabel, { color: colors.textSecondary, flex: 1 }]}>
+                  {t('extHistoryRow', {
+                    from: formatIsoToDisplay(h.previousEndDate),
+                    to: formatIsoToDisplay(h.newEndDate),
+                    days: h.addedDays,
+                  })}
+                </Text>
+                <Text style={[styles.escrowPillText, theme.tabularNums, { color: colors.success }]}>
+                  {`+${formatCurrency(h.addedAmount)}`}
+                </Text>
+              </View>
+            ))}
+          </AppCard>
+        ) : null}
+
         {/* Payment split */}
         {showPaymentSplit
           ? (() => {
@@ -1066,18 +1263,14 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
                 booking,
                 booking.rateCardSnapshot
               );
-              const depositAmt = depositBreakdown.totalDeposit;
-              const feeAmt = depositBreakdown.platformFee;
-              const settlementAmt =
-                booking.driverSettlementAmount ?? depositBreakdown.driverSettlementAdvance;
-              const agreedTotal =
-                booking.agreedPrice || booking.estimatedRate || booking.indicativePrice || 0;
+              const depositAmt = effectivePricing.depositTotal || depositBreakdown.totalDeposit;
+              const feeAmt = effectivePricing.platformFee || depositBreakdown.platformFee;
+              const settlementAmt = effectivePricing.driverDepositAdvance || depositBreakdown.driverSettlementAdvance;
               const tolls = booking.completionConfirmation?.tollOrExtraCharges || 0;
               const baseDirect =
                 booking.status === 'cancelled_by_customer'
                   ? 0
-                  : (booking.collectFromCustomerAmount ??
-                      Math.max(0, agreedTotal - depositAmt)) + tolls;
+                  : effectivePricing.remainingDirectBalance + tolls;
               return (
                 <AppCard variant="elevated" padding="md" style={styles.card}>
                   <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>
@@ -1173,6 +1366,8 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
             distanceSurchargeAmount={booking.distanceSurchargeAmount}
             foodArrangement={booking.foodArrangement}
             foodAllowanceAmount={booking.foodAllowanceAmount}
+            extensionExtraAmount={effectivePricing.extensionExtraTotal}
+            extensionAddedDays={effectivePricing.extensionAddedDays}
           />
 
           {isOfferPending && currentOffer ? (
@@ -1630,12 +1825,13 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   escrowPillText: { ...theme.typography.micro, fontWeight: '700' },
-  priceHeader: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm },
+  priceHeader: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing.xs },
   priceBadge: {
     paddingHorizontal: theme.spacing.sm,
     paddingVertical: theme.spacing.xxs,
     borderRadius: theme.radii.pill,
-    flexShrink: 0,
+    flexShrink: 1,
+    alignSelf: 'flex-start',
   },
   priceBadgeText: { ...theme.typography.micro, fontWeight: '700' },
   priceAmount: {

@@ -71,6 +71,11 @@ import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { isBookingExpired, isBookingOverdueInProgress } from '../../utils/bookingLifecycleUtils';
 import { formatCarModelWithTransmission } from '../../utils/indianCarModels';
+import { canEndTripToday, canStartTripToday } from '../../utils/tripDateGateUtils';
+import { canRequestTripExtension, getEffectiveBookingPricing, resolveBookingStartEndIso } from '../../utils/tripExtensionUtils';
+import { formatIsoToDisplay } from '../../utils/scheduleUtils';
+import { TripExtensionModal } from '../../components/TripExtensionModal';
+import { CalendarPlus } from 'lucide-react-native';
 
 const InfoRow = ({ icon: Icon, label, value, valueColor }: { icon: any; label: string; value: string; valueColor?: string }) => {
   const { colors } = useAppTheme();
@@ -136,6 +141,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
   const [nowTick, setNowTick] = useState(() => Date.now());
   const [showHandover, setShowHandover] = useState(false);
   const [handoverRecord, setHandoverRecord] = useState<CarHandoverRecord | null>(null);
+  const [showExtensionModal, setShowExtensionModal] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -392,6 +398,43 @@ export const BookingDetails = ({ route, navigation }: any) => {
     );
   };
 
+  const handleRequestExtension = async (payload: { newEndDate: string; extraBonusAmount: number; note: string }) => {
+    const uid = getAuth().currentUser?.uid;
+    if (!bookingId || !uid || actionLoading) return;
+    setActionLoading(true);
+    try {
+      await BookingService.requestTripExtension(bookingId, uid, payload);
+      setShowExtensionModal(false);
+      appAlert(t('success'), t('extRequestSentSuccess'), undefined, { variant: 'success' });
+    } catch (e: any) {
+      appAlert(t('error'), e?.message || t('extErrGeneric'), undefined, { variant: 'danger' });
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleWithdrawExtension = () => {
+    const uid = getAuth().currentUser?.uid;
+    if (!bookingId || !uid || actionLoading) return;
+    appAlert(t('extWithdrawTitle'), t('extWithdrawConfirm'), [
+      { text: t('no'), style: 'cancel' },
+      {
+        text: t('extWithdrawBtn'),
+        style: 'destructive',
+        onPress: async () => {
+          setActionLoading(true);
+          try {
+            await BookingService.cancelTripExtensionRequest(bookingId, uid);
+          } catch (e: any) {
+            appAlert(t('error'), e?.message || t('extErrGeneric'), undefined, { variant: 'danger' });
+          } finally {
+            setActionLoading(false);
+          }
+        },
+      },
+    ], { variant: 'warning' });
+  };
+
   const handleConfirmTripCompletion = async () => {
     if (!bookingId || actionLoading) return;
     setActionLoading(true);
@@ -447,9 +490,10 @@ export const BookingDetails = ({ route, navigation }: any) => {
     );
   }
 
-  const isMultiDay = booking.isMultiDay || (booking.startDate && booking.endDate && booking.startDate !== booking.endDate);
-  const dateSpanDisplay = isMultiDay && booking.endDate && booking.endDate !== booking.date
-    ? `${booking.date} - ${booking.endDate} (${booking.daysCount || 2} ${t('daysCount') || 'Days'})`
+  const { startIso: bkStartIso, endIso: bkEndIso } = resolveBookingStartEndIso(booking);
+  const isMultiDay = booking.isMultiDay || (bkStartIso && bkEndIso && bkEndIso > bkStartIso);
+  const dateSpanDisplay = isMultiDay && bkStartIso && bkEndIso && bkEndIso > bkStartIso
+    ? `${formatIsoToDisplay(bkStartIso)} - ${formatIsoToDisplay(bkEndIso)} (${booking.daysCount || 2} ${t('daysCount') || 'Days'})`
     : `${booking.date} (1 ${t('day') || 'Day'})`;
 
   const currentOffer = booking.currentOffer;
@@ -471,7 +515,8 @@ export const BookingDetails = ({ route, navigation }: any) => {
   const showContactExpiryNote =
     booking.status === 'completed' && isContactUnlocked && contactPrivacy.hoursRemaining != null;
   const canUseCarHandover = ['accepted', 'in_progress', 'completed'].includes(booking.status);
-  const displayTotal = booking.agreedPrice || booking.estimatedRate || booking.indicativePrice || 0;
+  const effectivePricing = getEffectiveBookingPricing(booking);
+  const displayTotal = effectivePricing.effectiveTotal;
 
   const resolvedPickup: TripLocation | undefined =
     privateTrip?.pickup || manualLocation(booking.pickupArea || booking.pickupLocation, booking.pickupLocation);
@@ -511,10 +556,10 @@ export const BookingDetails = ({ route, navigation }: any) => {
   // Escrow terms (used by the awaiting-payment card and the status hero countdown)
   const terms = resolveEscrowTerms(booking.rateCardSnapshot);
   const depositBreakdown = resolveBookingDepositBreakdown(booking, booking.rateCardSnapshot);
-  const depositAmt = depositBreakdown.totalDeposit;
-  const feeAmt = depositBreakdown.platformFee;
-  const driverShare = booking.driverSettlementAmount ?? depositBreakdown.driverSettlementAdvance;
-  const collectRemaining = booking.collectFromCustomerAmount ?? Math.max(0, displayTotal - depositAmt);
+  const depositAmt = effectivePricing.depositTotal || depositBreakdown.totalDeposit;
+  const feeAmt = effectivePricing.platformFee || depositBreakdown.platformFee;
+  const driverShare = effectivePricing.driverDepositAdvance || depositBreakdown.driverSettlementAdvance;
+  const collectRemaining = effectivePricing.remainingDirectBalance;
   const expiresMs = booking.paymentDeadlineAt ? Date.parse(booking.paymentDeadlineAt) : NaN;
   const minsLeft = !isNaN(expiresMs)
     ? Math.max(0, Math.ceil((expiresMs - nowTick) / 60000))
@@ -529,6 +574,11 @@ export const BookingDetails = ({ route, navigation }: any) => {
   const isCompletionPending =
     booking.status === 'in_progress' && booking.completionConfirmation?.status === 'pending';
   const completionExtras = booking.completionConfirmation?.tollOrExtraCharges || 0;
+  const startGate = canStartTripToday(booking);
+  const endGate = canEndTripToday(booking);
+  const canExtend = canRequestTripExtension(booking) && !isExpired;
+  const hasPendingExt = booking.pendingExtension?.status === 'pending';
+  const extHistory = Array.isArray(booking.extensionHistory) ? booking.extensionHistory : [];
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -745,11 +795,19 @@ export const BookingDetails = ({ route, navigation }: any) => {
                 <Text style={[styles.actionBody, { color: colors.textSecondary }]}>{t('driverStartPrompt')}</Text>
               </View>
             </View>
+            {!startGate.allowed && (
+              <View style={[styles.lifecycleNotice, { backgroundColor: colors.infoSoft }]}>
+                <Clock size={16} color={colors.infoSoftText} />
+                <Text style={[styles.lifecycleNoticeText, { color: colors.infoSoftText }]}>
+                  {t('gateStartOnlyOnDate', { date: startGate.startDateDisplay || booking.date })}
+                </Text>
+              </View>
+            )}
             <PrimaryButton
               title={t('confirmAndStartTrip')}
               icon={CheckCircle2}
               onPress={handleConfirmTripStart}
-              disabled={actionLoading}
+              disabled={actionLoading || !startGate.allowed}
               loading={actionLoading}
               fullWidth
             />
@@ -815,11 +873,29 @@ export const BookingDetails = ({ route, navigation }: any) => {
               <MoneyRow label={t('finalPayableTotalLabel')} value={formatCurrency(displayTotal + completionExtras)} strong />
             </View>
 
+            {hasPendingExt && (
+              <View style={[styles.lifecycleNotice, { backgroundColor: colors.warningSoft }]}>
+                <AlertTriangle size={16} color={colors.warningSoftText} />
+                <Text style={[styles.lifecycleNoticeText, { color: colors.warningSoftText }]}>
+                  {t('extBlockConfirmCompletionCust')}
+                </Text>
+              </View>
+            )}
+            {!endGate.allowed && (
+              <View style={[styles.lifecycleNotice, { backgroundColor: colors.infoSoft }]}>
+                <Clock size={16} color={colors.infoSoftText} />
+                <Text style={[styles.lifecycleNoticeText, { color: colors.infoSoftText }]}>
+                  {endGate.isMultiDay
+                    ? t('gateEndMultiDayOnOrAfter', { date: endGate.effectiveEndDateDisplay })
+                    : t('gateEndNotBeforeStart', { date: endGate.effectiveEndDateDisplay })}
+                </Text>
+              </View>
+            )}
             <PrimaryButton
               title={t('confirmTripCompleted')}
               icon={CheckCircle2}
               onPress={handleConfirmTripCompletion}
-              disabled={actionLoading}
+              disabled={actionLoading || !endGate.allowed || hasPendingExt}
               loading={actionLoading}
               fullWidth
             />
@@ -980,6 +1056,8 @@ export const BookingDetails = ({ route, navigation }: any) => {
             distanceSurchargeAmount={booking.distanceSurchargeAmount}
             foodArrangement={booking.foodArrangement}
             foodAllowanceAmount={booking.foodAllowanceAmount}
+            extensionExtraAmount={effectivePricing.extensionExtraTotal}
+            extensionAddedDays={effectivePricing.extensionAddedDays}
           />
 
           {isOfferPending && currentOffer && (
@@ -1028,6 +1106,79 @@ export const BookingDetails = ({ route, navigation }: any) => {
                 {t('escrowCarryoverEligibleNote', { amount: depositAmt })}
               </Text>
             ) : null}
+          </AppCard>
+        )}
+
+        {/* MUTUAL TRIP EXTENSION */}
+        {hasPendingExt && booking.pendingExtension && (
+          <AppCard variant="outlined" padding="md" style={[styles.cardGap, { borderColor: colors.warning, backgroundColor: colors.warningSoft }]}>
+            <View style={styles.actionHeader}>
+              <IconBadge icon={CalendarPlus} tone="warning" size="sm" />
+              <View style={styles.flex1}>
+                <Text style={[styles.actionTitle, { color: colors.warningSoftText }]}>{t('extPendingCustomerTitle')}</Text>
+                <Text style={[styles.actionBody, { color: colors.warningSoftText }]}>
+                  {t('extPendingCustomerDesc', {
+                    date: formatIsoToDisplay(booking.pendingExtension.newEndDate),
+                    days: booking.pendingExtension.addedDays,
+                    amount: formatCurrency(booking.pendingExtension.proposedExtraAmount),
+                  })}
+                </Text>
+                {booking.completionConfirmation?.status === 'pending' && (
+                  <Text style={[styles.actionBody, { color: colors.warningSoftText, fontWeight: '600', marginTop: 4 }]}>
+                    {t('extCancelsCompletionBanner', { date: formatIsoToDisplay(booking.pendingExtension.newEndDate) })}
+                  </Text>
+                )}
+              </View>
+            </View>
+            <MoneyRow label={t('extNewTotalLabel')} value={formatCurrency(booking.pendingExtension.proposedTotalAmount)} strong />
+            <MoneyRow label={t('extNewBalanceLabel')} value={formatCurrency(booking.pendingExtension.newBalanceDue)} />
+            <PrimaryButton
+              title={t('extWithdrawBtn')}
+              variant="outline"
+              onPress={handleWithdrawExtension}
+              disabled={actionLoading}
+              fullWidth
+              style={styles.secondaryBtn}
+            />
+          </AppCard>
+        )}
+
+        {canExtend && (
+          <AppCard variant="elevated" padding="md" style={styles.cardGap}>
+            <View style={styles.actionHeader}>
+              <IconBadge icon={CalendarPlus} tone="primary" size="sm" />
+              <View style={styles.flex1}>
+                <Text style={[styles.actionTitle, { color: colors.textPrimary }]}>{t('extCardTitle')}</Text>
+                <Text style={[styles.actionBody, { color: colors.textSecondary }]}>
+                  {t('extCardSub', { date: formatIsoToDisplay(resolveBookingStartEndIso(booking).endIso || booking.date) })}
+                </Text>
+              </View>
+            </View>
+            <PrimaryButton
+              title={t('extOpenBtn')}
+              icon={CalendarPlus}
+              variant="secondary"
+              onPress={() => setShowExtensionModal(true)}
+              disabled={actionLoading}
+              fullWidth
+            />
+          </AppCard>
+        )}
+
+        {extHistory.length > 0 && (
+          <AppCard variant="outlined" padding="md" style={styles.cardGap}>
+            <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>{t('extHistoryTitle')}</Text>
+            {extHistory.map((h, idx) => (
+              <MoneyRow
+                key={`ext-hist-${idx}`}
+                label={t('extHistoryRow', {
+                  from: formatIsoToDisplay(h.previousEndDate),
+                  to: formatIsoToDisplay(h.newEndDate),
+                  days: h.addedDays,
+                })}
+                value={`+${formatCurrency(h.addedAmount)}`}
+              />
+            ))}
           </AppCard>
         )}
 
@@ -1146,6 +1297,14 @@ export const BookingDetails = ({ route, navigation }: any) => {
           destination={resolvedDestination?.address || booking.destination}
         />
       )}
+
+      <TripExtensionModal
+        visible={showExtensionModal}
+        onClose={() => setShowExtensionModal(false)}
+        booking={booking}
+        submitting={actionLoading}
+        onSubmit={handleRequestExtension}
+      />
 
       <RazorpayCheckoutModal
         visible={showRazorpayModal}

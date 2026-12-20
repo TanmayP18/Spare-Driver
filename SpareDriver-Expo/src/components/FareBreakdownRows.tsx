@@ -43,6 +43,8 @@ export interface FareBreakdownRowsProps {
   distanceSurchargeAmount?: number;
   foodArrangement?: 'driver_self' | 'provided_by_customer' | 'allowance';
   foodAllowanceAmount?: number;
+  extensionExtraAmount?: number;
+  extensionAddedDays?: number;
   /** Tighter rows and no heading, for use inside cards and accordions. */
   compact?: boolean;
   /** When provided, a divider and a bold total row are rendered after the items. */
@@ -117,6 +119,8 @@ export const FareBreakdownRows: React.FC<FareBreakdownRowsProps> = ({
   distanceSurchargeAmount,
   foodArrangement,
   foodAllowanceAmount,
+  extensionExtraAmount,
+  extensionAddedDays,
   compact = false,
   totalAmount,
   totalLabel,
@@ -134,8 +138,9 @@ export const FareBreakdownRows: React.FC<FareBreakdownRowsProps> = ({
     foodArrangement === 'provided_by_customer' ||
     foodArrangement === 'driver_self' ||
     (foodAllowanceAmount !== undefined && foodAllowanceAmount > 0);
+  const hasExtension = extensionExtraAmount !== undefined && extensionExtraAmount > 0;
 
-  if (!showWageRow && !hasOvertime && !hasReturn && !hasFatigue && !hasFood) {
+  if (!showWageRow && !hasOvertime && !hasReturn && !hasFatigue && !hasFood && !hasExtension) {
     return null;
   }
 
@@ -186,6 +191,16 @@ export const FareBreakdownRows: React.FC<FareBreakdownRowsProps> = ({
           ? t('foodSelf')
           : formatCurrency(foodAllowanceAmount || 0),
       valueColor: foodArrangement === 'provided_by_customer' ? palette.success : undefined,
+    });
+  }
+  if (hasExtension) {
+    rows.push({
+      label:
+        extensionAddedDays && extensionAddedDays > 0
+          ? t('extBreakdownRowDays', { count: extensionAddedDays })
+          : t('extBreakdownRow'),
+      value: `+${formatCurrency(extensionExtraAmount!)}`,
+      valueColor: palette.success,
     });
   }
 

@@ -263,7 +263,7 @@ export interface Booking {
   tripDetailsUpdatedAt?: string;        // last customer edit before acceptance
   // Two-party Trip Start & Completion Confirmations (Phase 4)
   startConfirmation?: TripConfirmationAudit;
-  completionConfirmation?: TripConfirmationAudit;
+  completionConfirmation?: TripConfirmationAudit | null;
   midTripCancelRequest?: MidTripCancelRequest;
   safetyEscalation?: boolean;
   cancellationPenaltyFrozen?: boolean;
@@ -289,6 +289,45 @@ export interface Booking {
   customerTermsAcceptedAt?: string;
   /** LEGAL_TERMS_VERSION the customer accepted. */
   termsVersion?: string;
+  // V2 Sprint 2 Mutual Trip Extension
+  pendingExtension?: TripExtensionRequest | null;
+  extensionHistory?: TripExtensionHistoryEntry[];
+}
+
+export interface TripExtensionRequest {
+  newEndDate: string;          // YYYY-MM-DD strictly > currentEndDate
+  addedDays: number;
+  newTotalDays: number;
+  dailyRateUsed: number;
+  foodAllowanceAdded: number;
+  suggestedExtraAmount: number;
+  extraBonusAmount: number;
+  proposedExtraAmount: number;
+  proposedTotalAmount: number;
+  newBalanceDue: number;
+  note?: string;
+  requestedBy: 'customer';
+  requestedAt: string;
+  status: 'pending' | 'approved' | 'declined' | 'withdrawn';
+  respondedAt?: string;
+  declineReason?: string;
+}
+
+export interface TripExtensionHistoryEntry {
+  previousEndDate: string;
+  newEndDate: string;
+  addedDays: number;
+  previousTotalDays: number;
+  newTotalDays: number;
+  previousTotalAmount: number;
+  newTotalAmount: number;
+  addedAmount: number;
+  extraBonusAmount: number;
+  newBalanceDue: number;
+  note?: string;
+  requestedAt: string;
+  approvedAt: string;
+  approvedBy: string;
 }
 
 /** A trip location chosen by search (Places), typed manually, or from map/device. */

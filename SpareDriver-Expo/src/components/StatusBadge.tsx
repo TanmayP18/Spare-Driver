@@ -29,7 +29,7 @@ interface StatusBadgeProps {
     escrowStatus?: string;
     currentOffer?: { status?: string };
     startConfirmation?: { status?: string };
-    completionConfirmation?: { status?: string };
+    completionConfirmation?: { status?: string } | null;
     date?: string;
     startDate?: string;
     endDate?: string;

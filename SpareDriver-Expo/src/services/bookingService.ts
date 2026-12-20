@@ -59,6 +59,14 @@ import { bookingLocationFields, privateTripDocument } from '../utils/locationUti
 import { FEATURES } from '../config/features';
 import { isActiveBooking, isBookingExpired } from '../utils/bookingLifecycleUtils';
 import { countRecentCompletedTrips } from '../utils/reputationEngine';
+import { canEndTripToday, canStartTripToday } from '../utils/tripDateGateUtils';
+import {
+  buildTripExtensionRequest,
+  calculateTripExtensionQuote,
+  hasDriverDateConflict,
+  resolveBookingStartEndIso,
+} from '../utils/tripExtensionUtils';
+import { TripExtensionHistoryEntry } from '../types';
 
 export { getCanonicalBookingStatus };
 
@@ -1063,6 +1071,16 @@ export const BookingService = {
       if (!snap.exists()) throw new BookingRuleError('not_found', 'Booking not found.');
       const b = { ...snap.data(), id: snap.id } as Booking;
 
+      const startGate = canStartTripToday(b);
+      if (!startGate.allowed) {
+        throw new BookingRuleError(
+          'trip_start_date_locked',
+          startGate.startDateDisplay
+            ? `Trip can only start on ${startGate.startDateDisplay}.`
+            : 'Trip cannot be started on this date.'
+        );
+      }
+
       const update = buildTripStartRequest(b, uid, new Date().toISOString(), location);
       tx.update(bookingRef, update);
       updatedBooking = { ...b, ...update };
@@ -1101,6 +1119,16 @@ export const BookingService = {
       const snap = await tx.get(bookingRef);
       if (!snap.exists()) throw new BookingRuleError('not_found', 'Booking not found.');
       const b = { ...snap.data(), id: snap.id } as Booking;
+
+      const startGate = canStartTripToday(b);
+      if (!startGate.allowed) {
+        throw new BookingRuleError(
+          'trip_start_date_locked',
+          startGate.startDateDisplay
+            ? `Trip can only start on ${startGate.startDateDisplay}.`
+            : 'Trip cannot be started on this date.'
+        );
+      }
 
       const update = buildTripStartConfirmation(b, uid, new Date().toISOString(), location);
       tx.update(bookingRef, update);
@@ -1190,6 +1218,23 @@ export const BookingService = {
       if (!snap.exists()) throw new BookingRuleError('not_found', 'Booking not found.');
       const b = { ...snap.data(), id: snap.id } as Booking;
 
+      if (b.pendingExtension?.status === 'pending') {
+        throw new BookingRuleError(
+          'extension_pending_block',
+          'Approve or decline the pending trip extension request before ending this trip.'
+        );
+      }
+
+      const endGate = canEndTripToday(b);
+      if (!endGate.allowed) {
+        throw new BookingRuleError(
+          'trip_end_date_locked',
+          endGate.effectiveEndDateDisplay
+            ? `Trip can only end on or after ${endGate.effectiveEndDateDisplay}.`
+            : 'Trip cannot be ended before its scheduled end date.'
+        );
+      }
+
       const update = buildTripCompletionRequest(b, uid, new Date().toISOString(), details);
       tx.update(bookingRef, update);
       updatedBooking = { ...b, ...update };
@@ -1230,6 +1275,23 @@ export const BookingService = {
       if (!snap.exists()) throw new BookingRuleError('not_found', 'Booking not found.');
       const b = { ...snap.data(), id: snap.id } as Booking;
 
+      if (b.pendingExtension?.status === 'pending') {
+        throw new BookingRuleError(
+          'extension_pending_block',
+          'Withdraw your pending trip extension request before confirming completion.'
+        );
+      }
+
+      const endGate = canEndTripToday(b);
+      if (!endGate.allowed) {
+        throw new BookingRuleError(
+          'trip_end_date_locked',
+          endGate.effectiveEndDateDisplay
+            ? `Trip can only end on or after ${endGate.effectiveEndDateDisplay}.`
+            : 'Trip cannot be ended before its scheduled end date.'
+        );
+      }
+
       const update = buildTripCompletionConfirmation(b, uid, new Date().toISOString(), location);
       tx.update(bookingRef, update);
       updatedBooking = { ...b, ...update };
@@ -1264,6 +1326,258 @@ export const BookingService = {
     }
 
     return updatedBooking;
+  },
+
+  /**
+   * V2 Sprint 2: Customer requests extending an accepted/in_progress trip to a later endDate.
+   */
+  requestTripExtension: async (
+    bookingId: string,
+    customerId: string,
+    payload: { newEndDate: string; extraBonusAmount?: number; note?: string }
+  ): Promise<Booking> => {
+    const db = getFirestore();
+    const uid = getAuth().currentUser?.uid;
+    if (!uid || uid !== customerId) {
+      throw new BookingRuleError('unauthenticated', 'Only the booking customer can request an extension.');
+    }
+
+    const bookingRef = doc(db, 'bookings', bookingId);
+    let updatedBooking!: Booking;
+
+    await runTransaction(db, async (tx) => {
+      const snap = await tx.get(bookingRef);
+      if (!snap.exists()) throw new BookingRuleError('not_found', 'Booking not found.');
+      const b = { ...snap.data(), id: snap.id } as Booking;
+      if (b.customerId !== uid) {
+        throw new BookingRuleError('forbidden', 'Only the booking customer can request an extension.');
+      }
+      if (isBookingExpired(b)) {
+        throw new BookingRuleError('extension_expired', 'Cannot extend an expired booking.');
+      }
+
+      const quoteRes = calculateTripExtensionQuote(b, payload.newEndDate, payload.extraBonusAmount ?? 0);
+      if (!quoteRes.ok) {
+        throw new BookingRuleError(`extension_${quoteRes.error}`, `Cannot extend trip: ${quoteRes.error}`);
+      }
+
+      const nowIso = new Date().toISOString();
+      const pendingExtension = buildTripExtensionRequest(quoteRes.quote, nowIso, payload.note);
+      const cleanUpdate = sanitizeForFirestore({ pendingExtension, updatedAt: nowIso });
+      tx.update(bookingRef, cleanUpdate);
+      updatedBooking = { ...b, ...cleanUpdate };
+    });
+
+    try {
+      await NotificationService.createNotification({
+        recipientUid: updatedBooking.driverId,
+        type: 'status_change',
+        title: 'Trip Extension Requested',
+        message: `Customer requested to extend your trip to ${payload.newEndDate}.`,
+        titleKey: 'notif_ext_requested_title',
+        messageKey: 'notif_ext_requested_body',
+        params: { date: payload.newEndDate },
+        relatedBookingId: bookingId,
+      });
+    } catch (e) {
+      console.warn('Could not send extension request notification:', e);
+    }
+
+    return updatedBooking;
+  },
+
+  /**
+   * V2 Sprint 2: Customer withdraws a pending trip extension request.
+   */
+  cancelTripExtensionRequest: async (bookingId: string, customerId: string): Promise<void> => {
+    const db = getFirestore();
+    const uid = getAuth().currentUser?.uid;
+    if (!uid || uid !== customerId) {
+      throw new BookingRuleError('unauthenticated', 'Only the booking customer can withdraw an extension request.');
+    }
+
+    const bookingRef = doc(db, 'bookings', bookingId);
+    await runTransaction(db, async (tx) => {
+      const snap = await tx.get(bookingRef);
+      if (!snap.exists()) throw new BookingRuleError('not_found', 'Booking not found.');
+      const b = { ...snap.data(), id: snap.id } as Booking;
+      if (b.customerId !== uid) {
+        throw new BookingRuleError('forbidden', 'Only the booking customer can withdraw an extension request.');
+      }
+      if (b.pendingExtension?.status !== 'pending') {
+        throw new BookingRuleError('extension_not_pending', 'No pending extension request to withdraw.');
+      }
+      tx.update(bookingRef, {
+        pendingExtension: null,
+        updatedAt: new Date().toISOString(),
+      });
+    });
+  },
+
+  /**
+   * V2 Sprint 2: Driver approves or declines a pending trip extension request.
+   * Approval checks driver calendar conflicts and atomically updates both
+   * `bookings/{bookingId}` and the driver's `blocks` document using `writeBatch`.
+   */
+  respondToTripExtension: async (
+    bookingId: string,
+    driverId: string,
+    decision: 'approve' | 'decline',
+    declineReason?: string
+  ): Promise<Booking> => {
+    const db = getFirestore();
+    const uid = getAuth().currentUser?.uid;
+    if (!uid || uid !== driverId) {
+      throw new BookingRuleError('unauthenticated', 'Only the assigned driver can respond to this extension.');
+    }
+
+    const bookingRef = doc(db, 'bookings', bookingId);
+    const snap = await getDoc(bookingRef);
+    if (!snap.exists()) throw new BookingRuleError('not_found', 'Booking not found.');
+    const b = { ...snap.data(), id: snap.id } as Booking;
+    if (b.driverId !== uid) {
+      throw new BookingRuleError('forbidden', 'Only the assigned driver can respond to this extension.');
+    }
+    const pending = b.pendingExtension;
+    if (!pending || pending.status !== 'pending') {
+      throw new BookingRuleError('extension_not_pending', 'No pending extension request found.');
+    }
+    if (b.status !== 'accepted' && b.status !== 'in_progress') {
+      throw new BookingRuleError('extension_ineligible_status', 'Trip is no longer eligible for extension.');
+    }
+    if (isBookingExpired(b)) {
+      throw new BookingRuleError('extension_expired', 'Cannot extend an expired booking.');
+    }
+
+    const nowIso = new Date().toISOString();
+
+    if (decision === 'decline') {
+      const updatedPending = sanitizeForFirestore({
+        ...pending,
+        status: 'declined' as const,
+        respondedAt: nowIso,
+        ...(declineReason?.trim() ? { declineReason: declineReason.trim().slice(0, 200) } : {}),
+      });
+      await updateDoc(bookingRef, {
+        pendingExtension: updatedPending,
+        updatedAt: nowIso,
+      });
+
+      try {
+        await NotificationService.createNotification({
+          recipientUid: b.customerId,
+          type: 'status_change',
+          title: 'Trip Extension Declined',
+          message: `Driver declined your extension request to ${pending.newEndDate}.`,
+          titleKey: 'notif_ext_declined_title',
+          messageKey: 'notif_ext_declined_body',
+          params: { date: pending.newEndDate },
+          relatedBookingId: bookingId,
+        });
+      } catch (e) {
+        console.warn('Could not send extension declined notification:', e);
+      }
+
+      return { ...b, pendingExtension: updatedPending, updatedAt: nowIso };
+    }
+
+    // Approve path: re-check live driver calendar conflicts on added dates
+    const { startIso, endIso } = resolveBookingStartEndIso(b);
+    if (!startIso || !endIso) {
+      throw new BookingRuleError('invalid_date', 'Booking dates are invalid.');
+    }
+
+    const blocksSnap = await getDocs(query(collection(db, 'blocks'), where('driverId', '==', uid)));
+    const driverBlocks = blocksSnap.docs.map((d) => ({ ...d.data(), id: d.id } as ScheduleBlock));
+    const conflictCheck = hasDriverDateConflict(driverBlocks, bookingId, endIso, pending.newEndDate);
+    if (conflictCheck.conflict) {
+      throw new BookingRuleError(
+        'extension_date_conflict',
+        'You already have another booking on those dates.'
+      );
+    }
+
+    const previousTotalAmount = Math.round(b.agreedPrice ?? b.estimatedRate ?? b.indicativePrice ?? 0);
+    const previousTotalDays = Math.max(1, b.daysCount ?? 1);
+    const historyEntry: TripExtensionHistoryEntry = sanitizeForFirestore({
+      previousEndDate: endIso,
+      newEndDate: pending.newEndDate,
+      addedDays: pending.addedDays,
+      previousTotalDays,
+      newTotalDays: pending.newTotalDays,
+      previousTotalAmount,
+      newTotalAmount: pending.proposedTotalAmount,
+      addedAmount: pending.proposedExtraAmount,
+      extraBonusAmount: pending.extraBonusAmount,
+      newBalanceDue: pending.newBalanceDue,
+      ...(pending.note ? { note: pending.note } : {}),
+      requestedAt: pending.requestedAt,
+      approvedAt: nowIso,
+      approvedBy: uid,
+    });
+
+    const nextHistory = [...(Array.isArray(b.extensionHistory) ? b.extensionHistory : []), historyEntry];
+
+    const bookingUpdate: Record<string, any> = {
+      status: b.status,
+      endDate: pending.newEndDate,
+      daysCount: pending.newTotalDays,
+      isMultiDay: pending.newTotalDays > 1,
+      agreedPrice: pending.proposedTotalAmount,
+      estimatedRate: pending.proposedTotalAmount,
+      indicativePrice: pending.proposedTotalAmount,
+      collectFromCustomerAmount: pending.newBalanceDue,
+      extensionHistory: nextHistory,
+      pendingExtension: null,
+      updatedAt: nowIso,
+    };
+    // Case A: If a completion request was pending when the extension was approved,
+    // atomically cancel it so the trip stays cleanly active until the new endDate.
+    if (b.completionConfirmation?.status === 'pending') {
+      bookingUpdate.completionConfirmation = null;
+    }
+
+    const batch = writeBatch(db);
+    batch.update(bookingRef, bookingUpdate);
+
+    const ownBlocks = driverBlocks.filter((blk) => blk.bookingId === bookingId);
+    if (ownBlocks.length > 0) {
+      for (const blk of ownBlocks) {
+        batch.update(doc(db, 'blocks', blk.id), { endDate: pending.newEndDate });
+      }
+    } else {
+      const newBlockRef = doc(collection(db, 'blocks'));
+      batch.set(newBlockRef, {
+        id: newBlockRef.id,
+        driverId: uid,
+        type: 'BOOKED',
+        date: b.date,
+        startDate: startIso,
+        endDate: pending.newEndDate,
+        startTime: b.startTime,
+        endTime: '23:59',
+        bookingId,
+      });
+    }
+
+    await batch.commit();
+
+    try {
+      await NotificationService.createNotification({
+        recipientUid: b.customerId,
+        type: 'status_change',
+        title: 'Trip Extension Approved',
+        message: `Your trip is now extended through ${pending.newEndDate}.`,
+        titleKey: 'notif_ext_approved_title',
+        messageKey: 'notif_ext_approved_body',
+        params: { date: pending.newEndDate },
+        relatedBookingId: bookingId,
+      });
+    } catch (e) {
+      console.warn('Could not send extension approved notification:', e);
+    }
+
+    return { ...b, ...bookingUpdate } as Booking;
   },
 
   /**

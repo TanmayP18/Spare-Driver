@@ -9,6 +9,7 @@ import { Avatar } from './Avatar';
 import { useAppTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
 import { formatCurrency } from '../utils/pricingUtils';
+import { getEffectiveBookingPricing } from '../utils/tripExtensionUtils';
 
 type AccentTone = 'warning' | 'accent' | 'info' | 'danger' | 'success' | 'primary' | 'neutral';
 
@@ -38,11 +39,12 @@ export const BookingCard = ({ booking, onPress }: { booking: Booking; onPress: (
   const { t } = useLanguage();
   const driver = booking.driverSummary;
 
-  const displayPrice = booking.agreedPrice
-    ? `${formatCurrency(booking.agreedPrice)} (${t('agreedPrice')})`
+  const pricing = getEffectiveBookingPricing(booking);
+  const displayPrice = pricing.isAgreed
+    ? `${formatCurrency(pricing.effectiveTotal)} (${t('agreedPrice')})`
     : booking.currentOffer && booking.currentOffer.status === 'pending'
     ? `${formatCurrency(booking.currentOffer.amount)} (${t('pendingOffer')})`
-    : `${t('estimatedPrefix')}${formatCurrency(booking.estimatedRate || booking.indicativePrice || 0)}`;
+    : `${t('estimatedPrefix')}${formatCurrency(pricing.effectiveTotal)}`;
 
   const tone = accentToneFor(booking);
   const accentColor: Record<AccentTone, string> = {

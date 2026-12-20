@@ -118,13 +118,11 @@ export const BookingHistory = ({ navigation }: any) => {
             />
           }
           renderItem={({ item }) => (
-            <View style={{ position: 'relative' }}>
-              <BookingCard
-                booking={item}
-                onPress={() => navigation.navigate('BookingDetails', { bookingId: item.id })}
-              />
-              {item.status === 'completed' && item.driverId ? (
-                <View style={{ position: 'absolute', top: 12, right: 12 }}>
+            <BookingCard
+              booking={item}
+              onPress={() => navigation.navigate('BookingDetails', { bookingId: item.id })}
+              headerRight={
+                item.status === 'completed' && item.driverId ? (
                   <PreferredDriverHeart
                     compact
                     saved={preferredIds.includes(item.driverId)}
@@ -138,9 +136,9 @@ export const BookingHistory = ({ navigation }: any) => {
                       } catch {}
                     }}
                   />
-                </View>
-              ) : null}
-            </View>
+                ) : undefined
+              }
+            />
           )}
           ListEmptyComponent={
             <View style={styles.empty}>

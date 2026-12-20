@@ -34,7 +34,15 @@ const accentToneFor = (booking: Booking): AccentTone => {
   }
 };
 
-export const BookingCard = ({ booking, onPress }: { booking: Booking; onPress: () => void }) => {
+export const BookingCard = ({
+  booking,
+  onPress,
+  headerRight,
+}: {
+  booking: Booking;
+  onPress: () => void;
+  headerRight?: React.ReactNode;
+}) => {
   const { colors } = useAppTheme();
   const { t } = useLanguage();
   const driver = booking.driverSummary;
@@ -82,12 +90,15 @@ export const BookingCard = ({ booking, onPress }: { booking: Booking; onPress: (
               </View>
             )}
           </View>
-          <Text
-            style={[styles.dateText, { color: colors.textSecondary }]}
-            numberOfLines={1}
-          >
-            {t('dateAtTime', { date: booking.date, time: booking.startTime })}
-          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 }}>
+            <Text
+              style={[styles.dateText, { color: colors.textSecondary }]}
+              numberOfLines={1}
+            >
+              {t('dateAtTime', { date: booking.date, time: booking.startTime })}
+            </Text>
+            {headerRight}
+          </View>
         </View>
 
         {/* Mini route */}

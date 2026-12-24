@@ -31,12 +31,14 @@ import { DriverService } from '../../services/driverService';
 import { TwoWayReviewService } from '../../services/twoWayReviewService';
 import { PreferredDriversService, PreferredDriverWithStatus } from '../../services/preferredDriversService';
 import { filterVisibleDriversExcludingAvoided } from '../../utils/preferredDriversUtils';
+import { canDriverAcceptBookingMode } from '../../utils/bookingModeUtils';
 import { getAuth } from '@react-native-firebase/auth';
 import { DriverSummary, StandardRateCard } from '../../types';
 import { isValidCoordinate } from '../../utils/locationUtils';
 import { rankAndRecommendDrivers } from '../../utils/recommendationUtils';
 import { rankDriversWithAiRecommendation } from '../../utils/driverRecommendationUtils';
 import { formatCurrency } from '../../utils/pricingUtils';
+import { formatIsoToDisplay } from '../../utils/scheduleUtils';
 import { getResolvedDailyRateForTrip } from '../../utils/rateCardUtils';
 import { formatRating } from '../../utils/formatters';
 import { PrimaryButton } from '../../components/PrimaryButton';
@@ -124,7 +126,11 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
       uid ? TwoWayReviewService.getCustomerAvoidedByDriverIds(uid) : Promise.resolve(new Set<string>()),
     ]);
     // Silently omit any driver who marked "Avoid This Customer" — zero toast/badge/explanation.
-    const results = filterVisibleDriversExcludingAvoided(rawResults, avoidedIds);
+    let results = filterVisibleDriversExcludingAvoided(rawResults, avoidedIds);
+    // Feature 4: Car Drop strictly shows Admin-Verified Drivers only.
+    if (searchParams.bookingMode === 'car_drop') {
+      results = results.filter((d) => canDriverAcceptBookingMode(d, 'car_drop'));
+    }
     setDrivers(results);
     setSortBy('recommended');
     applyFiltersAndSort(results, 'recommended', 0, false, '', 0);
@@ -134,7 +140,13 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
         avoidedDriverIds: avoidedIds,
         tripDateIso: searchParams.startDate || searchParams.date,
       })
-        .then(setPreferredDrivers)
+        .then((prefs) =>
+          setPreferredDrivers(
+            searchParams.bookingMode === 'car_drop'
+              ? prefs.filter((p) => canDriverAcceptBookingMode(p.driver, 'car_drop'))
+              : prefs
+          )
+        )
         .catch(() => setPreferredDrivers([]));
     } else {
       setPreferredDrivers([]);
@@ -242,17 +254,27 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
     { id: 'rate', label: t('sortRate') },
   ];
 
-  const pickupLabel = searchParams.pickup?.area || t('yourPickupFallback');
+  const formatHeaderDate = (value?: string) => {
+    if (!value) return '';
+    return /^\d{4}-\d{2}-\d{2}$/.test(value.trim()) ? formatIsoToDisplay(value.trim()) : value;
+  };
+  const pickupLabel =
+    searchParams.pickup?.area ||
+    searchParams.pickup?.name ||
+    searchParams.location ||
+    t('yourPickupFallback');
   const dropLabel =
     searchParams.destinationPlace?.area ||
     searchParams.destinationPlace?.name ||
     searchParams.destination ||
     '';
   const stopsCount = Array.isArray(searchParams.stops) ? searchParams.stops.length : 0;
+  const formattedStartDate = formatHeaderDate(searchParams.date);
+  const formattedEndDate = formatHeaderDate(searchParams.endDate);
   const dateLabel =
-    searchParams.isMultiDay && searchParams.endDate
-      ? `${searchParams.date} – ${searchParams.endDate}`
-      : searchParams.date;
+    searchParams.isMultiDay && formattedEndDate && formattedEndDate !== formattedStartDate
+      ? `${formattedStartDate} – ${formattedEndDate}`
+      : formattedStartDate;
   const metaParts = [dateLabel, searchParams.time, searchParams.vehicleType].filter(Boolean);
 
   const renderChip = (
@@ -555,6 +577,14 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
         contentContainerStyle={styles.list}
         ListHeaderComponent={
           <>
+            {searchParams.bookingMode === 'car_drop' ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.successSoft, padding: theme.spacing.sm, borderRadius: theme.radii.md, marginBottom: theme.spacing.sm }}>
+                <ShieldCheck size={16} color={colors.successSoftText} />
+                <Text style={{ ...theme.typography.micro, fontWeight: '700', color: colors.successSoftText, flex: 1 }}>
+                  {t('modeCarDropVerifiedBanner')}
+                </Text>
+              </View>
+            ) : null}
             {trustedStrip}
             {mapSection}
           </>
@@ -591,6 +621,11 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
             onSelect={() => selectDriver(item)}
             estimate={estimateForDriver(item)}
             extraHourRate={rateCard.extraHourRate}
+            carContext={{
+              carModel: searchParams.carModel,
+              transmission: searchParams.transmission,
+              vehicleType: searchParams.vehicleType,
+            }}
           />
         )}
       />

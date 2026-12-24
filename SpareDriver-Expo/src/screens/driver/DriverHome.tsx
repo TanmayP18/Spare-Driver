@@ -18,6 +18,7 @@ import {
 import { theme } from '../../theme';
 import { BookingService } from '../../services/bookingService';
 import { TwoWayReviewService } from '../../services/twoWayReviewService';
+import { canDriverAcceptBookingMode } from '../../utils/bookingModeUtils';
 import { DriverService } from '../../services/driverService';
 import { formatRating } from '../../utils/formatters';
 import { formatCurrency } from '../../utils/pricingUtils';
@@ -70,8 +71,15 @@ export const DriverHome = ({ navigation }: any) => {
         BookingService.getDriverLiveMetrics(activeProfile.id),
         TwoWayReviewService.getDriverAvoidedCustomerIds(activeProfile.id),
       ]);
-      // Expired requests and avoided customers are silently omitted from pending requests.
-      setPendingItems(pendingReqs.filter((b) => !isBookingExpired(b) && !avoided.has(b.customerId)));
+      // Expired requests, avoided customers, and unverified Car Drop requests are silently omitted.
+      setPendingItems(
+        pendingReqs.filter(
+          (b) =>
+            !isBookingExpired(b) &&
+            !avoided.has(b.customerId) &&
+            (b.bookingMode !== 'car_drop' || canDriverAcceptBookingMode(activeProfile, 'car_drop'))
+        )
+      );
       setMetrics(liveMetrics);
 
       const active = sortBookingsAscending(

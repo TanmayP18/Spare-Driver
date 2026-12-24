@@ -36,6 +36,7 @@ import { loadTrustedContacts, MAX_TRUSTED_CONTACTS } from '../../utils/safetySha
 import { ReputationCard } from '../../components/ReputationCard';
 import { UpiPayoutCard } from '../../components/UpiPayoutCard';
 import { DriverRateCardEditor } from '../../components/DriverRateCardEditor';
+import { DriverSkillsEditor } from '../../components/DriverSkillsEditor';
 import { buildReputationInput, computeReputation } from '../../utils/reputationEngine';
 
 const TAB_BAR_CLEARANCE = 96;
@@ -277,6 +278,15 @@ export const DriverProfile = ({ navigation }: any) => {
       <DriverRateCardEditor
         driver={profile}
         onSaved={(updated) => setProfile(updated)}
+      />
+
+      {/* DRIVING SKILLS, ROUTES & ETIQUETTE */}
+      <DriverSkillsEditor
+        driverId={profile.id}
+        initialProfile={profile.skillProfile}
+        endorsedBadges={profile.endorsedBadges || []}
+        nonSmokerAdminClearedAt={profile.nonSmokerAdminClearedAt}
+        onSaved={(skillProfile) => setProfile((prev) => (prev ? { ...prev, skillProfile } : prev))}
       />
 
       {/* APPEARANCE & LANGUAGE */}

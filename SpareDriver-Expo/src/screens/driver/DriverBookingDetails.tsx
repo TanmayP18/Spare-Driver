@@ -362,6 +362,8 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
           exteriorPhotoUris: payload.exteriorPhotoUris,
           driverNote: payload.driverNote,
           startOdometerKm: startOdo,
+          dropoffOtpEntered: payload.dropoffOtpEntered,
+          parkingProofPhotoUri: payload.parkingProofPhotoUri,
         },
       });
       setShowPostTripHandoverModal(false);
@@ -1364,6 +1366,67 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
           </AppCard>
         ) : null}
 
+        {/* Feature 4: Guardian Mode / Car Drop Details (respects 24h contact auto-hide; NEVER shows dropoffOtp) */}
+        {booking.bookingMode && booking.bookingMode !== 'self' ? (
+          <AppCard variant="outlined" padding="md" style={styles.card}>
+            <Text style={[styles.cardTitle, { color: colors.textPrimary, marginBottom: 4 }]}>
+              {booking.bookingMode === 'guardian'
+                ? t('modeGuardianBadgeTitle')
+                : t('modeCarDropBadgeTitle')}
+            </Text>
+            {booking.bookingMode === 'guardian' && booking.guardianDetails ? (
+              <View style={{ gap: 4 }}>
+                <Text style={[styles.escrowLabel, { color: colors.textPrimary }]}>
+                  {booking.guardianDetails.passengerName}
+                </Text>
+                {contactPrivacy.canShowDirectPhone && booking.guardianDetails.passengerPhone ? (
+                  <TouchableOpacity
+                    onPress={() => Linking.openURL(`tel:${booking.guardianDetails!.passengerPhone}`)}
+                  >
+                    <Text style={[styles.escrowLabel, { color: colors.primary, fontWeight: '700' }]}>
+                      {booking.guardianDetails.passengerPhone}
+                    </Text>
+                  </TouchableOpacity>
+                ) : (
+                  <Text style={[styles.escrowLabel, { color: colors.textSecondary }]}>
+                    {t('contactPrivacy_hidden')}
+                  </Text>
+                )}
+                {booking.guardianDetails.pickupNote ? (
+                  <Text style={[styles.escrowLabel, { color: colors.textSecondary }]}>
+                    {booking.guardianDetails.pickupNote}
+                  </Text>
+                ) : null}
+              </View>
+            ) : null}
+            {booking.bookingMode === 'car_drop' && booking.carDropDetails ? (
+              <View style={{ gap: 4 }}>
+                <Text style={[styles.escrowLabel, { color: colors.textPrimary }]}>
+                  {booking.carDropDetails.dropoffHandoverType === 'receiver'
+                    ? t('modeCarDropReceiverSummary', { name: booking.carDropDetails.receiverName || '' })
+                    : t('modeCarDropParkSummary', { note: booking.carDropDetails.parkingInstructions || '' })}
+                </Text>
+                {booking.carDropDetails.dropoffHandoverType === 'receiver' &&
+                contactPrivacy.canShowDirectPhone &&
+                booking.carDropDetails.receiverPhone ? (
+                  <TouchableOpacity
+                    onPress={() => Linking.openURL(`tel:${booking.carDropDetails!.receiverPhone}`)}
+                  >
+                    <Text style={[styles.escrowLabel, { color: colors.primary, fontWeight: '700' }]}>
+                      {booking.carDropDetails.receiverPhone}
+                    </Text>
+                  </TouchableOpacity>
+                ) : null}
+                <Text style={[styles.escrowLabel, { color: colors.textSecondary }]}>
+                  {`${t('modeReturnTravelLabel')}: ${booking.carDropDetails.returnTravelAllowanceNote}${
+                    booking.carDropDetails.returnAllowanceAmount ? ` (₹${booking.carDropDetails.returnAllowanceAmount})` : ''
+                  }`}
+                </Text>
+              </View>
+            ) : null}
+          </AppCard>
+        ) : null}
+
         {/* Feature 7: Upfront Outstation & Halt Agreement (read-only) */}
         {booking.haltAgreement ? (
           <OutstationHaltCard
@@ -1614,6 +1677,9 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
         visible={showPostTripHandoverModal}
         onClose={() => setShowPostTripHandoverModal(false)}
         startOdometerKm={resolveStartOdometerKm(booking) ?? parseStartOdoFromRecord(handoverRecord)}
+        bookingMode={booking.bookingMode || 'self'}
+        carDropDetails={booking.carDropDetails}
+        expectedDropoffOtp={booking.dropoffOtp}
         submitting={actionLoading}
         onSubmit={handleSubmitPostTripHandover}
       />

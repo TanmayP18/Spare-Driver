@@ -48,11 +48,16 @@ export const BookingCard = ({
   const driver = booking.driverSummary;
 
   const pricing = getEffectiveBookingPricing(booking);
-  const displayPrice = pricing.isAgreed
-    ? `${formatCurrency(pricing.effectiveTotal)} (${t('agreedPrice')})`
+  const priceAmount = pricing.isAgreed
+    ? formatCurrency(pricing.effectiveTotal)
     : booking.currentOffer && booking.currentOffer.status === 'pending'
-    ? `${formatCurrency(booking.currentOffer.amount)} (${t('pendingOffer')})`
+    ? formatCurrency(booking.currentOffer.amount)
     : `${t('estimatedPrefix')}${formatCurrency(pricing.effectiveTotal)}`;
+  const priceCaption = pricing.isAgreed
+    ? t('agreedPrice')
+    : booking.currentOffer && booking.currentOffer.status === 'pending'
+    ? t('pendingOffer')
+    : '';
 
   const tone = accentToneFor(booking);
   const accentColor: Record<AccentTone, string> = {
@@ -149,9 +154,16 @@ export const BookingCard = ({
               </Text>
             </View>
           </View>
-          <Text style={[styles.fare, { color: colors.textPrimary }]} numberOfLines={2}>
-            {displayPrice}
-          </Text>
+          <View style={styles.fareCol}>
+            <Text style={[styles.fare, { color: colors.textPrimary }]} numberOfLines={1}>
+              {priceAmount}
+            </Text>
+            {priceCaption ? (
+              <Text style={[styles.fareCaption, { color: colors.textSecondary }]} numberOfLines={1}>
+                {priceCaption}
+              </Text>
+            ) : null}
+          </View>
         </View>
       </View>
     </AppCard>
@@ -180,11 +192,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    rowGap: 6,
   },
   badgeRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    flexShrink: 1,
+    flexShrink: 0,
     marginRight: theme.spacing.sm,
   },
   replacementTag: {
@@ -209,11 +223,19 @@ const styles = StyleSheet.create({
   driverTextCol: { flex: 1 },
   driverName: { ...theme.typography.label },
   duration: { ...theme.typography.small, ...theme.tabularNums },
+  fareCol: {
+    alignItems: 'flex-end',
+    flexShrink: 0,
+    maxWidth: '48%',
+  },
   fare: {
     ...theme.typography.label,
     ...theme.tabularNums,
-    flexShrink: 0,
     textAlign: 'right',
-    maxWidth: '48%',
+  },
+  fareCaption: {
+    ...theme.typography.micro,
+    textAlign: 'right',
+    marginTop: 1,
   },
 });

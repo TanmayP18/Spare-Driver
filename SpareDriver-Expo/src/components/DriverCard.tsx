@@ -24,7 +24,9 @@ import { useAppTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
 import { TripEstimate, estimateSubLabel } from '../utils/tripEstimate';
 import { TierPill, AiRecommendedPill } from './ReputationCard';
+import { DriverSkillBadgesRow } from './DriverSkillBadgesRow';
 import { buildReputationInput, computeReputation } from '../utils/reputationEngine';
+import { TransmissionType, VehicleType } from '../types';
 
 interface DriverCardProps {
   driver: DriverSummary;
@@ -36,6 +38,12 @@ interface DriverCardProps {
   onPress?: () => void;
   /** Selects this driver for booking. */
   onSelect?: () => void;
+  /** Optional customer vehicle context for smart skill matching highlights. */
+  carContext?: {
+    carModel?: string | null;
+    transmission?: TransmissionType | null;
+    vehicleType?: VehicleType | string | null;
+  };
 }
 
 /** The lowest daily wage a driver card may ever display. */
@@ -52,6 +60,7 @@ export const DriverCard: React.FC<DriverCardProps> = ({
   extraHourRate,
   onPress,
   onSelect,
+  carContext,
 }) => {
   const { colors } = useAppTheme();
   const { t } = useLanguage();
@@ -171,6 +180,12 @@ export const DriverCard: React.FC<DriverCardProps> = ({
       )}
 
       {/* Metric tiles */}
+      <DriverSkillBadgesRow
+        skillProfile={driver.skillProfile}
+        endorsedBadges={driver.endorsedBadges}
+        carContext={carContext}
+        maxVisible={4}
+      />
       <View style={styles.metricsRow}>
         <View style={[styles.metricTile, { backgroundColor: colors.surfaceSunken }]}>
           <MapPin size={16} color={colors.primary} />

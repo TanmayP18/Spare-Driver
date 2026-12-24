@@ -69,6 +69,7 @@ import {
 import { PostTripHandover, TripExtensionHistoryEntry } from '../types';
 import { buildFinalSettlementSnapshot, resolveStartOdometerKm } from '../utils/liveTripMeterUtils';
 import { MAX_EXTERIOR_PHOTOS, validateEndOdometer } from '../utils/postTripHandoverUtils';
+import { canDriverAcceptBookingMode, generateDropoffOtp, validateCarDropPostTripSubmission } from '../utils/bookingModeUtils';
 
 export { getCanonicalBookingStatus };
 
@@ -784,6 +785,16 @@ export const BookingService = {
       }
 
       if (isPrePaymentAccept) {
+        if (b.bookingMode === 'car_drop') {
+          const drvSnap = await getDoc(doc(db, 'users', b.driverId));
+          const drvData = drvSnap.exists() ? drvSnap.data() : null;
+          if (!canDriverAcceptBookingMode({ verificationStatus: drvData?.verificationStatus || 'unverified', isVerified: drvData?.isVerified === true }, 'car_drop')) {
+            throw new BookingRuleError(
+              'car_drop_verified_driver_only',
+              'Only Admin-Verified drivers can accept Unaccompanied Car Drop bookings.'
+            );
+          }
+        }
         await BookingService.assertNoScheduleConflict(b);
       }
 
@@ -1183,6 +1194,13 @@ export const BookingService = {
       }
 
       const update = buildTripStartConfirmation(b, uid, new Date().toISOString(), location, options);
+      if (
+        b.bookingMode === 'car_drop' &&
+        b.carDropDetails?.dropoffHandoverType === 'receiver' &&
+        !b.dropoffOtp
+      ) {
+        update.dropoffOtp = generateDropoffOtp();
+      }
       tx.update(bookingRef, update);
       updatedBooking = { ...b, ...update };
     });
@@ -1262,6 +1280,8 @@ export const BookingService = {
         exteriorPhotoUris?: string[];
         driverNote?: string;
         startOdometerKm?: number | null;
+        dropoffOtpEntered?: string;
+        parkingProofPhotoUri?: string;
       };
     }
   ): Promise<Booking> => {
@@ -1315,10 +1335,30 @@ export const BookingService = {
         if (!details.postTripHandover.odometerPhotoUri) {
           throw new BookingRuleError('missing_odometer_photo', 'An ending odometer photo is required.');
         }
-        const trimmedNote = details.postTripHandover.driverNote?.trim();
         const extPhotos = Array.isArray(details.postTripHandover.exteriorPhotoUris)
           ? details.postTripHandover.exteriorPhotoUris.filter(Boolean).slice(0, MAX_EXTERIOR_PHOTOS)
           : [];
+        let dropoffOtpVerified: boolean | undefined;
+        if (b.bookingMode === 'car_drop' && b.carDropDetails) {
+          const cdCheck = validateCarDropPostTripSubmission({
+            carDropDetails: b.carDropDetails,
+            enteredDropoffOtp: details.postTripHandover.dropoffOtpEntered,
+            expectedDropoffOtp: b.dropoffOtp,
+            odometerPhotoUri: details.postTripHandover.odometerPhotoUri,
+            exteriorPhotoUris: extPhotos,
+            parkingProofPhotoUri: details.postTripHandover.parkingProofPhotoUri,
+          });
+          if (!cdCheck.ok) {
+            throw new BookingRuleError(
+              'car_drop_handover_invalid',
+              'Car Drop handover requires valid Drop-Off OTP or parking proof photo plus arrival photos.'
+            );
+          }
+          if (b.carDropDetails.dropoffHandoverType === 'receiver') {
+            dropoffOtpVerified = true;
+          }
+        }
+        const trimmedNote = details.postTripHandover.driverNote?.trim();
         handoverPayload = sanitizeForFirestore({
           startOdometerKm: startOdo,
           endOdometerKm: odoCheck.value,
@@ -1326,6 +1366,10 @@ export const BookingService = {
           odometerPhotoUri: details.postTripHandover.odometerPhotoUri,
           ...(extPhotos.length > 0 ? { exteriorPhotoUris: extPhotos } : {}),
           ...(trimmedNote ? { driverNote: trimmedNote.slice(0, 200) } : {}),
+          ...(dropoffOtpVerified ? { dropoffOtpVerified: true } : {}),
+          ...(details.postTripHandover.parkingProofPhotoUri
+            ? { parkingProofPhotoUri: details.postTripHandover.parkingProofPhotoUri }
+            : {}),
           submittedAt: nowIso,
           submittedBy: uid,
           customerSignOffStatus: 'pending' as const,

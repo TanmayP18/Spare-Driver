@@ -10,6 +10,8 @@ import {
   MAX_EXTERIOR_PHOTOS,
   validateEndOdometer,
 } from '../utils/postTripHandoverUtils';
+import { CarDropDetails, BookingMode } from '../types';
+import { validateCarDropPostTripSubmission } from '../utils/bookingModeUtils';
 import { BottomSheetModal } from './BottomSheetModal';
 import { SheetScrollView } from './KeyboardAwareScrollView';
 import { PrimaryButton } from './PrimaryButton';
@@ -19,12 +21,17 @@ export interface PostTripHandoverSubmission {
   odometerPhotoUri: string;
   exteriorPhotoUris: string[];
   driverNote?: string;
+  dropoffOtpEntered?: string;
+  parkingProofPhotoUri?: string;
 }
 
 interface PostTripHandoverModalProps {
   visible: boolean;
   onClose: () => void;
   startOdometerKm?: number | null;
+  bookingMode?: BookingMode;
+  carDropDetails?: CarDropDetails;
+  expectedDropoffOtp?: string;
   submitting?: boolean;
   onSubmit: (payload: PostTripHandoverSubmission) => Promise<void> | void;
 }
@@ -33,6 +40,9 @@ export const PostTripHandoverModal: React.FC<PostTripHandoverModalProps> = ({
   visible,
   onClose,
   startOdometerKm,
+  bookingMode = 'self',
+  carDropDetails,
+  expectedDropoffOtp,
   submitting = false,
   onSubmit,
 }) => {
@@ -41,14 +51,19 @@ export const PostTripHandoverModal: React.FC<PostTripHandoverModalProps> = ({
   const [endOdoText, setEndOdoText] = useState('');
   const [odoPhotoUri, setOdoPhotoUri] = useState<string | null>(null);
   const [exteriorUris, setExteriorUris] = useState<string[]>([]);
+  const [parkingProofUri, setParkingProofUri] = useState<string | null>(null);
+  const [dropoffOtpText, setDropoffOtpText] = useState('');
   const [note, setNote] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const isCarDrop = bookingMode === 'car_drop' && Boolean(carDropDetails);
 
   useEffect(() => {
     if (visible) {
       setEndOdoText('');
       setOdoPhotoUri(null);
       setExteriorUris([]);
+      setParkingProofUri(null);
+      setDropoffOtpText('');
       setNote('');
       setErrorMsg(null);
     }
@@ -97,12 +112,31 @@ export const PostTripHandoverModal: React.FC<PostTripHandoverModalProps> = ({
       });
       return;
     }
+    if (isCarDrop && carDropDetails) {
+      const cdCheck = validateCarDropPostTripSubmission({
+        carDropDetails,
+        enteredDropoffOtp: dropoffOtpText,
+        expectedDropoffOtp,
+        odometerPhotoUri: odoPhotoUri,
+        exteriorPhotoUris: exteriorUris,
+        parkingProofPhotoUri: parkingProofUri,
+      });
+      if (!cdCheck.ok && cdCheck.errorKey) {
+        setErrorMsg(t(cdCheck.errorKey));
+        appAlert(t('modeCarDropLabel'), t(cdCheck.errorKey), undefined, { variant: 'warning' });
+        return;
+      }
+    }
     setErrorMsg(null);
     await onSubmit({
       endOdometerKm: check.value,
       odometerPhotoUri: odoPhotoUri,
       exteriorPhotoUris: exteriorUris,
       ...(note.trim() ? { driverNote: note.trim().slice(0, 200) } : {}),
+      ...(isCarDrop && carDropDetails?.dropoffHandoverType === 'receiver'
+        ? { dropoffOtpEntered: dropoffOtpText.trim() }
+        : {}),
+      ...(isCarDrop && parkingProofUri ? { parkingProofPhotoUri: parkingProofUri } : {}),
     });
   };
 
@@ -198,7 +232,11 @@ export const PostTripHandoverModal: React.FC<PostTripHandoverModalProps> = ({
         </TouchableOpacity>
 
         <Text style={[styles.fieldLabel, { color: colors.textPrimary }]}>
-          {t('handoverExteriorOptionalLabel', { max: MAX_EXTERIOR_PHOTOS })}
+          {isCarDrop && carDropDetails?.dropoffHandoverType === 'receiver'
+            ? t('handoverExteriorCarDropReceiverLabel', { max: MAX_EXTERIOR_PHOTOS })
+            : isCarDrop && carDropDetails?.dropoffHandoverType === 'park_at_drop'
+            ? t('handoverExteriorCarDropParkLabel', { max: MAX_EXTERIOR_PHOTOS })
+            : t('handoverExteriorOptionalLabel', { max: MAX_EXTERIOR_PHOTOS })}
         </Text>
         <View style={styles.extRow}>
           {exteriorUris.map((uri, idx) => (
@@ -228,6 +266,61 @@ export const PostTripHandoverModal: React.FC<PostTripHandoverModalProps> = ({
             </TouchableOpacity>
           )}
         </View>
+
+        {isCarDrop && carDropDetails?.dropoffHandoverType === 'receiver' && (
+          <>
+            <Text style={[styles.fieldLabel, { color: colors.textPrimary }]}>
+              {t('modeDropoffOtpInputLabel')}
+            </Text>
+            <TextInput
+              testID="cardrop-dropoff-otp-input"
+              value={dropoffOtpText}
+              onChangeText={(txt) => setDropoffOtpText(txt.replace(/[^\d]/g, '').slice(0, 4))}
+              keyboardType="number-pad"
+              maxLength={4}
+              placeholder="••••"
+              placeholderTextColor={colors.textSecondary}
+              style={[
+                styles.input,
+                { color: colors.textPrimary, backgroundColor: colors.surfaceTinted, borderColor: colors.border },
+              ]}
+            />
+          </>
+        )}
+
+        {isCarDrop && carDropDetails?.dropoffHandoverType === 'park_at_drop' && (
+          <>
+            <Text style={[styles.fieldLabel, { color: colors.textPrimary }]}>
+              {t('modeParkingProofLabel')}
+            </Text>
+            <TouchableOpacity
+              testID="cardrop-parking-proof-btn"
+              onPress={async () => {
+                const uri = await promptForHandoverDataUri(t);
+                if (uri) setParkingProofUri(uri);
+              }}
+              style={[
+                styles.photoBox,
+                {
+                  backgroundColor: colors.surfaceTinted,
+                  borderColor: parkingProofUri ? colors.success : colors.border,
+                  marginBottom: theme.spacing.xs,
+                },
+              ]}
+            >
+              {parkingProofUri ? (
+                <Image source={{ uri: parkingProofUri }} style={styles.photoPreview} />
+              ) : (
+                <View style={styles.photoEmpty}>
+                  <Camera size={22} color={colors.primary} />
+                  <Text style={[styles.photoEmptyText, { color: colors.primary }]}>
+                    {t('modeTapParkingProof')}
+                  </Text>
+                </View>
+              )}
+            </TouchableOpacity>
+          </>
+        )}
 
         <Text style={[styles.fieldLabel, { color: colors.textPrimary }]}>
           {t('handoverDriverNoteLabel')}

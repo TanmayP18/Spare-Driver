@@ -1,5 +1,5 @@
 import { getFirestore, collection, doc, setDoc, query, where, getDocs, runTransaction } from '@react-native-firebase/firestore';
-import { Review, Booking } from '../types';
+import { Review, Booking, CustomerSkillEndorsementTag, CustomerEtiquetteFlag } from '../types';
 import { getAuth } from '@react-native-firebase/auth';
 import {
   getActiveTripDurationMinutes,
@@ -12,7 +12,11 @@ export const ReviewService = {
     bookingId: string,
     rating: number,
     reviewText: string,
-    customerReferenceConsent: boolean = false
+    customerReferenceConsent: boolean = false,
+    extras?: {
+      skillTags?: CustomerSkillEndorsementTag[];
+      etiquetteFlags?: CustomerEtiquetteFlag[];
+    }
   ): Promise<Review> => {
     if (rating < 1 || rating > 5) throw new Error("Rating must be between 1 and 5.");
     const db = getFirestore();
@@ -90,6 +94,8 @@ export const ReviewService = {
           customerReferenceConsent,
           tripCompletedAt,
           ...(tripDurationMinutes !== null ? { tripDurationMinutes } : {}),
+          ...(extras?.skillTags?.length ? { skillTags: extras.skillTags } : {}),
+          ...(extras?.etiquetteFlags?.length ? { etiquetteFlags: extras.etiquetteFlags } : {}),
         };
         transaction.set(reviewRef, newReview);
         

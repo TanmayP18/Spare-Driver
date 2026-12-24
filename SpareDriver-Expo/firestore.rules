@@ -85,7 +85,14 @@ service cloud.firestore {
         && !('aadhaarMasked' in d)
         && (!('dlExpiryDate' in d) || (d.dlExpiryDate is string && d.dlExpiryDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')))
         && (!('dlVehicleClasses' in d) || (d.dlVehicleClasses is list && d.dlVehicleClasses.size() >= 1))
-        && (!('preferredDriverIds' in d) || (d.preferredDriverIds is list && d.preferredDriverIds.size() <= 25));
+        && (!('preferredDriverIds' in d) || (d.preferredDriverIds is list && d.preferredDriverIds.size() <= 25))
+        && (!('skillProfile' in d) || (
+            d.skillProfile is map
+            && d.skillProfile.keys().hasOnly(['drivetrain', 'routes', 'nonSmokerDeclared'])
+            && d.skillProfile.drivetrain is list
+            && d.skillProfile.routes is list
+            && d.skillProfile.nonSmokerDeclared is bool
+        ));
     }
 
     // V2 Sprint 1: Validate driver-editable 3-tier daily rate card against Admin floors & ₹5,000 cap.
@@ -111,6 +118,7 @@ service cloud.firestore {
         (me() == userId
           && request.resource.data.role == resource.data.role
           && !changed().hasAny(privilegedUserFields())
+          && !changed().hasAny(['endorsedBadges', 'nonSmokerAdminClearedAt'])
           && validDriverRateCardUpdate())
         || (me() == userId && ownerVerificationSubmission())
         // Spark-mode client transaction allowance; tighten once Cloud Functions are deployed:
@@ -245,7 +253,15 @@ service cloud.firestore {
         ))
         && (!('isPriorityPreferredRequest' in b) || b.isPriorityPreferredRequest is bool)
         && (!('priorityRequestExpiresAt' in b) || b.priorityRequestExpiresAt is string)
-        && (!('priorityDriverId' in b) || b.priorityDriverId is string);
+        && (!('priorityDriverId' in b) || b.priorityDriverId is string)
+        && (!('bookingMode' in b) || b.bookingMode in ['self', 'guardian', 'car_drop'])
+        && (!('guardianDetails' in b) || b.guardianDetails is map)
+        && (!('carDropDetails' in b) || (
+            b.carDropDetails is map
+            && b.carDropDetails.documentsAndValuablesConfirmed == true
+            && b.carDropDetails.nonBaileeAcknowledged == true
+        ))
+        && (!('dropoffOtp' in b) || (b.dropoffOtp is string && b.dropoffOtp.matches('^[0-9]{4}$')));
     }
 
     // Valid price negotiation fields
@@ -265,6 +281,9 @@ service cloud.firestore {
       return bookingRole(before) == 'driver'
         && before.status in ['requested', 'negotiating']
         && after.status == 'awaiting_confirmation_payment'
+        && (before.get('bookingMode', 'self') != 'car_drop'
+            || get(userPath(me())).data.get('verificationStatus', 'unverified') == 'verified'
+            || get(userPath(me())).data.get('isVerified', false) == true)
         && after.escrowStatus == 'pending_payment'
         && after.confirmationDepositAmount is number && after.confirmationDepositAmount >= 0
         && after.platformFeeAmount is number && after.platformFeeAmount >= 0
@@ -302,6 +321,9 @@ service cloud.firestore {
       return isParticipant(before)
         && before.status == 'negotiating'
         && after.status == 'awaiting_confirmation_payment'
+        && (before.get('bookingMode', 'self') != 'car_drop'
+            || get(userPath(before.driverId)).data.get('verificationStatus', 'unverified') == 'verified'
+            || get(userPath(before.driverId)).data.get('isVerified', false) == true)
         && after.escrowStatus == 'pending_payment'
         && after.confirmationDepositAmount is number && after.confirmationDepositAmount >= 0
         && after.platformFeeAmount is number && after.platformFeeAmount >= 0
@@ -485,6 +507,8 @@ service cloud.firestore {
                     || (after.postTripHandover.exteriorPhotoUris is list && after.postTripHandover.exteriorPhotoUris.size() <= 3))
                 && (!('driverNote' in after.postTripHandover)
                     || (after.postTripHandover.driverNote is string && after.postTripHandover.driverNote.size() <= 200))
+                && (!('dropoffOtpVerified' in after.postTripHandover) || after.postTripHandover.dropoffOtpVerified is bool)
+                && (!('parkingProofPhotoUri' in after.postTripHandover) || after.postTripHandover.parkingProofPhotoUri is string)
             ))
             && changed().hasOnly(['completionConfirmation', 'postTripHandover', 'updatedAt']))
         // split mid-trip cancellation — Path A: customer requests early end (stays in_progress)

@@ -6,6 +6,13 @@ import { Camera, CreditCard, IdCard, ShieldCheck, XCircle, CheckCircle2, Info } 
 import { theme } from '../../theme';
 import { AdminService } from '../../services/adminService';
 import { DriverService } from '../../services/driverService';
+import { ReviewService } from '../../services/reviewService';
+import {
+  BADGE_LABEL_KEYS,
+  getVisibleDriverBadgeIds,
+  isNonSmokerBadgeSuspended,
+} from '../../utils/driverSkillBadgesUtils';
+import { arrayRemove, arrayUnion, doc, getFirestore, updateDoc } from '@react-native-firebase/firestore';
 import { DriverSummary, DriverVerificationDocument } from '../../types';
 import { AppCard } from '../../components/AppCard';
 import { PrimaryButton } from '../../components/PrimaryButton';
@@ -21,6 +28,8 @@ export const VerificationDetails = ({ route, navigation }: any) => {
   const { userId } = route.params;
   const [driver, setDriver] = useState<DriverSummary | null>(null);
   const [documents, setDocuments] = useState<DriverVerificationDocument[]>([]);
+  const [smokingFlagCount, setSmokingFlagCount] = useState(0);
+  const [skillBusy, setSkillBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
 
@@ -36,11 +45,17 @@ export const VerificationDetails = ({ route, navigation }: any) => {
   const fetchDriverData = async () => {
     setLoading(true);
     try {
-      const [driverData, docList] = await Promise.all([
+      const [driverData, docList, drvReviews] = await Promise.all([
         DriverService.getDriverById(userId),
         AdminService.getDriverVerificationDocuments(userId),
+        ReviewService.getDriverReviews(userId),
       ]);
-      if (driverData) setDriver(driverData);
+      if (driverData) {
+        setDriver(driverData);
+        setSmokingFlagCount(
+          isNonSmokerBadgeSuspended(drvReviews, driverData.nonSmokerAdminClearedAt).distinctFlagCount
+        );
+      }
       setDocuments(docList);
     } catch (e) {
       console.warn('Error fetching driver for verification:', e);
@@ -287,6 +302,84 @@ export const VerificationDetails = ({ route, navigation }: any) => {
 
           <Text style={[styles.auditDisclaimer, { color: colors.textSecondary }]}>{t('adminAuditDisclaimer')}</Text>
         </AppCard>
+
+        {/* 4B. V2 SPRINT 5 SKILL BADGES ENDORSEMENT & NON-SMOKER CLEAR */}
+        {(() => {
+          const badgeIds = getVisibleDriverBadgeIds(driver.skillProfile, { nonSmokerSuspended: false });
+          const endorsed = driver.endorsedBadges || [];
+          const hasSmokingSuspension = smokingFlagCount >= 2;
+          if (badgeIds.length === 0 && !hasSmokingSuspension) return null;
+          return (
+            <AppCard variant="outlined" style={styles.card}>
+              {renderSectionHead(ShieldCheck, 'primary', t('adminSkillsEndorseTitle'))}
+              <Text style={[styles.gatewayText, { color: colors.textSecondary }]}>
+                {t('adminSkillsEndorseSub')}
+              </Text>
+              <View style={styles.pillRow}>
+                {badgeIds.map((bid) => {
+                  const isEnd = endorsed.includes(bid);
+                  return (
+                    <Pressable
+                      key={`adm-sk-${bid}`}
+                      disabled={skillBusy}
+                      onPress={async () => {
+                        setSkillBusy(true);
+                        try {
+                          await updateDoc(doc(getFirestore(), 'users', driver.id), {
+                            endorsedBadges: isEnd ? arrayRemove(bid) : arrayUnion(bid),
+                          });
+                          await fetchDriverData();
+                        } catch (e: any) {
+                          appAlert(t('error'), e?.message || t('skillSaveFailed'), undefined, { variant: 'danger' });
+                        } finally {
+                          setSkillBusy(false);
+                        }
+                      }}
+                      style={{
+                        paddingHorizontal: 10,
+                        paddingVertical: 6,
+                        borderRadius: theme.radii.pill,
+                        borderWidth: 1,
+                        borderColor: isEnd ? colors.success : colors.border,
+                        backgroundColor: isEnd ? colors.successSoft : colors.surfaceTinted,
+                      }}
+                    >
+                      <Text style={{ ...theme.typography.micro, fontWeight: '700', color: isEnd ? colors.successSoftText : colors.textPrimary }}>
+                        {`${t(BADGE_LABEL_KEYS[bid])}${isEnd ? ' ✓' : ''}`}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              {hasSmokingSuspension ? (
+                <View style={{ marginTop: theme.spacing.sm, gap: 8 }}>
+                  <Text style={{ ...theme.typography.micro, color: colors.warningSoftText, backgroundColor: colors.warningSoft, padding: 8, borderRadius: theme.radii.md }}>
+                    {t('adminSmokingFlagsWarn', { count: smokingFlagCount })}
+                  </Text>
+                  <PrimaryButton
+                    title={t('adminClearSmokingBtn')}
+                    variant="outline"
+                    size="sm"
+                    disabled={skillBusy}
+                    onPress={async () => {
+                      setSkillBusy(true);
+                      try {
+                        await updateDoc(doc(getFirestore(), 'users', driver.id), {
+                          nonSmokerAdminClearedAt: new Date().toISOString(),
+                        });
+                        await fetchDriverData();
+                      } catch (e: any) {
+                        appAlert(t('error'), e?.message || t('skillSaveFailed'), undefined, { variant: 'danger' });
+                      } finally {
+                        setSkillBusy(false);
+                      }
+                    }}
+                  />
+                </View>
+              ) : null}
+            </AppCard>
+          );
+        })()}
 
         {/* 5. DIGILOCKER VERIFICATION AUDIT */}
         <AppCard variant="outlined" style={styles.card}>

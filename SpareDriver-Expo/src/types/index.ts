@@ -104,12 +104,54 @@ export interface DriverSummary {
   // Driver payout UPI ID (only editable once verified)
   upiId?: string;
   isAvailable?: boolean;
+  // V2 Sprint 5 Skill, Drivetrain & Route Comfort Badges
+  skillProfile?: DriverSkillProfile;
+  endorsedBadges?: string[];
+  nonSmokerAdminClearedAt?: string;
   // AI-Recommended driver ranking (computed client-side, never persisted)
   aiScore?: number;
   isAiRecommended?: boolean;
   aiReasonKey?: string;
   aiReasonParams?: Record<string, string | number>;
   uniqueCustomerCount?: number;
+}
+
+export type DrivetrainBadge = 'manual' | 'automatic' | 'large_suv' | 'ev';
+export type RouteBadge = 'highway_expressway' | 'ghat_specialist' | 'city_traffic';
+export type CustomerSkillEndorsementTag =
+  | 'smooth_auto_suv'
+  | 'skilled_ghat'
+  | 'smoke_free_cabin';
+export type CustomerEtiquetteFlag = 'smoking_or_tobacco';
+
+export interface DriverSkillProfile {
+  drivetrain: DrivetrainBadge[];
+  routes: RouteBadge[];
+  nonSmokerDeclared: boolean;
+  endorsedBadges?: string[];
+  nonSmokerAdminClearedAt?: string;
+}
+
+export type BookingMode = 'self' | 'guardian' | 'car_drop';
+
+export interface GuardianDetails {
+  passengerName: string;
+  passengerPhone: string;
+  pickupNote?: string;
+}
+
+export interface CarDropDetails {
+  senderType: 'self' | 'other';
+  senderName?: string;
+  senderPhone?: string;
+  dropoffHandoverType: 'receiver' | 'park_at_drop';
+  receiverName?: string;
+  receiverPhone?: string;
+  parkingInstructions?: string;
+  returnTravelAllowanceNote: string;
+  returnAllowanceAmount?: number;
+  documentsAndValuablesConfirmed: boolean;
+  nonBaileeAcknowledged: boolean;
 }
 
 export interface DriverDiscoveryFilters {
@@ -306,6 +348,11 @@ export interface Booking {
   isPriorityPreferredRequest?: boolean;
   priorityRequestExpiresAt?: string;
   priorityDriverId?: string;
+  // V2 Sprint 5 Booking Modes (Guardian Mode & Unaccompanied Car Drop)
+  bookingMode?: BookingMode;
+  guardianDetails?: GuardianDetails;
+  carDropDetails?: CarDropDetails;
+  dropoffOtp?: string;
 }
 
 export type CustomerPositiveTag =
@@ -371,6 +418,9 @@ export interface PostTripHandover {
   customerRespondedAt?: string;
   customerIssueNote?: string;
   customerIssuePhotoUri?: string;
+  // V2 Sprint 5 Car Drop dual-end verification fields
+  dropoffOtpVerified?: boolean;
+  parkingProofPhotoUri?: string;
 }
 
 export interface FinalSettlementSnapshot {
@@ -573,6 +623,9 @@ export interface Review {
   customerReferenceConsent?: boolean;
   tripCompletedAt?: string;
   tripDurationMinutes?: number | null;
+  // V2 Sprint 5 customer skill endorsements & etiquette flag
+  skillTags?: CustomerSkillEndorsementTag[];
+  etiquetteFlags?: CustomerEtiquetteFlag[];
 }
 
 export interface TripConfirmationAudit {

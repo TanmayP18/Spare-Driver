@@ -17,6 +17,8 @@ import { AppCard } from '../../components/AppCard';
 import { IconBadge } from '../../components/IconBadge';
 import { ReviewService } from '../../services/reviewService';
 import { ReferenceService } from '../../services/referenceService';
+import { CustomerEtiquetteFlag, CustomerSkillEndorsementTag } from '../../types';
+import { SKILL_ENDORSEMENT_TAGS } from '../../utils/driverSkillBadgesUtils';
 import { getAuth } from '@react-native-firebase/auth';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -81,6 +83,8 @@ export const WriteReview = ({ route, navigation }: any) => {
   const [rating, setRating] = useState(0);
   const [reviewText, setReviewText] = useState('');
   const [agreeToReference, setAgreeToReference] = useState(false);
+  const [skillTags, setSkillTags] = useState<CustomerSkillEndorsementTag[]>([]);
+  const [smokingObserved, setSmokingObserved] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
@@ -96,7 +100,10 @@ export const WriteReview = ({ route, navigation }: any) => {
     try {
       setSubmitting(true);
       setError('');
-      await ReviewService.submitReview(booking.id, rating, reviewText, agreeToReference);
+      await ReviewService.submitReview(booking.id, rating, reviewText, agreeToReference, {
+        skillTags,
+        etiquetteFlags: smokingObserved ? (['smoking_or_tobacco'] as CustomerEtiquetteFlag[]) : [],
+      });
 
       // If customer agreed to be a reference, record reference
       if (agreeToReference) {
@@ -189,6 +196,56 @@ export const WriteReview = ({ route, navigation }: any) => {
           ]}
           accessibilityLabel={t('reviewOptional')}
         />
+
+        {/* V2 SPRINT 5: OPTIONAL SKILL & CABIN ETIQUETTE FEEDBACK */}
+        <AppCard variant="outlined" padding="md" style={{ marginTop: theme.spacing.md }}>
+          <Text style={[styles.fieldLabel, { color: colors.textPrimary, marginTop: 0 }]}>
+            {t('reviewSkillEndorseTitle')}
+          </Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.xs, marginBottom: theme.spacing.sm }}>
+            {SKILL_ENDORSEMENT_TAGS.map((tag) => {
+              const active = skillTags.includes(tag);
+              return (
+                <Pressable
+                  key={tag}
+                  onPress={() =>
+                    setSkillTags((prev) =>
+                      prev.includes(tag) ? prev.filter((x) => x !== tag) : [...prev, tag]
+                    )
+                  }
+                  style={{
+                    paddingHorizontal: theme.spacing.sm,
+                    paddingVertical: 6,
+                    borderRadius: theme.radii.pill,
+                    borderWidth: 1,
+                    borderColor: active ? colors.success : colors.border,
+                    backgroundColor: active ? colors.successSoft : colors.surfaceTinted,
+                  }}
+                >
+                  <Text style={{ ...theme.typography.micro, fontWeight: '600', color: active ? colors.successSoftText : colors.textSecondary }}>
+                    {t(`revSkillTag_${tag}`)}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <Pressable
+            onPress={() => setSmokingObserved((v) => !v)}
+            style={{
+              alignSelf: 'flex-start',
+              paddingHorizontal: theme.spacing.sm,
+              paddingVertical: 6,
+              borderRadius: theme.radii.pill,
+              borderWidth: 1,
+              borderColor: smokingObserved ? colors.warning : colors.border,
+              backgroundColor: smokingObserved ? colors.warningSoft : colors.surfaceTinted,
+            }}
+          >
+            <Text style={{ ...theme.typography.micro, fontWeight: '600', color: smokingObserved ? colors.warningSoftText : colors.textSecondary }}>
+              {t('revFlagSmokingObserved')}
+            </Text>
+          </Pressable>
+        </AppCard>
 
         {/* PREVIOUS CUSTOMER REFERENCE CONSENT CARD */}
         <AppCard

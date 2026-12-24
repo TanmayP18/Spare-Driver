@@ -5,6 +5,8 @@ import { CalendarDays, Car, ChevronRight, History, Inbox, Star, CircleDot, MapPi
 import { theme } from '../../theme';
 import { BookingService } from '../../services/bookingService';
 import { TwoWayReviewService } from '../../services/twoWayReviewService';
+import { DriverService } from '../../services/driverService';
+import { canDriverAcceptBookingMode } from '../../utils/bookingModeUtils';
 import { CustomerReputationBadge } from '../../components/CustomerReputationBadge';
 import { Booking, CustomerReputationSummary } from '../../types';
 import { formatRating } from '../../utils/formatters';
@@ -37,13 +39,18 @@ export const BookingRequests = ({ navigation }: any) => {
     setLoading(true);
     const uid = getAuth().currentUser?.uid;
     if (uid) {
-      const [reqs, avoided] = await Promise.all([
+      const [reqs, avoided, drv] = await Promise.all([
         BookingService.getDriverRequests(uid),
         TwoWayReviewService.getDriverAvoidedCustomerIds(uid),
+        DriverService.getDriverById(uid),
       ]);
       setAvoidedCustomerIds(avoided);
-      // Silently omit incoming pending requests from customers in driver_avoid_pairs.
-      const visible = reqs.filter((r) => !avoided.has(r.customerId));
+      // Silently omit incoming pending requests from avoided customers and unverified Car Drop requests.
+      const visible = reqs.filter(
+        (r) =>
+          !avoided.has(r.customerId) &&
+          (r.bookingMode !== 'car_drop' || !drv || canDriverAcceptBookingMode(drv, 'car_drop'))
+      );
       setRequests(visible);
       const uniqueCustIds = Array.from(new Set(visible.map((r) => r.customerId).filter(Boolean)));
       Promise.all(

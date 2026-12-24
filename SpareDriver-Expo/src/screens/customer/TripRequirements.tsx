@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { View, StyleSheet, Text, TouchableOpacity, Platform, TextInput } from 'react-native';
 import { KeyboardAvoidingContainer, KeyboardAwareScrollView } from '../../components/KeyboardAwareScrollView';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { appAlert } from '../../utils/appDialog';
 import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import {
   AlertTriangle,
@@ -28,7 +29,9 @@ import { FormInput } from '../../components/FormInput';
 import { LocationPicker } from '../../components/LocationPicker';
 import { AppCard } from '../../components/AppCard';
 import { IconBadge } from '../../components/IconBadge';
-import { StandardRateCard, TransmissionType, TripDirection, TripLocation, VehicleType } from '../../types';
+import { StandardRateCard, TransmissionType, TripDirection, TripLocation, VehicleType, BookingMode, GuardianDetails, CarDropDetails } from '../../types';
+import { BookingModeSelector } from '../../components/BookingModeSelector';
+import { validateCarDropDetails, validateGuardianDetails } from '../../utils/bookingModeUtils';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { calculateDaysCount } from '../../utils/pricingUtils';
 import { MAX_INTERMEDIATE_STOPS } from '../../utils/locationUtils';
@@ -95,6 +98,23 @@ export const TripRequirements = ({ route, navigation }: any) => {
   const [dutyHours, setDutyHours] = useState<number>(DEFAULT_DUTY_HOURS);
   const dutyHoursCustomized = dutyHours !== DEFAULT_DUTY_HOURS;
   const [foodArrangement, setFoodArrangement] = useState<'allowance' | 'provided_by_customer'>('allowance');
+  const [bookingMode, setBookingMode] = useState<BookingMode>('self');
+  const [guardianDetails, setGuardianDetails] = useState<GuardianDetails>({
+    passengerName: '',
+    passengerPhone: '',
+    pickupNote: '',
+  });
+  const [carDropDetails, setCarDropDetails] = useState<CarDropDetails>({
+    senderType: 'self',
+    dropoffHandoverType: 'receiver',
+    receiverName: '',
+    receiverPhone: '',
+    parkingInstructions: '',
+    returnTravelAllowanceNote: 'Return travel settled separately',
+    returnAllowanceAmount: 0,
+    documentsAndValuablesConfirmed: false,
+    nonBaileeAcknowledged: false,
+  });
   const [rateCard, setRateCard] = useState<StandardRateCard>(RateCardService.getCachedRateCard());
   const foodAllowancePerDay = rateCard.foodAllowancePerDay ?? 500;
   const [accommodation, setAccommodation] = useState<'not_required' | 'provided_by_customer' | 'allowance'>('not_required');
@@ -345,6 +365,25 @@ export const TripRequirements = ({ route, navigation }: any) => {
 
     setErrors({});
 
+    if (bookingMode === 'guardian') {
+      const gCheck = validateGuardianDetails(guardianDetails);
+      if (!gCheck.valid && gCheck.errorKey) {
+        appAlert(t('modeGuardianLabel'), t(gCheck.errorKey), undefined, { variant: 'warning' });
+        return;
+      }
+    } else if (bookingMode === 'car_drop') {
+      // Checklists are confirmed explicitly on BookingReview right before Send; validate contacts & return note here.
+      const cCheck = validateCarDropDetails({
+        ...carDropDetails,
+        documentsAndValuablesConfirmed: true,
+        nonBaileeAcknowledged: true,
+      });
+      if (!cCheck.valid && cCheck.errorKey) {
+        appAlert(t('modeCarDropLabel'), t(cCheck.errorKey), undefined, { variant: 'warning' });
+        return;
+      }
+    }
+
     const formattedStartDate = formatDateDisplay(date!);
     const formattedEndDate = isMultiDay && endDate ? formatDateDisplay(endDate) : formattedStartDate;
     const finalDaysCount = calculateDaysCount(formattedStartDate, formattedEndDate);
@@ -375,6 +414,9 @@ export const TripRequirements = ({ route, navigation }: any) => {
       ...(resolvedCarModel ? { carModel: resolvedCarModel } : {}),
       foodArrangement,
       foodAllowanceAmount: foodAllowanceNum,
+      bookingMode,
+      ...(bookingMode === 'guardian' ? { guardianDetails } : {}),
+      ...(bookingMode === 'car_drop' ? { carDropDetails } : {}),
       accommodation,
       additionalRequirements: additionalRequirements.trim(),
       duration: (isMultiDay ? finalDaysCount * 8 : dutyHours).toString(),
@@ -889,6 +931,16 @@ export const TripRequirements = ({ route, navigation }: any) => {
         </AppCard>
 
         {/* FOOD ARRANGEMENT */}
+        {/* Booking Mode Selector (V2 Sprint 5: Self / Guardian / Unaccompanied Car Drop) */}
+        <BookingModeSelector
+          mode={bookingMode}
+          onModeChange={setBookingMode}
+          guardianDetails={guardianDetails}
+          onGuardianChange={setGuardianDetails}
+          carDropDetails={carDropDetails}
+          onCarDropChange={setCarDropDetails}
+        />
+
         <Text style={[styles.sectionHeading, { color: colors.textPrimary }]}>{t('foodArrangementPolicy')}</Text>
         <View style={styles.foodRow}>
           {[

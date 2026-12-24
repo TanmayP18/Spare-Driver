@@ -84,6 +84,8 @@ import { TwoWayReviewService } from '../../services/twoWayReviewService';
 import { getPriorityRequestState } from '../../utils/preferredDriversUtils';
 import { isBlindReviewRevealed, isTripEligibleForReviewAndReputation } from '../../utils/twoWayReviewUtils';
 import { isHaltAgreementLocked } from '../../utils/haltAgreementUtils';
+import { buildWhatsAppDeepLink, buildWhatsAppShareText } from '../../utils/bookingModeUtils';
+import { buildLiveTrackingUrl } from '../../utils/liveTrackingUtils';
 import { CalendarPlus } from 'lucide-react-native';
 
 const BookingDetailsPreferredRow = ({ driverId }: { driverId: string }) => {
@@ -1269,6 +1271,82 @@ export const BookingDetails = ({ route, navigation }: any) => {
           )}
         </AppCard>
 
+        {/* Feature 4: Guardian Mode & Unaccompanied Car Drop Booker Panel (with Drop-Off OTP & WhatsApp sharing) */}
+        {booking.bookingMode && booking.bookingMode !== 'self' && (
+          <AppCard variant="outlined" padding="md" style={styles.cardGap}>
+            <Text style={[styles.sectionTitle, { color: colors.textPrimary, marginBottom: 4 }]}>
+              {booking.bookingMode === 'guardian'
+                ? t('modeGuardianBadgeTitle')
+                : t('modeCarDropBadgeTitle')}
+            </Text>
+            {booking.bookingMode === 'guardian' && booking.guardianDetails ? (
+              <View style={{ gap: 6 }}>
+                <Text style={[styles.actionBody, { color: colors.textSecondary }]}>
+                  {`${booking.guardianDetails.passengerName} · ${booking.guardianDetails.passengerPhone}`}
+                </Text>
+                <PrimaryButton
+                  title={t('modeShareStartOtpWaBtn')}
+                  variant="outline"
+                  size="sm"
+                  onPress={() => {
+                    const msg = buildWhatsAppShareText({
+                      mode: 'guardian',
+                      driverName: booking.driverSummary?.name,
+                      startOtp,
+                      pickup: booking.pickupArea || booking.pickupLocation,
+                      destination: booking.destinationArea || booking.destination,
+                    });
+                    Linking.openURL(buildWhatsAppDeepLink(booking.guardianDetails?.passengerPhone, msg)).catch(() => {});
+                  }}
+                />
+              </View>
+            ) : null}
+            {booking.bookingMode === 'car_drop' && booking.carDropDetails ? (
+              <View style={{ gap: 6 }}>
+                <Text style={[styles.actionBody, { color: colors.textSecondary }]}>
+                  {booking.carDropDetails.dropoffHandoverType === 'receiver'
+                    ? t('modeCarDropReceiverSummary', { name: booking.carDropDetails.receiverName || '' })
+                    : t('modeCarDropParkSummary', { note: booking.carDropDetails.parkingInstructions || '' })}
+                </Text>
+                {booking.carDropDetails.dropoffHandoverType === 'receiver' && booking.dropoffOtp ? (
+                  <View style={{ backgroundColor: colors.primarySoft, padding: theme.spacing.sm, borderRadius: theme.radii.md, alignItems: 'center' }}>
+                    <Text style={{ ...theme.typography.micro, fontWeight: '700', color: colors.primarySoftText }}>
+                      {t('modeDropoffOtpBookerLabel')}
+                    </Text>
+                    <Text style={{ ...theme.typography.heading, letterSpacing: 6, color: colors.primarySoftText, marginTop: 2 }}>
+                      {booking.dropoffOtp}
+                    </Text>
+                  </View>
+                ) : null}
+                {booking.carDropDetails.dropoffHandoverType === 'receiver' ? (
+                  <PrimaryButton
+                    title={t('modeShareDropoffWaBtn')}
+                    variant="outline"
+                    size="sm"
+                    onPress={() => {
+                      const msg = buildWhatsAppShareText({
+                        mode: 'car_drop',
+                        driverName: booking.driverSummary?.name,
+                        dropoffOtp: booking.dropoffOtp,
+                        pickup: booking.pickupArea || booking.pickupLocation,
+                        destination: booking.destinationArea || booking.destination,
+                      });
+                      Linking.openURL(buildWhatsAppDeepLink(booking.carDropDetails?.receiverPhone, msg)).catch(() => {});
+                    }}
+                  />
+                ) : null}
+                {booking.status === 'in_progress' ? (
+                  <PrimaryButton
+                    title={t('modeAutoGpsShareBtn')}
+                    size="sm"
+                    onPress={() => setShowShareTrip(true)}
+                  />
+                ) : null}
+              </View>
+            ) : null}
+          </AppCard>
+        )}
+
         {/* Feature 7: Upfront Outstation & Halt Agreement (read-only) */}
         {booking.haltAgreement && (
           <OutstationHaltCard
@@ -1407,11 +1485,19 @@ export const BookingDetails = ({ route, navigation }: any) => {
                   await BookingService.updateStatus(booking.id, 'cancelled_by_customer');
                 } catch {}
               }
+              const startIso = booking.startDate || '';
+              const endIso = booking.endDate || startIso;
+              const formattedStart = /^\d{4}-\d{2}-\d{2}$/.test(booking.date || '')
+                ? formatIsoToDisplay(booking.date)
+                : booking.date || (startIso ? formatIsoToDisplay(startIso) : '');
+              const formattedEnd = /^\d{4}-\d{2}-\d{2}$/.test(endIso)
+                ? formatIsoToDisplay(endIso)
+                : endIso;
               navigation.navigate('AvailableDrivers', {
                 searchParams: {
-                  date: booking.startDate || booking.date,
-                  startDate: booking.startDate || booking.date,
-                  endDate: booking.endDate || booking.startDate || booking.date,
+                  date: formattedStart,
+                  startDate: startIso || booking.date,
+                  endDate: formattedEnd || formattedStart,
                   isMultiDay: booking.isMultiDay,
                   daysCount: booking.daysCount,
                   time: booking.startTime,
@@ -1423,10 +1509,20 @@ export const BookingDetails = ({ route, navigation }: any) => {
                   carModel: booking.carModel,
                   foodArrangement: booking.foodArrangement,
                   destination: booking.destination,
-                  location: booking.pickupLocation,
-                  pickup: privateTrip?.pickup,
+                  location: booking.pickupArea || booking.pickupLocation,
+                  pickup:
+                    privateTrip?.pickup ||
+                    (booking.pickupArea || booking.pickupLocation
+                      ? {
+                          area: booking.pickupArea || booking.pickupLocation,
+                          address: booking.pickupLocation,
+                        }
+                      : undefined),
                   destinationPlace: privateTrip?.destination,
                   stops: privateTrip?.stops,
+                  bookingMode: booking.bookingMode || 'self',
+                  guardianDetails: booking.guardianDetails,
+                  carDropDetails: booking.carDropDetails,
                 },
               });
             }}

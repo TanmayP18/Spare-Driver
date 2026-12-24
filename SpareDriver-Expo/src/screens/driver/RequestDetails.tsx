@@ -436,6 +436,37 @@ export const RequestDetails = ({ route, navigation }: any) => {
           ) : null}
         </AppCard>
 
+        {/* Feature 4: Guardian Mode / Unaccompanied Car Drop Summary (read-only, zero Drop-Off OTP) */}
+        {booking.bookingMode && booking.bookingMode !== 'self' && (
+          <AppCard variant="outlined" padding="md" style={styles.card}>
+            <Text style={[styles.sectionTitleInline, { color: colors.textPrimary, marginBottom: 4 }]}>
+              {booking.bookingMode === 'guardian'
+                ? t('modeGuardianBadgeTitle')
+                : t('modeCarDropBadgeTitle')}
+            </Text>
+            {booking.bookingMode === 'guardian' && booking.guardianDetails ? (
+              <Text style={[styles.ratingText, { color: colors.textSecondary }]}>
+                {t('modeGuardianDriverSummary', { name: booking.guardianDetails.passengerName })}
+                {booking.guardianDetails.pickupNote ? `\n${booking.guardianDetails.pickupNote}` : ''}
+              </Text>
+            ) : null}
+            {booking.bookingMode === 'car_drop' && booking.carDropDetails ? (
+              <View style={{ gap: 4 }}>
+                <Text style={[styles.ratingText, { color: colors.textSecondary }]}>
+                  {booking.carDropDetails.dropoffHandoverType === 'receiver'
+                    ? t('modeCarDropReceiverSummary', { name: booking.carDropDetails.receiverName || '' })
+                    : t('modeCarDropParkSummary', { note: booking.carDropDetails.parkingInstructions || '' })}
+                </Text>
+                <Text style={[styles.ratingText, { color: colors.textPrimary, fontWeight: '600' }]}>
+                  {`${t('modeReturnTravelLabel')}: ${booking.carDropDetails.returnTravelAllowanceNote}${
+                    booking.carDropDetails.returnAllowanceAmount ? ` (₹${booking.carDropDetails.returnAllowanceAmount})` : ''
+                  }`}
+                </Text>
+              </View>
+            ) : null}
+          </AppCard>
+        )}
+
         {/* Feature 7: Upfront Outstation & Halt Agreement (read-only) */}
         {booking.haltAgreement && (
           <OutstationHaltCard

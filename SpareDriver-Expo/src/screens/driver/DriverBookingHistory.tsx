@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { View, FlatList, StyleSheet, Text, TouchableOpacity, ActivityIndicator, RefreshControl } from 'react-native';
+import { Calendar, ChevronRight, FileText, MapPin, MessageCircle } from 'lucide-react-native';
 import { theme } from '../../theme';
 import { BookingService } from '../../services/bookingService';
 import { Booking } from '../../types';
@@ -115,17 +116,17 @@ export const DriverBookingHistory = ({ navigation }: any) => {
             justifyContent: 'space-between',
             paddingVertical: 10,
             paddingHorizontal: 14,
-            backgroundColor: isDark ? colors.surface : '#EFF6FF',
+            backgroundColor: isDark ? colors.surface : colors.primarySoft,
             borderColor: colors.primary,
           }}
         >
-          <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
-            <Text style={{ fontSize: 18, marginRight: 8 }}>📄</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1, gap: 8 }}>
+            <FileText size={18} color={colors.primary} />
             <Text style={{ fontSize: 13, fontWeight: '700', color: colors.primary }}>
               {t('monthlyEarningsReport') || 'Monthly Revenue Statement & PDF'}
             </Text>
           </View>
-          <Text style={{ fontSize: 14, color: colors.primary, fontWeight: 'bold' }}>→</Text>
+          <ChevronRight size={18} color={colors.primary} />
         </BaseCard>
       </TouchableOpacity>
 
@@ -165,19 +166,26 @@ export const DriverBookingHistory = ({ navigation }: any) => {
                   <View style={{ marginVertical: 6 }}>
                     <StatusBadge status={item.status} booking={item} />
                   </View>
-                  <Text style={[styles.details, { color: colors.textSecondary }]}>
-                    📅 {t('dateAtTime', { date: item.date, time: item.startTime })} ({t('durationHoursShort', { hours: item.durationHours })})
-                  </Text>
-                  <Text style={[styles.details, { color: colors.textSecondary }]}>
-                    📍 {item.pickupLocation}
-                  </Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+                    <Calendar size={14} color={colors.textSecondary} />
+                    <Text style={[styles.details, { color: colors.textSecondary, marginBottom: 0, flex: 1 }]}>
+                      {t('dateAtTime', { date: item.date, time: item.startTime })} ({t('durationHoursShort', { hours: item.durationHours })})
+                    </Text>
+                  </View>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+                    <MapPin size={14} color={colors.textSecondary} />
+                    <Text style={[styles.details, { color: colors.textSecondary, marginBottom: 0, flex: 1 }]}>
+                      {item.pickupLocation}
+                    </Text>
+                  </View>
                   <TouchableOpacity
-                    style={[styles.actionBtn, { backgroundColor: colors.primary }]}
+                    style={[styles.actionBtn, { backgroundColor: colors.primary, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6 }]}
                     onPress={() =>
                       navigation.navigate('DriverBookingDetails', { bookingId: item.id })
                     }
                   >
-                    <Text style={[styles.actionBtnText, { color: colors.textOnPrimary }]}>💬 {t('viewDetailsAndChat')}</Text>
+                    <MessageCircle size={15} color={colors.textOnPrimary} />
+                    <Text style={[styles.actionBtnText, { color: colors.textOnPrimary }]}>{t('viewDetailsAndChat')}</Text>
                   </TouchableOpacity>
                 </BaseCard>
               </TouchableOpacity>
@@ -215,9 +223,9 @@ const styles = StyleSheet.create({
   activeTabText: { fontWeight: '700' },
   list: { padding: theme.spacing.md },
   card: { marginBottom: theme.spacing.md, padding: theme.spacing.md },
-  row: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 },
-  custName: { fontWeight: 'bold', fontSize: 16 },
-  rate: { fontWeight: 'bold', fontSize: 14 },
+  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, marginBottom: 4 },
+  custName: { fontWeight: 'bold', fontSize: 16, flex: 1, flexShrink: 1 },
+  rate: { fontWeight: 'bold', fontSize: 14, flexShrink: 0, textAlign: 'right', maxWidth: '52%' },
   details: { fontSize: 13, marginBottom: 2 },
   actionBtn: {
     marginTop: 10,

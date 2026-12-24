@@ -3089,9 +3089,9 @@ export const translations: Translations = {
     hi: 'पिकअप पर नेविगेट करें (Google Maps)',
   },
   pickupPrivacyNotice: {
-    en: '🔒 Exact pickup address & turn-by-turn navigation will unlock once you accept this trip request.',
-    mr: '🔒 तुम्ही ही प्रवास विनंती स्वीकारल्यावर अचूक पिकअप पत्ता आणि नेव्हिगेशन अनलॉक होईल.',
-    hi: '🔒 यह यात्रा अनुरोध स्वीकार करने के बाद सटीक पिकअप पता और नेविगेशन अनलॉक होगा।',
+    en: 'Exact pickup address & turn-by-turn navigation will unlock once you accept this trip request.',
+    mr: 'तुम्ही ही प्रवास विनंती स्वीकारल्यावर अचूक पिकअप पत्ता आणि नेव्हिगेशन अनलॉक होईल.',
+    hi: 'यह यात्रा अनुरोध स्वीकार करने के बाद सटीक पिकअप पता और नेविगेशन अनलॉक होगा।',
   },
   tripConfirmedAcceptedTitle: {
     en: '🚗 Trip Confirmed & Accepted',
@@ -8336,6 +8336,16 @@ export const translations: Translations = {
     mr: 'बाहेरील फोटो (पर्यायी, कमाल {max})',
     hi: 'बाहरी फोटो (वैकल्पिक, अधिकतम {max})',
   },
+  handoverExteriorCarDropReceiverLabel: {
+    en: 'Exterior Photos (Required: at least 2 arrival exterior photos, up to {max})',
+    mr: 'बाहेरील फोटो (आवश्यक: आगमनाचे किमान 2 बाहेरील फोटो, कमाल {max})',
+    hi: 'बाहरी फोटो (आवश्यक: आगमन की कम से कम 2 बाहरी फोटो, अधिकतम {max})',
+  },
+  handoverExteriorCarDropParkLabel: {
+    en: 'Exterior Photos (Required: at least 1 arrival exterior photo, up to {max})',
+    mr: 'बाहेरील फोटो (आवश्यक: आगमनाचा किमान 1 बाहेरील फोटो, कमाल {max})',
+    hi: 'बाहरी फोटो (आवश्यक: आगमन की कम से कम 1 बाहरी फोटो, अधिकतम {max})',
+  },
   handoverAddPhoto: {
     en: 'Add',
     mr: 'जोडा',
@@ -8700,6 +8710,441 @@ export const translations: Translations = {
     en: 'Switch to Other Available Drivers',
     mr: 'इतर उपलब्ध चालकांकडे स्विच करा',
     hi: 'अन्य उपलब्ध चालकों पर स्विच करें',
+  },
+  skillBadge_manual: {
+    en: 'Manual',
+    mr: 'मॅन्युअल',
+    hi: 'मैनुअल',
+  },
+  skillBadge_automatic: {
+    en: 'Automatic (AMT/CVT/DCT)',
+    mr: 'ऑटोमॅटिक (AMT/CVT/DCT)',
+    hi: 'ऑटोमैटिक (AMT/CVT/DCT)',
+  },
+  skillBadge_large_suv: {
+    en: 'Large SUV / 7-Seater',
+    mr: 'मोठी SUV / 7-सीटर',
+    hi: 'बड़ी SUV / 7-सीटर',
+  },
+  skillBadge_ev: {
+    en: 'EV-Experienced',
+    mr: 'EV अनुभव',
+    hi: 'EV अनुभवी',
+  },
+  skillBadge_highway_expressway: {
+    en: 'Highway & Expressway (Pune/Mumbai)',
+    mr: 'हायवे आणि एक्सप्रेसवे (पुणे/मुंबई)',
+    hi: 'हाईवे व एक्सप्रेसवे (पुणे/मुंबई)',
+  },
+  skillBadge_ghat_specialist: {
+    en: 'Ghat Specialist (Amba/Gaganbawda/Radhanagari)',
+    mr: 'घाट तज्ञ (आंबा/गगनबावडा/राधानगरी)',
+    hi: 'घाट विशेषज्ञ (अंबा/गगनबावड़ा/राधानगरी)',
+  },
+  skillBadge_city_traffic: {
+    en: 'City Traffic',
+    mr: 'शहरी वाहतूक',
+    hi: 'शहरी ट्रैफ़िक',
+  },
+  skillBadge_non_smoker: {
+    en: 'Non-Smoker / No Tobacco',
+    mr: 'धूम्रपानमुक्त / तंबाखूमुक्त',
+    hi: 'धूम्रपान-मुक्त / तंबाकू-मुक्त',
+  },
+  skillEditorTitle: {
+    en: 'Driving Skills, Routes & Etiquette',
+    mr: 'ड्रायव्हिंग कौशल्ये, मार्ग आणि शिष्टाचार',
+    hi: 'ड्राइविंग कौशल, मार्ग और शिष्टाचार',
+  },
+  skillEditorSubtitle: {
+    en: 'Select the car types and routes you handle confidently.',
+    mr: 'तुम्ही सहज चालवू शकता असे कार प्रकार व मार्ग निवडा.',
+    hi: 'वे कार प्रकार और मार्ग चुनें जिन्हें आप आत्मविश्वास से चलाते हैं।',
+  },
+  skillCatDrivetrain: {
+    en: 'Vehicle & Drivetrain',
+    mr: 'वाहन आणि ट्रान्समिशन',
+    hi: 'वाहन और ड्राइवट्रेन',
+  },
+  skillCatRoutes: {
+    en: 'Regional Routes',
+    mr: 'प्रादेशिक मार्ग',
+    hi: 'क्षेत्रीय मार्ग',
+  },
+  skillNonSmokerSelfSub: {
+    en: 'Self-declared; auto-paused if 2+ distinct customers flag smoking/tobacco.',
+    mr: 'स्वयंघोषित; 2+ ग्राहकांनी तक्रार केल्यास आपोआप स्थगित होईल.',
+    hi: 'स्व-घोषित; 2+ ग्राहकों की शिकायत पर स्वतः निलंबित हो जाएगा।',
+  },
+  skillNonSmokerSuspendedNotice: {
+    en: 'Your Non-Smoker badge is temporarily paused pending Admin review following customer feedback.',
+    mr: 'ग्राहक अभिप्रायानंतर तुमचा धूम्रपानमुक्त बॅज अॅडमिन तपासणीपर्यंत तात्पुरता थांबवला आहे.',
+    hi: 'ग्राहक फीडबैक के बाद आपका धूम्रपान-मुक्त बैज एडमिन समीक्षा तक अस्थायी रूप से रोका गया है।',
+  },
+  skillSaveBtn: {
+    en: 'Save Driving Skills',
+    mr: 'ड्रायव्हिंग कौशल्ये जतन करा',
+    hi: 'ड्राइविंग कौशल सहेजें',
+  },
+  skillSavedSuccess: {
+    en: 'Your driving skills and route badges have been updated.',
+    mr: 'तुमची ड्रायव्हिंग कौशल्ये आणि मार्ग बॅजेस अपडेट झाले.',
+    hi: 'आपके ड्राइविंग कौशल और मार्ग बैज अपडेट हो गए।',
+  },
+  skillSaveFailed: {
+    en: 'Could not update skill badges.',
+    mr: 'कौशल्य बॅजेस अपडेट करता आले नाहीत.',
+    hi: 'कौशल बैज अपडेट नहीं हो सके।',
+  },
+  skillMismatchWarning: {
+    en: "Heads-up: This driver hasn't listed {tags} experience yet. You can still book or confirm via chat.",
+    mr: 'सूचना: या चालकाने अद्याप {tags} अनुभव नोंदवलेला नाही. तुम्ही चॅटवर खात्री करून बुक करू शकता.',
+    hi: 'सूचना: इस चालक ने अभी {tags} अनुभव नहीं जोड़ा है। आप चैट पर पुष्टि करके भी बुक कर सकते हैं।',
+  },
+  adminSkillsEndorseTitle: {
+    en: 'Skill Badges & Endorsements',
+    mr: 'कौशल्य बॅजेस आणि प्रमाणन',
+    hi: 'कौशल बैज और अनुमोदन',
+  },
+  adminSkillsEndorseSub: {
+    en: 'Tap any badge below to toggle Admin endorsement.',
+    mr: 'अॅडमिन प्रमाणन बदलण्यासाठी कोणत्याही बॅजवर टॅप करा.',
+    hi: 'एडमिन अनुमोदन टॉगल करने के लिए किसी भी बैज पर टैप करें।',
+  },
+  adminSmokingFlagsWarn: {
+    en: '{count} distinct customer(s) flagged smoking/tobacco. Non-Smoker badge is paused.',
+    mr: '{count} वेगवेगळ्या ग्राहकांनी धूम्रपान/तंबाखूची नोंद केली आहे. बॅज स्थगित आहे.',
+    hi: '{count} अलग ग्राहकों ने धूम्रपान/तंबाकू की शिकायत की है। बैज निलंबित है।',
+  },
+  adminClearSmokingBtn: {
+    en: 'Clear Smoking Suspension',
+    mr: 'धूम्रपान स्थगिती काढा',
+    hi: 'धूम्रपान निलंबन हटाएँ',
+  },
+  reviewSkillEndorseTitle: {
+    en: 'Driver Skill Feedback (Optional)',
+    mr: 'चालक कौशल्य अभिप्राय (पर्यायी)',
+    hi: 'चालक कौशल फीडबैक (वैकल्पिक)',
+  },
+  revSkillTag_smooth_auto_suv: {
+    en: 'Smooth Automatic/SUV Handling',
+    mr: 'सहज ऑटोमॅटिक/SUV हाताळणी',
+    hi: 'आसान ऑटोमैटिक/SUV ड्राइविंग',
+  },
+  revSkillTag_skilled_ghat: {
+    en: 'Skilled Ghat Driving',
+    mr: 'कुशल घाट ड्रायव्हिंग',
+    hi: 'कुशल घाट ड्राइविंग',
+  },
+  revSkillTag_smoke_free_cabin: {
+    en: 'Smoke-Free Cabin',
+    mr: 'धूम्रपानमुक्त केबिन',
+    hi: 'धूम्रपान-मुक्त केबिन',
+  },
+  revFlagSmokingObserved: {
+    en: 'Smoking / Tobacco Observed',
+    mr: 'धूम्रपान / तंबाखू आढळले',
+    hi: 'धूम्रपान / तंबाकू देखा गया',
+  },
+  modeSelectorTitle: {
+    en: 'Who Is Riding?',
+    mr: 'कोण प्रवास करत आहे?',
+    hi: 'कौन यात्रा कर रहा है?',
+  },
+  modeSelfLabel: {
+    en: 'I am riding',
+    mr: 'मी स्वतः प्रवास करत आहे',
+    hi: 'मैं स्वयं यात्रा कर रहा/रही हूँ',
+  },
+  modeGuardianLabel: {
+    en: 'Someone else is riding (Guardian Mode)',
+    mr: 'इतर व्यक्ती प्रवास करत आहे (गार्डियन मोड)',
+    hi: 'कोई और यात्रा कर रहा है (गार्जियन मोड)',
+  },
+  modeCarDropLabel: {
+    en: 'Unaccompanied Car Drop (No Passenger)',
+    mr: 'फक्त कार ड्रॉप (प्रवासी नाही)',
+    hi: 'केवल कार ड्रॉप (बिना यात्री)',
+  },
+  modeGuardianHint: {
+    en: 'You keep billing, GPS & SOS control. Passenger phone auto-hides 24h after trip completion.',
+    mr: 'बिलिंग, GPS व SOS नियंत्रण तुमच्याकडे राहील. प्रवाश्याचा फोन नंबर प्रवासानंतर 24 तासांनी लपवला जाईल.',
+    hi: 'बिलिंग, GPS और SOS नियंत्रण आपके पास रहेगा। यात्री का नंबर 24 घंटे बाद स्वतः छिप जाएगा।',
+  },
+  modePassengerNameLabel: {
+    en: 'Passenger Name *',
+    mr: 'प्रवाशाचे नाव *',
+    hi: 'यात्री का नाम *',
+  },
+  modePassengerNamePlaceholder: {
+    en: 'e.g. Sunita Deshmukh',
+    mr: 'उदा. सुनीता देशमुख',
+    hi: 'जैसे सुनीता देशमुख',
+  },
+  modePassengerPhoneLabel: {
+    en: 'Passenger Mobile (10-digit) *',
+    mr: 'प्रवाशाचा मोबाईल (10 अंकी) *',
+    hi: 'यात्री मोबाइल (10 अंक) *',
+  },
+  modePhonePlaceholder: {
+    en: 'e.g. 9822001122',
+    mr: 'उदा. 9822001122',
+    hi: 'जैसे 9822001122',
+  },
+  modePickupNoteLabel: {
+    en: 'Pickup Note (Optional)',
+    mr: 'पिकअप टीप (पर्यायी)',
+    hi: 'पिकअप नोट (वैकल्पिक)',
+  },
+  modePickupNotePlaceholder: {
+    en: 'e.g. Waiting near main gate',
+    mr: 'उदा. मुख्य गेटजवळ वाट पाहत आहे',
+    hi: 'जैसे मुख्य गेट के पास इंतजार',
+  },
+  modeCarDropVerifiedBanner: {
+    en: 'Car Drop Mode: Showing Admin-Verified Drivers only',
+    mr: 'कार ड्रॉप मोड: फक्त अॅडमिन-सत्यापित चालक दाखवत आहोत',
+    hi: 'कार ड्रॉप मोड: केवल एडमिन-सत्यापित चालक दिखाए जा रहे हैं',
+  },
+  modeSenderLabel: {
+    en: 'Car Sender',
+    mr: 'कार देणारी व्यक्ती',
+    hi: 'कार सौंपने वाला',
+  },
+  modeSenderSelf: {
+    en: 'Self',
+    mr: 'मी स्वतः',
+    hi: 'स्वयं',
+  },
+  modeSenderOther: {
+    en: 'Other Person',
+    mr: 'इतर व्यक्ती',
+    hi: 'अन्य व्यक्ति',
+  },
+  modeSenderNamePlaceholder: {
+    en: 'Sender full name',
+    mr: 'देणाऱ्याचे पूर्ण नाव',
+    hi: 'सौंपने वाले का पूरा नाम',
+  },
+  modeDropHandoverLabel: {
+    en: 'Drop-Off Handover',
+    mr: 'ड्रॉप-ऑफ सुपूर्दगी',
+    hi: 'ड्रॉप-ऑफ हैंडओवर',
+  },
+  modeHandoverReceiver: {
+    en: 'Hand over to Receiver (OTP)',
+    mr: 'स्वीकारणाऱ्याकडे द्या (OTP)',
+    hi: 'रिसीवर को सौंपें (OTP)',
+  },
+  modeHandoverPark: {
+    en: 'Park at Drop Address',
+    mr: 'ड्रॉप पत्त्यावर पार्क करा',
+    hi: 'ड्रॉप पते पर पार्क करें',
+  },
+  modeReceiverNamePlaceholder: {
+    en: 'Receiver full name',
+    mr: 'स्वीकारणाऱ्याचे पूर्ण नाव',
+    hi: 'रिसीवर का पूरा नाम',
+  },
+  modeParkingInstPlaceholder: {
+    en: 'Parking spot & key handover instructions',
+    mr: 'पार्किंग ठिकाण आणि चावी सुपूर्दगी सूचना',
+    hi: 'पार्किंग स्थान व चाबी सौंपने के निर्देश',
+  },
+  modeReturnTravelLabel: {
+    en: 'Driver Return Travel Arrangement',
+    mr: 'चालकाची परतीची व्यवस्था',
+    hi: 'चालक की वापसी यात्रा व्यवस्था',
+  },
+  modeReturnIncludedQuick: {
+    en: 'Return travel included in fare',
+    mr: 'परतीचा प्रवास भाड्यात समाविष्ट',
+    hi: 'वापसी यात्रा किराए में शामिल',
+  },
+  modeReturnSeparateQuick: {
+    en: 'Return travel settled separately',
+    mr: 'परतीचा प्रवास वेगळा सेटल केला जाईल',
+    hi: 'वापसी यात्रा अलग से तय होगी',
+  },
+  modeReturnNotePlaceholder: {
+    en: 'Describe driver return travel arrangement',
+    mr: 'परतीच्या प्रवासाची व्यवस्था लिहा',
+    hi: 'वापसी यात्रा की व्यवस्था लिखें',
+  },
+  modeReturnAmtPlaceholder: {
+    en: 'Optional return allowance ₹ (e.g. 400)',
+    mr: 'पर्यायी परतीचा भत्ता ₹ (उदा. 400)',
+    hi: 'वैकल्पिक वापसी भत्ता ₹ (जैसे 400)',
+  },
+  modeCarDropChecklistTitle: {
+    en: 'Mandatory Car Drop Safety Checklist',
+    mr: 'अनिवार्य कार ड्रॉप सुरक्षा यादी',
+    hi: 'अनिवार्य कार ड्रॉप सुरक्षा सूची',
+  },
+  modeCarDropDocsCheckLabel: {
+    en: 'Valid RC, Insurance, and PUC are inside the vehicle, and no cash or valuables are left in the cabin.',
+    mr: 'गाडीमध्ये वैध RC, विमा आणि PUC आहेत आणि कोणतीही रोख रक्कम किंवा मौल्यवान वस्तू ठेवलेल्या नाहीत.',
+    hi: 'गाड़ी में वैध RC, बीमा और PUC हैं, और कोई नकदी या कीमती सामान नहीं छोड़ा गया है।',
+  },
+  modeCarDropNonBaileeLabel: {
+    en: 'I acknowledge Spare Driver is a neutral digital intermediary (IT Act Sec 79) and is NOT an insurer or bailee of my vehicle.',
+    mr: 'स्पेअर ड्रायव्हर हा केवळ तटस्थ डिजिटल मध्यस्थ (IT कायदा कलम 79) आहे आणि माझ्या वाहनाचा विमाकर्ता किंवा बेली नाही हे मी मान्य करतो.',
+    hi: 'मैं स्वीकार करता/करती हूँ कि स्पेयर ड्राइवर एक तटस्थ डिजिटल मध्यस्थ (IT अधिनियम धारा 79) है और मेरे वाहन का बीमाकर्ता या बेली नहीं है।',
+  },
+  modeCarDropVerifiedOnlyErr: {
+    en: 'Only Admin-Verified drivers can accept Unaccompanied Car Drop bookings.',
+    mr: 'फक्त अॅडमिन-सत्यापित चालकच कार ड्रॉप बुकिंग स्वीकारू शकतात.',
+    hi: 'केवल एडमिन-सत्यापित चालक ही कार ड्रॉप बुकिंग स्वीकार सकते हैं।',
+  },
+  modeGuardianBadgeTitle: {
+    en: 'Guardian Mode — Family Passenger',
+    mr: 'गार्डियन मोड — कुटुंब प्रवासी',
+    hi: 'गार्जियन मोड — परिवार यात्री',
+  },
+  modeCarDropBadgeTitle: {
+    en: 'Unaccompanied Car Drop (No Passenger)',
+    mr: 'फक्त कार ड्रॉप (प्रवासी नाही)',
+    hi: 'केवल कार ड्रॉप (बिना यात्री)',
+  },
+  modeGuardianDriverSummary: {
+    en: 'Passenger: {name}',
+    mr: 'प्रवासी: {name}',
+    hi: 'यात्री: {name}',
+  },
+  modeCarDropReceiverSummary: {
+    en: 'Hand over to receiver: {name} (4-digit Drop-Off OTP)',
+    mr: 'स्वीकारणाऱ्याकडे सुपूर्दगी: {name} (4-अंकी ड्रॉप-ऑफ OTP)',
+    hi: 'रिसीवर को हैंडओवर: {name} (4-अंकी ड्रॉप-ऑफ OTP)',
+  },
+  modeCarDropParkSummary: {
+    en: 'Park at drop address: {note}',
+    mr: 'ड्रॉप पत्त्यावर पार्क करा: {note}',
+    hi: 'ड्रॉप पते पर पार्क करें: {note}',
+  },
+  modeDropoffOtpInputLabel: {
+    en: '4-Digit Drop-Off OTP (from Receiver) *',
+    mr: '4-अंकी ड्रॉप-ऑफ OTP (स्वीकारणाऱ्याकडून) *',
+    hi: '4-अंकी ड्रॉप-ऑफ OTP (रिसीवर से) *',
+  },
+  modeDropoffOtpBookerLabel: {
+    en: 'DROP-OFF OTP (Share with Receiver Only)',
+    mr: 'ड्रॉप-ऑफ OTP (फक्त स्वीकारणाऱ्याशी शेअर करा)',
+    hi: 'ड्रॉप-ऑफ OTP (केवल रिसीवर से साझा करें)',
+  },
+  modeDropoffOtpVerifiedBadge: {
+    en: 'Drop-Off OTP Verified at Handover',
+    mr: 'हँडओव्हरवर ड्रॉप-ऑफ OTP सत्यापित',
+    hi: 'हैंडओवर पर ड्रॉप-ऑफ OTP सत्यापित',
+  },
+  modeParkingProofLabel: {
+    en: 'Parked-Location / Key-Handover Photo *',
+    mr: 'पार्किंग ठिकाण / चावी सुपूर्दगी फोटो *',
+    hi: 'पार्किंग स्थान / चाबी सौंपने का फोटो *',
+  },
+  modeTapParkingProof: {
+    en: 'Tap to add parking / key proof photo',
+    mr: 'पार्किंग / चावी फोटो जोडण्यासाठी टॅप करा',
+    hi: 'पार्किंग / चाबी प्रमाण फोटो जोड़ें',
+  },
+  modeParkingProofReadonlyLabel: {
+    en: 'Parking / Key-Handover Proof',
+    mr: 'पार्किंग / चावी सुपूर्दगी पुरावा',
+    hi: 'पार्किंग / चाबी प्रमाण',
+  },
+  modeShareStartOtpWaBtn: {
+    en: 'Share Start-Trip OTP on WhatsApp',
+    mr: 'WhatsApp वर स्टार्ट OTP शेअर करा',
+    hi: 'WhatsApp पर स्टार्ट OTP साझा करें',
+  },
+  modeShareDropoffWaBtn: {
+    en: 'Share Drop-Off OTP on WhatsApp',
+    mr: 'WhatsApp वर ड्रॉप-ऑफ OTP शेअर करा',
+    hi: 'WhatsApp पर ड्रॉप-ऑफ OTP साझा करें',
+  },
+  modeAutoGpsShareBtn: {
+    en: 'Start / Share Live GPS Link',
+    mr: 'लाइव्ह GPS लिंक सुरू / शेअर करा',
+    hi: 'लाइव GPS लिंक शुरू / साझा करें',
+  },
+  modeErrPassengerNameReq: {
+    en: 'Please enter the passenger name.',
+    mr: 'कृपया प्रवाशाचे नाव टाका.',
+    hi: 'कृपया यात्री का नाम दर्ज करें।',
+  },
+  modeErrPassengerPhoneInvalid: {
+    en: 'Please enter a valid 10-digit passenger mobile number.',
+    mr: 'कृपया वैध 10 अंकी प्रवासी मोबाईल नंबर टाका.',
+    hi: 'कृपया मान्य 10 अंकी यात्री मोबाइल नंबर दर्ज करें।',
+  },
+  modeErrNoteTooLong: {
+    en: 'Note must be 120 characters or fewer.',
+    mr: 'टीप 120 अक्षरांपेक्षा जास्त नसावी.',
+    hi: 'नोट 120 अक्षरों से कम होना चाहिए।',
+  },
+  modeErrSenderNameReq: {
+    en: 'Please enter the sender name.',
+    mr: 'कृपया देणाऱ्याचे नाव टाका.',
+    hi: 'कृपया सौंपने वाले का नाम दर्ज करें।',
+  },
+  modeErrSenderPhoneInvalid: {
+    en: 'Please enter a valid 10-digit sender mobile number.',
+    mr: 'कृपया वैध 10 अंकी मोबाईल नंबर टाका.',
+    hi: 'कृपया मान्य 10 अंकी मोबाइल नंबर दर्ज करें।',
+  },
+  modeErrDropReceiverReq: {
+    en: 'Please enter the receiver name.',
+    mr: 'कृपया स्वीकारणाऱ्याचे नाव टाका.',
+    hi: 'कृपया रिसीवर का नाम दर्ज करें।',
+  },
+  modeErrDropReceiverPhoneInvalid: {
+    en: 'Please enter a valid 10-digit receiver mobile number.',
+    mr: 'कृपया वैध 10 अंकी स्वीकारणाऱ्याचा मोबाईल नंबर टाका.',
+    hi: 'कृपया मान्य 10 अंकी रिसीवर मोबाइल नंबर दर्ज करें।',
+  },
+  modeErrParkingInstReq: {
+    en: 'Please enter clear parking & key handover instructions.',
+    mr: 'कृपया स्पष्ट पार्किंग आणि चावी सुपूर्दगी सूचना लिहा.',
+    hi: 'कृपया स्पष्ट पार्किंग व चाबी सौंपने के निर्देश दर्ज करें।',
+  },
+  modeErrReturnNoteReq: {
+    en: 'Please specify the driver return travel arrangement.',
+    mr: 'कृपया चालकाच्या परतीच्या प्रवासाची व्यवस्था नमूद करा.',
+    hi: 'कृपया चालक की वापसी यात्रा व्यवस्था स्पष्ट करें।',
+  },
+  modeErrReturnAmtInvalid: {
+    en: 'Return travel allowance must be between ₹0 and ₹5,000.',
+    mr: 'परतीचा भत्ता ₹0 ते ₹5,000 दरम्यान असावा.',
+    hi: 'वापसी भत्ता ₹0 से ₹5,000 के बीच होना चाहिए।',
+  },
+  modeErrDocsChecklistReq: {
+    en: 'Please confirm RC, Insurance, PUC are inside and no valuables are left.',
+    mr: 'कृपया RC, विमा, PUC आणि मौल्यवान वस्तू नसल्याची खात्री करा.',
+    hi: 'कृपया RC, बीमा, PUC और कीमती सामान न होने की पुष्टि करें।',
+  },
+  modeErrNonBaileeReq: {
+    en: 'Please acknowledge the neutral intermediary (non-bailee) clause.',
+    mr: 'कृपया तटस्थ मध्यस्थ (नॉन-बेली) अटी मान्य करा.',
+    hi: 'कृपया तटस्थ मध्यस्थ (नॉन-बेली) शर्त स्वीकार करें।',
+  },
+  modeErrDropoffOtpInvalid: {
+    en: 'Invalid 4-digit Drop-Off OTP. Please confirm the code with the receiver.',
+    mr: 'चुकीचा 4-अंकी ड्रॉप-ऑफ OTP. कृपया स्वीकारणाऱ्याकडून कोड तपासा.',
+    hi: 'गलत 4-अंकी ड्रॉप-ऑफ OTP। कृपया रिसीवर से कोड जाँचें।',
+  },
+  modeErrCarDropReceiverPhotosReq: {
+    en: 'Receiver handover requires at least 2 arrival exterior photos plus odometer photo.',
+    mr: 'स्वीकारणाऱ्याकडे सुपूर्दगीसाठी ओडोमीटर फोटोसह किमान 2 बाहेरील फोटो आवश्यक आहेत.',
+    hi: 'रिसीवर हैंडओवर हेतु ओडोमीटर फोटो के साथ कम से कम 2 बाहरी फोटो आवश्यक हैं।',
+  },
+  modeErrCarDropParkPhotosReq: {
+    en: 'Park-at-drop requires at least 1 arrival exterior photo plus parking/key proof.',
+    mr: 'पार्किंग ड्रॉपसाठी पार्किंग/चावी पुराव्यासह किमान 1 बाहेरील फोटो आवश्यक आहे.',
+    hi: 'पार्क-एट-ड्रॉप हेतु पार्किंग/चाबी प्रमाण के साथ कम से कम 1 बाहरी फोटो आवश्यक है।',
+  },
+  modeErrParkingProofReq: {
+    en: 'Please attach a parked-location / key-handover proof photo.',
+    mr: 'कृपया पार्किंग ठिकाण / चावी सुपूर्दगीचा फोटो जोडा.',
+    hi: 'कृपया पार्किंग स्थान / चाबी सौंपने का प्रमाण फोटो संलग्न करें।',
   },
   extBlockConfirmCompletionCust: {
     en: 'Withdraw your pending trip extension request before confirming completion.',

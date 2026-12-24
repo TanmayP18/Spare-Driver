@@ -31,6 +31,8 @@ import { ReferenceService } from '../../services/referenceService';
 import { RateCardService } from '../../services/rateCardService';
 import { PreferredDriversService } from '../../services/preferredDriversService';
 import { PreferredDriverHeart } from '../../components/PreferredDriverHeart';
+import { DriverSkillBadgesRow } from '../../components/DriverSkillBadgesRow';
+import { isNonSmokerBadgeSuspended } from '../../utils/driverSkillBadgesUtils';
 import {
   DriverReviewSummaryResult,
   MIN_REVIEWS_FOR_SUMMARY,
@@ -269,6 +271,24 @@ export const DriverProfile = ({ route, navigation }: any) => {
             )}
             <TierPill tier={reputationTier} />
             {aiRec.isAiRecommended && <AiRecommendedPill />}
+          </View>
+          <View style={{ marginTop: theme.spacing.sm, width: '100%' }}>
+            <DriverSkillBadgesRow
+              skillProfile={driver.skillProfile}
+              endorsedBadges={driver.endorsedBadges}
+              nonSmokerSuspended={isNonSmokerBadgeSuspended(reviews, driver.nonSmokerAdminClearedAt).suspended}
+              carContext={
+                searchParams
+                  ? {
+                      carModel: searchParams.carModel,
+                      transmission: searchParams.transmission,
+                      vehicleType: searchParams.vehicleType,
+                    }
+                  : undefined
+              }
+              showMismatchBanner={Boolean(searchParams)}
+              maxVisible={8}
+            />
           </View>
           <View style={{ marginTop: theme.spacing.sm }}>
             <PreferredDriverHeart

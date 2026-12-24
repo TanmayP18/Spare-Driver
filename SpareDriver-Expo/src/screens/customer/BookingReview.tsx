@@ -42,8 +42,12 @@ import {
   shouldShowHaltAgreement,
   validateHaltAgreement,
 } from '../../utils/haltAgreementUtils';
-import { OutstationHaltAgreement } from '../../types';
+import { OutstationHaltAgreement, BookingMode, GuardianDetails, CarDropDetails } from '../../types';
 import { PRIORITY_REQUEST_WINDOW_MS } from '../../utils/preferredDriversUtils';
+import { DriverSkillBadgesRow } from '../../components/DriverSkillBadgesRow';
+import { canDriverAcceptBookingMode, generateDropoffOtp, validateCarDropDetails } from '../../utils/bookingModeUtils';
+import { Pressable } from 'react-native';
+import { CheckSquare, Square } from 'lucide-react-native';
 import { getAuth } from '@react-native-firebase/auth';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -60,6 +64,8 @@ export const BookingReview = ({ route, navigation }: any) => {
   const requestIdRef = useRef<string | null>(null);
   // Consent starts unticked on every review mount: each request needs a fresh agreement.
   const [termsAccepted, setTermsAccepted] = useState(false);
+  const [carDropDocsChecked, setCarDropDocsChecked] = useState(false);
+  const [carDropNonBaileeChecked, setCarDropNonBaileeChecked] = useState(false);
 
   const pickup: TripLocation | undefined = searchParams.pickup;
   const stops: TripLocation[] = Array.isArray(searchParams.stops) ? searchParams.stops : [];
@@ -136,7 +142,27 @@ export const BookingReview = ({ route, navigation }: any) => {
   const estimatedCost = breakdown.totalEstimatedPrice;
   const deposit = calculateConfirmationDepositBreakdown(estimatedCost, driverRateSnapshot);
 
+  const bookingMode: BookingMode = searchParams.bookingMode || 'self';
+  const guardianDetails: GuardianDetails | undefined = searchParams.guardianDetails;
+  const carDropDetails: CarDropDetails | undefined = searchParams.carDropDetails;
+  const isCarDrop = bookingMode === 'car_drop';
+
   const sendRequest = async () => {
+    if (isCarDrop && !canDriverAcceptBookingMode(driver, 'car_drop')) {
+      appAlert(t('modeCarDropLabel'), t('modeCarDropVerifiedOnlyErr'), undefined, { variant: 'warning' });
+      return;
+    }
+    if (isCarDrop) {
+      const cdCheck = validateCarDropDetails({
+        ...carDropDetails,
+        documentsAndValuablesConfirmed: carDropDocsChecked,
+        nonBaileeAcknowledged: carDropNonBaileeChecked,
+      });
+      if (!cdCheck.valid && cdCheck.errorKey) {
+        appAlert(t('modeCarDropLabel'), t(cdCheck.errorKey), undefined, { variant: 'warning' });
+        return;
+      }
+    }
     if (showHaltAgreement) {
       const haltCheck = validateHaltAgreement(haltAgreement, { isMultiDay: isMultiDayTrip, daysCount });
       if (!haltCheck.valid && haltCheck.errorKey) {
@@ -233,6 +259,20 @@ export const BookingReview = ({ route, navigation }: any) => {
                 isPriorityPreferredRequest: true,
                 priorityDriverId: driverId,
                 priorityRequestExpiresAt: new Date(Date.now() + PRIORITY_REQUEST_WINDOW_MS).toISOString(),
+              }
+            : {}),
+          bookingMode,
+          ...(bookingMode === 'guardian' && guardianDetails ? { guardianDetails } : {}),
+          ...(isCarDrop && carDropDetails
+            ? {
+                carDropDetails: {
+                  ...carDropDetails,
+                  documentsAndValuablesConfirmed: carDropDocsChecked,
+                  nonBaileeAcknowledged: carDropNonBaileeChecked,
+                },
+                ...(carDropDetails.dropoffHandoverType === 'receiver'
+                  ? { dropoffOtp: generateDropoffOtp() }
+                  : {}),
               }
             : {}),
           ...buildCustomerConsentFields(),
@@ -359,6 +399,15 @@ export const BookingReview = ({ route, navigation }: any) => {
               <Text style={[styles.termsText, { color: colors.textSecondary }]}>{driver.customTerms}</Text>
             </View>
           ) : null}
+          <View style={{ marginTop: theme.spacing.sm }}>
+            <DriverSkillBadgesRow
+              skillProfile={driver.skillProfile}
+              endorsedBadges={driver.endorsedBadges}
+              carContext={{ carModel, transmission, vehicleType }}
+              showMismatchBanner
+              maxVisible={6}
+            />
+          </View>
         </AppCard>
 
         {/* Route card */}
@@ -514,6 +563,42 @@ export const BookingReview = ({ route, navigation }: any) => {
           <Text style={[styles.disclaimer, { color: colors.textSecondary }]}>{t('negotiateDisclaimer')}</Text>
         </View>
 
+        {isCarDrop && (
+          <AppCard variant="outlined" padding="md" style={styles.cardGap}>
+            <Text style={[styles.bannerTitle, { color: colors.textPrimary, marginBottom: theme.spacing.xs }]}>
+              {t('modeCarDropChecklistTitle')}
+            </Text>
+            <Pressable
+              testID="cardrop-docs-checkbox"
+              onPress={() => setCarDropDocsChecked((v) => !v)}
+              style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginBottom: theme.spacing.sm }}
+            >
+              {carDropDocsChecked ? (
+                <CheckSquare size={20} color={colors.primary} />
+              ) : (
+                <Square size={20} color={colors.textSecondary} />
+              )}
+              <Text style={{ ...theme.typography.small, color: colors.textPrimary, flex: 1 }}>
+                {t('modeCarDropDocsCheckLabel')}
+              </Text>
+            </Pressable>
+            <Pressable
+              testID="cardrop-nonbailee-checkbox"
+              onPress={() => setCarDropNonBaileeChecked((v) => !v)}
+              style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}
+            >
+              {carDropNonBaileeChecked ? (
+                <CheckSquare size={20} color={colors.primary} />
+              ) : (
+                <Square size={20} color={colors.textSecondary} />
+              )}
+              <Text style={{ ...theme.typography.small, color: colors.textPrimary, flex: 1 }}>
+                {t('modeCarDropNonBaileeLabel')}
+              </Text>
+            </Pressable>
+          </AppCard>
+        )}
+
         <TermsConsentRow
           checked={termsAccepted}
           onChange={setTermsAccepted}
@@ -543,7 +628,7 @@ export const BookingReview = ({ route, navigation }: any) => {
         <PrimaryButton
           title={ctaTitle}
           onPress={handleRequest}
-          disabled={submitting || !termsAccepted}
+          disabled={submitting || !termsAccepted || (isCarDrop && (!carDropDocsChecked || !carDropNonBaileeChecked))}
           loading={submitting}
           style={styles.footerBtn}
         />

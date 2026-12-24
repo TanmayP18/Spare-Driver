@@ -152,6 +152,24 @@ export const PostTripSignOffCard: React.FC<PostTripSignOffCardProps> = ({
         </View>
       )}
 
+      {handover.dropoffOtpVerified ? (
+        <View style={[styles.statusBanner, { backgroundColor: colors.successSoft, marginTop: theme.spacing.xs }]}>
+          <CheckCircle2 size={14} color={colors.successSoftText} />
+          <Text style={[styles.statusBannerText, { color: colors.successSoftText }]}>
+            {t('modeDropoffOtpVerifiedBadge')}
+          </Text>
+        </View>
+      ) : null}
+
+      {handover.parkingProofPhotoUri ? (
+        <View style={{ marginTop: theme.spacing.xs }}>
+          <Text style={[styles.odoLabel, { color: colors.textSecondary, marginBottom: 4 }]}>
+            {t('modeParkingProofReadonlyLabel')}
+          </Text>
+          <Image source={{ uri: handover.parkingProofPhotoUri }} style={styles.mainPhoto} />
+        </View>
+      ) : null}
+
       {handover.driverNote ? (
         <Text style={[styles.noteText, { color: colors.textSecondary }]}>
           {`${t('handoverDriverNoteReadonly')}: ${handover.driverNote}`}

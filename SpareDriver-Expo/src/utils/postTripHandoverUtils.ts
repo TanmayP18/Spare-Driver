@@ -3,8 +3,11 @@ import { PostTripHandover } from '../types';
 /** 2-hour window after handover submission before deterministic auto-close on Spark free tier. */
 export const HANDOVER_AUTO_CLOSE_MS = 2 * 60 * 60 * 1000;
 
-/** Per-photo Spark-compatible Firestore payload limit (~140 KB decoded so 1 odo + 3 ext stays < 1 MB). */
-export const MAX_HANDOVER_PHOTO_BYTES = 140 * 1024;
+/**
+ * Per-photo decoded cap for post-trip photos (end odometer, 3 exterior, parking proof, issue photo).
+ * Base64 adds a third, so 6 of these plus 3 pre-trip photos at 75 KB store under 650 KB in one booking.
+ */
+export const MAX_HANDOVER_PHOTO_BYTES = 43 * 1024;
 export const MAX_EXTERIOR_PHOTOS = 3;
 
 export type EndOdometerValidationResult =

@@ -46,6 +46,8 @@ import {
   buildSafetyConcernReport,
   buildTripCompletionRequest,
   buildTripCompletionConfirmation,
+  buildPreTripCustomerConfirmation,
+  buildDriverSafeArrivalCheckIn,
 } from '../utils/bookingStateMachine';
 import {
   breakdownForRequest,
@@ -69,6 +71,12 @@ import {
 import { PostTripHandover, TripExtensionHistoryEntry } from '../types';
 import { buildFinalSettlementSnapshot, resolveStartOdometerKm } from '../utils/liveTripMeterUtils';
 import { MAX_EXTERIOR_PHOTOS, validateEndOdometer } from '../utils/postTripHandoverUtils';
+import {
+  PreTripHandoverDraft,
+  getPreTripPhotoUris,
+  isWithinInlinePhotoBudget,
+  validatePreTripHandoverV25,
+} from '../utils/safetySuiteUtils';
 import { canDriverAcceptBookingMode, generateDropoffOtp, validateCarDropPostTripSubmission } from '../utils/bookingModeUtils';
 
 export { getCanonicalBookingStatus };
@@ -1082,11 +1090,22 @@ export const BookingService = {
 
   /**
    * Two-Party Trip Start: Driver requests start ("Driver has arrived").
+   * The live selfie and pre-trip handover are written in the same update, so a start request
+   * from this app never exists without them.
    */
-  requestTripStart: async (bookingId: string, location?: { lat: number; lng: number }): Promise<Booking> => {
+  requestTripStart: async (
+    bookingId: string,
+    safety: PreTripHandoverDraft & { selfieCapturedAt: string },
+    location?: { lat: number; lng: number }
+  ): Promise<Booking> => {
     const db = getFirestore();
     const uid = getAuth().currentUser?.uid;
     if (!uid) throw new BookingRuleError('unauthenticated', 'User must be signed in.');
+
+    const handoverCheck = validatePreTripHandoverV25(safety);
+    if (!handoverCheck.ok) {
+      throw new BookingRuleError('handover_incomplete', 'Please complete every pre-trip handover step first.');
+    }
 
     const bookingRef = doc(db, 'bookings', bookingId);
     let updatedBooking!: Booking;
@@ -1129,7 +1148,12 @@ export const BookingService = {
         );
       }
 
-      const update = buildTripStartRequest(b, uid, new Date().toISOString(), location);
+      const update = sanitizeForFirestore(
+        buildTripStartRequest(b, uid, new Date().toISOString(), location, {
+          handover: handoverCheck.value,
+          selfieCapturedAt: safety.selfieCapturedAt,
+        })
+      );
       tx.update(bookingRef, update);
       updatedBooking = { ...b, ...update };
     });
@@ -1158,7 +1182,7 @@ export const BookingService = {
   confirmTripStart: async (
     bookingId: string,
     location?: { lat: number; lng: number },
-    options?: { startOdometerKm?: number }
+    options?: { startOdometerKm?: number; handoverConfirmed?: boolean }
   ): Promise<Booking> => {
     const db = getFirestore();
     const uid = getAuth().currentUser?.uid;
@@ -1234,6 +1258,48 @@ export const BookingService = {
     }
 
     return updatedBooking;
+  },
+
+  /** Customer locks the pre-trip handover on a trip that is already in progress. */
+  confirmPreTripHandover: async (bookingId: string): Promise<void> => {
+    const uid = getAuth().currentUser?.uid;
+    if (!uid) throw new BookingRuleError('unauthenticated', 'User must be signed in.');
+    const db = getFirestore();
+    const bookingRef = doc(db, 'bookings', bookingId);
+    await runTransaction(db, async (tx) => {
+      const snap = await tx.get(bookingRef);
+      if (!snap.exists()) throw new BookingRuleError('not_found', 'Booking not found.');
+      const b = { ...snap.data(), id: snap.id } as Booking;
+      tx.update(bookingRef, buildPreTripCustomerConfirmation(b, uid, new Date().toISOString()));
+    });
+  },
+
+  /** Driver's optional one-tap "Reached Safely" check-in. Timestamps the booking and tells the customer. */
+  recordDriverSafeArrivalCheckIn: async (bookingId: string, driverId: string, note?: string): Promise<void> => {
+    const uid = getAuth().currentUser?.uid;
+    if (!uid || uid !== driverId) {
+      throw new BookingRuleError('unauthenticated', 'Only the assigned driver can check in.');
+    }
+    const db = getFirestore();
+    const bookingRef = doc(db, 'bookings', bookingId);
+    let customerId = '';
+    await runTransaction(db, async (tx) => {
+      const snap = await tx.get(bookingRef);
+      if (!snap.exists()) throw new BookingRuleError('not_found', 'Booking not found.');
+      const b = { ...snap.data(), id: snap.id } as Booking;
+      customerId = b.customerId;
+      tx.update(bookingRef, buildDriverSafeArrivalCheckIn(b, uid, new Date().toISOString(), note));
+    });
+
+    await NotificationService.createNotification({
+      recipientUid: customerId,
+      type: 'driver_safe_arrival',
+      title: 'Driver Reached Safely',
+      message: 'Your driver checked in as safely arrived.',
+      titleKey: 'notif_safe_arrival_title',
+      messageKey: 'notif_safe_arrival_body',
+      relatedBookingId: bookingId,
+    });
   },
 
   /**
@@ -1369,6 +1435,18 @@ export const BookingService = {
           if (b.carDropDetails.dropoffHandoverType === 'receiver') {
             dropoffOtpVerified = true;
           }
+        }
+        const allPhotos = [
+          ...getPreTripPhotoUris(b),
+          details.postTripHandover.odometerPhotoUri,
+          ...extPhotos,
+          details.postTripHandover.parkingProofPhotoUri,
+        ];
+        if (!isWithinInlinePhotoBudget(allPhotos)) {
+          throw new BookingRuleError(
+            'photo_budget_exceeded',
+            'These photos are too large to save together. Please remove or retake an exterior photo.'
+          );
         }
         const trimmedNote = details.postTripHandover.driverNote?.trim();
         handoverPayload = sanitizeForFirestore({

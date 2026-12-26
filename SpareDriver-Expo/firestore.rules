@@ -95,6 +95,20 @@ service cloud.firestore {
         ));
     }
 
+    // V2.5: customer's default emergency contact; null removes it.
+    function validEmergencyContactUpdate() {
+      let c = request.resource.data.get('emergencyContact', null);
+      return !changed().hasAny(['emergencyContact'])
+        || (resource.data.role == 'customer'
+            && (c == null || (
+              c is map
+              && c.keys().hasOnly(['name', 'phone', 'updatedAt'])
+              && c.name is string && c.name.size() > 0 && c.name.size() <= 60
+              && c.phone is string && c.phone.matches('^[6-9][0-9]{9}$')
+              && c.get('updatedAt', '') is string
+            )));
+    }
+
     // V2 Sprint 1: Validate driver-editable 3-tier daily rate card against Admin floors & ₹5,000 cap.
     function validDriverRateCardUpdate() {
       let d = request.resource.data;
@@ -119,7 +133,8 @@ service cloud.firestore {
           && request.resource.data.role == resource.data.role
           && !changed().hasAny(privilegedUserFields())
           && !changed().hasAny(['endorsedBadges', 'nonSmokerAdminClearedAt'])
-          && validDriverRateCardUpdate())
+          && validDriverRateCardUpdate()
+          && validEmergencyContactUpdate())
         || (me() == userId && ownerVerificationSubmission())
         // Spark-mode client transaction allowance; tighten once Cloud Functions are deployed:
         // Allow the reviewing counter-party to atomically update driver rating aggregates during ReviewService.submitReview.
@@ -200,6 +215,49 @@ service cloud.firestore {
       return me() == b.customerId ? b.driverId : b.customerId;
     }
 
+    // V2.5 Safety Suite and two-sided handover. Only the dedicated lifecycle branches below may
+    // write these fields; no other booking create or update may touch them.
+    function tripSafetyFields() {
+      return ['driverStartSelfie', 'preTripHandover', 'preTripCustomerConfirmation', 'driverSafeArrivalCheckIn'];
+    }
+    // 75 KB decoded is 102,400 base64 characters plus the data URI header.
+    function validPreTripPhoto(uri) {
+      return uri is string && uri.size() <= 102500 && uri[0:11] == 'data:image/';
+    }
+    function validDriverStartSelfie(s) {
+      return s is map
+        && s.keys().hasOnly(['photoUri', 'capturedAt', 'capturedBy'])
+        && validPreTripPhoto(s.photoUri)
+        && s.capturedAt is string
+        && s.capturedBy == me();
+    }
+    function validPreTripHandover(h) {
+      return h is map
+        && h.keys().hasOnly(['startOdometerKm', 'dashboardFuelPhotoUri', 'conditionStatus', 'preExistingMarksNote',
+                             'preExistingMarksPhotoUri', 'essentialsCheck', 'submittedAt', 'submittedBy'])
+        && h.submittedBy == me()
+        && h.submittedAt is string
+        && h.startOdometerKm is number && h.startOdometerKm >= 0
+        && validPreTripPhoto(h.dashboardFuelPhotoUri)
+        && (h.conditionStatus == 'no_visible_marks'
+            || (h.conditionStatus == 'pre_existing_marks'
+                && h.preExistingMarksNote is string
+                && h.preExistingMarksNote.size() > 0 && h.preExistingMarksNote.size() <= 200))
+        && (!('preExistingMarksPhotoUri' in h) || validPreTripPhoto(h.preExistingMarksPhotoUri))
+        && h.essentialsCheck.keys().hasOnly(['rcInsurancePucPresent', 'fastagActive', 'spareWheelAndJackPresent'])
+        && h.essentialsCheck.rcInsurancePucPresent == true
+        && h.essentialsCheck.fastagActive is bool
+        && h.essentialsCheck.spareWheelAndJackPresent is bool;
+    }
+    function validPreTripCustomerConfirmation(before, after) {
+      return 'preTripHandover' in before
+        && !('preTripCustomerConfirmation' in before)
+        && after.preTripCustomerConfirmation.keys().hasOnly(['confirmed', 'confirmedAt', 'confirmedBy'])
+        && after.preTripCustomerConfirmation.confirmed == true
+        && after.preTripCustomerConfirmation.confirmedAt is string
+        && after.preTripCustomerConfirmation.confirmedBy == me();
+    }
+
     // Creation constraints (mirrors src/services/bookingService.ts).
     // Note: status is strictly 'requested'. Price is established on acceptance; agreedPrice
     // CANNOT be written at creation time.
@@ -211,6 +269,7 @@ service cloud.firestore {
         && get(userPath(b.driverId)).data.role == 'driver'
         && get(userPath(b.driverId)).data.get('status', 'active') == 'active'
         && b.status == 'requested'
+        && !b.keys().hasAny(tripSafetyFields())
         && !('agreedPrice' in b)
         && !('agreedDriverWage' in b)
         && !('agreedVia' in b)
@@ -450,15 +509,36 @@ service cloud.firestore {
         (role == 'customer' && s0 == 'accepted' && s1 == 'in_progress' && priceUntouched
             && 'startConfirmation' in before && before.startConfirmation.status == 'pending'
             && after.startConfirmation.status == 'confirmed'
-            && changed().hasOnly(['status', 'startConfirmation', 'tripStartedAt', 'startOdometerKm', 'updatedAt'])
-            && (!('startOdometerKm' in after) || (after.startOdometerKm is number && after.startOdometerKm >= 0)))
+            && changed().hasOnly(['status', 'startConfirmation', 'tripStartedAt', 'startOdometerKm',
+                                  'preTripCustomerConfirmation', 'updatedAt'])
+            && (!('startOdometerKm' in after) || (after.startOdometerKm is number && after.startOdometerKm >= 0
+                && (!('preTripHandover' in before) || after.startOdometerKm == before.preTripHandover.startOdometerKm)))
+            && (!changed().hasAny(['preTripCustomerConfirmation']) || validPreTripCustomerConfirmation(before, after)))
         // driver requests start / customer reports safety concern (status remains accepted)
         || (role == 'driver' && s0 == 'accepted' && s1 == 'accepted' && priceUntouched
             && after.startConfirmation.status == 'pending'
-            && changed().hasOnly(['startConfirmation', 'updatedAt']))
+            && (changed().hasOnly(['startConfirmation', 'updatedAt'])
+                // V2.5: live selfie + pre-trip handover travel together and are write-once.
+                || (changed().hasOnly(['startConfirmation', 'driverStartSelfie', 'preTripHandover', 'updatedAt'])
+                    && !('driverStartSelfie' in before) && !('preTripHandover' in before)
+                    && validDriverStartSelfie(after.driverStartSelfie)
+                    && validPreTripHandover(after.preTripHandover))))
         || (role == 'customer' && s0 == 'accepted' && s1 == 'accepted' && priceUntouched
             && after.startConfirmation.status == 'safety_concern'
             && changed().hasOnly(['startConfirmation', 'safetyConcernReported', 'safetyConcernDetails', 'safetyReportedAt', 'updatedAt']))
+        // V2.5: customer locks the handover details on a trip that already started
+        || (role == 'customer' && s0 == 'in_progress' && s1 == 'in_progress'
+            && changed().hasOnly(['preTripCustomerConfirmation', 'updatedAt'])
+            && validPreTripCustomerConfirmation(before, after))
+        // V2.5: driver "Reached Safely" check-in (write-once)
+        || (role == 'driver' && s0 == 'in_progress' && s1 == 'in_progress'
+            && changed().hasOnly(['driverSafeArrivalCheckIn', 'updatedAt'])
+            && !('driverSafeArrivalCheckIn' in before)
+            && after.driverSafeArrivalCheckIn.keys().hasOnly(['checkedInAt', 'checkedInBy', 'note'])
+            && after.driverSafeArrivalCheckIn.checkedInAt is string
+            && after.driverSafeArrivalCheckIn.checkedInBy == me()
+            && after.driverSafeArrivalCheckIn.get('note', '') is string
+            && after.driverSafeArrivalCheckIn.get('note', '').size() <= 200)
         // customer confirms trip arrival (two-party trip completion; driver cannot bypass)
         || (role == 'customer' && s0 == 'in_progress' && s1 == 'completed' && priceUntouched
             && 'completionConfirmation' in before && before.completionConfirmation.status == 'pending'
@@ -603,12 +683,17 @@ service cloud.firestore {
       );
       allow create: if signedIn() && validNewBooking();
       allow update: if signedIn() && (
-        driverAcceptsStandard()
-        || partyAcceptsOffer()
-        || partyRejectsOffer()
-        || partyProposesOffer()
-        || customerEditsTripDetails()
-        || customerConfirmsDepositPayment()
+        // Each branch in this group already requires one of these statuses. Checking first keeps
+        // active-trip updates under Firestore's limit of 1000 evaluated expressions per request.
+        (resource.data.status in ['requested', 'negotiating', 'awaiting_confirmation_payment']
+          && !changed().hasAny(tripSafetyFields()) && (
+          driverAcceptsStandard()
+          || partyAcceptsOffer()
+          || partyRejectsOffer()
+          || partyProposesOffer()
+          || customerEditsTripDetails()
+          || customerConfirmsDepositPayment()
+        ))
         || validLifecycleTransition()
         || isAdmin()
       );

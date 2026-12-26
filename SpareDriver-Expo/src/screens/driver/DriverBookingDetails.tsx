@@ -66,6 +66,7 @@ import {
 import {
   CarHandoverModal,
   CarHandoverRow,
+  StartTripHandoverSubmission,
   promptForPhoto,
 } from '../../components/CarHandoverModal';
 import {
@@ -77,6 +78,7 @@ import {
   loadCompletionProof,
   saveCompletionProof,
 } from '../../utils/trustHandoverUtils';
+import { SafeArrivalCard } from '../../components/SafeArrivalCard';
 import { TripMapView } from '../../components/TripMapView';
 import { FareBreakdownRows, getVehicleLabelKey } from '../../components/FareBreakdownRows';
 import { OutstationHaltCard } from '../../components/OutstationHaltCard';
@@ -143,6 +145,8 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
   const [showSos, setShowSos] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
   const [showStartOtp, setShowStartOtp] = useState(false);
+  const [startOtpVerified, setStartOtpVerified] = useState(false);
+  const [showStartHandover, setShowStartHandover] = useState(false);
   const [showCompletionModal, setShowCompletionModal] = useState(false);
   const [showPostTripHandoverModal, setShowPostTripHandoverModal] = useState(false);
   const [showRateCustomerModal, setShowRateCustomerModal] = useState(false);
@@ -318,14 +322,29 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
     }
   };
 
-  const handleRequestTripStart = async () => {
-    if (!bookingId || actionLoading) return;
+  const handleSubmitStartHandover = async (submission: StartTripHandoverSubmission): Promise<boolean> => {
+    if (!bookingId || actionLoading) return false;
     setActionLoading(true);
     try {
-      await BookingService.requestTripStart(bookingId);
+      await BookingService.requestTripStart(bookingId, submission);
+      setShowStartHandover(false);
       appAlert(t('tripStartRequestedTitle'), t('tripStartRequestedMessage'), undefined, { variant: 'success' });
+      return true;
     } catch (e: any) {
       appAlert(t('error'), e.message || t('failedRequestTripStart'), undefined, { variant: 'danger' });
+      return false;
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleSafeArrivalCheckIn = async () => {
+    if (!booking || actionLoading) return;
+    setActionLoading(true);
+    try {
+      await BookingService.recordDriverSafeArrivalCheckIn(booking.id, booking.driverId);
+    } catch {
+      appAlert(t('error'), t('safeArrivalFailed'), undefined, { variant: 'danger' });
     } finally {
       setActionLoading(false);
     }
@@ -1108,6 +1127,13 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
           </View>
         ) : null}
 
+        <SafeArrivalCard
+          booking={booking}
+          onCheckIn={handleSafeArrivalCheckIn}
+          loading={actionLoading}
+          style={styles.card}
+        />
+
         {/* Actions */}
         <AppCard variant="elevated" padding="md" style={styles.card}>
           <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>{t('actions')}</Text>
@@ -1166,7 +1192,7 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
                   )}
                   <PrimaryButton
                     title={actionLoading ? t('loading') : t('driverArrivedStart')}
-                    onPress={() => setShowStartOtp(true)}
+                    onPress={() => (startOtpVerified ? setShowStartHandover(true) : setShowStartOtp(true))}
                     disabled={actionLoading || !startGate.allowed}
                     fullWidth
                     style={styles.actionBtn}
@@ -1468,6 +1494,7 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
         {booking.postTripHandover ? (
           <PostTripSignOffCard
             handover={booking.postTripHandover}
+            preTripHandover={booking.preTripHandover}
             role="driver"
             canCustomerAct={false}
             style={styles.card}
@@ -1684,8 +1711,20 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
           loading={actionLoading}
           onVerified={() => {
             setShowStartOtp(false);
-            handleRequestTripStart();
+            setStartOtpVerified(true);
+            setShowStartHandover(true);
           }}
+        />
+      ) : null}
+
+      {booking.status === 'accepted' ? (
+        <CarHandoverModal
+          visible={showStartHandover}
+          onClose={() => setShowStartHandover(false)}
+          bookingId={booking.id}
+          onSaved={setHandoverRecord}
+          onSubmitStart={handleSubmitStartHandover}
+          isOutstation={isOutstation}
         />
       ) : null}
 
@@ -1695,6 +1734,7 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
           onClose={() => setShowHandover(false)}
           bookingId={booking.id}
           onSaved={setHandoverRecord}
+          submittedHandover={booking.preTripHandover}
         />
       ) : null}
 
@@ -1710,6 +1750,7 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
         visible={showPostTripHandoverModal}
         onClose={() => setShowPostTripHandoverModal(false)}
         startOdometerKm={resolveStartOdometerKm(booking) ?? parseStartOdoFromRecord(handoverRecord)}
+        preTripHandover={booking.preTripHandover}
         bookingMode={booking.bookingMode || 'self'}
         carDropDetails={booking.carDropDetails}
         expectedDropoffOtp={booking.dropoffOtp}

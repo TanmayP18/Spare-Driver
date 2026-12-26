@@ -4,16 +4,19 @@ import { AlertTriangle, Camera, CheckCircle2, Clock, Gauge, ShieldCheck } from '
 import { useAppTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
 import { theme } from '../theme';
-import { PostTripHandover } from '../types';
+import { PostTripHandover, PreTripHandover } from '../types';
 import { resolvePostTripHandoverState } from '../utils/postTripHandoverUtils';
 import { promptForHandoverDataUri } from '../utils/handoverPhotoPicker';
 import { appAlert } from '../utils/appDialog';
 import { AppCard } from './AppCard';
+import { DashboardComparison } from './DashboardComparison';
 import { IconBadge } from './IconBadge';
 import { PrimaryButton } from './PrimaryButton';
 
 interface PostTripSignOffCardProps {
   handover: PostTripHandover;
+  /** Absent on trips started before V2.5; only the ending photo is then shown. */
+  preTripHandover?: PreTripHandover;
   role: 'customer' | 'driver';
   canCustomerAct: boolean;
   actionBlockedReason?: string | null;
@@ -25,6 +28,7 @@ interface PostTripSignOffCardProps {
 
 export const PostTripSignOffCard: React.FC<PostTripSignOffCardProps> = ({
   handover,
+  preTripHandover,
   role,
   canCustomerAct,
   actionBlockedReason,
@@ -140,7 +144,13 @@ export const PostTripSignOffCard: React.FC<PostTripSignOffCardProps> = ({
       </View>
 
       {/* Odometer Photo Proof */}
-      {handover.odometerPhotoUri ? (
+      {preTripHandover ? (
+        <DashboardComparison
+          preTripHandover={preTripHandover}
+          endPhotoUri={handover.odometerPhotoUri}
+          endOdometerKm={handover.endOdometerKm}
+        />
+      ) : handover.odometerPhotoUri ? (
         <Image source={{ uri: handover.odometerPhotoUri }} style={styles.mainPhoto} />
       ) : null}
 

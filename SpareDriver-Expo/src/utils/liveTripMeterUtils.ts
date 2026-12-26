@@ -50,7 +50,11 @@ export function resolveTripStartedAt(booking: Partial<Booking> | null | undefine
 
 export function resolveStartOdometerKm(booking: Partial<Booking> | null | undefined): number | null {
   if (!booking) return null;
-  const candidates = [booking.startOdometerKm, booking.postTripHandover?.startOdometerKm];
+  const candidates = [
+    booking.startOdometerKm,
+    booking.preTripHandover?.startOdometerKm,
+    booking.postTripHandover?.startOdometerKm,
+  ];
   for (const val of candidates) {
     if (typeof val === 'number' && Number.isFinite(val) && val >= 0) {
       return Math.round(val);

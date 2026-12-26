@@ -22,6 +22,7 @@ import { ThemeProvider, useAppTheme } from './src/context/ThemeContext';
 import { PrimaryButton } from './src/components/PrimaryButton';
 import { AppDialogHost } from './src/components/AppDialogHost';
 import { OfflineBanner } from './src/components/OfflineBanner';
+import { PhotoCompressorHost } from './src/components/PhotoCompressorHost';
 import { detachLiveTrackingOnAuthChange } from './src/utils/liveTrackingManager';
 import { navigationRef } from './src/navigation/navigationRef';
 import { useNativeNotifications } from './src/hooks/useNativeNotifications';
@@ -283,6 +284,7 @@ function App(): React.JSX.Element {
         <ThemeProvider>
           <MainNavigation />
           <OfflineBanner />
+          <PhotoCompressorHost />
           <AppDialogHost />
         </ThemeProvider>
       </LanguageProvider>

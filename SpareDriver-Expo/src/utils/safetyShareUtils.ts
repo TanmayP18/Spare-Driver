@@ -9,6 +9,7 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { doc, getDoc, getFirestore, updateDoc } from '@react-native-firebase/firestore';
+import { buildWhatsAppUrl, normalizeIndianPhone } from './indianPhone';
 
 export type TrustedContactRelation = 'spouse' | 'parent' | 'sibling' | 'friend' | 'other';
 
@@ -35,29 +36,7 @@ export const trustedContactsCacheKey = (userId: string) =>
 
 // --- Phone -------------------------------------------------------------------------------
 
-/**
- * Accepts a 10-digit Indian mobile number, optionally prefixed with `+91`, `91` or `0`,
- * with spaces / dashes / parentheses. Returns `91XXXXXXXXXX` or `null`.
- */
-export const normalizeIndianPhone = (raw: string | null | undefined): string | null => {
-  if (!raw) {
-    return null;
-  }
-  const trimmed = String(raw).trim();
-  if (!/^\+?[\d\s\-()]+$/.test(trimmed)) {
-    return null;
-  }
-  let digits = trimmed.replace(/\D/g, '');
-  if (digits.length === 12 && digits.startsWith('91')) {
-    digits = digits.slice(2);
-  } else if (digits.length === 11 && digits.startsWith('0')) {
-    digits = digits.slice(1);
-  }
-  if (!/^[6-9]\d{9}$/.test(digits)) {
-    return null;
-  }
-  return `91${digits}`;
-};
+export { normalizeIndianPhone, buildWhatsAppUrl };
 
 /** `91XXXXXXXXXX` -> `+91 XXXXX XXXXX` for display. */
 export const formatIndianPhone = (normalized: string): string => {
@@ -176,14 +155,6 @@ export const buildLiveTripShareMessage = (
 };
 
 // --- Deep links --------------------------------------------------------------------------
-
-export const buildWhatsAppUrl = (phone: string, message: string): string | null => {
-  const normalized = normalizeIndianPhone(phone);
-  if (!normalized) {
-    return null;
-  }
-  return `https://wa.me/${normalized}?text=${encodeURIComponent(message)}`;
-};
 
 export const buildSmsUrl = (phone: string, message: string): string | null => {
   const normalized = normalizeIndianPhone(phone);

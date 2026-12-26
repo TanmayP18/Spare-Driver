@@ -9352,6 +9352,443 @@ export const translations: Translations = {
     mr: 'स्टार्ट-ट्रिप OTP आणि हँडओव्हर तपासणीसाठी तयार',
     hi: 'स्टार्ट-ट्रिप OTP और हैंडओवर जांच के लिए तैयार',
   },
+
+  // V2.5 Task 4: Safety Suite & two-sided pre-trip handover
+  photoPrepareFailedTitle: {
+    en: 'Photo not saved',
+    mr: 'फोटो जतन झाला नाही',
+    hi: 'फोटो सेव नहीं हुई',
+  },
+  photoPrepareFailedBody: {
+    en: 'We could not make this photo small enough to save. Please take it again.',
+    mr: 'हा फोटो जतन करण्याइतका लहान करता आला नाही. कृपया पुन्हा काढा.',
+    hi: 'यह फोटो सेव करने लायक छोटी नहीं हो पाई। कृपया दोबारा लें।',
+  },
+  ptModalTitle: {
+    en: 'Pre-Trip Handover',
+    mr: 'ट्रिपपूर्व हँडओव्हर',
+    hi: 'ट्रिप से पहले हैंडओवर',
+  },
+  ptModalSubtitle: {
+    en: 'Complete all 5 steps. The customer checks these details before the trip starts.',
+    mr: 'सर्व 5 टप्पे पूर्ण करा. ट्रिप सुरू होण्यापूर्वी ग्राहक हे तपशील तपासतील.',
+    hi: 'सभी 5 चरण पूरे करें। ट्रिप शुरू होने से पहले ग्राहक ये विवरण जांचेंगे।',
+  },
+  ptSelfieTitle: {
+    en: 'Live driver selfie',
+    mr: 'ड्रायव्हरचा लाइव्ह सेल्फी',
+    hi: 'ड्राइवर की लाइव सेल्फी',
+  },
+  ptSelfieHint: {
+    en: 'Use the front camera with your face clearly visible. Gallery photos are not accepted.',
+    mr: 'चेहरा स्पष्ट दिसेल असा फ्रंट कॅमेऱ्याने फोटो काढा. गॅलरीतील फोटो स्वीकारले जात नाहीत.',
+    hi: 'फ्रंट कैमरे से चेहरा साफ दिखाते हुए फोटो लें। गैलरी की फोटो स्वीकार नहीं होतीं।',
+  },
+  ptSelfieBtn: {
+    en: 'Take live selfie',
+    mr: 'लाइव्ह सेल्फी काढा',
+    hi: 'लाइव सेल्फी लें',
+  },
+  ptDashboardTitle: {
+    en: 'Dashboard & fuel photo',
+    mr: 'डॅशबोर्ड आणि इंधनाचा फोटो',
+    hi: 'डैशबोर्ड और ईंधन की फोटो',
+  },
+  ptDashboardHint: {
+    en: 'Turn the ignition on and take a close-up showing the odometer, fuel level and any warning lights.',
+    mr: 'इग्निशन चालू करून ओडोमीटर, इंधन पातळी आणि वॉर्निंग लाइट्स दिसतील असा जवळून फोटो काढा.',
+    hi: 'इग्निशन चालू करके ओडोमीटर, ईंधन स्तर और वार्निंग लाइट दिखाती हुई पास से फोटो लें।',
+  },
+  ptDashboardBtn: {
+    en: 'Add dashboard photo',
+    mr: 'डॅशबोर्ड फोटो जोडा',
+    hi: 'डैशबोर्ड फोटो जोड़ें',
+  },
+  ptExteriorTitle: {
+    en: 'Exterior photos (optional)',
+    mr: 'बाहेरील फोटो (ऐच्छिक)',
+    hi: 'बाहरी फोटो (वैकल्पिक)',
+  },
+  ptExteriorHint: {
+    en: 'Kept on this phone as your own record.',
+    mr: 'तुमच्या नोंदीसाठी या फोनवरच जतन केले जातात.',
+    hi: 'आपके रिकॉर्ड के लिए इसी फोन पर रखी जाती हैं।',
+  },
+  ptConditionTitle: {
+    en: 'Car condition',
+    mr: 'कारची स्थिती',
+    hi: 'कार की स्थिति',
+  },
+  ptConditionNone: {
+    en: 'No visible exterior scratches/dents',
+    mr: 'बाहेरून ओरखडे/डेंट दिसत नाहीत',
+    hi: 'बाहर कोई खरोंच/डेंट नहीं दिख रहा',
+  },
+  ptConditionMarks: {
+    en: 'Pre-existing marks noted',
+    mr: 'आधीपासूनच्या खुणा नोंदवल्या',
+    hi: 'पहले से मौजूद निशान दर्ज किए',
+  },
+  ptMarksNotePlaceholder: {
+    en: 'Where are the marks? E.g. scratch on rear left door',
+    mr: 'खुणा कुठे आहेत? उदा. मागील डाव्या दरवाजावर ओरखडा',
+    hi: 'निशान कहां हैं? जैसे पीछे बाएं दरवाजे पर खरोंच',
+  },
+  ptMarksPhotoBtn: {
+    en: 'Add close-up photo (optional)',
+    mr: 'जवळून फोटो जोडा (ऐच्छिक)',
+    hi: 'पास से फोटो जोड़ें (वैकल्पिक)',
+  },
+  ptEssentialsTitle: {
+    en: 'Vehicle essentials',
+    mr: 'वाहनातील आवश्यक गोष्टी',
+    hi: 'वाहन की जरूरी चीजें',
+  },
+  ptEssentialsHint: {
+    en: 'Tap each item you have checked. Documents are required to start.',
+    mr: 'तपासलेल्या प्रत्येक गोष्टीवर टॅप करा. सुरू करण्यासाठी कागदपत्रे आवश्यक आहेत.',
+    hi: 'जांची हुई हर चीज पर टैप करें। शुरू करने के लिए दस्तावेज जरूरी हैं।',
+  },
+  ptEssentialDocs: {
+    en: 'Valid RC / Insurance / PUC in car',
+    mr: 'वैध RC / विमा / PUC कारमध्ये आहे',
+    hi: 'वैध RC / बीमा / PUC कार में है',
+  },
+  ptEssentialFastag: {
+    en: 'FASTag active',
+    mr: 'FASTag सक्रिय आहे',
+    hi: 'FASTag चालू है',
+  },
+  ptEssentialSpare: {
+    en: 'Spare wheel & jack present',
+    mr: 'स्पेअर व्हील आणि जॅक आहे',
+    hi: 'स्पेयर व्हील और जैक मौजूद है',
+  },
+  ptFastagHighway: {
+    en: 'Highway trip',
+    mr: 'हायवे ट्रिप',
+    hi: 'हाईवे ट्रिप',
+  },
+  ptStatusConfirmed: {
+    en: 'Confirmed',
+    mr: 'तपासले',
+    hi: 'पुष्टि हुई',
+  },
+  ptStatusNotConfirmed: {
+    en: 'Not confirmed',
+    mr: 'तपासले नाही',
+    hi: 'पुष्टि नहीं हुई',
+  },
+  ptSubmitBtn: {
+    en: 'Submit & Request Start',
+    mr: 'सबमिट करा आणि सुरू करण्याची विनंती करा',
+    hi: 'सबमिट करें और शुरू करने का अनुरोध करें',
+  },
+  ptErrSelfie: {
+    en: 'Take a live selfie to continue.',
+    mr: 'पुढे जाण्यासाठी लाइव्ह सेल्फी काढा.',
+    hi: 'आगे बढ़ने के लिए लाइव सेल्फी लें।',
+  },
+  ptErrDashboard: {
+    en: 'Add a photo of the dashboard and fuel gauge.',
+    mr: 'डॅशबोर्ड आणि इंधन गेजचा फोटो जोडा.',
+    hi: 'डैशबोर्ड और फ्यूल गेज की फोटो जोड़ें।',
+  },
+  ptErrOdometer: {
+    en: 'Enter the starting odometer in whole kilometres.',
+    mr: 'सुरुवातीचे ओडोमीटर पूर्ण किलोमीटरमध्ये टाका.',
+    hi: 'शुरुआती ओडोमीटर पूरे किलोमीटर में दर्ज करें।',
+  },
+  ptErrCondition: {
+    en: 'Choose the car\'s exterior condition.',
+    mr: 'कारची बाहेरील स्थिती निवडा.',
+    hi: 'कार की बाहरी स्थिति चुनें।',
+  },
+  ptErrMarksNote: {
+    en: 'Describe the pre-existing marks.',
+    mr: 'आधीपासूनच्या खुणांचे वर्णन करा.',
+    hi: 'पहले से मौजूद निशानों का विवरण दें।',
+  },
+  ptErrEssentials: {
+    en: 'Complete the vehicle essentials check.',
+    mr: 'वाहनातील आवश्यक गोष्टींची तपासणी पूर्ण करा.',
+    hi: 'वाहन की जरूरी चीजों की जांच पूरी करें।',
+  },
+  ptErrDocuments: {
+    en: 'Confirm that valid RC, Insurance and PUC are in the car.',
+    mr: 'वैध RC, विमा आणि PUC कारमध्ये असल्याची खात्री करा.',
+    hi: 'पुष्टि करें कि वैध RC, बीमा और PUC कार में हैं।',
+  },
+  ptErrPhotoSize: {
+    en: 'A photo is too large to save. Please take it again.',
+    mr: 'एक फोटो जतन करण्यासाठी खूप मोठा आहे. कृपया पुन्हा काढा.',
+    hi: 'एक फोटो सेव करने के लिए बहुत बड़ी है। कृपया दोबारा लें।',
+  },
+  ptGateTitle: {
+    en: 'Pre-trip handover details',
+    mr: 'ट्रिपपूर्व हँडओव्हर तपशील',
+    hi: 'ट्रिप से पहले के हैंडओवर विवरण',
+  },
+  ptGateBody: {
+    en: 'Submitted by your driver. Check them against your car.',
+    mr: 'तुमच्या ड्रायव्हरने सबमिट केले. तुमच्या कारशी पडताळून पहा.',
+    hi: 'आपके ड्राइवर ने सबमिट किए। अपनी कार से मिलाकर जांचें।',
+  },
+  ptGateConfirmBtn: {
+    en: 'Confirm Handover Details',
+    mr: 'हँडओव्हर तपशीलांची पुष्टी करा',
+    hi: 'हैंडओवर विवरण की पुष्टि करें',
+  },
+  ptGateCheckHint: {
+    en: 'I have checked the driver, photos, odometer and car condition.',
+    mr: 'मी ड्रायव्हर, फोटो, ओडोमीटर आणि कारची स्थिती तपासली आहे.',
+    hi: 'मैंने ड्राइवर, फोटो, ओडोमीटर और कार की स्थिति जांच ली है।',
+  },
+  ptGateStartHint: {
+    en: 'Confirm the handover details above to start the trip.',
+    mr: 'ट्रिप सुरू करण्यासाठी वरील हँडओव्हर तपशीलांची पुष्टी करा.',
+    hi: 'ट्रिप शुरू करने के लिए ऊपर दिए हैंडओवर विवरण की पुष्टि करें।',
+  },
+  ptGateLockedAt: {
+    en: 'Confirmed by both sides at {time}',
+    mr: 'दोन्ही बाजूंनी {time} वाजता पुष्टी केली',
+    hi: 'दोनों पक्षों ने {time} बजे पुष्टि की',
+  },
+  ptGateConfirmFailed: {
+    en: 'Could not confirm the handover details. Please try again.',
+    mr: 'हँडओव्हर तपशीलांची पुष्टी करता आली नाही. कृपया पुन्हा प्रयत्न करा.',
+    hi: 'हैंडओवर विवरण की पुष्टि नहीं हो सकी। कृपया दोबारा कोशिश करें।',
+  },
+  idVerifyTitle: {
+    en: 'Is this {name}?',
+    mr: 'हे {name} आहेत का?',
+    hi: 'क्या यह {name} हैं?',
+  },
+  idVerifyBody: {
+    en: 'Compare both photos with the person at the wheel.',
+    mr: 'दोन्ही फोटो गाडी चालवणाऱ्या व्यक्तीशी पडताळून पहा.',
+    hi: 'दोनों फोटो को गाड़ी चलाने वाले व्यक्ति से मिलाएं।',
+  },
+  idProfilePhoto: {
+    en: 'Profile photo',
+    mr: 'प्रोफाइल फोटो',
+    hi: 'प्रोफाइल फोटो',
+  },
+  idVerifiedProfilePhoto: {
+    en: 'Verified profile photo',
+    mr: 'सत्यापित प्रोफाइल फोटो',
+    hi: 'सत्यापित प्रोफाइल फोटो',
+  },
+  idNoProfilePhoto: {
+    en: 'No profile photo',
+    mr: 'प्रोफाइल फोटो नाही',
+    hi: 'प्रोफाइल फोटो नहीं है',
+  },
+  idLiveSelfie: {
+    en: 'Live start-trip selfie',
+    mr: 'ट्रिप सुरू करतानाचा लाइव्ह सेल्फी',
+    hi: 'ट्रिप शुरू करते समय की लाइव सेल्फी',
+  },
+  safeArrivalTitle: {
+    en: 'Reached safely?',
+    mr: 'सुरक्षित पोहोचलात?',
+    hi: 'सुरक्षित पहुंच गए?',
+  },
+  safeArrivalBody: {
+    en: 'Optional. Lets the customer know you have arrived.',
+    mr: 'ऐच्छिक. तुम्ही पोहोचल्याचे ग्राहकाला कळते.',
+    hi: 'वैकल्पिक। ग्राहक को पता चलता है कि आप पहुंच गए हैं।',
+  },
+  safeArrivalBodyHighlight: {
+    en: 'Late-night or long-distance trip. Check in once you have arrived.',
+    mr: 'रात्री उशिराची किंवा लांबची ट्रिप. पोहोचल्यावर चेक-इन करा.',
+    hi: 'देर रात या लंबी दूरी की ट्रिप। पहुंचने पर चेक-इन करें।',
+  },
+  safeArrivalBtn: {
+    en: 'Reached Safely — Check In',
+    mr: 'सुरक्षित पोहोचलो — चेक-इन करा',
+    hi: 'सुरक्षित पहुंचे — चेक-इन करें',
+  },
+  safeArrivalDoneAt: {
+    en: 'Safe arrival checked in at {time}',
+    mr: '{time} वाजता सुरक्षित पोहोचल्याचे चेक-इन',
+    hi: '{time} बजे सुरक्षित पहुंचने का चेक-इन',
+  },
+  safeArrivalFailed: {
+    en: 'Could not save the check-in. Please try again.',
+    mr: 'चेक-इन जतन करता आले नाही. कृपया पुन्हा प्रयत्न करा.',
+    hi: 'चेक-इन सेव नहीं हो सका। कृपया दोबारा कोशिश करें।',
+  },
+  notif_safe_arrival_title: {
+    en: 'Driver Reached Safely',
+    mr: 'ड्रायव्हर सुरक्षित पोहोचले',
+    hi: 'ड्राइवर सुरक्षित पहुंचे',
+  },
+  notif_safe_arrival_body: {
+    en: 'Your driver checked in as safely arrived.',
+    mr: 'तुमच्या ड्रायव्हरने सुरक्षित पोहोचल्याचे चेक-इन केले.',
+    hi: 'आपके ड्राइवर ने सुरक्षित पहुंचने का चेक-इन किया।',
+  },
+  cmpTitle: {
+    en: 'Dashboard & fuel: start vs end',
+    mr: 'डॅशबोर्ड आणि इंधन: सुरुवात विरुद्ध शेवट',
+    hi: 'डैशबोर्ड और ईंधन: शुरुआत बनाम अंत',
+  },
+  cmpStart: {
+    en: 'Start',
+    mr: 'सुरुवात',
+    hi: 'शुरुआत',
+  },
+  cmpEnd: {
+    en: 'End',
+    mr: 'शेवट',
+    hi: 'अंत',
+  },
+  cmpKmLine: {
+    en: '{start} km → {end} km · Driven {driven} km',
+    mr: '{start} किमी → {end} किमी · चालवले {driven} किमी',
+    hi: '{start} किमी → {end} किमी · चली {driven} किमी',
+  },
+  cmpMarksNote: {
+    en: 'Marks noted before the trip: {note}',
+    mr: 'ट्रिपपूर्वी नोंदवलेल्या खुणा: {note}',
+    hi: 'ट्रिप से पहले दर्ज निशान: {note}',
+  },
+  ecSectionLabel: {
+    en: 'Safety',
+    mr: 'सुरक्षितता',
+    hi: 'सुरक्षा',
+  },
+  ecTitle: {
+    en: 'Default Emergency Contact',
+    mr: 'डीफॉल्ट आपत्कालीन संपर्क',
+    hi: 'डिफ़ॉल्ट आपातकालीन संपर्क',
+  },
+  ecSubtitle: {
+    en: 'Share your trip with this person in one tap when it starts.',
+    mr: 'ट्रिप सुरू झाल्यावर एका टॅपमध्ये या व्यक्तीसोबत शेअर करा.',
+    hi: 'ट्रिप शुरू होने पर एक टैप में इस व्यक्ति के साथ शेयर करें।',
+  },
+  ecAddBtn: {
+    en: 'Add contact',
+    mr: 'संपर्क जोडा',
+    hi: 'संपर्क जोड़ें',
+  },
+  ecEditBtn: {
+    en: 'Edit',
+    mr: 'बदला',
+    hi: 'बदलें',
+  },
+  ecRemoveBtn: {
+    en: 'Remove',
+    mr: 'काढून टाका',
+    hi: 'हटाएं',
+  },
+  ecRemoveTitle: {
+    en: 'Remove emergency contact?',
+    mr: 'आपत्कालीन संपर्क काढायचा?',
+    hi: 'आपातकालीन संपर्क हटाएं?',
+  },
+  ecRemoveBody: {
+    en: 'You will not see the one-tap share on your next trips.',
+    mr: 'पुढील ट्रिपमध्ये एका टॅपचे शेअर दिसणार नाही.',
+    hi: 'अगली ट्रिप में एक टैप वाला शेयर नहीं दिखेगा।',
+  },
+  ecNameLabel: {
+    en: 'Name',
+    mr: 'नाव',
+    hi: 'नाम',
+  },
+  ecPhoneLabel: {
+    en: 'Mobile / WhatsApp number',
+    mr: 'मोबाइल / WhatsApp नंबर',
+    hi: 'मोबाइल / WhatsApp नंबर',
+  },
+  ecSaveBtn: {
+    en: 'Save contact',
+    mr: 'संपर्क जतन करा',
+    hi: 'संपर्क सेव करें',
+  },
+  ecSaveFailed: {
+    en: 'Could not update the emergency contact. Please try again.',
+    mr: 'आपत्कालीन संपर्क अपडेट करता आला नाही. कृपया पुन्हा प्रयत्न करा.',
+    hi: 'आपातकालीन संपर्क अपडेट नहीं हो सका। कृपया दोबारा कोशिश करें।',
+  },
+  ecErrName: {
+    en: 'Enter a name.',
+    mr: 'नाव टाका.',
+    hi: 'नाम दर्ज करें।',
+  },
+  ecErrPhone: {
+    en: 'Enter a valid 10-digit Indian mobile number.',
+    mr: 'वैध 10-अंकी भारतीय मोबाइल नंबर टाका.',
+    hi: 'मान्य 10 अंकों का भारतीय मोबाइल नंबर दर्ज करें।',
+  },
+  ecShareTitle: {
+    en: 'Let someone know you are on the way',
+    mr: 'तुम्ही प्रवासात आहात हे कोणालातरी कळवा',
+    hi: 'किसी को बताएं कि आप सफर में हैं',
+  },
+  ecShareBody: {
+    en: 'Sends driver, car, start time and your live location link.',
+    mr: 'ड्रायव्हर, कार, सुरू झालेली वेळ आणि तुमची लाइव्ह लोकेशन लिंक पाठवते.',
+    hi: 'ड्राइवर, कार, शुरू होने का समय और आपकी लाइव लोकेशन लिंक भेजता है।',
+  },
+  ecShareBtn: {
+    en: 'Share Trip with {name} on WhatsApp',
+    mr: 'WhatsApp वर {name} सोबत ट्रिप शेअर करा',
+    hi: 'WhatsApp पर {name} के साथ ट्रिप शेयर करें',
+  },
+  ecShareAddShortcut: {
+    en: 'Add Default Emergency Contact in Profile',
+    mr: 'प्रोफाइलमध्ये डीफॉल्ट आपत्कालीन संपर्क जोडा',
+    hi: 'प्रोफाइल में डिफ़ॉल्ट आपातकालीन संपर्क जोड़ें',
+  },
+  ecShareOpenFailed: {
+    en: 'Could not open WhatsApp.',
+    mr: 'WhatsApp उघडता आले नाही.',
+    hi: 'WhatsApp नहीं खुल सका।',
+  },
+  ecShareNoGpsTitle: {
+    en: 'Live location unavailable',
+    mr: 'लाइव्ह लोकेशन उपलब्ध नाही',
+    hi: 'लाइव लोकेशन उपलब्ध नहीं है',
+  },
+  ecShareNoGpsBody: {
+    en: 'The live tracking link could not be created. Check location permission and internet, or share without it.',
+    mr: 'लाइव्ह ट्रॅकिंग लिंक तयार करता आली नाही. लोकेशन परवानगी आणि इंटरनेट तपासा किंवा त्याशिवाय शेअर करा.',
+    hi: 'लाइव ट्रैकिंग लिंक नहीं बन सकी। लोकेशन अनुमति और इंटरनेट जांचें या इसके बिना शेयर करें।',
+  },
+  ecShareWithoutGpsBtn: {
+    en: 'Share without it',
+    mr: 'त्याशिवाय शेअर करा',
+    hi: 'इसके बिना शेयर करें',
+  },
+  ecMsgIntro: {
+    en: 'Hi {value}, my Spare Driver trip has started.',
+    mr: 'नमस्कार {value}, माझी Spare Driver ट्रिप सुरू झाली आहे.',
+    hi: 'नमस्ते {value}, मेरी Spare Driver ट्रिप शुरू हो गई है।',
+  },
+  ecMsgDriver: {
+    en: 'Driver: {value}',
+    mr: 'ड्रायव्हर: {value}',
+    hi: 'ड्राइवर: {value}',
+  },
+  ecMsgCar: {
+    en: 'Car: {value}',
+    mr: 'कार: {value}',
+    hi: 'कार: {value}',
+  },
+  ecMsgStarted: {
+    en: 'Started: {value}',
+    mr: 'सुरू झाली: {value}',
+    hi: 'शुरू हुई: {value}',
+  },
+  ecMsgTrack: {
+    en: 'Track live: {value}',
+    mr: 'लाइव्ह ट्रॅक करा: {value}',
+    hi: 'लाइव ट्रैक करें: {value}',
+  },
 };
 
 export type TranslationKey = keyof typeof translations & string;

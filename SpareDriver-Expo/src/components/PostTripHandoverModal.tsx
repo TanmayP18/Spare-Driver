@@ -10,9 +10,10 @@ import {
   MAX_EXTERIOR_PHOTOS,
   validateEndOdometer,
 } from '../utils/postTripHandoverUtils';
-import { CarDropDetails, BookingMode } from '../types';
+import { CarDropDetails, BookingMode, PreTripHandover } from '../types';
 import { validateCarDropPostTripSubmission } from '../utils/bookingModeUtils';
 import { BottomSheetModal } from './BottomSheetModal';
+import { DashboardComparison } from './DashboardComparison';
 import { SheetScrollView } from './KeyboardAwareScrollView';
 import { PrimaryButton } from './PrimaryButton';
 
@@ -29,6 +30,8 @@ interface PostTripHandoverModalProps {
   visible: boolean;
   onClose: () => void;
   startOdometerKm?: number | null;
+  /** Absent on trips started before V2.5; the comparison is then hidden. */
+  preTripHandover?: PreTripHandover;
   bookingMode?: BookingMode;
   carDropDetails?: CarDropDetails;
   expectedDropoffOtp?: string;
@@ -40,6 +43,7 @@ export const PostTripHandoverModal: React.FC<PostTripHandoverModalProps> = ({
   visible,
   onClose,
   startOdometerKm,
+  preTripHandover,
   bookingMode = 'self',
   carDropDetails,
   expectedDropoffOtp,
@@ -231,6 +235,16 @@ export const PostTripHandoverModal: React.FC<PostTripHandoverModalProps> = ({
           )}
         </TouchableOpacity>
 
+        {preTripHandover ? (
+          <View style={styles.comparison}>
+            <DashboardComparison
+              preTripHandover={preTripHandover}
+              endPhotoUri={odoPhotoUri}
+              endOdometerKm={liveValidation?.ok ? liveValidation.value : null}
+            />
+          </View>
+        ) : null}
+
         <Text style={[styles.fieldLabel, { color: colors.textPrimary }]}>
           {isCarDrop && carDropDetails?.dropoffHandoverType === 'receiver'
             ? t('handoverExteriorCarDropReceiverLabel', { max: MAX_EXTERIOR_PHOTOS })
@@ -371,6 +385,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     marginBottom: theme.spacing.sm,
   },
+  comparison: { marginTop: theme.spacing.md },
   startInfoText: { ...theme.typography.small, fontWeight: '600', flex: 1 },
   fieldLabel: { ...theme.typography.small, fontWeight: '700', marginTop: theme.spacing.sm, marginBottom: 4 },
   input: {

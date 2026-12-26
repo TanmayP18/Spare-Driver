@@ -1,3 +1,4 @@
+import type { ValidPreTripHandover } from './safetySuiteUtils';
 import {
   Booking,
   BookingStatus,
@@ -684,7 +685,8 @@ export function buildTripStartRequest(
   b: Booking,
   actorUid: string,
   nowIso: string,
-  location?: { lat: number; lng: number }
+  location?: { lat: number; lng: number },
+  safety?: { handover: ValidPreTripHandover; selfieCapturedAt: string }
 ): Partial<Booking> {
   if (b.status !== 'accepted') {
     throw new BookingRuleError('invalid_status', `Trip can only be started from accepted status (current: ${b.status}).`);
@@ -699,8 +701,20 @@ export function buildTripStartRequest(
   };
   if (location) startConfirmation.driverLocation = location;
 
+  if (!safety) return { startConfirmation, updatedAt: nowIso };
+
+  if (b.preTripHandover) {
+    throw new BookingRuleError('handover_locked', 'The pre-trip handover was already submitted and is locked.');
+  }
+  const { driverStartSelfieUri, ...handover } = safety.handover;
   return {
     startConfirmation,
+    driverStartSelfie: {
+      photoUri: driverStartSelfieUri,
+      capturedAt: safety.selfieCapturedAt,
+      capturedBy: actorUid,
+    },
+    preTripHandover: { ...handover, submittedAt: nowIso, submittedBy: actorUid },
     updatedAt: nowIso,
   };
 }
@@ -710,7 +724,7 @@ export function buildTripStartConfirmation(
   actorUid: string,
   nowIso: string,
   location?: { lat: number; lng: number },
-  options?: { startOdometerKm?: number }
+  options?: { startOdometerKm?: number; handoverConfirmed?: boolean }
 ): Partial<Booking> {
   if (b.status !== 'accepted') {
     throw new BookingRuleError('invalid_status', `Trip can only be confirmed from accepted status (current: ${b.status}).`);
@@ -729,11 +743,15 @@ export function buildTripStartConfirmation(
   };
   if (location) startConfirmation.customerLocation = location;
 
+  if (b.preTripHandover && !options?.handoverConfirmed) {
+    throw new BookingRuleError('handover_unconfirmed', 'Please confirm the handover details before starting the trip.');
+  }
+
+  // The reading locked in the driver's handover wins over anything passed by the caller.
+  const rawStartOdo = b.preTripHandover?.startOdometerKm ?? options?.startOdometerKm;
   const startOdo =
-    typeof options?.startOdometerKm === 'number' &&
-    Number.isFinite(options.startOdometerKm) &&
-    options.startOdometerKm >= 0
-      ? Math.round(options.startOdometerKm)
+    typeof rawStartOdo === 'number' && Number.isFinite(rawStartOdo) && rawStartOdo >= 0
+      ? Math.round(rawStartOdo)
       : undefined;
 
   return {
@@ -741,6 +759,56 @@ export function buildTripStartConfirmation(
     startConfirmation,
     tripStartedAt: nowIso,
     ...(startOdo !== undefined ? { startOdometerKm: startOdo } : {}),
+    ...(b.preTripHandover
+      ? { preTripCustomerConfirmation: { confirmed: true, confirmedAt: nowIso, confirmedBy: actorUid } }
+      : {}),
+    updatedAt: nowIso,
+  };
+}
+
+/** Customer locks the handover on a trip that started without that step (e.g. from an older app). */
+export function buildPreTripCustomerConfirmation(
+  b: Booking,
+  actorUid: string,
+  nowIso: string
+): Partial<Booking> {
+  if (actorUid !== b.customerId) {
+    throw new BookingRuleError('not_customer', 'Only the customer can confirm the handover details.');
+  }
+  if (b.status !== 'in_progress' || !b.preTripHandover) {
+    throw new BookingRuleError('invalid_status', 'There are no handover details to confirm on this trip.');
+  }
+  if (b.preTripCustomerConfirmation?.confirmed) {
+    throw new BookingRuleError('handover_locked', 'The handover details are already confirmed.');
+  }
+  return {
+    preTripCustomerConfirmation: { confirmed: true, confirmedAt: nowIso, confirmedBy: actorUid },
+    updatedAt: nowIso,
+  };
+}
+
+export function buildDriverSafeArrivalCheckIn(
+  b: Booking,
+  actorUid: string,
+  nowIso: string,
+  note?: string
+): Partial<Booking> {
+  if (actorUid !== b.driverId) {
+    throw new BookingRuleError('not_driver', 'Only the assigned driver can check in.');
+  }
+  if (b.status !== 'in_progress') {
+    throw new BookingRuleError('invalid_status', 'Safe arrival check-in is only available during an active trip.');
+  }
+  if (b.driverSafeArrivalCheckIn) {
+    throw new BookingRuleError('already_checked_in', 'Safe arrival was already checked in for this trip.');
+  }
+  const trimmed = note?.trim().slice(0, 200);
+  return {
+    driverSafeArrivalCheckIn: {
+      checkedInAt: nowIso,
+      checkedInBy: actorUid,
+      ...(trimmed ? { note: trimmed } : {}),
+    },
     updatedAt: nowIso,
   };
 }

@@ -11,14 +11,35 @@ import {
 } from 'react-native';
 import { appAlert } from '../utils/appDialog';
 import * as ImagePicker from 'expo-image-picker';
-import { Camera, CheckCircle2, ChevronRight, Lock, RefreshCw, ShieldCheck } from 'lucide-react-native';
+import {
+  Camera,
+  CheckCircle2,
+  CheckSquare,
+  ChevronRight,
+  CircleDot,
+  Circle,
+  Lock,
+  RefreshCw,
+  ScanFace,
+  ShieldCheck,
+  Square,
+} from 'lucide-react-native';
 import { useAppTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
 import { theme } from '../theme';
 import { BottomSheetModal } from './BottomSheetModal';
 import { SheetScrollView } from './KeyboardAwareScrollView';
 import { IconBadge } from './IconBadge';
+import { PreTripHandoverSummary } from './PreTripHandoverSummary';
 import { PrimaryButton } from './PrimaryButton';
+import { PreTripConditionStatus, PreTripHandover, VehicleEssentialsCheck } from '../types';
+import { captureLiveDriverSelfie, promptForHandoverDataUri } from '../utils/handoverPhotoPicker';
+import {
+  MAX_MARKS_NOTE_LENGTH,
+  MAX_PRE_TRIP_PHOTO_BYTES,
+  PreTripHandoverDraft,
+  validatePreTripHandoverV25,
+} from '../utils/safetySuiteUtils';
 import {
   CarHandoverRecord,
   HANDOVER_SLOTS,
@@ -85,20 +106,64 @@ const formatClock = (ms: number) => {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 };
 
+export type StartTripHandoverSubmission = PreTripHandoverDraft & { selfieCapturedAt: string };
+
+const CONDITION_OPTIONS: { value: PreTripConditionStatus; labelKey: string }[] = [
+  { value: 'no_visible_marks', labelKey: 'ptConditionNone' },
+  { value: 'pre_existing_marks', labelKey: 'ptConditionMarks' },
+];
+
+const ESSENTIAL_ROWS: { key: keyof VehicleEssentialsCheck; labelKey: string }[] = [
+  { key: 'rcInsurancePucPresent', labelKey: 'ptEssentialDocs' },
+  { key: 'fastagActive', labelKey: 'ptEssentialFastag' },
+  { key: 'spareWheelAndJackPresent', labelKey: 'ptEssentialSpare' },
+];
+
+const NO_ESSENTIALS: VehicleEssentialsCheck = {
+  rcInsurancePucPresent: false,
+  fastagActive: false,
+  spareWheelAndJackPresent: false,
+};
+
 interface CarHandoverModalProps {
   visible: boolean;
   onClose: () => void;
   bookingId: string;
   onSaved?: (record: CarHandoverRecord) => void;
+  /** The handover already submitted for this booking, shown read-only above the exterior photos. */
+  submittedHandover?: PreTripHandover;
+  /**
+   * Driver start-trip mode: adds the mandatory V2.5 steps. Resolves true once the start request
+   * was saved. Exterior photos stay on this device, as they did before.
+   */
+  onSubmitStart?: (submission: StartTripHandoverSubmission) => Promise<boolean>;
+  isOutstation?: boolean;
 }
 
-export const CarHandoverModal: React.FC<CarHandoverModalProps> = ({ visible, onClose, bookingId, onSaved }) => {
+export const CarHandoverModal: React.FC<CarHandoverModalProps> = ({
+  visible,
+  onClose,
+  bookingId,
+  onSaved,
+  submittedHandover,
+  onSubmitStart,
+  isOutstation = false,
+}) => {
   const { colors } = useAppTheme();
   const { t } = useLanguage();
   const [photos, setPhotos] = useState<Partial<Record<HandoverSlot, string>>>({});
   const [odometer, setOdometer] = useState('');
   const [lockedAt, setLockedAt] = useState<number | undefined>(undefined);
   const [saving, setSaving] = useState(false);
+  const isStartFlow = Boolean(onSubmitStart);
+  const [capturing, setCapturing] = useState(false);
+  const [selfie, setSelfie] = useState<{ uri: string; capturedAt: string } | null>(null);
+  const [dashboardUri, setDashboardUri] = useState<string | null>(null);
+  const [condition, setCondition] = useState<PreTripConditionStatus | null>(null);
+  const [marksNote, setMarksNote] = useState('');
+  const [marksPhotoUri, setMarksPhotoUri] = useState<string | null>(null);
+  const [essentials, setEssentials] = useState<VehicleEssentialsCheck>(NO_ESSENTIALS);
+  const [errorText, setErrorText] = useState<string | null>(null);
 
   useEffect(() => {
     if (!visible || !bookingId) return undefined;
@@ -106,15 +171,74 @@ export const CarHandoverModal: React.FC<CarHandoverModalProps> = ({ visible, onC
     loadCarHandover(bookingId).then(record => {
       if (!active) return;
       setPhotos(record?.photos || {});
-      setOdometer(record?.startOdometerKm || '');
+      // Trip start needs whole kilometres; older local records may hold decimals.
+      setOdometer(String(record?.startOdometerKm || '').split(isStartFlow ? '.' : ' ')[0]);
       setLockedAt(record?.lockedAt);
     });
     return () => {
       active = false;
     };
-  }, [visible, bookingId]);
+  }, [visible, bookingId, isStartFlow]);
 
   const isLocked = Boolean(lockedAt);
+  const busy = saving || capturing;
+  // The dedicated dashboard photo replaces the old odometer slot at trip start.
+  const visibleSlots = isStartFlow ? HANDOVER_SLOTS.filter(slot => slot !== 'odometer') : HANDOVER_SLOTS;
+
+  const capture = async (take: () => Promise<string | null>, onDone: (uri: string) => void) => {
+    if (busy) return;
+    setCapturing(true);
+    try {
+      const uri = await take();
+      if (uri) {
+        onDone(uri);
+        setErrorText(null);
+      }
+    } finally {
+      setCapturing(false);
+    }
+  };
+
+  const takeSelfie = () =>
+    capture(
+      () => captureLiveDriverSelfie(t),
+      uri => setSelfie({ uri, capturedAt: new Date().toISOString() }),
+    );
+  const takeDashboard = () =>
+    capture(() => promptForHandoverDataUri(t, MAX_PRE_TRIP_PHOTO_BYTES), setDashboardUri);
+  const takeMarksPhoto = () =>
+    capture(() => promptForHandoverDataUri(t, MAX_PRE_TRIP_PHOTO_BYTES), setMarksPhotoUri);
+
+  const handleSubmitStart = async () => {
+    if (!onSubmitStart || busy) return;
+    const draft: PreTripHandoverDraft = {
+      driverStartSelfieUri: selfie?.uri,
+      dashboardFuelPhotoUri: dashboardUri,
+      startOdometerKm: odometer,
+      conditionStatus: condition,
+      preExistingMarksNote: marksNote,
+      preExistingMarksPhotoUri: marksPhotoUri,
+      essentialsCheck: essentials,
+    };
+    const check = validatePreTripHandoverV25(draft);
+    if (!check.ok || !selfie) {
+      setErrorText(t(check.ok ? 'ptErrSelfie' : check.errorKey));
+      return;
+    }
+    setErrorText(null);
+    setSaving(true);
+    try {
+      if (!(await onSubmitStart({ ...draft, selfieCapturedAt: selfie.capturedAt }))) return;
+      const record = await saveCarHandover(bookingId, {
+        photos,
+        startOdometerKm: String(check.value.startOdometerKm),
+        lockedAt: lockedAt ?? Date.now(),
+      });
+      if (record) onSaved?.(record);
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const handleSlotPress = async (slot: HandoverSlot) => {
     if (isLocked) return;
@@ -145,16 +269,88 @@ export const CarHandoverModal: React.FC<CarHandoverModalProps> = ({ visible, onC
 
   const hasAnyPhoto = HANDOVER_SLOTS.some(slot => Boolean(photos[slot]));
 
+  const renderStep = (step: number, titleKey: string, hintKey?: string) => (
+    <View style={styles.stepHeader}>
+      <Text style={[theme.typography.subheading, { color: colors.textPrimary }]}>{`${step}. ${t(titleKey)}`}</Text>
+      {hintKey ? (
+        <Text style={[theme.typography.small, { color: colors.textSecondary }]}>{t(hintKey)}</Text>
+      ) : null}
+    </View>
+  );
+
+  const renderCapture = (
+    uri: string | null | undefined,
+    promptKey: string,
+    onPress: () => void,
+    testID: string,
+    Icon = Camera,
+  ) => (
+    <Pressable
+      onPress={onPress}
+      disabled={busy}
+      accessibilityRole="button"
+      accessibilityLabel={t(uri ? 'carHandover_retake' : promptKey)}
+      style={({ pressed }) => [
+        styles.captureBox,
+        {
+          backgroundColor: colors.surfaceSunken,
+          borderColor: uri ? colors.success : colors.border,
+          opacity: pressed || busy ? 0.75 : 1,
+        },
+      ]}
+      testID={testID}
+    >
+      {uri ? (
+        <>
+          <Image source={{ uri }} style={styles.thumb} resizeMode="cover" />
+          <View style={[styles.slotFooter, { backgroundColor: colors.surface }]}>
+            <RefreshCw size={14} color={colors.primary} />
+            <Text style={[theme.typography.label, { color: colors.primary }]}>{t('carHandover_retake')}</Text>
+          </View>
+        </>
+      ) : (
+        <View style={styles.emptySlot}>
+          <Icon size={26} color={colors.primary} />
+          <Text style={[theme.typography.label, styles.center, { color: colors.primary }]}>{t(promptKey)}</Text>
+        </View>
+      )}
+    </Pressable>
+  );
+
+  const odometerField = (
+    <>
+      <Text style={[theme.typography.label, styles.inputLabel, { color: colors.textPrimary }]}>
+        {t('carHandover_odometerLabel')}
+      </Text>
+      <TextInput
+        value={odometer}
+        onChangeText={text => setOdometer(text.replace(isStartFlow ? /\D/g : /[^\d.]/g, '').slice(0, isStartFlow ? 7 : 9))}
+        editable={isStartFlow || !isLocked}
+        keyboardType="numeric"
+        placeholder={t('carHandover_odometerPlaceholder')}
+        placeholderTextColor={colors.inputPlaceholder}
+        style={[
+          theme.typography.bodyMd,
+          theme.tabularNums,
+          styles.input,
+          { backgroundColor: colors.inputBackground, borderColor: colors.border, color: colors.textPrimary },
+        ]}
+        accessibilityLabel={t('carHandover_odometerLabel')}
+        testID="car-handover-odometer"
+      />
+    </>
+  );
+
   return (
     <BottomSheetModal visible={visible} onClose={onClose} showClose testID="car-handover-modal">
       <SheetScrollView testID="car-handover-scroll">
           <View style={styles.header}>
             <IconBadge icon={isLocked ? ShieldCheck : Camera} tone={isLocked ? 'success' : 'primary'} size="lg" />
             <Text style={[theme.typography.heading, styles.center, { color: colors.textPrimary }]} accessibilityRole="header">
-              {t('carHandover_title')}
+              {t(isStartFlow ? 'ptModalTitle' : 'carHandover_title')}
             </Text>
             <Text style={[theme.typography.bodyMd, styles.center, { color: colors.textSecondary }]}>
-              {t('carHandover_subtitle')}
+              {t(isStartFlow ? 'ptModalSubtitle' : 'carHandover_subtitle')}
             </Text>
             {isLocked && lockedAt ? (
               <View style={[styles.lockedPill, { backgroundColor: colors.successSoft }]}>
@@ -166,8 +362,25 @@ export const CarHandoverModal: React.FC<CarHandoverModalProps> = ({ visible, onC
             ) : null}
           </View>
 
+          {submittedHandover ? (
+            <View style={styles.block}>
+              <PreTripHandoverSummary handover={submittedHandover} />
+            </View>
+          ) : null}
+
+          {isStartFlow ? (
+            <>
+              {renderStep(1, 'ptSelfieTitle', 'ptSelfieHint')}
+              {renderCapture(selfie?.uri, 'ptSelfieBtn', takeSelfie, 'pre-trip-selfie', ScanFace)}
+              {renderStep(2, 'ptDashboardTitle', 'ptDashboardHint')}
+              {renderCapture(dashboardUri, 'ptDashboardBtn', takeDashboard, 'pre-trip-dashboard')}
+              {odometerField}
+              {renderStep(3, 'ptExteriorTitle', 'ptExteriorHint')}
+            </>
+          ) : null}
+
           <View style={styles.grid}>
-            {HANDOVER_SLOTS.map(slot => {
+            {visibleSlots.map(slot => {
               const uri = photos[slot];
               const label = t(SLOT_LABEL_KEYS[slot]);
               return (
@@ -218,27 +431,137 @@ export const CarHandoverModal: React.FC<CarHandoverModalProps> = ({ visible, onC
             })}
           </View>
 
-          <Text style={[theme.typography.label, styles.inputLabel, { color: colors.textPrimary }]}>
-            {t('carHandover_odometerLabel')}
-          </Text>
-          <TextInput
-            value={odometer}
-            onChangeText={text => setOdometer(text.replace(/[^\d.]/g, '').slice(0, 9))}
-            editable={!isLocked}
-            keyboardType="numeric"
-            placeholder={t('carHandover_odometerPlaceholder')}
-            placeholderTextColor={colors.inputPlaceholder}
-            style={[
-              theme.typography.bodyMd,
-              theme.tabularNums,
-              styles.input,
-              { backgroundColor: colors.inputBackground, borderColor: colors.border, color: colors.textPrimary },
-            ]}
-            accessibilityLabel={t('carHandover_odometerLabel')}
-            testID="car-handover-odometer"
-          />
+          {isStartFlow ? (
+            <>
+              {renderStep(4, 'ptConditionTitle')}
+              {CONDITION_OPTIONS.map(option => {
+                const selected = condition === option.value;
+                const Radio = selected ? CircleDot : Circle;
+                return (
+                  <Pressable
+                    key={option.value}
+                    onPress={() => {
+                      setCondition(option.value);
+                      setErrorText(null);
+                    }}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected }}
+                    style={[
+                      styles.choice,
+                      {
+                        backgroundColor: selected ? colors.primarySoft : colors.surfaceSunken,
+                        borderColor: selected ? colors.primary : colors.border,
+                      },
+                    ]}
+                    testID={`pre-trip-condition-${option.value}`}
+                  >
+                    <Radio size={20} color={selected ? colors.primarySoftText : colors.textSecondary} />
+                    <Text
+                      style={[
+                        theme.typography.label,
+                        styles.flex1,
+                        { color: selected ? colors.primarySoftText : colors.textPrimary },
+                      ]}
+                    >
+                      {t(option.labelKey)}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+              {condition === 'pre_existing_marks' ? (
+                <>
+                  <TextInput
+                    value={marksNote}
+                    onChangeText={setMarksNote}
+                    placeholder={t('ptMarksNotePlaceholder')}
+                    placeholderTextColor={colors.inputPlaceholder}
+                    maxLength={MAX_MARKS_NOTE_LENGTH}
+                    multiline
+                    style={[
+                      theme.typography.bodyMd,
+                      styles.input,
+                      styles.noteInput,
+                      {
+                        backgroundColor: colors.inputBackground,
+                        borderColor: colors.border,
+                        color: colors.textPrimary,
+                      },
+                    ]}
+                    accessibilityLabel={t('ptMarksNotePlaceholder')}
+                    testID="pre-trip-marks-note"
+                  />
+                  {renderCapture(marksPhotoUri, 'ptMarksPhotoBtn', takeMarksPhoto, 'pre-trip-marks-photo')}
+                </>
+              ) : null}
 
-          {!isLocked && (
+              {renderStep(5, 'ptEssentialsTitle', 'ptEssentialsHint')}
+              {ESSENTIAL_ROWS.map(({ key, labelKey }) => {
+                const on = essentials[key];
+                const Check = on ? CheckSquare : Square;
+                return (
+                  <Pressable
+                    key={key}
+                    onPress={() => {
+                      setEssentials(prev => ({ ...prev, [key]: !prev[key] }));
+                      setErrorText(null);
+                    }}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: on }}
+                    style={[
+                      styles.choice,
+                      {
+                        backgroundColor: on ? colors.successSoft : colors.surfaceSunken,
+                        borderColor: on ? colors.success : colors.border,
+                      },
+                    ]}
+                    testID={`pre-trip-essential-${key}`}
+                  >
+                    <Check size={20} color={on ? colors.successSoftText : colors.textSecondary} />
+                    <Text
+                      style={[
+                        theme.typography.label,
+                        styles.flex1,
+                        { color: on ? colors.successSoftText : colors.textPrimary },
+                      ]}
+                    >
+                      {t(labelKey)}
+                    </Text>
+                    {key === 'fastagActive' && isOutstation ? (
+                      <View style={[styles.rowPill, { backgroundColor: colors.accentSoft }]}>
+                        <Text style={[theme.typography.micro, { color: colors.accentSoftText }]}>
+                          {t('ptFastagHighway')}
+                        </Text>
+                      </View>
+                    ) : null}
+                  </Pressable>
+                );
+              })}
+
+              {errorText ? (
+                <Text
+                  style={[theme.typography.label, styles.errorText, { color: colors.danger }]}
+                  accessibilityLiveRegion="polite"
+                >
+                  {errorText}
+                </Text>
+              ) : null}
+              <PrimaryButton
+                title={t('ptSubmitBtn')}
+                onPress={handleSubmitStart}
+                icon={ShieldCheck}
+                size="lg"
+                fullWidth
+                disabled={busy}
+                loading={saving}
+                style={styles.submit}
+                testID="pre-trip-submit"
+              />
+            </>
+          ) : (
+            odometerField
+          )}
+
+          {!isStartFlow && !isLocked && (
             <PrimaryButton
               title={t('carHandover_lockSave')}
               onPress={handleLock}
@@ -351,6 +674,29 @@ const styles = StyleSheet.create({
     paddingVertical: theme.spacing.xs,
     borderRadius: theme.radii.pill,
   },
+  block: { marginBottom: theme.spacing.lg },
+  stepHeader: { gap: theme.spacing.xxs, marginBottom: theme.spacing.sm },
+  captureBox: {
+    height: 170,
+    borderRadius: theme.radii.md,
+    borderWidth: 1,
+    overflow: 'hidden',
+    marginBottom: theme.spacing.lg,
+  },
+  choice: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.sm,
+    minHeight: theme.minTouch,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.sm,
+    borderRadius: theme.radii.md,
+    borderWidth: 1,
+    marginBottom: theme.spacing.sm,
+  },
+  noteInput: { minHeight: 72, textAlignVertical: 'top' },
+  errorText: { marginTop: theme.spacing.sm },
+  submit: { marginTop: theme.spacing.md },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',

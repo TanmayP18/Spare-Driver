@@ -19,6 +19,7 @@ import { CustomerService } from '../../services/customerService';
 import { CustomerProfile as CustomerProfileType, CustomerReputationSummary } from '../../types';
 import { TwoWayReviewService } from '../../services/twoWayReviewService';
 import { TrustedContactsModal } from '../../components/TrustedContactsModal';
+import { EmergencyContactCard } from '../../components/EmergencyContactCard';
 import { LegalTermsModal } from '../../components/LegalTermsModal';
 import { loadTrustedContacts, MAX_TRUSTED_CONTACTS } from '../../utils/safetyShareUtils';
 
@@ -163,6 +164,10 @@ export const CustomerProfile = ({ navigation }: any) => {
         <View style={[styles.divider, { backgroundColor: colors.borderSubtle }]} />
         <NotificationPermissionRow />
       </AppCard>
+
+      {/* SAFETY */}
+      <Text style={[styles.groupLabel, { color: colors.textSecondary }]}>{t('ecSectionLabel')}</Text>
+      <EmergencyContactCard />
 
       {/* ACCOUNT */}
       <Text style={[styles.groupLabel, { color: colors.textSecondary }]}>{t('c5b_account')}</Text>

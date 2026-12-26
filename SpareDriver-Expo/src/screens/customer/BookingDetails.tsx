@@ -33,7 +33,13 @@ import {
 import { theme } from '../../theme';
 import { BookingService } from '../../services/bookingService';
 import { DriverService } from '../../services/driverService';
-import { Booking, PrivateTripDetails, TripLocation } from '../../types';
+import { Booking, EmergencyContact, PrivateTripDetails, TripLocation } from '../../types';
+import { CustomerService } from '../../services/customerService';
+import { DriverIdentityVerifyCard } from '../../components/DriverIdentityVerifyCard';
+import { EmergencyShareCard } from '../../components/EmergencyShareCard';
+import { PreTripHandoverGateCard } from '../../components/PreTripHandoverGateCard';
+import { SafeArrivalCard } from '../../components/SafeArrivalCard';
+import { resolveTripStartedAt } from '../../utils/liveTripMeterUtils';
 import { AppCard } from '../../components/AppCard';
 import { IconBadge } from '../../components/IconBadge';
 import { SectionHeader } from '../../components/SectionHeader';
@@ -299,6 +305,9 @@ export const BookingDetails = ({ route, navigation }: any) => {
   const [showHandover, setShowHandover] = useState(false);
   const [handoverRecord, setHandoverRecord] = useState<CarHandoverRecord | null>(null);
   const [showExtensionModal, setShowExtensionModal] = useState(false);
+  const [handoverChecked, setHandoverChecked] = useState(false);
+  // undefined until loaded, so the "add a contact" shortcut never flashes for customers who have one.
+  const [emergencyContact, setEmergencyContact] = useState<EmergencyContact | null | undefined>(undefined);
   const scrollRef = useRef<ScrollView>(null);
   const extensionY = useRef(0);
 
@@ -313,6 +322,19 @@ export const BookingDetails = ({ route, navigation }: any) => {
       active = false;
     };
   }, [bookingId]);
+
+  // Reload on focus so a contact just added in Profile appears here.
+  useEffect(() => {
+    const loadContact = () => {
+      const uid = getAuth().currentUser?.uid;
+      if (!uid) return;
+      CustomerService.getEmergencyContact(uid)
+        .then(setEmergencyContact)
+        .catch(() => {});
+    };
+    loadContact();
+    return navigation.addListener('focus', loadContact);
+  }, [navigation]);
 
   const { colors } = useAppTheme();
   const { t } = useLanguage();
@@ -513,7 +535,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
     if (!bookingId || actionLoading) return;
     setActionLoading(true);
     try {
-      await BookingService.confirmTripStart(bookingId);
+      await BookingService.confirmTripStart(bookingId, undefined, { handoverConfirmed: handoverChecked });
       appAlert(
         t('tripStartedTitle') || 'Trip Started',
         t('tripStartedMessage') || 'Have a safe journey! The trip is now in progress.',
@@ -522,6 +544,18 @@ export const BookingDetails = ({ route, navigation }: any) => {
       );
     } catch (e: any) {
       appAlert(t('error'), e.message || t('failedConfirmTripStart'), undefined, { variant: 'danger' });
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleLockHandover = async () => {
+    if (!bookingId || actionLoading) return;
+    setActionLoading(true);
+    try {
+      await BookingService.confirmPreTripHandover(bookingId);
+    } catch {
+      appAlert(t('error'), t('ptGateConfirmFailed'), undefined, { variant: 'danger' });
     } finally {
       setActionLoading(false);
     }
@@ -749,6 +783,14 @@ export const BookingDetails = ({ route, navigation }: any) => {
   const canExtend = canRequestTripExtension(booking) && !isExpired;
   const hasPendingExt = booking.pendingExtension?.status === 'pending';
   const extHistory = Array.isArray(booking.extensionHistory) ? booking.extensionHistory : [];
+  const isTripActive = booking.status === 'in_progress';
+  const showStartVerification = isStartPending || isTripActive;
+  const handoverBlocksStart = Boolean(booking.preTripHandover) && !handoverChecked;
+  const carSummary =
+    formatCarModelWithTransmission(
+      booking.carModel,
+      booking.transmission ? t(booking.transmission === 'automatic' ? 'autoTransmission' : 'manualTransmission') : ''
+    ) ?? (booking.vehicleType ? t(getVehicleLabelKey(booking.vehicleType)) : '');
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -883,6 +925,49 @@ export const BookingDetails = ({ route, navigation }: any) => {
           </AppCard>
         )}
 
+        {/* EMERGENCY CONTACT: ONE-TAP TRIP SHARE */}
+        {isTripActive && emergencyContact !== undefined && (
+          <EmergencyShareCard
+            contact={emergencyContact}
+            bookingId={booking.id}
+            ownerUid={getAuth().currentUser?.uid}
+            customerName={booking.customerName}
+            driverName={booking.driverSummary?.name || t('driverLabel')}
+            carSummary={carSummary}
+            tripStartedAt={resolveTripStartedAt(booking)}
+            pickup={resolvedPickup?.address || booking.pickupLocation}
+            destination={resolvedDestination?.address || booking.destination}
+            onAddContact={() => navigation.navigate('MainTabs', { screen: 'Profile' })}
+            style={styles.cardGap}
+          />
+        )}
+
+        {/* DRIVER SAFE-ARRIVAL CHECK-IN */}
+        <SafeArrivalCard booking={booking} style={styles.cardGap} />
+
+        {/* DRIVER IDENTITY & PRE-TRIP HANDOVER (absent on bookings started before V2.5) */}
+        {showStartVerification && booking.driverStartSelfie && (
+          <DriverIdentityVerifyCard
+            driverName={booking.driverSummary?.name || t('driverLabel')}
+            profilePhotoUrl={booking.driverSummary?.photoUrl}
+            isVerified={booking.driverSummary?.verificationStatus === 'verified'}
+            selfie={booking.driverStartSelfie}
+            style={styles.cardGap}
+          />
+        )}
+        {showStartVerification && booking.preTripHandover && (
+          <PreTripHandoverGateCard
+            handover={booking.preTripHandover}
+            confirmation={booking.preTripCustomerConfirmation}
+            tripStarted={isTripActive}
+            checked={handoverChecked}
+            onToggleChecked={() => setHandoverChecked(v => !v)}
+            onConfirm={handleLockHandover}
+            loading={actionLoading}
+            style={styles.cardGap}
+          />
+        )}
+
         {/* LATE-NIGHT / OVERTIME SAFETY CHECK-IN */}
         {booking.status === 'in_progress' && (
           <View style={styles.cardGap}>
@@ -974,11 +1059,14 @@ export const BookingDetails = ({ route, navigation }: any) => {
                 </Text>
               </View>
             )}
+            {startGate.allowed && handoverBlocksStart && (
+              <Text style={[styles.noteText, { color: colors.textSecondary }]}>{t('ptGateStartHint')}</Text>
+            )}
             <PrimaryButton
               title={t('confirmAndStartTrip')}
               icon={CheckCircle2}
               onPress={handleConfirmTripStart}
-              disabled={actionLoading || !startGate.allowed}
+              disabled={actionLoading || !startGate.allowed || handoverBlocksStart}
               loading={actionLoading}
               fullWidth
             />
@@ -1014,6 +1102,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
         {booking.postTripHandover && (
           <PostTripSignOffCard
             handover={booking.postTripHandover}
+            preTripHandover={booking.preTripHandover}
             role="customer"
             canCustomerAct={isCompletionPending}
             actionBlockedReason={
@@ -1639,6 +1728,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
           onClose={() => setShowHandover(false)}
           bookingId={booking.id}
           onSaved={setHandoverRecord}
+          submittedHandover={booking.preTripHandover}
         />
       )}
 

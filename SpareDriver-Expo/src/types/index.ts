@@ -177,6 +177,53 @@ export interface CustomerProfile {
   rating: number;
   completedTrips: number;
   preferredDriverIds?: string[];
+  emergencyContact?: EmergencyContact | null;
+}
+
+/** V2.5 Safety Suite: the customer's single default emergency contact (`users/{uid}.emergencyContact`). */
+export interface EmergencyContact {
+  name: string;
+  /** Local 10-digit Indian mobile, without the 91 prefix. */
+  phone: string;
+  updatedAt?: string;
+}
+
+/** Live front-camera selfie the driver takes at trip start. */
+export interface DriverStartSelfie {
+  photoUri: string;
+  capturedAt: string;
+  capturedBy: string;
+}
+
+export type PreTripConditionStatus = 'no_visible_marks' | 'pre_existing_marks';
+
+export interface VehicleEssentialsCheck {
+  rcInsurancePucPresent: boolean;
+  fastagActive: boolean;
+  spareWheelAndJackPresent: boolean;
+}
+
+export interface PreTripHandover {
+  startOdometerKm: number;
+  dashboardFuelPhotoUri: string;
+  conditionStatus: PreTripConditionStatus;
+  preExistingMarksNote?: string;
+  preExistingMarksPhotoUri?: string;
+  essentialsCheck: VehicleEssentialsCheck;
+  submittedAt: string;
+  submittedBy: string;
+}
+
+export interface PreTripCustomerConfirmation {
+  confirmed: boolean;
+  confirmedAt: string;
+  confirmedBy: string;
+}
+
+export interface DriverSafeArrivalCheckIn {
+  checkedInAt: string;
+  checkedInBy: string;
+  note?: string;
 }
 
 export type BookingStatus = 
@@ -353,6 +400,11 @@ export interface Booking {
   guardianDetails?: GuardianDetails;
   carDropDetails?: CarDropDetails;
   dropoffOtp?: string;
+  // V2.5 Safety Suite & Two-Sided Pre-Trip Handover (absent on older bookings)
+  driverStartSelfie?: DriverStartSelfie;
+  preTripHandover?: PreTripHandover;
+  preTripCustomerConfirmation?: PreTripCustomerConfirmation;
+  driverSafeArrivalCheckIn?: DriverSafeArrivalCheckIn;
 }
 
 export type CustomerPositiveTag =

@@ -10,6 +10,7 @@ import {
   Clock,
   Lock,
   MapPin,
+  MessageCircle,
   MessageSquare,
   Navigation,
   Repeat,
@@ -50,6 +51,7 @@ import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { isBookingExpired } from '../../utils/bookingLifecycleUtils';
 import { formatCarModelWithTransmission } from '../../utils/indianCarModels';
+import { canRespondToFareOffer, getChatEntryButtonMode, getChatEntryLabelKey, resolveChatStatus } from '../../utils/chatModeUtils';
 import { TermsConsentRow } from '../../components/TermsConsentRow';
 import { recordTermsConsent } from '../../utils/legalTermsContent';
 
@@ -212,9 +214,11 @@ export const RequestDetails = ({ route, navigation }: any) => {
     : `${displayStartDate} (1 ${t('day')})`;
 
   const currentOffer = booking.currentOffer;
+  const chatStatus = resolveChatStatus(booking);
+  const chatEntryLabel = t(getChatEntryLabelKey(chatStatus));
   const tripFare = booking.agreedPrice || booking.estimatedRate || booking.indicativePrice || 0;
   const depositSplit = resolveBookingDepositBreakdown(booking);
-  const isOfferPending = currentOffer && currentOffer.status === 'pending' && !isExpired;
+  const isOfferPending = currentOffer?.status === 'pending' && canRespondToFareOffer(chatStatus);
 
   // Masked-route resolution (unchanged privacy rules)
   const canViewExact = canViewExactTripLocation(booking, 'driver');
@@ -596,8 +600,8 @@ export const RequestDetails = ({ route, navigation }: any) => {
               style={styles.liveBtn}
             />
             <PrimaryButton
-              title={t('chatAndNegotiate')}
-              icon={MessageSquare}
+              title={chatEntryLabel}
+              icon={MessageCircle}
               variant="ghost"
               fullWidth
               onPress={() => setShowChat(true)}
@@ -627,8 +631,8 @@ export const RequestDetails = ({ route, navigation }: any) => {
           />
           <View style={styles.bottomRow}>
             <PrimaryButton
-              title={isOfferPending ? t('respondToOffer') : t('chatAndNegotiate')}
-              icon={MessageSquare}
+              title={isOfferPending ? t('respondToOffer') : chatEntryLabel}
+              icon={getChatEntryButtonMode(chatStatus) === 'negotiate' ? MessageSquare : MessageCircle}
               variant="secondary"
               onPress={() => setShowChat(true)}
               style={styles.bottomHalf}
@@ -658,6 +662,10 @@ export const RequestDetails = ({ route, navigation }: any) => {
         booking={booking}
         currentUserRole="driver"
         currentUserName={t('driverLabel')}
+        onOpenTripControls={() => {
+          setShowChat(false);
+          navigation.replace('DriverBookingDetails', { bookingId: booking.id });
+        }}
       />
     </View>
   );

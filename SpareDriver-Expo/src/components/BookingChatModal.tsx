@@ -1,10 +1,11 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useMemo, useState, useRef } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   Modal,
   FlatList,
+  ScrollView,
   TextInput,
   Pressable,
   ActivityIndicator,
@@ -24,6 +25,7 @@ import {
   Info,
   MessageSquare,
   BadgeIndianRupee,
+  Lock,
 } from 'lucide-react-native';
 import type { LucideIcon } from 'lucide-react-native';
 import { theme } from '../theme';
@@ -39,9 +41,20 @@ import { getAuth } from '@react-native-firebase/auth';
 import { useAppTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ConfirmedTermsBanner } from './ConfirmedTermsBanner';
 import { IconBadge, IconBadgeTone, resolveTone } from './IconBadge';
 import { TermsConsentRow } from './TermsConsentRow';
 import { recordTermsConsent } from '../utils/legalTermsContent';
+import { formatIsoToDisplay } from '../utils/scheduleUtils';
+import { isNegotiationOpen } from '../utils/bookingStateMachine';
+import {
+  buildConfirmedTermsSummary,
+  CHAT_CLOSED_CODE,
+  getChatPhase,
+  getCoordinationQuickReplies,
+  NEGOTIATION_LOCKED_CODE,
+  resolveChatStatus,
+} from '../utils/chatModeUtils';
 
 interface BookingChatModalProps {
   visible: boolean;
@@ -49,7 +62,12 @@ interface BookingChatModalProps {
   booking: Booking;
   currentUserRole: 'customer' | 'driver';
   currentUserName: string;
+  /** Leaves the chat for the booking's Trip Extension / Live Trip Meter controls. */
+  onOpenTripControls: () => void;
 }
+
+const MESSAGE_MAX_LENGTH = 500;
+const TERMS_NOTICE_ID = 'terms_locked_notice';
 
 const formatTime = (iso?: string): string => {
   if (!iso) return '';
@@ -65,10 +83,15 @@ const formatTime = (iso?: string): string => {
 export const BookingChatModal: React.FC<BookingChatModalProps> = ({
   visible,
   onClose,
-  booking,
+  booking: bookingProp,
   currentUserRole,
   currentUserName,
+  onOpenTripControls,
 }) => {
+  // The screen behind hydrates extra profile data before it re-renders; listening here locks the
+  // chat as soon as the other side accepts.
+  const [liveBooking, setLiveBooking] = useState<Booking | null>(null);
+  const booking = liveBooking?.id === bookingProp.id ? liveBooking : bookingProp;
   const [messages, setMessages] = useState<BookingMessage[]>([]);
   const [inputText, setInputText] = useState('');
   const [sending, setSending] = useState(false);
@@ -79,6 +102,7 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
   const [offerAmount, setOfferAmount] = useState('');
   const [offerNote, setOfferNote] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
   const [driverTermsAccepted, setDriverTermsAccepted] = useState(false);
   const requiresDriverConsent = currentUserRole === 'driver';
 
@@ -111,15 +135,84 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
   }, [visible, booking?.id]);
 
   useEffect(() => {
+    if (!visible || !bookingProp.id) return;
+    const unsubscribe = ChatService.subscribeBooking(bookingProp.id, setLiveBooking);
+    return () => {
+      unsubscribe();
+      setLiveBooking(null);
+    };
+  }, [visible, bookingProp.id]);
+
+  const chatStatus = resolveChatStatus(booking);
+  const phase = getChatPhase(chatStatus);
+  const negotiationOpen = phase === 'negotiation' && isNegotiationOpen(booking);
+
+  // An offer being typed when the terms lock must not survive into the locked chat.
+  useEffect(() => {
+    if (negotiationOpen) return;
+    setShowOfferInput(false);
+    setOfferAmount('');
+    setOfferNote('');
+  }, [negotiationOpen]);
+
+  const terms = useMemo(() => buildConfirmedTermsSummary(booking), [booking]);
+  const termsPinned = phase !== 'negotiation' && terms.hasAgreedTerms;
+
+  // Local notice at the point of acceptance, so each side reads it in their own language.
+  const timeline = useMemo<BookingMessage[]>(() => {
+    if (!termsPinned || !booking.agreedAt) return messages;
+    const notice: BookingMessage = {
+      id: TERMS_NOTICE_ID,
+      bookingId: booking.id,
+      senderId: 'system',
+      senderRole: 'system',
+      senderName: '',
+      text: t('chatTermsLockedNotice'),
+      createdAt: booking.agreedAt,
+      type: 'system',
+    };
+    const next = messages.findIndex((m) => m.createdAt > notice.createdAt && m.type !== 'offer_accepted');
+    return next < 0
+      ? [...messages, notice]
+      : [...messages.slice(0, next), notice, ...messages.slice(next)];
+  }, [messages, termsPinned, booking.id, booking.agreedAt, t]);
+
+  // The accepted offer itself is part of the agreed terms, so it is not marked superseded.
+  const acceptedOfferMessageId = useMemo(() => {
+    const accepted = booking.currentOffer?.status === 'accepted' ? booking.currentOffer : null;
+    if (!accepted) return null;
+    const matches = messages.filter(
+      (m) => (m.type === 'price_offer' || m.type === 'offer_countered') && m.offerAmount === accepted.amount,
+    );
+    return matches[matches.length - 1]?.id ?? null;
+  }, [messages, booking.currentOffer]);
+
+  const showActionError = (e: any, fallback: string) => {
+    const message =
+      e?.code === NEGOTIATION_LOCKED_CODE
+        ? t('chatNegotiationLockedError')
+        : e?.code === CHAT_CLOSED_CODE
+        ? t('chatClosedNotice')
+        : e?.message || fallback;
+    appAlert(t('error'), message, undefined, { variant: 'danger' });
+  };
+
+  useEffect(() => {
     const showSub = Keyboard.addListener(
       Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow',
       () => {
+        setKeyboardOpen(true);
         setTimeout(() => {
           flatListRef.current?.scrollToEnd({ animated: true });
         }, 100);
       }
     );
+    const hideSub = Keyboard.addListener(
+      Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide',
+      () => setKeyboardOpen(false),
+    );
     return () => {
+      hideSub.remove();
       showSub.remove();
     };
   }, []);
@@ -139,13 +232,19 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
       });
       setInputText('');
     } catch (e: any) {
-      appAlert(t('error'), e.message || t('failedSendMessage'), undefined, { variant: 'danger' });
+      showActionError(e, t('failedSendMessage'));
     } finally {
       setSending(false);
       setTimeout(() => {
         isSendingRef.current = false;
       }, 400);
     }
+  };
+
+  // Fills the composer rather than sending, so details like the car colour can be corrected first.
+  const handleQuickReply = (text: string) => {
+    setInputText((prev) => (prev.trim() ? `${prev.trim()} ${text}` : text).slice(0, MESSAGE_MAX_LENGTH));
+    inputRef.current?.focus();
   };
 
   const handleProposePrice = async () => {
@@ -168,7 +267,7 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
       setOfferAmount('');
       setOfferNote('');
     } catch (e: any) {
-      appAlert(t('error'), e.message || t('failedSubmitProposal'), undefined, { variant: 'danger' });
+      showActionError(e, t('failedSubmitProposal'));
     } finally {
       setActionLoading(false);
     }
@@ -211,7 +310,7 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
                 responderName: currentUserName || (currentUserRole === 'customer' ? 'Customer' : 'Driver'),
               });
             } catch (e: any) {
-              appAlert(t('error'), e.message || t('failedUpdateOffer'), undefined, { variant: 'danger' });
+              showActionError(e, t('failedUpdateOffer'));
             } finally {
               setActionLoading(false);
             }
@@ -235,10 +334,6 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
       ? computeNegotiatedBookingTotal(booking, parsedOfferWage)
       : undefined;
 
-  const negotiationOpen =
-    !booking.agreedPrice &&
-    booking.status !== 'completed' &&
-    !booking.status.includes('cancelled');
   const awaitingMyResponse = !!isOfferPending && !isProposedByMe;
   const canSend = !!inputText.trim() && !sending;
 
@@ -313,6 +408,16 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
       tone = 'warning';
       Icon = BadgeIndianRupee;
     }
+    const isStaleOffer =
+      !negotiationOpen &&
+      (item.type === 'price_offer' || item.type === 'offer_countered') &&
+      item.id !== acceptedOfferMessageId;
+    if (item.id === TERMS_NOTICE_ID) {
+      tone = 'primary';
+      Icon = Lock;
+    } else if (isStaleOffer) {
+      tone = 'neutral';
+    }
     const { bg, fg } = resolveTone(colors, tone, false);
     const time = formatTime(item.createdAt);
     return (
@@ -321,6 +426,11 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
           <Icon size={16} color={fg} strokeWidth={2.2} />
           <View style={styles.systemTextCol}>
             <Text style={[styles.systemText, { color: fg }]}>{item.text}</Text>
+            {isStaleOffer ? (
+              <Text style={[styles.systemStatus, { color: fg }]}>
+                {terms.hasAgreedTerms ? t('chatOfferSuperseded') : t('chatOfferClosed')}
+              </Text>
+            ) : null}
           </View>
           {time ? <Text style={[styles.systemTime, { color: fg }]}>{time}</Text> : null}
         </View>
@@ -399,160 +509,175 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
           </Pressable>
           <View style={styles.headerCenter}>
             <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>
-              {t('chatTitle')}
+              {phase === 'negotiation'
+                ? t('chatTitle')
+                : phase === 'coordination'
+                ? t('chatTripChat')
+                : t('chatHistoryTitle')}
             </Text>
             <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>
-              #{booking.id.substring(0, 8)} • {booking.date}
+              #{booking.id.substring(0, 8)} • {formatIsoToDisplay(booking.date)}
             </Text>
           </View>
           <View style={styles.iconBtnSpacer} />
         </View>
 
+        {/* LOCKED TERMS */}
+        {termsPinned ? (
+          <ConfirmedTermsBanner
+            summary={terms}
+            compact={keyboardOpen}
+            onOpenTripControls={onOpenTripControls}
+          />
+        ) : null}
+
         {/* WAGE OFFER CARD */}
-        <View style={[styles.offerWrap, { backgroundColor: colors.surface, borderBottomColor: colors.borderSubtle }]}>
-          <View
-            style={[
-              styles.offerCard,
-              { backgroundColor: colors.surfaceTinted, borderColor: colors.borderSubtle },
-            ]}
-          >
-            <View style={styles.offerRow}>
-              <IconBadge icon={IndianRupee} tone={bannerTone} size="md" />
-              <View style={styles.offerTextCol}>
-                <Text style={[styles.offerLabel, { color: colors.textSecondary }]}>
-                  {bannerLabel}
-                </Text>
-                <Text style={[styles.offerValue, { color: colors.textPrimary }]}>
-                  {formatCurrency(
-                    booking.agreedPrice ||
-                      pendingTotalWithAddons ||
-                      booking.estimatedRate ||
-                      booking.indicativePrice ||
-                      0
-                  )}
-                </Text>
-              </View>
-            </View>
-            {bannerMeta ? (
-              <Text style={[styles.offerSubMeta, { color: colors.textSecondary }]}>{bannerMeta}</Text>
-            ) : null}
-            {activeOffer?.note ? (
-              <Text style={[styles.offerNote, { color: colors.textSecondary }]}>"{activeOffer.note}"</Text>
-            ) : null}
-
-            {/* ACTION CONTROLS */}
-            {negotiationOpen && awaitingMyResponse && requiresDriverConsent ? (
-              <TermsConsentRow
-                checked={driverTermsAccepted}
-                onChange={setDriverTermsAccepted}
-                style={styles.termsRow}
-                testID="chat-offer-terms-consent"
-              />
-            ) : null}
-            {negotiationOpen && awaitingMyResponse ? (
-              <View style={styles.responseRow}>
-                {renderOfferAction(t('acceptOffer'), Check, 'success', true, () =>
-                  handleRespondToOffer('accept'),
-                )}
-                {renderOfferAction(t('counterOffer'), Repeat, 'primary', false, () =>
-                  handleRespondToOffer('counter'),
-                )}
-                {renderOfferAction(t('declineOffer'), X, 'danger', false, () =>
-                  handleRespondToOffer('reject'),
-                )}
-              </View>
-            ) : null}
-          </View>
-
-          {/* EXPANDABLE PRICE PROPOSAL FORM (WAGE-ONLY NEGOTIATION) */}
-          {negotiationOpen && showOfferInput && (
-            <View style={[styles.offerForm, { borderTopColor: colors.borderSubtle }]}>
-              <View style={styles.formHeadingRow}>
-                <Text style={[styles.inputHeading, { color: colors.textPrimary }]}>
-                  {t('proposeDriverWageHeading')}
-                </Text>
-                <Pressable
-                  onPress={() => setShowOfferInput(false)}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('cancel')}
-                  hitSlop={theme.hitSlop}
-                >
-                  <X size={18} color={colors.textSecondary} />
-                </Pressable>
-              </View>
-              <Text style={[styles.wageOnlyHint, { color: colors.textSecondary }]}>
-                {t('wageOnlyNegotiationNote')}
-              </Text>
-              <View style={styles.inputRow}>
-                <View
-                  style={[
-                    styles.amountField,
-                    { backgroundColor: colors.inputBackground, borderColor: colors.border },
-                  ]}
-                >
-                  <IndianRupee size={16} color={colors.textSecondary} />
-                  <TextInput
-                    style={[styles.amountInput, { color: colors.inputText }]}
-                    placeholder={t('enterWagePlaceholder')}
-                    placeholderTextColor={colors.inputPlaceholder}
-                    keyboardType="numeric"
-                    value={offerAmount}
-                    onChangeText={setOfferAmount}
-                  />
-                </View>
-                <Pressable
-                  style={({ pressed }) => [
-                    styles.submitOfferBtn,
-                    { backgroundColor: colors.primary },
-                    (!offerAmount || actionLoading) && styles.dimmed,
-                    pressed && styles.pressed,
-                  ]}
-                  onPress={handleProposePrice}
-                  disabled={!offerAmount || actionLoading}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('submitOffer')}
-                >
-                  {actionLoading ? (
-                    <ActivityIndicator size="small" color={colors.textOnPrimary} />
-                  ) : (
-                    <Text style={[styles.submitOfferText, { color: colors.textOnPrimary }]}>
-                      {t('submitOffer')}
-                    </Text>
-                  )}
-                </Pressable>
-              </View>
-              {previewTotalWithAddons !== undefined && (
-                <View
-                  style={[
-                    styles.previewBox,
-                    { backgroundColor: colors.primarySoft },
-                  ]}
-                >
-                  <Text style={[styles.previewText, { color: colors.primarySoftText }]}>
-                    {t('proposedWageLabel')}: {formatCurrency(Math.round(parsedOfferWage))}
-                    {fixedAddonsTotal > 0 ? ` + ${formatCurrency(fixedAddonsTotal)}` : ''}
-                    {' • '}
-                    {t('estimatedTotalWithAllowances', { total: formatCurrency(previewTotalWithAddons) })}
+        {phase === 'negotiation' ? (
+          <View style={[styles.offerWrap, { backgroundColor: colors.surface, borderBottomColor: colors.borderSubtle }]}>
+            <View
+              style={[
+                styles.offerCard,
+                { backgroundColor: colors.surfaceTinted, borderColor: colors.borderSubtle },
+              ]}
+            >
+              <View style={styles.offerRow}>
+                <IconBadge icon={IndianRupee} tone={bannerTone} size="md" />
+                <View style={styles.offerTextCol}>
+                  <Text style={[styles.offerLabel, { color: colors.textSecondary }]}>
+                    {bannerLabel}
+                  </Text>
+                  <Text style={[styles.offerValue, { color: colors.textPrimary }]}>
+                    {formatCurrency(
+                      booking.agreedPrice ||
+                        pendingTotalWithAddons ||
+                        booking.estimatedRate ||
+                        booking.indicativePrice ||
+                        0
+                    )}
                   </Text>
                 </View>
-              )}
-              <TextInput
-                style={[
-                  styles.noteInput,
-                  {
-                    backgroundColor: colors.inputBackground,
-                    color: colors.inputText,
-                    borderColor: colors.border,
-                  },
-                ]}
-                placeholder={t('optionalNotePlaceholder')}
-                placeholderTextColor={colors.inputPlaceholder}
-                value={offerNote}
-                onChangeText={setOfferNote}
-              />
+              </View>
+              {bannerMeta ? (
+                <Text style={[styles.offerSubMeta, { color: colors.textSecondary }]}>{bannerMeta}</Text>
+              ) : null}
+              {activeOffer?.note ? (
+                <Text style={[styles.offerNote, { color: colors.textSecondary }]}>"{activeOffer.note}"</Text>
+              ) : null}
+
+              {/* ACTION CONTROLS */}
+              {negotiationOpen && awaitingMyResponse && requiresDriverConsent ? (
+                <TermsConsentRow
+                  checked={driverTermsAccepted}
+                  onChange={setDriverTermsAccepted}
+                  style={styles.termsRow}
+                  testID="chat-offer-terms-consent"
+                />
+              ) : null}
+              {negotiationOpen && awaitingMyResponse ? (
+                <View style={styles.responseRow}>
+                  {renderOfferAction(t('acceptOffer'), Check, 'success', true, () =>
+                    handleRespondToOffer('accept'),
+                  )}
+                  {renderOfferAction(t('counterOffer'), Repeat, 'primary', false, () =>
+                    handleRespondToOffer('counter'),
+                  )}
+                  {renderOfferAction(t('declineOffer'), X, 'danger', false, () =>
+                    handleRespondToOffer('reject'),
+                  )}
+                </View>
+              ) : null}
             </View>
-          )}
-        </View>
+
+            {/* EXPANDABLE PRICE PROPOSAL FORM (WAGE-ONLY NEGOTIATION) */}
+            {negotiationOpen && showOfferInput && (
+              <View style={[styles.offerForm, { borderTopColor: colors.borderSubtle }]}>
+                <View style={styles.formHeadingRow}>
+                  <Text style={[styles.inputHeading, { color: colors.textPrimary }]}>
+                    {t('proposeDriverWageHeading')}
+                  </Text>
+                  <Pressable
+                    onPress={() => setShowOfferInput(false)}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('cancel')}
+                    hitSlop={theme.hitSlop}
+                  >
+                    <X size={18} color={colors.textSecondary} />
+                  </Pressable>
+                </View>
+                <Text style={[styles.wageOnlyHint, { color: colors.textSecondary }]}>
+                  {t('wageOnlyNegotiationNote')}
+                </Text>
+                <View style={styles.inputRow}>
+                  <View
+                    style={[
+                      styles.amountField,
+                      { backgroundColor: colors.inputBackground, borderColor: colors.border },
+                    ]}
+                  >
+                    <IndianRupee size={16} color={colors.textSecondary} />
+                    <TextInput
+                      style={[styles.amountInput, { color: colors.inputText }]}
+                      placeholder={t('enterWagePlaceholder')}
+                      placeholderTextColor={colors.inputPlaceholder}
+                      keyboardType="numeric"
+                      value={offerAmount}
+                      onChangeText={setOfferAmount}
+                    />
+                  </View>
+                  <Pressable
+                    style={({ pressed }) => [
+                      styles.submitOfferBtn,
+                      { backgroundColor: colors.primary },
+                      (!offerAmount || actionLoading) && styles.dimmed,
+                      pressed && styles.pressed,
+                    ]}
+                    onPress={handleProposePrice}
+                    disabled={!offerAmount || actionLoading}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('submitOffer')}
+                  >
+                    {actionLoading ? (
+                      <ActivityIndicator size="small" color={colors.textOnPrimary} />
+                    ) : (
+                      <Text style={[styles.submitOfferText, { color: colors.textOnPrimary }]}>
+                        {t('submitOffer')}
+                      </Text>
+                    )}
+                  </Pressable>
+                </View>
+                {previewTotalWithAddons !== undefined && (
+                  <View
+                    style={[
+                      styles.previewBox,
+                      { backgroundColor: colors.primarySoft },
+                    ]}
+                  >
+                    <Text style={[styles.previewText, { color: colors.primarySoftText }]}>
+                      {t('proposedWageLabel')}: {formatCurrency(Math.round(parsedOfferWage))}
+                      {fixedAddonsTotal > 0 ? ` + ${formatCurrency(fixedAddonsTotal)}` : ''}
+                      {' • '}
+                      {t('estimatedTotalWithAllowances', { total: formatCurrency(previewTotalWithAddons) })}
+                    </Text>
+                  </View>
+                )}
+                <TextInput
+                  style={[
+                    styles.noteInput,
+                    {
+                      backgroundColor: colors.inputBackground,
+                      color: colors.inputText,
+                      borderColor: colors.border,
+                    },
+                  ]}
+                  placeholder={t('optionalNotePlaceholder')}
+                  placeholderTextColor={colors.inputPlaceholder}
+                  value={offerNote}
+                  onChangeText={setOfferNote}
+                />
+              </View>
+            )}
+          </View>
+        ) : null}
 
         {/* MESSAGES LIST */}
         {loading ? (
@@ -563,7 +688,7 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
         ) : (
           <FlatList
             ref={flatListRef}
-            data={messages}
+            data={timeline}
             keyExtractor={(item) => item.id}
             contentContainerStyle={styles.messagesList}
             keyboardShouldPersistTaps="handled"
@@ -575,7 +700,7 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
                   {t('noMessagesYet')}
                 </Text>
                 <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>
-                  {t('chatIntroText')}
+                  {phase === 'negotiation' ? t('chatIntroText') : t('chatCoordinationIntro')}
                 </Text>
               </View>
             }
@@ -585,84 +710,128 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
           />
         )}
 
+        {/* LOGISTICS QUICK REPLIES */}
+        {phase === 'coordination' && terms.canExtendTrip ? (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            accessibilityLabel={t('chatQuickRepliesLabel')}
+            style={[styles.chipStrip, { backgroundColor: colors.surface, borderTopColor: colors.borderSubtle }]}
+            contentContainerStyle={styles.chipStripContent}
+          >
+            {getCoordinationQuickReplies(currentUserRole).map((key) => (
+              <Pressable
+                key={key}
+                onPress={() => handleQuickReply(t(key))}
+                accessibilityRole="button"
+                accessibilityLabel={t(key)}
+                style={({ pressed }) => [
+                  styles.chip,
+                  { backgroundColor: colors.primarySoft },
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Text style={[styles.chipText, { color: colors.primarySoftText }]}>{t(key)}</Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+        ) : null}
+
         {/* INPUT BAR */}
-        <View
-          style={[
-            styles.inputBar,
-            {
-              backgroundColor: colors.surface,
-              borderTopColor: colors.borderSubtle,
-              paddingBottom: Math.max(insets.bottom, theme.spacing.sm),
-            },
-          ]}
-        >
-          {negotiationOpen && !awaitingMyResponse ? (
-            <Pressable
-              onPress={() => setShowOfferInput(!showOfferInput)}
-              disabled={actionLoading}
-              accessibilityRole="button"
-              accessibilityLabel={showOfferInput ? t('cancel') : t('proposePrice')}
-              hitSlop={theme.hitSlop}
-              style={({ pressed }) => [
-                styles.roundBtn,
-                {
-                  backgroundColor: showOfferInput ? colors.primary : colors.primarySoft,
-                  opacity: pressed ? 0.85 : 1,
-                },
-              ]}
-            >
-              <IndianRupee
-                size={20}
-                color={showOfferInput ? colors.textOnPrimary : colors.primarySoftText}
-                strokeWidth={2.2}
-              />
-            </Pressable>
-          ) : null}
-          <TextInput
-            ref={inputRef}
+        {phase === 'closed' ? (
+          <View
             style={[
-              styles.chatInput,
+              styles.closedBar,
               {
-                backgroundColor: colors.inputBackground,
-                color: colors.inputText,
-                borderColor: colors.border,
+                backgroundColor: colors.surface,
+                borderTopColor: colors.borderSubtle,
+                paddingBottom: Math.max(insets.bottom, theme.spacing.md),
               },
             ]}
-            placeholder={t('typeAMessage')}
-            placeholderTextColor={colors.inputPlaceholder}
-            value={inputText}
-            onChangeText={setInputText}
-            multiline
-            maxLength={500}
-            blurOnSubmit={false}
-            returnKeyType="send"
-            onSubmitEditing={handleSendMessage}
-          />
-          <Pressable
-            style={({ pressed }) => [
-              styles.roundBtn,
-              { backgroundColor: colors.primary },
-              !canSend && styles.dimmed,
-              pressed && styles.pressed,
-            ]}
-            onPress={handleSendMessage}
-            onPressIn={() => {
-              if (inputText.trim() && !sending && !isSendingRef.current) {
-                handleSendMessage();
-              }
-            }}
-            disabled={!canSend}
-            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-            accessibilityRole="button"
-            accessibilityLabel={t('send')}
           >
-            {sending ? (
-              <ActivityIndicator size="small" color={colors.textOnPrimary} />
-            ) : (
-              <Send size={20} color={colors.textOnPrimary} strokeWidth={2.2} />
-            )}
-          </Pressable>
-        </View>
+            <Lock size={16} color={colors.textSecondary} strokeWidth={2.2} />
+            <Text style={[styles.closedText, { color: colors.textSecondary }]}>{t('chatClosedNotice')}</Text>
+          </View>
+        ) : (
+          <View
+            style={[
+              styles.inputBar,
+              {
+                backgroundColor: colors.surface,
+                borderTopColor: colors.borderSubtle,
+                paddingBottom: Math.max(insets.bottom, theme.spacing.sm),
+              },
+            ]}
+          >
+            {negotiationOpen && !awaitingMyResponse ? (
+              <Pressable
+                onPress={() => setShowOfferInput(!showOfferInput)}
+                disabled={actionLoading}
+                accessibilityRole="button"
+                accessibilityLabel={showOfferInput ? t('cancel') : t('proposePrice')}
+                hitSlop={theme.hitSlop}
+                style={({ pressed }) => [
+                  styles.roundBtn,
+                  {
+                    backgroundColor: showOfferInput ? colors.primary : colors.primarySoft,
+                    opacity: pressed ? 0.85 : 1,
+                  },
+                ]}
+              >
+                <IndianRupee
+                  size={20}
+                  color={showOfferInput ? colors.textOnPrimary : colors.primarySoftText}
+                  strokeWidth={2.2}
+                />
+              </Pressable>
+            ) : null}
+            <TextInput
+              ref={inputRef}
+              style={[
+                styles.chatInput,
+                {
+                  backgroundColor: colors.inputBackground,
+                  color: colors.inputText,
+                  borderColor: colors.border,
+                },
+              ]}
+              placeholder={t('typeAMessage')}
+              placeholderTextColor={colors.inputPlaceholder}
+              value={inputText}
+              onChangeText={setInputText}
+              multiline
+              maxLength={MESSAGE_MAX_LENGTH}
+              blurOnSubmit={false}
+              returnKeyType="send"
+              onSubmitEditing={handleSendMessage}
+            />
+            <Pressable
+              style={({ pressed }) => [
+                styles.roundBtn,
+                { backgroundColor: colors.primary },
+                !canSend && styles.dimmed,
+                pressed && styles.pressed,
+              ]}
+              onPress={handleSendMessage}
+              onPressIn={() => {
+                if (inputText.trim() && !sending && !isSendingRef.current) {
+                  handleSendMessage();
+                }
+              }}
+              disabled={!canSend}
+              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+              accessibilityRole="button"
+              accessibilityLabel={t('send')}
+            >
+              {sending ? (
+                <ActivityIndicator size="small" color={colors.textOnPrimary} />
+              ) : (
+                <Send size={20} color={colors.textOnPrimary} strokeWidth={2.2} />
+              )}
+            </Pressable>
+          </View>
+        )}
       </KeyboardAvoidingContainer>
     </Modal>
   );
@@ -790,6 +959,7 @@ const styles = StyleSheet.create({
   },
   systemTextCol: { flexShrink: 1 },
   systemText: { ...theme.typography.small },
+  systemStatus: { ...theme.typography.micro, marginTop: 2 },
   systemAmount: { ...theme.typography.label, ...theme.tabularNums, marginTop: 2 },
   systemTime: { ...theme.typography.micro, ...theme.tabularNums, opacity: 0.8, flexShrink: 0 },
   bubbleWrapper: { marginVertical: theme.spacing.xs, maxWidth: '80%' },
@@ -806,6 +976,29 @@ const styles = StyleSheet.create({
   otherBubble: { borderBottomLeftRadius: 4, borderWidth: 1 },
   bubbleText: { ...theme.typography.bodyMd },
   bubbleTime: { ...theme.typography.micro, ...theme.tabularNums, alignSelf: 'flex-end', marginTop: 2 },
+  chipStrip: { flexGrow: 0, flexShrink: 0, borderTopWidth: StyleSheet.hairlineWidth },
+  chipStripContent: {
+    gap: theme.spacing.sm,
+    paddingHorizontal: theme.spacing.sm + 4,
+    paddingVertical: theme.spacing.sm,
+  },
+  chip: {
+    minHeight: 36,
+    justifyContent: 'center',
+    borderRadius: theme.radii.pill,
+    paddingHorizontal: theme.spacing.sm + 4,
+    paddingVertical: theme.spacing.xs,
+  },
+  chipText: { ...theme.typography.small, fontWeight: '600' },
+  closedBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.sm,
+    paddingHorizontal: theme.spacing.md,
+    paddingTop: theme.spacing.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  closedText: { ...theme.typography.small, flex: 1 },
   inputBar: {
     flexDirection: 'row',
     alignItems: 'flex-end',

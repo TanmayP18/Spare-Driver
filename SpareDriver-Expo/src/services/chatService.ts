@@ -15,8 +15,19 @@ import { getAuth } from '@react-native-firebase/auth';
 import { Booking, BookingMessage, PriceOffer } from '../types';
 import { NotificationService } from './notificationService';
 import { BookingService } from './bookingService';
-import { buildOfferAcceptanceUpdate, isNegotiationOpen } from '../utils/bookingStateMachine';
+import { BookingRuleError, buildOfferAcceptanceUpdate, isNegotiationOpen } from '../utils/bookingStateMachine';
+import {
+  canRespondToFareOffer,
+  canSendFareOffer,
+  CHAT_CLOSED_CODE,
+  getChatPhase,
+  isFareOfferMessage,
+  NEGOTIATION_LOCKED_CODE,
+} from '../utils/chatModeUtils';
 import { computeNegotiatedBookingTotal, CONFIRMATION_DEPOSIT } from '../utils/pricingUtils';
+
+const negotiationLockedError = (status: string) =>
+  new BookingRuleError(NEGOTIATION_LOCKED_CODE, `Cannot negotiate price on a ${status} booking`);
 
 export const ChatService = {
   /**
@@ -41,6 +52,16 @@ export const ChatService = {
         throw new Error('Booking does not exist');
       }
       const bookingData = bookingSnap.data() as Booking;
+
+      if (getChatPhase(bookingData.status) === 'closed') {
+        throw new BookingRuleError(CHAT_CLOSED_CODE, `Chat is closed on a ${bookingData.status} booking`);
+      }
+      if (
+        isFareOfferMessage({ type: params.type || 'chat', offerAmount: params.offerAmount }) &&
+        !canSendFareOffer(bookingData.status)
+      ) {
+        throw negotiationLockedError(bookingData.status);
+      }
 
       const messagesRef = collection(db, 'bookings', params.bookingId, 'messages');
       const msgDoc = doc(messagesRef);
@@ -127,16 +148,8 @@ export const ChatService = {
       }
       const b = snap.data() as Booking;
 
-      if (
-        b.status === 'accepted' ||
-        b.status === 'in_progress' ||
-        b.status === 'completed' ||
-        b.status === 'cancelled_by_customer' ||
-        b.status === 'cancelled_by_driver' ||
-        b.status === 'rejected' ||
-        !isNegotiationOpen(b)
-      ) {
-        throw new Error(`Cannot negotiate price on a ${b.status} booking`);
+      if (!canSendFareOffer(b.status) || !isNegotiationOpen(b)) {
+        throw negotiationLockedError(b.status);
       }
 
       recipientUid = proposedBy === 'customer' ? b.driverId : b.customerId;
@@ -218,8 +231,8 @@ export const ChatService = {
       }
       const b = { ...snap.data(), id: snap.id } as Booking;
 
-      if (!isNegotiationOpen(b)) {
-        throw new Error(`Cannot negotiate price on a ${b.status} booking`);
+      if (!canRespondToFareOffer(b.status) || !isNegotiationOpen(b)) {
+        throw negotiationLockedError(b.status);
       }
       if (!b.currentOffer || b.currentOffer.status !== 'pending') {
         throw new Error('There is no active pending offer to respond to');
@@ -297,8 +310,8 @@ export const ChatService = {
     if (response === 'accept') {
       const acceptText =
         agreedDriverWage !== undefined && agreedPrice !== agreedDriverWage
-          ? `🤝 ${responderName} accepted driver wage of ₹${agreedDriverWage}. Agreed trip price is ₹${agreedPrice}. Pay ₹${depositAmount} confirmation deposit to lock your driver.`
-          : `🤝 ${responderName} accepted the offer of ₹${agreedPrice}. Pay ₹${depositAmount} confirmation deposit to lock your driver.`;
+          ? `${responderName} accepted driver wage of ₹${agreedDriverWage}. Agreed trip price is ₹${agreedPrice}. Pay ₹${depositAmount} confirmation deposit to lock your driver.`
+          : `${responderName} accepted the offer of ₹${agreedPrice}. Pay ₹${depositAmount} confirmation deposit to lock your driver.`;
       await ChatService.sendMessage({
         bookingId,
         text: acceptText,
@@ -312,7 +325,7 @@ export const ChatService = {
         NotificationService.createNotification({
           recipientUid,
           type: 'offer_accepted',
-          title: 'Offer Accepted! 🤝',
+          title: 'Offer Accepted!',
           message: `${responderName} accepted ₹${agreedPrice} for the trip on ${bookingDate}.`,
           titleKey: 'notif_offer_accepted_title',
           messageKey: 'notif_offer_accepted_body',
@@ -327,7 +340,7 @@ export const ChatService = {
     } else if (response === 'reject') {
       await ChatService.sendMessage({
         bookingId,
-        text: `❌ ${responderName} declined the offer.`,
+        text: `${responderName} declined the offer.`,
         senderRole: responderRole,
         senderName: responderName,
         type: 'offer_rejected',
@@ -351,7 +364,7 @@ export const ChatService = {
     } else if (response === 'counter' && counterOffer) {
       await ChatService.sendMessage({
         bookingId,
-        text: `🔄 ${responderName} countered with ₹${counterOffer.amount}${note ? ` (Note: ${note})` : ''}`,
+        text: `${responderName} countered with ₹${counterOffer.amount}${note ? ` (Note: ${note})` : ''}`,
         senderRole: responderRole,
         senderName: responderName,
         type: 'offer_countered',
@@ -378,6 +391,18 @@ export const ChatService = {
 
     return { status: response, agreedPrice, counterOffer };
   },
+
+  /**
+   * Follows the booking itself, so an open chat locks the moment the other side accepts.
+   */
+  subscribeBooking: (bookingId: string, onUpdate: (booking: Booking) => void) =>
+    onSnapshot(
+      doc(getFirestore(), 'bookings', bookingId),
+      (snap) => {
+        if (snap.exists()) onUpdate({ ...snap.data(), id: snap.id } as Booking);
+      },
+      (err) => console.warn(`Firestore booking subscription error for ${bookingId}:`, err)
+    ),
 
   /**
    * Subscribes to real-time messages for a booking.

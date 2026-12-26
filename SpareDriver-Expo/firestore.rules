@@ -635,7 +635,23 @@ service cloud.firestore {
         allow delete: if false;
       }
 
-      // Booking messages (chat & negotiation history)
+      // Booking messages (chat & negotiation history).
+      // Fare offers are writable only before acceptance (mirrors src/utils/chatModeUtils.ts);
+      // plain logistics messages stay open until the booking ends.
+      function messageAllowedInPhase(msg, b) {
+        let type = msg.get('type', 'chat');
+        return (type in ['chat', 'system']
+              && !('offerAmount' in msg)
+              && b.status in ['requested', 'negotiating', 'awaiting_confirmation_payment', 'accepted', 'in_progress'])
+          || (type in ['price_offer', 'offer_countered', 'offer_rejected']
+              && b.status in ['requested', 'negotiating']
+              && b.get('agreedPrice', null) == null)
+          // Outcome notice, written right after the acceptance that locked the terms.
+          || (type == 'offer_accepted'
+              && b.status == 'awaiting_confirmation_payment'
+              && b.currentOffer.status == 'accepted'
+              && msg.offerAmount == b.currentOffer.amount);
+      }
       match /messages/{messageId} {
         allow read: if signedIn() && (
           isParticipant(get(bookingPath(bookingId)).data) || isAdmin()
@@ -644,7 +660,7 @@ service cloud.firestore {
           && isParticipant(get(bookingPath(bookingId)).data)
           && request.resource.data.senderId == me()
           && request.resource.data.bookingId == bookingId
-          && get(bookingPath(bookingId)).data.status in ['requested', 'negotiating', 'awaiting_confirmation_payment', 'accepted', 'in_progress'];
+          && messageAllowedInPhase(request.resource.data, get(bookingPath(bookingId)).data);
         allow update, delete: if false;
       }
     }

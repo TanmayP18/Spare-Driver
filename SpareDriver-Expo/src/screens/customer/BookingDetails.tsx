@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, ActivityIndicator, TouchableOpacity, Linking, TextInput } from 'react-native';
 import { appAlert } from '../../utils/appDialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -16,6 +16,7 @@ import {
   KeyRound,
   Lock,
   MapPin,
+  MessageCircle,
   MessageSquare,
   Navigation,
   Phone,
@@ -74,6 +75,7 @@ import { formatCarModelWithTransmission } from '../../utils/indianCarModels';
 import { canEndTripToday, canStartTripToday } from '../../utils/tripDateGateUtils';
 import { canRequestTripExtension, getEffectiveBookingPricing, resolveBookingStartEndIso } from '../../utils/tripExtensionUtils';
 import { formatIsoToDisplay } from '../../utils/scheduleUtils';
+import { canRespondToFareOffer, getChatEntryButtonMode, getChatEntryLabelKey, resolveChatStatus } from '../../utils/chatModeUtils';
 import { TripExtensionModal } from '../../components/TripExtensionModal';
 import { OutstationHaltCard } from '../../components/OutstationHaltCard';
 import { LiveTripMeterCard } from '../../components/LiveTripMeterCard';
@@ -297,6 +299,8 @@ export const BookingDetails = ({ route, navigation }: any) => {
   const [showHandover, setShowHandover] = useState(false);
   const [handoverRecord, setHandoverRecord] = useState<CarHandoverRecord | null>(null);
   const [showExtensionModal, setShowExtensionModal] = useState(false);
+  const scrollRef = useRef<ScrollView>(null);
+  const extensionY = useRef(0);
 
   useEffect(() => {
     let active = true;
@@ -661,7 +665,9 @@ export const BookingDetails = ({ route, navigation }: any) => {
     : `${booking.date} (1 ${t('day') || 'Day'})`;
 
   const currentOffer = booking.currentOffer;
-  const isOfferPending = currentOffer && currentOffer.status === 'pending';
+  const chatStatus = resolveChatStatus(booking);
+  const chatMode = getChatEntryButtonMode(chatStatus);
+  const isOfferPending = currentOffer?.status === 'pending' && canRespondToFareOffer(chatStatus);
 
   const isExpired = isBookingExpired(booking);
   const isOverdue = isBookingOverdueInProgress(booking);
@@ -747,6 +753,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <ScrollView
+        ref={scrollRef}
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + theme.spacing.xl }]}
         keyboardShouldPersistTaps="handled"
       >
@@ -1108,7 +1115,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
 
         {/* QUICK TILES */}
         <View style={[styles.tilesRow, styles.cardGap]}>
-          <QuickTile icon={MessageSquare} label={t('bk5_tileChat')} onPress={() => setShowChat(true)} />
+          <QuickTile icon={MessageCircle} label={t(chatMode === 'coordinate' ? 'chatTripChat' : 'bk5_tileChat')} onPress={() => setShowChat(true)} />
           {isContactUnlocked && <QuickTile icon={Phone} label={t('bk5_tileCall')} onPress={callDriver} />}
           {hasMapsTarget && <QuickTile icon={Navigation} label={t('bk5_tileMaps')} onPress={openMaps} />}
           {canShareLiveTrip && (
@@ -1264,16 +1271,14 @@ export const BookingDetails = ({ route, navigation }: any) => {
             </View>
           )}
 
-          {!isExpired && (booking.status === 'requested' || booking.status === 'negotiating') && (
-            <PrimaryButton
-              title={isOfferPending ? t('respondToOffer') : t('chatAndNegotiate')}
-              icon={MessageSquare}
-              variant="secondary"
-              onPress={() => setShowChat(true)}
-              fullWidth
-              style={styles.secondaryBtn}
-            />
-          )}
+          <PrimaryButton
+            title={isOfferPending ? t('respondToOffer') : t(getChatEntryLabelKey(chatStatus))}
+            icon={chatMode === 'negotiate' ? MessageSquare : MessageCircle}
+            variant="secondary"
+            onPress={() => setShowChat(true)}
+            fullWidth
+            style={styles.secondaryBtn}
+          />
         </AppCard>
 
         {/* Feature 4: Guardian Mode & Unaccompanied Car Drop Booker Panel (with Drop-Off OTP & WhatsApp sharing) */}
@@ -1394,6 +1399,11 @@ export const BookingDetails = ({ route, navigation }: any) => {
         )}
 
         {/* MUTUAL TRIP EXTENSION */}
+        <View
+          onLayout={(e) => {
+            extensionY.current = e.nativeEvent.layout.y;
+          }}
+        />
         {hasPendingExt && booking.pendingExtension && (
           <AppCard variant="outlined" padding="md" style={[styles.cardGap, { borderColor: colors.warning, backgroundColor: colors.warningSoft }]}>
             <View style={styles.actionHeader}>
@@ -1600,6 +1610,10 @@ export const BookingDetails = ({ route, navigation }: any) => {
         booking={booking}
         currentUserRole="customer"
         currentUserName={t('customerLabel')}
+        onOpenTripControls={() => {
+          setShowChat(false);
+          scrollRef.current?.scrollTo({ y: extensionY.current, animated: true });
+        }}
       />
 
       {canShareLiveTrip && (

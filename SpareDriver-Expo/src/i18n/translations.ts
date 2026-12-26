@@ -690,9 +690,9 @@ export const translations: Translations = {
     hi: 'उदा. 2300',
   },
   optionalNotePlaceholder: {
-    en: 'Optional note (e.g. Return toll included)',
-    mr: 'पर्यायी टीप (उदा. रिटर्न टोल समाविष्ट)',
-    hi: 'वैकल्पिक नोट (उदा. रिटर्न टोल शामिल)',
+    en: 'Optional note (e.g. halt or pickup time)',
+    mr: 'पर्यायी टीप (उदा. मुक्काम किंवा पिकअप वेळ)',
+    hi: 'वैकल्पिक नोट (उदा. हॉल्ट या पिकअप समय)',
   },
   submitOffer: {
     en: 'Submit Offer',
@@ -9225,6 +9225,132 @@ export const translations: Translations = {
     en: 'The confirmation deposit is fixed at {total}: {advance} driver advance + {fee} platform fee.',
     mr: 'निश्चिती ठेव {total} निश्चित आहे: {advance} चालक आगाऊ + {fee} प्लॅटफॉर्म शुल्क.',
     hi: 'पुष्टिकरण जमा {total} तय है: {advance} ड्राइवर अग्रिम + {fee} प्लेटफ़ॉर्म शुल्क।',
+  },
+  // V2.5 Task 3: two-phase chat & confirmed terms lock
+  chatTripChat: {
+    en: 'Trip Chat',
+    mr: 'ट्रिप चॅट',
+    hi: 'ट्रिप चैट',
+  },
+  chatViewHistory: {
+    en: 'View Chat History',
+    mr: 'जुने चॅट पाहा',
+    hi: 'पुरानी चैट देखें',
+  },
+  chatHistoryTitle: {
+    en: 'Chat History',
+    mr: 'चॅट इतिहास',
+    hi: 'चैट इतिहास',
+  },
+  chatCoordinationIntro: {
+    en: 'Terms are locked. Use this chat to arrange pickup, gate and arrival details.',
+    mr: 'अटी लॉक झाल्या आहेत. पिकअप, गेट आणि पोहोचण्याची वेळ ठरवण्यासाठी हे चॅट वापरा.',
+    hi: 'शर्तें लॉक हो चुकी हैं। पिकअप, गेट और पहुंचने का समय तय करने के लिए इस चैट का उपयोग करें।',
+  },
+  chatTermsTitle: {
+    en: 'Confirmed Terms (Locked)',
+    mr: 'निश्चित अटी (लॉक)',
+    hi: 'तय शर्तें (लॉक)',
+  },
+  chatTermsFare: {
+    en: 'Confirmed Fare',
+    mr: 'निश्चित भाडे',
+    hi: 'तय किराया',
+  },
+  chatTermsFareExtended: {
+    en: 'Confirmed Fare (with extension)',
+    mr: 'निश्चित भाडे (वाढीव ट्रिपसह)',
+    hi: 'तय किराया (बढ़ी हुई ट्रिप सहित)',
+  },
+  chatTermsAdvancePaid: {
+    en: 'Advance Paid',
+    mr: 'दिलेली आगाऊ रक्कम',
+    hi: 'दिया गया अग्रिम',
+  },
+  chatTermsAdvanceDue: {
+    en: 'Advance (payment pending)',
+    mr: 'आगाऊ रक्कम (पेमेंट बाकी)',
+    hi: 'अग्रिम (भुगतान बाकी)',
+  },
+  chatTermsBalance: {
+    en: 'Balance Due to Driver After Trip',
+    mr: 'ट्रिपनंतर चालकाला देय रक्कम',
+    hi: 'ट्रिप के बाद ड्राइवर को देय राशि',
+  },
+  chatTermsExtendLink: {
+    en: 'Need extra days/hours? Open Trip Extension & Meter',
+    mr: 'जास्त दिवस/तास हवे आहेत? ट्रिप एक्स्टेंशन व मीटर उघडा',
+    hi: 'अतिरिक्त दिन/घंटे चाहिए? ट्रिप एक्सटेंशन व मीटर खोलें',
+  },
+  chatTermsLockedNotice: {
+    en: 'Terms locked. This chat is now for trip coordination only.',
+    mr: 'अटी लॉक झाल्या. हे चॅट आता फक्त ट्रिपच्या समन्वयासाठी आहे.',
+    hi: 'शर्तें लॉक हो गईं। यह चैट अब केवल ट्रिप समन्वय के लिए है।',
+  },
+  chatOfferSuperseded: {
+    en: 'Superseded — terms locked',
+    mr: 'रद्द — अटी लॉक झाल्या',
+    hi: 'अमान्य — शर्तें लॉक',
+  },
+  chatOfferClosed: {
+    en: 'Offer closed',
+    mr: 'ऑफर बंद झाली',
+    hi: 'ऑफ़र बंद',
+  },
+  chatClosedNotice: {
+    en: 'This trip is closed. The chat is kept as a read-only record.',
+    mr: 'ही ट्रिप बंद झाली आहे. चॅट फक्त वाचण्यासाठी जतन केले आहे.',
+    hi: 'यह ट्रिप बंद हो चुकी है। चैट केवल पढ़ने के लिए सुरक्षित है।',
+  },
+  chatNegotiationLockedError: {
+    en: 'Fare offers are closed for this booking. The agreed terms can no longer be changed in chat.',
+    mr: 'या बुकिंगसाठी भाड्याच्या ऑफर बंद झाल्या आहेत. ठरलेल्या अटी आता चॅटमध्ये बदलता येणार नाहीत.',
+    hi: 'इस बुकिंग के लिए किराये के ऑफ़र बंद हो चुके हैं। तय शर्तें अब चैट में नहीं बदली जा सकतीं।',
+  },
+  chatQuickRepliesLabel: {
+    en: 'Quick replies',
+    mr: 'झटपट उत्तरे',
+    hi: 'त्वरित उत्तर',
+  },
+  chatQr_customerParkedGate: {
+    en: 'Car is parked at the main gate',
+    mr: 'गाडी मुख्य गेटजवळ उभी आहे',
+    hi: 'गाड़ी मुख्य गेट पर खड़ी है',
+  },
+  chatQr_customerCarColour: {
+    en: 'White/silver car — please call on arrival',
+    mr: 'पांढरी/सिल्व्हर गाडी — पोहोचल्यावर कृपया कॉल करा',
+    hi: 'सफेद/सिल्वर गाड़ी — पहुंचने पर कृपया कॉल करें',
+  },
+  chatQr_customerAskEta: {
+    en: 'What is your current ETA?',
+    mr: 'तुम्ही किती वेळात पोहोचाल?',
+    hi: 'आप कितनी देर में पहुंचेंगे?',
+  },
+  chatQr_customerBringLicence: {
+    en: 'Please bring Driving Licence for pickup check',
+    mr: 'पिकअप तपासणीसाठी कृपया ड्रायव्हिंग लायसन्स आणा',
+    hi: 'पिकअप जांच के लिए कृपया ड्राइविंग लाइसेंस लाएं',
+  },
+  chatQr_driverOnMyWay: {
+    en: 'On my way — arriving in ~15 mins',
+    mr: 'वाटेत आहे — सुमारे 15 मिनिटांत पोहोचेन',
+    hi: 'रास्ते में हूं — लगभग 15 मिनट में पहुंचना होगा',
+  },
+  chatQr_driverReached: {
+    en: 'Reached pickup point',
+    mr: 'मी पिकअप ठिकाणी आहे',
+    hi: 'मैं पिकअप पॉइंट पर हूं',
+  },
+  chatQr_driverAskGate: {
+    en: 'Please share exact gate/landmark',
+    mr: 'कृपया नेमके गेट/खूण सांगा',
+    hi: 'कृपया सही गेट/लैंडमार्क बताएं',
+  },
+  chatQr_driverReadyOtp: {
+    en: 'Ready for Start-Trip OTP & handover check',
+    mr: 'स्टार्ट-ट्रिप OTP आणि हँडओव्हर तपासणीसाठी तयार',
+    hi: 'स्टार्ट-ट्रिप OTP और हैंडओवर जांच के लिए तैयार',
   },
 };
 

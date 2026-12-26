@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -118,6 +118,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { isBookingExpired, isBookingOverdueInProgress } from '../../utils/bookingLifecycleUtils';
 import { formatCarModelWithTransmission } from '../../utils/indianCarModels';
 import { canEndTripToday, canStartTripToday } from '../../utils/tripDateGateUtils';
+import { canRespondToFareOffer, getChatEntryButtonMode, getChatEntryLabelKey, resolveChatStatus } from '../../utils/chatModeUtils';
 import { getEffectiveBookingPricing, hasDriverDateConflict, resolveBookingStartEndIso } from '../../utils/tripExtensionUtils';
 import { formatIsoToDisplay } from '../../utils/scheduleUtils';
 import { collection, getDocs, query, where } from '@react-native-firebase/firestore';
@@ -158,6 +159,9 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
   const [handoverRecord, setHandoverRecord] = useState<CarHandoverRecord | null>(null);
   const [nowTick, setNowTick] = useState(() => Date.now());
   const [extConflict, setExtConflict] = useState(false);
+  const scrollRef = useRef<ScrollView>(null);
+  const pendingExtensionY = useRef(0);
+  const tripMeterY = useRef(0);
 
   const { colors } = useAppTheme();
   const { t } = useLanguage();
@@ -656,7 +660,9 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
       : `${booking.date} (1 ${t('day')})`;
 
   const currentOffer = booking.currentOffer;
-  const isOfferPending = currentOffer && currentOffer.status === 'pending';
+  const chatStatus = resolveChatStatus(booking);
+  const chatMode = getChatEntryButtonMode(chatStatus);
+  const isOfferPending = currentOffer?.status === 'pending' && canRespondToFareOffer(chatStatus);
   const isExpired = isBookingExpired(booking);
   const isOverdue = isBookingOverdueInProgress(booking);
 
@@ -757,6 +763,7 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
       <ScrollView
+        ref={scrollRef}
         contentContainerStyle={[
           styles.content,
           { paddingBottom: insets.bottom + theme.spacing.xl },
@@ -841,7 +848,7 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
           {t('quickActions')}
         </Text>
         <View style={styles.quickRow}>
-          <QuickTile icon={MessageCircle} label={t('bk5_tileChat')} onPress={() => setShowChat(true)} />
+          <QuickTile icon={MessageCircle} label={t(chatMode === 'coordinate' ? 'chatTripChat' : 'bk5_tileChat')} onPress={() => setShowChat(true)} />
           {phoneUnlocked ? (
             <QuickTile
               icon={Phone}
@@ -1289,6 +1296,11 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
         </AppCard>
 
         {/* Pending Trip Extension Request (Driver approval) */}
+        <View
+          onLayout={(e) => {
+            pendingExtensionY.current = e.nativeEvent.layout.y;
+          }}
+        />
         {booking.pendingExtension?.status === 'pending' ? (
           <AppCard variant="elevated" padding="md" style={[styles.card, { borderColor: colors.warning, borderWidth: 1.5 }]}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, marginBottom: theme.spacing.xs }}>
@@ -1443,6 +1455,11 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
         ) : null}
 
         {/* Feature 3: Live Shared Trip Meter / Locked Final Settlement Receipt */}
+        <View
+          onLayout={(e) => {
+            tripMeterY.current = e.nativeEvent.layout.y;
+          }}
+        />
         {booking.status === 'in_progress' || booking.status === 'completed' ? (
           <LiveTripMeterCard booking={booking} role="driver" style={styles.card} />
         ) : null}
@@ -1603,7 +1620,7 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
           ) : null}
 
           <PrimaryButton
-            title={isOfferPending ? t('respondToOffer') : t('chatAndNegotiate')}
+            title={isOfferPending ? t('respondToOffer') : t(getChatEntryLabelKey(chatStatus))}
             icon={MessageCircle}
             variant={isOfferPending ? 'primary' : 'secondary'}
             onPress={() => setShowChat(true)}
@@ -1619,6 +1636,12 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
         booking={booking}
         currentUserRole="driver"
         currentUserName={t('driverLabel')}
+        onOpenTripControls={() => {
+          setShowChat(false);
+          const y =
+            booking.pendingExtension?.status === 'pending' ? pendingExtensionY.current : tripMeterY.current;
+          scrollRef.current?.scrollTo({ y, animated: true });
+        }}
       />
 
       {canShareLiveTrip ? (

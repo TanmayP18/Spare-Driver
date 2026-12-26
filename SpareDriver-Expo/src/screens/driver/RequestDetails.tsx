@@ -30,8 +30,9 @@ import {
   formatCurrency,
   getBookingFixedAddonsTotal,
   getVehicleMultiplier,
+  resolveBookingDepositBreakdown,
 } from '../../utils/pricingUtils';
-import { FareBreakdownRows, getVehicleLabelKey } from '../../components/FareBreakdownRows';
+import { FareBreakdownRows, UpfrontPaymentBreakdown, getVehicleLabelKey } from '../../components/FareBreakdownRows';
 import { OutstationHaltCard } from '../../components/OutstationHaltCard';
 import { isHaltAgreementLocked } from '../../utils/haltAgreementUtils';
 import { formatIsoToDisplay } from '../../utils/scheduleUtils';
@@ -211,6 +212,8 @@ export const RequestDetails = ({ route, navigation }: any) => {
     : `${displayStartDate} (1 ${t('day')})`;
 
   const currentOffer = booking.currentOffer;
+  const tripFare = booking.agreedPrice || booking.estimatedRate || booking.indicativePrice || 0;
+  const depositSplit = resolveBookingDepositBreakdown(booking);
   const isOfferPending = currentOffer && currentOffer.status === 'pending' && !isExpired;
 
   // Masked-route resolution (unchanged privacy rules)
@@ -501,7 +504,7 @@ export const RequestDetails = ({ route, navigation }: any) => {
           </View>
 
           <Text style={[styles.rateValue, { color: colors.textPrimary }]}>
-            {formatCurrency(booking.agreedPrice || booking.estimatedRate || booking.indicativePrice || 0)}
+            {formatCurrency(tripFare)}
           </Text>
 
           <FareBreakdownRows
@@ -530,6 +533,16 @@ export const RequestDetails = ({ route, navigation }: any) => {
             foodArrangement={booking.foodArrangement}
             foodAllowanceAmount={booking.foodAllowanceAmount}
           />
+
+          {tripFare > 0 ? (
+            <UpfrontPaymentBreakdown
+              t={t}
+              audience="driver"
+              tripFare={tripFare}
+              {...depositSplit}
+              balanceToDriver={Math.max(0, tripFare - depositSplit.driverSettlementAdvance)}
+            />
+          ) : null}
 
           {isOfferPending && currentOffer && (
             <View style={[styles.offerBanner, { backgroundColor: colors.warningSoft }]}>

@@ -1,6 +1,8 @@
 import { DailyRateCard, DriverSummary, StandardRateCard } from '../types';
 import { calculateDaysCount, DEFAULT_STANDARD_RATE_CARD } from './pricingUtils';
 
+export { CONFIRMATION_DEPOSIT, DRIVER_DEPOSIT_ADVANCE, PLATFORM_FEE } from './pricingUtils';
+
 /** Default Admin minimum daily rate floors (INR). */
 export const DEFAULT_MIN_RATES: Readonly<DailyRateCard> = {
   local: 800,
@@ -18,9 +20,6 @@ export const MIN_ADMIN_FLOOR_RATE = 300;
 export const OVERTIME_PER_HOUR = 100;
 export const FOOD_ALLOWANCE_PER_DAY = 500;
 export const NIGHT_CHARGE = 0;
-export const CONFIRMATION_DEPOSIT = 200;
-export const DRIVER_DEPOSIT_ADVANCE = 190;
-export const PLATFORM_FEE = 10;
 
 export type RateTierKey = keyof DailyRateCard;
 

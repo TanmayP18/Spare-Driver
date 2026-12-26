@@ -10,7 +10,10 @@ import {
 } from '../types';
 import {
   DEFAULT_STANDARD_RATE_CARD,
+  calculateConfirmationDepositBreakdown,
   computeNegotiatedBookingTotal,
+  isLegacyDepositBooking,
+  resolveBookingDepositBreakdown,
   resolveEscrowTerms,
 } from './pricingUtils';
 import { parseDateToParts, parseTimeToMinutes } from './scheduleUtils';
@@ -311,6 +314,7 @@ function buildEscrowPendingFields(
   nowIso: string
 ) {
   const terms = resolveEscrowTerms(b.rateCardSnapshot ?? DEFAULT_STANDARD_RATE_CARD);
+  const deposit = calculateConfirmationDepositBreakdown(agreedPrice);
   const nowMs = Date.parse(nowIso);
   const baseMs = isNaN(nowMs) ? Date.now() : nowMs;
   const paymentDeadlineAt = new Date(
@@ -319,13 +323,10 @@ function buildEscrowPendingFields(
 
   return {
     escrowStatus: 'pending_payment' as EscrowStatus,
-    confirmationDepositAmount: terms.confirmationDepositAmount,
-    platformFeeAmount: terms.platformFeeAmount,
-    driverSettlementAmount: terms.driverSettlementAmount,
-    collectFromCustomerAmount: Math.max(
-      0,
-      Math.round(agreedPrice) - terms.confirmationDepositAmount
-    ),
+    confirmationDepositAmount: deposit.totalDeposit,
+    platformFeeAmount: deposit.platformFee,
+    driverSettlementAmount: deposit.driverSettlementAdvance,
+    collectFromCustomerAmount: deposit.balanceToDriver,
     paymentDeadlineAt,
   };
 }
@@ -410,7 +411,7 @@ export function buildStandardAcceptanceUpdate(
 }
 
 /**
- * Customer confirms the ₹200 confirmation deposit (Test Mode Demo or replacement credit carryover):
+ * Customer confirms the confirmation deposit (standard ₹210) (Test Mode Demo or replacement credit carryover):
  * moves `awaiting_confirmation_payment` -> `accepted`, sets `escrowStatus: 'held'`.
  */
 export function buildDepositPaymentConfirmationUpdate(
@@ -446,11 +447,12 @@ export function buildDepositPaymentConfirmationUpdate(
       );
     }
   }
-  const terms = resolveEscrowTerms(b.rateCardSnapshot ?? DEFAULT_STANDARD_RATE_CARD);
-  const deposit = b.confirmationDepositAmount ?? terms.confirmationDepositAmount;
-  const fee = b.platformFeeAmount ?? terms.platformFeeAmount;
-  const settlement = b.driverSettlementAmount ?? Math.max(0, deposit - fee);
-  const agreed = b.agreedPrice ?? getStandardAcceptancePrice(b) ?? deposit;
+  const {
+    totalDeposit: deposit,
+    platformFee: fee,
+    driverSettlementAdvance: settlement,
+  } = resolveBookingDepositBreakdown(b);
+  const agreed = b.agreedPrice ?? getStandardAcceptancePrice(b) ?? settlement;
 
   return {
     status: 'accepted',
@@ -458,7 +460,7 @@ export function buildDepositPaymentConfirmationUpdate(
     confirmationDepositAmount: deposit,
     platformFeeAmount: fee,
     driverSettlementAmount: settlement,
-    collectFromCustomerAmount: b.collectFromCustomerAmount ?? Math.max(0, agreed - deposit),
+    collectFromCustomerAmount: b.collectFromCustomerAmount ?? Math.max(0, agreed - settlement),
     paymentMode: input.paymentMode,
     paymentId: cleanPaymentId,
     paidAt: input.nowIso,
@@ -486,6 +488,12 @@ function parseScheduledStartMs(b: Pick<Booking, 'startDate' | 'date' | 'startTim
 
 /**
  * Pure cancellation & escrow refund/forfeiture policy evaluator.
+ *
+ * - Driver cancels: the customer gets the whole deposit back, platform fee included.
+ * - Customer cancels in the free window: the driver advance is refunded, the platform fee is kept.
+ * - Customer cancels late: the advance goes to the driver, the platform fee is kept.
+ *
+ * Bookings confirmed before V2.5 were sold with a full refund in the free window, so they keep it.
  */
 export function evaluateCancellationRefundPolicy(
   b: Partial<Booking>,
@@ -515,8 +523,8 @@ export function evaluateCancellationRefundPolicy(
   }
 
   const terms = resolveEscrowTerms(b.rateCardSnapshot ?? DEFAULT_STANDARD_RATE_CARD);
-  const fee = b.platformFeeAmount ?? terms.platformFeeAmount;
-  const driverComp = b.driverSettlementAmount ?? Math.max(0, deposit - fee);
+  const { platformFee: fee, driverSettlementAdvance: driverComp } = resolveBookingDepositBreakdown(b);
+  const freeCancelFeeRetained = isLegacyDepositBooking(b) ? 0 : fee;
 
   // Driver cancellation always refunds 100% of deposit and marks replacement credit eligible
   if (actor === 'driver') {
@@ -565,12 +573,12 @@ export function evaluateCancellationRefundPolicy(
   const minutesSincePaid =
     !isNaN(paidMs) && !isNaN(nowMs) ? (nowMs - paidMs) / (1000 * 60) : Infinity;
 
-  if (hoursUntilStart > terms.freeCancellationHours) {
+  if (hoursUntilStart >= terms.freeCancellationHours) {
     return {
       escrowStatus: 'refunded_to_customer',
-      refundAmount: deposit,
+      refundAmount: deposit - freeCancelFeeRetained,
       driverCompensationAmount: 0,
-      platformFeeRetained: 0,
+      platformFeeRetained: freeCancelFeeRetained,
       cancellationPolicyOutcome: 'free_cancel_over_8h',
       creditCarryoverEligible: false,
     };
@@ -583,9 +591,9 @@ export function evaluateCancellationRefundPolicy(
   ) {
     return {
       escrowStatus: 'refunded_to_customer',
-      refundAmount: deposit,
+      refundAmount: deposit - freeCancelFeeRetained,
       driverCompensationAmount: 0,
-      platformFeeRetained: 0,
+      platformFeeRetained: freeCancelFeeRetained,
       cancellationPolicyOutcome: 'same_day_grace_15m',
       creditCarryoverEligible: false,
     };
@@ -598,6 +606,36 @@ export function evaluateCancellationRefundPolicy(
     platformFeeRetained: fee,
     cancellationPolicyOutcome: 'late_cancel_forfeited',
     creditCarryoverEligible: false,
+  };
+}
+
+export interface CancellationRefundBreakdown {
+  customerRefundAmount: number;
+  retainedPlatformFee: number;
+  driverPayoutAmount: number;
+  /** Customer cancelled early enough to get the driver advance back. */
+  isFreeWindow: boolean;
+  reasonCode: CancellationPolicyOutcome;
+}
+
+/**
+ * Who gets what if this booking is cancelled now. Used by the cancellation dialogs; it reads the
+ * same policy that `buildStatusUpdate` writes to Firestore, so the preview matches the outcome.
+ */
+export function calculateCancellationRefundBreakdown(
+  booking: Partial<Booking>,
+  cancelledBy: BookingActor,
+  now: Date = new Date()
+): CancellationRefundBreakdown {
+  const policy = evaluateCancellationRefundPolicy(booking, cancelledBy, now.toISOString());
+  return {
+    customerRefundAmount: policy.refundAmount,
+    retainedPlatformFee: policy.platformFeeRetained,
+    driverPayoutAmount: policy.driverCompensationAmount,
+    isFreeWindow:
+      policy.cancellationPolicyOutcome === 'free_cancel_over_8h' ||
+      policy.cancellationPolicyOutcome === 'same_day_grace_15m',
+    reasonCode: policy.cancellationPolicyOutcome,
   };
 }
 
@@ -998,12 +1036,7 @@ export function buildTripCompletionConfirmation(
     ...(b.escrowStatus === 'held'
       ? {
           escrowStatus: 'released_to_driver' as EscrowStatus,
-          driverCompensationAmount:
-            b.driverSettlementAmount ??
-            Math.max(
-              0,
-              (b.confirmationDepositAmount ?? 200) - (b.platformFeeAmount ?? 10)
-            ),
+          driverCompensationAmount: resolveBookingDepositBreakdown(b).driverSettlementAdvance,
         }
       : {}),
     updatedAt: nowIso,

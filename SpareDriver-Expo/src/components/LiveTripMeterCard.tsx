@@ -220,11 +220,20 @@ export const LiveTripMeterCard: React.FC<LiveTripMeterCardProps> = ({
         {meter.driverDepositAdvance > 0 && (
           <View style={styles.row}>
             <Text style={[styles.rowLabel, { color: rowColor }]}>
-              {t('meterAdvancePaidLabel', { deposit: formatCurrency(meter.depositTotal), fee: formatCurrency(meter.platformFeePaid) })}
+              {t('meterAdvancePaidLabel')}
             </Text>
             <Text style={[styles.rowValue, theme.tabularNums, { color: colors.primary }]}>
               {`−${formatCurrency(meter.driverDepositAdvance)}`}
             </Text>
+          </View>
+        )}
+
+        {meter.platformFeePaid > 0 && (
+          <View style={styles.row}>
+            <Text style={[styles.rowLabel, { color: rowColor }]}>
+              {t('meterPlatformFeeLabel', { fee: formatCurrency(meter.platformFeePaid) })}
+            </Text>
+            <Text style={[styles.rowValue, { color: rowColor }]}>{t('meterNotDeducted')}</Text>
           </View>
         )}
       </View>

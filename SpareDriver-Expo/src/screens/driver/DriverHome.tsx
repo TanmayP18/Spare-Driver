@@ -14,6 +14,7 @@ import {
   CalendarDays,
   MapPin,
   CalendarCheck,
+  Wallet,
 } from 'lucide-react-native';
 import { theme } from '../../theme';
 import { BookingService } from '../../services/bookingService';
@@ -42,6 +43,7 @@ export const DriverHome = ({ navigation }: any) => {
   const [profile, setProfile] = useState<DriverSummary | null>(null);
   const [pendingItems, setPendingItems] = useState<Booking[]>([]);
   const [nextBooking, setNextBooking] = useState<Booking | null>(null);
+  const nextPricing = nextBooking ? getEffectiveBookingPricing(nextBooking) : null;
   const [metrics, setMetrics] = useState({
     totalTrips: 0,
     completedTrips: 0,
@@ -289,6 +291,18 @@ export const DriverHome = ({ navigation }: any) => {
               {nextBooking.pickupArea || nextBooking.pickupLocation}
             </Text>
           </View>
+          {nextPricing && nextPricing.driverDepositAdvance > 0 ? (
+            <View style={styles.metaRow}>
+              <Wallet size={14} color={colors.successSoftText} />
+              <Text style={[styles.metaText, { color: colors.successSoftText }]}>
+                {t('zeroCommissionNote', {
+                  advance: formatCurrency(nextPricing.driverDepositAdvance),
+                  balance: formatCurrency(nextPricing.remainingDirectBalance),
+                  total: formatCurrency(nextPricing.driverDepositAdvance + nextPricing.remainingDirectBalance),
+                })}
+              </Text>
+            </View>
+          ) : null}
           <PrimaryButton
             title={t('viewDetailsAndChat')}
             size="sm"

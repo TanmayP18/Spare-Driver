@@ -1,7 +1,12 @@
 import { NativeModules, Platform } from 'react-native';
 import { Booking } from '../types';
 import { parseDateToParts } from './scheduleUtils';
-import { formatCurrency, calculateDaysCount } from './pricingUtils';
+import {
+  calculateDaysCount,
+  formatCurrency,
+  isLegacyDepositBooking,
+  resolveBookingDepositBreakdown,
+} from './pricingUtils';
 
 const { PdfReportModule } = NativeModules;
 
@@ -37,8 +42,8 @@ export interface MonthlyEarningsSummary {
   totalCustomerReimbursements: number; // Food allowance + tolls
   totalGrossRevenue: number;           // Driver earnings + reimbursements
   totalDirectCashUpiCollected: number; // Direct Cash / Driver's own UPI collected from customers
-  totalPlatformSettlements: number;    // Net ₹190 escrow settlements from Spare Driver
-  totalPlatformFeesDeducted: number;   // ₹10 platform fees retained
+  totalPlatformSettlements: number;    // Driver advances (₹200 standard, ₹190 legacy) settled by Spare Driver
+  totalPlatformFeesDeducted: number;   // ₹10 platform convenience fees (paid by customers)
   items: MonthlyBookingItem[];
 }
 
@@ -122,11 +127,11 @@ export function calculateMonthlyEarningsSummary(
     const customerName =
       b.customerSummary?.name || b.customerName || 'Customer';
 
-    // Late-cancel customer forfeiture: driver earns ₹190 net settlement (₹200 deposit - ₹10 fee)
+    // Late-cancel customer forfeiture: driver earns the stored advance (₹200 standard, ₹190 legacy)
     if (b.status === 'cancelled_by_customer' && b.escrowStatus === 'forfeited_to_driver') {
-      const deposit = b.confirmationDepositAmount ?? 200;
-      const driverComp = b.driverCompensationAmount ?? b.driverSettlementAmount ?? Math.max(0, deposit - 10);
-      const fee = b.platformFeeAmount ?? Math.max(0, deposit - driverComp);
+      const split = resolveBookingDepositBreakdown(b);
+      const driverComp = b.driverCompensationAmount ?? split.driverSettlementAdvance;
+      const fee = split.platformFee;
 
       totalDriverEarnings += driverComp;
       totalPlatformSettlements += driverComp;
@@ -196,9 +201,15 @@ export function calculateMonthlyEarningsSummary(
     let platformSettlementAmount = 0;
     let platformFeeAmount = 0;
     if (deposit > 0) {
-      platformFeeAmount = b.platformFeeAmount ?? 10;
-      platformSettlementAmount = b.driverSettlementAmount ?? Math.max(0, deposit - platformFeeAmount);
-      directCashUpiAmount = Math.max(0, tripTotal - deposit);
+      const split = resolveBookingDepositBreakdown(b);
+      platformFeeAmount = split.platformFee;
+      platformSettlementAmount = split.driverSettlementAdvance;
+      // The fee sits on top of the fare, so only the advance reduces what the driver collects.
+      // Statements for bookings made before V2.5 keep the figures they have always shown.
+      directCashUpiAmount = Math.max(
+        0,
+        tripTotal - (isLegacyDepositBooking(b) ? deposit : platformSettlementAmount)
+      );
     }
 
     totalDriverEarnings += baseFare;

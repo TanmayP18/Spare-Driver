@@ -248,7 +248,124 @@ export const FareBreakdownRows: React.FC<FareBreakdownRowsProps> = ({
   );
 };
 
+export interface UpfrontPaymentBreakdownProps {
+  t: FareBreakdownRowsProps['t'];
+  /** `customer` shows what is due and when; `driver` shows what the driver receives. */
+  audience: 'customer' | 'driver';
+  tripFare: number;
+  driverSettlementAdvance: number;
+  platformFee: number;
+  totalDeposit: number;
+  balanceToDriver: number;
+}
+
+/**
+ * Upfront disclosure of the confirmation deposit, with the platform fee listed on its own line
+ * before any payment is taken (CCPA Dark Patterns Guidelines 2023: no drip pricing).
+ */
+export const UpfrontPaymentBreakdown: React.FC<UpfrontPaymentBreakdownProps> = ({
+  t,
+  audience,
+  tripFare,
+  driverSettlementAdvance,
+  platformFee,
+  totalDeposit,
+  balanceToDriver,
+}) => {
+  const { colors } = useAppTheme();
+  const isCustomer = audience === 'customer';
+
+  const rows: { label: string; hint?: string; value: string; strong?: boolean }[] = isCustomer
+    ? [
+        { label: t('tripFareLabel'), value: formatCurrency(tripFare) },
+        {
+          label: t('driverSettlementAdvanceLabel'),
+          hint: t('driverSettlementAdvanceHint'),
+          value: formatCurrency(driverSettlementAdvance),
+        },
+        {
+          label: t('platformConvenienceFeeLabel'),
+          hint: platformFee > 0 ? t('platformConvenienceFeeHint') : undefined,
+          value: formatCurrency(platformFee),
+        },
+        { label: t('totalDueNowLabel'), value: formatCurrency(totalDeposit), strong: true },
+        { label: t('remainingBalanceAfterTripLabel'), value: formatCurrency(balanceToDriver) },
+        { label: t('customerTotalOutlayLabel'), value: formatCurrency(tripFare + platformFee) },
+      ]
+    : [
+        { label: t('driverAdvanceSecuredLabel'), value: formatCurrency(driverSettlementAdvance) },
+        { label: t('driverDirectBalanceLabel'), value: formatCurrency(balanceToDriver) },
+        { label: t('driverCommissionLabel'), value: formatCurrency(0) },
+        {
+          label: t('driverTotalReceivedLabel'),
+          value: formatCurrency(driverSettlementAdvance + balanceToDriver),
+          strong: true,
+        },
+      ];
+
+  return (
+    <View
+      style={[
+        styles.upfrontBox,
+        { backgroundColor: colors.surfaceTinted, borderColor: colors.borderSubtle },
+      ]}
+    >
+      <Text style={[styles.upfrontTitle, { color: colors.textPrimary }]}>
+        {t(isCustomer ? 'upfrontPaymentTitle' : 'driverEarningsSplitTitle')}
+      </Text>
+      {rows.map((row) => (
+        <Row
+          key={row.label}
+          label={row.label}
+          subLabel={row.hint}
+          value={row.value}
+          valueColor={row.strong ? colors.primary : undefined}
+          compact={!row.strong}
+          labelColor={row.strong ? colors.textPrimary : colors.textSecondary}
+          defaultValueColor={colors.textPrimary}
+          dividerColor={colors.borderSubtle}
+        />
+      ))}
+      <View style={[styles.commissionNote, { backgroundColor: colors.successSoft }]}>
+        <Text style={[styles.commissionTitle, { color: colors.successSoftText }]}>
+          {t('zeroCommissionTitle')}
+        </Text>
+        <Text style={[styles.commissionBody, { color: colors.successSoftText }]}>
+          {t('zeroCommissionNote', {
+            advance: formatCurrency(driverSettlementAdvance),
+            balance: formatCurrency(balanceToDriver),
+            total: formatCurrency(driverSettlementAdvance + balanceToDriver),
+          })}
+        </Text>
+      </View>
+    </View>
+  );
+};
+
 const styles = StyleSheet.create({
+  upfrontBox: {
+    marginTop: theme.spacing.md,
+    padding: theme.spacing.md,
+    borderRadius: theme.radii.md,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  upfrontTitle: {
+    ...theme.typography.label,
+    marginBottom: theme.spacing.xs,
+  },
+  commissionNote: {
+    marginTop: theme.spacing.sm,
+    padding: theme.spacing.sm,
+    borderRadius: theme.radii.md,
+  },
+  commissionTitle: {
+    ...theme.typography.small,
+    fontWeight: '700',
+  },
+  commissionBody: {
+    ...theme.typography.small,
+    marginTop: 2,
+  },
   container: {
     marginTop: theme.spacing.sm,
     paddingTop: theme.spacing.sm,

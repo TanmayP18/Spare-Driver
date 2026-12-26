@@ -42,8 +42,8 @@ export const RELEASE_CONFIG = {
     foodAllowancePerDay: 500,
     outstationIncludedKmPerDay: 0,
     outstationExtraKmRate: 0,
-    bookingDeposit: 200,
-    depositDriverShare: 190,
+    bookingDeposit: 210,
+    depositDriverShare: 200,
     depositPlatformFee: 10,
     freeCancelHoursBeforeTrip: 8,
     nightAllowance: 0, // Explicitly removed

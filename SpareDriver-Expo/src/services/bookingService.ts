@@ -27,7 +27,7 @@ import {
   formatIsoToDisplay 
 } from '../utils/scheduleUtils';
 import { RateCardService } from './rateCardService';
-import { getCanonicalBookingStatus } from '../utils/pricingUtils';
+import { getCanonicalBookingStatus, resolveBookingDepositBreakdown } from '../utils/pricingUtils';
 import {
   BookingRuleError,
   MAX_REPLACEMENT_ATTEMPTS,
@@ -831,7 +831,7 @@ export const BookingService = {
         let recipientUid = updatedBooking.customerId;
 
         if (updatedBooking.status === 'awaiting_confirmation_payment') {
-          const dep = updatedBooking.confirmationDepositAmount ?? 200;
+          const dep = resolveBookingDepositBreakdown(updatedBooking).totalDeposit;
           title = 'Driver Accepted — Pay Deposit';
           message = `Driver accepted your trip on ${updatedBooking.date}. Pay ₹${dep} confirmation deposit within 30 mins to confirm.`;
           titleKey = 'notif_booking_payment_pending_title';
@@ -1011,7 +1011,7 @@ export const BookingService = {
   },
 
   /**
-   * Customer completes ₹200 confirmation deposit (Test Mode Demo or replacement credit carryover):
+   * Customer completes the confirmation deposit (Test Mode Demo or replacement credit carryover):
    * Atomically transitions booking -> `accepted`, sets `escrowStatus: 'held'`, writes schedule
    * block lock, and unlocks exact pickup details for the driver.
    */

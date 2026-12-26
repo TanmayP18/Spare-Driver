@@ -38,7 +38,7 @@ import { PrimaryButton } from '../../components/PrimaryButton';
 import { BookingService } from '../../services/bookingService';
 import { DriverService } from '../../services/driverService';
 import { Booking, DriverSummary } from '../../types';
-import { formatCurrency } from '../../utils/pricingUtils';
+import { CONFIRMATION_DEPOSIT, PLATFORM_FEE, formatCurrency } from '../../utils/pricingUtils';
 import {
   calculateMonthlyEarningsSummary,
   printMonthlyReport,
@@ -350,6 +350,9 @@ export const MonthlyEarningsReport = ({ navigation }: any) => {
           bg={colors.neutralSoft}
           fg={colors.neutralSoftText}
         />
+        <Text style={[styles.feeNote, { color: colors.textSecondary }]}>
+          {t('reportFeePaidByCustomerNote', { fee: formatCurrency(PLATFORM_FEE), total: formatCurrency(CONFIRMATION_DEPOSIT) })}
+        </Text>
       </View>
 
       {/* PRINT & SHARE (native Kotlin PDF hooks) */}
@@ -578,6 +581,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
 
+  feeNote: { ...theme.typography.small },
   actionRow: { flexDirection: 'row', gap: theme.spacing.sm, marginBottom: theme.spacing.lg },
   actionButton: { flex: 1 },
 

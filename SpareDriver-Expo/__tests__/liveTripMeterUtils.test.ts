@@ -113,6 +113,20 @@ describe('calculateLiveTripMeter (Feature 3)', () => {
     expect(at32h16m.balancePayableToDriver).toBe(2710);
   });
 
+  test('V2.5 booking deducts only the ₹200 advance, never the ₹10 platform fee', () => {
+    const m = calculateLiveTripMeter({
+      status: 'in_progress',
+      escrowStatus: 'held',
+      agreedPrice: 1000,
+      confirmationDepositAmount: 210,
+      platformFeeAmount: 10,
+      driverSettlementAmount: 200,
+    });
+    expect(m.driverDepositAdvance).toBe(200);
+    expect(m.platformFeePaid).toBe(10);
+    expect(m.balancePayableToDriver).toBe(800);
+  });
+
   test('food allowance is NEVER double-counted and ₹190 advance is deducted cleanly', () => {
     const b = makeInProgressBooking({ tripStartedAt: startIso });
     const m = calculateLiveTripMeter(b, minutesAfter(startIso, 180));

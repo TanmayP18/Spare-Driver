@@ -108,7 +108,7 @@ describe('bookingModeUtils (Feature 4)', () => {
     ).toBe(true);
   });
 
-  test('WhatsApp share text & flat ₹200 deposit invariant', () => {
+  test('WhatsApp share text & flat ₹210 deposit invariant', () => {
     const msg = buildWhatsAppShareText({
       mode: 'car_drop',
       driverName: 'Suresh',
@@ -122,8 +122,8 @@ describe('bookingModeUtils (Feature 4)', () => {
     expect(buildWhatsAppDeepLink('9822001122', msg)).toContain('https://wa.me/919822001122?text=');
 
     const deposit = calculateConfirmationDepositBreakdown(2500);
-    expect(deposit.totalDeposit).toBe(200);
-    expect(deposit.driverSettlementAdvance).toBe(190);
+    expect(deposit.totalDeposit).toBe(210);
+    expect(deposit.driverSettlementAdvance).toBe(200);
     expect(deposit.platformFee).toBe(10);
   });
 });

@@ -1,11 +1,16 @@
 import fs from 'fs';
 import path from 'path';
 import {
+  CONFIRMATION_DEPOSIT,
+  DRIVER_DEPOSIT_ADVANCE,
+  PLATFORM_FEE,
   calculateConfirmationDepositBreakdown,
   calculateHybridBookingBreakdown,
+  isLegacyDepositBooking,
   resolveBookingDepositBreakdown,
   resolveEscrowTerms,
 } from '../src/utils/pricingUtils';
+import { RELEASE_CONFIG } from '../src/config/release';
 import { translations } from '../src/i18n/translations';
 
 const expectInvariant = (b: { totalDeposit: number; driverSettlementAdvance: number; platformFee: number }) => {
@@ -25,30 +30,73 @@ describe('confirmation deposit breakdown', () => {
     const total = calculateHybridBookingBreakdown(params).totalEstimatedPrice;
     const b = calculateConfirmationDepositBreakdown(total);
     expectInvariant(b);
-    const terms = resolveEscrowTerms();
-    expect(b.totalDeposit).toBe(Math.min(terms.confirmationDepositAmount, total));
-    expect(b.platformFee).toBe(terms.platformFeeAmount);
+    expect(b.platformFee).toBe(10);
+    expect(b.driverSettlementAdvance + b.balanceToDriver).toBe(total);
+    expect(b.customerTotalOutlay).toBe(total + 10);
   });
 
-  it('uses the rate-card defaults (200 = 190 + 10) for a typical trip', () => {
-    expect(calculateConfirmationDepositBreakdown(1800)).toEqual({
-      totalDeposit: 200,
-      driverSettlementAdvance: 190,
+  it('charges 210 = 200 + 10 on a 1,000 trip and leaves the driver the whole fare', () => {
+    const b = calculateConfirmationDepositBreakdown(1000);
+    expect(b).toEqual({
+      totalDeposit: 210,
+      driverSettlementAdvance: 200,
       platformFee: 10,
+      balanceToDriver: 800,
+      customerTotalOutlay: 1010,
+    });
+    expect(b.driverSettlementAdvance + b.balanceToDriver).toBe(1000);
+  });
+
+  it('caps the advance at a small fare and never goes negative', () => {
+    expect(calculateConfirmationDepositBreakdown(150)).toEqual({
+      totalDeposit: 160,
+      driverSettlementAdvance: 150,
+      platformFee: 10,
+      balanceToDriver: 0,
+      customerTotalOutlay: 160,
+    });
+    for (const fare of [0, 5, 199, 200, 201, -50, NaN]) {
+      expectInvariant(calculateConfirmationDepositBreakdown(fare));
+    }
+  });
+
+  it('supports a waived platform fee', () => {
+    const b = calculateConfirmationDepositBreakdown(1000, { platformFeeWaived: true });
+    expect(b).toEqual({
+      totalDeposit: 200,
+      driverSettlementAdvance: 200,
+      platformFee: 0,
+      balanceToDriver: 800,
+      customerTotalOutlay: 1000,
     });
   });
 
-  it('caps the deposit at a tiny estimated total and never goes negative', () => {
-    expectInvariant(calculateConfirmationDepositBreakdown(150));
-    expect(calculateConfirmationDepositBreakdown(150).totalDeposit).toBe(150);
-    expect(calculateConfirmationDepositBreakdown(5)).toEqual({ totalDeposit: 5, driverSettlementAdvance: 0, platformFee: 5 });
-    expect(calculateConfirmationDepositBreakdown(NaN).totalDeposit).toBe(0);
+  it('ignores a pre-V2.5 deposit saved on the rate card', () => {
+    const terms = resolveEscrowTerms({ confirmationDepositAmount: 200, platformBookingFee: 10 } as any);
+    expect(terms.confirmationDepositAmount).toBe(210);
+    expect(terms.driverSettlementAmount).toBe(200);
+    expect(terms.platformFeeAmount).toBe(10);
   });
 
-  it('honours a custom rate card', () => {
-    const b = calculateConfirmationDepositBreakdown(5000, { confirmationDepositAmount: 500, platformBookingFee: 25 } as any);
-    expectInvariant(b);
-    expect(b.totalDeposit).toBe(resolveEscrowTerms({ confirmationDepositAmount: 500, platformBookingFee: 25 } as any).confirmationDepositAmount);
+  it('keeps the release config in step with the pricing constants', () => {
+    expect(RELEASE_CONFIG.pricing.bookingDeposit).toBe(CONFIRMATION_DEPOSIT);
+    expect(RELEASE_CONFIG.pricing.depositDriverShare).toBe(DRIVER_DEPOSIT_ADVANCE);
+    expect(RELEASE_CONFIG.pricing.depositPlatformFee).toBe(PLATFORM_FEE);
+  });
+
+  it('reads legacy, V2.5 and waived bookings from their own stored amounts', () => {
+    const legacy = { confirmationDepositAmount: 200, platformFeeAmount: 10, driverSettlementAmount: 190, agreedPrice: 1000 };
+    const current = { confirmationDepositAmount: 210, platformFeeAmount: 10, driverSettlementAmount: 200, agreedPrice: 1000 };
+    const waived = { confirmationDepositAmount: 200, platformFeeAmount: 0, driverSettlementAmount: 200, agreedPrice: 1000 };
+    const small = { confirmationDepositAmount: 160, platformFeeAmount: 10, driverSettlementAmount: 150, agreedPrice: 150 };
+    expect(resolveBookingDepositBreakdown(legacy)).toEqual({ totalDeposit: 200, driverSettlementAdvance: 190, platformFee: 10 });
+    expect(resolveBookingDepositBreakdown(current)).toEqual({ totalDeposit: 210, driverSettlementAdvance: 200, platformFee: 10 });
+    expect(resolveBookingDepositBreakdown(waived)).toEqual({ totalDeposit: 200, driverSettlementAdvance: 200, platformFee: 0 });
+    expect([legacy, current, waived, small].map((b) => isLegacyDepositBooking(b))).toEqual([true, false, false, false]);
+    // A small fare that was later extended is still a V2.5 booking.
+    expect(
+      isLegacyDepositBooking({ ...small, agreedPrice: 2000, extensionHistory: [{ previousTotalAmount: 150 }] as any })
+    ).toBe(false);
   });
 
   it('prefers amounts frozen on an existing booking', () => {
@@ -65,17 +113,19 @@ describe('confirmation deposit copy formatting (no double rupee signs)', () => {
 
   const languages = ['en', 'mr', 'hi'] as const;
   const depositTemplates = [
-    { key: 'awaitingDepositSubtitle', params: { deposit: 200 }, expected: ['₹200'] },
-    { key: 'confirmationDepositNowLabel', params: { driverShare: 190, fee: 10 }, expected: ['₹190', '₹10'] },
+    { key: 'awaitingDepositSubtitle', params: { deposit: 210 }, expected: ['₹210'] },
+    { key: 'cancelRefundPreviewFeeRetained', params: { amount: 200, fee: 10 }, expected: ['₹200', '₹10'] },
+    { key: 'cancelTripRefundNotice', params: { amount: 210 }, expected: ['₹210'] },
+    { key: 'driverPlatformSettlementLabel', params: { deposit: 210, fee: 10 }, expected: ['₹210', '₹10'] },
     {
       key: 'depositPolicyDisclosure',
-      params: { hours: 8, graceMins: 15, deposit: 200, driverShare: 190, fee: 10 },
-      expected: ['₹200', '₹190', '₹10'],
+      params: { hours: 8, graceMins: 15, deposit: 210, driverShare: 200, fee: 10 },
+      expected: ['₹210', '₹200', '₹10'],
     },
-    { key: 'payDepositTestModeBtn', params: { amount: 200 }, expected: ['₹200'] },
+    { key: 'payDepositTestModeBtn', params: { amount: 210 }, expected: ['₹210'] },
     { key: 'confirmWithCreditBtn', params: { amount: 200 }, expected: ['₹200'] },
     { key: 'cancelRefundPreviewFull', params: { amount: 200 }, expected: ['₹200'] },
-    { key: 'cancelRefundPreviewForfeit', params: { hours: 8, deposit: 200, driverShare: 190, fee: 10 }, expected: ['₹200', '₹190', '₹10'] },
+    { key: 'cancelRefundPreviewForfeit', params: { hours: 8, deposit: 210, driverShare: 200, fee: 10 }, expected: ['₹210', '₹200', '₹10'] },
     { key: 'escrowRefundAmountLine', params: { amount: 200 }, expected: ['₹200'] },
     { key: 'escrowCarryoverEligibleNote', params: { amount: 200 }, expected: ['₹200'] },
   ] as const;
@@ -98,7 +148,6 @@ describe('confirmation deposit copy formatting (no double rupee signs)', () => {
     );
     const rupeeKeys = [
       'awaitingDepositSubtitle',
-      'confirmationDepositNowLabel',
       'depositPolicyDisclosure',
       'payDepositTestModeBtn',
       'confirmWithCreditBtn',

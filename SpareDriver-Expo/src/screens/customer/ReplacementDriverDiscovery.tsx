@@ -132,7 +132,7 @@ export const ReplacementDriverDiscovery = ({ route, navigation }: any) => {
             <View style={styles.bannerTextWrap}>
               <Text style={[styles.bannerTitle, { color: colors.textPrimary }]}>
                 {t('replacementCreditBannerTitle', {
-                  amount: resolveBookingDepositBreakdown(originalBooking, originalBooking.rateCardSnapshot).totalDeposit,
+                  amount: resolveBookingDepositBreakdown(originalBooking).totalDeposit,
                 })}
               </Text>
               <Text style={[styles.bannerBody, { color: colors.textSecondary }]}>

@@ -2,6 +2,7 @@ import { getFirestore, collection, doc, getDoc, getDocs, updateDoc, query, where
 import { UserSummary, Report, AdminStats, DriverVerificationDocument } from '../types';
 import { NotificationService } from './notificationService';
 import { getLiveDriverRatings } from './driverRatingService';
+import { CONFIRMATION_DEPOSIT, DRIVER_DEPOSIT_ADVANCE } from '../utils/pricingUtils';
 
 export interface UserLiveActivity {
   avgRating: number;
@@ -189,7 +190,7 @@ export const AdminService = {
 
   /**
    * Resolves a disputed mid-trip escrow (held_under_dispute) by either refunding the
-   * ₹200 deposit to the customer or releasing ₹190 to the driver alongside resolving the report.
+   * full deposit to the customer or releasing the driver advance to the driver alongside resolving the report.
    */
   resolveDisputeEscrow: async (params: {
     reportId: string;
@@ -200,8 +201,8 @@ export const AdminService = {
   }): Promise<void> => {
     const db = getFirestore();
     const nowIso = new Date().toISOString();
-    const deposit = params.depositAmount ?? 200;
-    const settlement = params.driverSettlementAmount ?? 190;
+    const deposit = params.depositAmount ?? CONFIRMATION_DEPOSIT;
+    const settlement = params.driverSettlementAmount ?? DRIVER_DEPOSIT_ADVANCE;
 
     await updateDoc(doc(db, 'bookings', params.bookingId), {
       escrowStatus: params.resolution,

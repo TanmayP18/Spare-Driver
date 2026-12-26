@@ -92,7 +92,7 @@ function parseBonusInteger(raw: unknown): { ok: true; value: number } | { ok: fa
  * Pure calculator for mutual trip extensions.
  * Strictly reads daily rates & food allowance from `booking.rateCardSnapshot`
  * (never live driver rates, and ZERO ₹3/km extra distance surcharge).
- * Deposit remains flat ₹200 (₹190 driver advance + ₹10 platform fee).
+ * The deposit already stored on the booking never changes; only the driver advance is deducted.
  */
 export function calculateTripExtensionQuote(
   booking: Booking,
@@ -154,10 +154,10 @@ export function calculateTripExtensionQuote(
   );
   const proposedTotalAmount = currentTotalAmount + proposedExtraAmount;
 
-  // Deposit stays flat ₹200 (₹190 driver advance + ₹10 platform fee)
+  // Extensions add no new deposit; legacy bookings keep their stored ₹190 advance.
   const depositPaid =
     booking.escrowStatus === 'held' || (booking.confirmationDepositAmount ?? 0) > 0;
-  const depositBreakdown = resolveBookingDepositBreakdown(booking, snap);
+  const depositBreakdown = resolveBookingDepositBreakdown(booking);
   const depositTotal = depositPaid ? depositBreakdown.totalDeposit : 0;
   const driverDepositAdvance = depositPaid ? depositBreakdown.driverSettlementAdvance : 0;
   const platformFee = depositPaid ? depositBreakdown.platformFee : 0;
@@ -265,7 +265,7 @@ export interface EffectiveBookingPricing {
 
 /**
  * Single source of truth for displaying a booking's effective fare, approved
- * extension total, flat confirmation deposit split (₹200 = ₹190 adv + ₹10 fee),
+ * extension total, the booking's stored deposit split (standard ₹210 = ₹200 adv + ₹10 fee),
  * and remaining direct balance payable to the driver across ALL Customer & Driver screens.
  */
 export function getEffectiveBookingPricing(
@@ -319,7 +319,7 @@ export function getEffectiveBookingPricing(
     booking.escrowStatus === 'released_to_driver' ||
     booking.escrowStatus === 'forfeited_to_driver' ||
     (booking.confirmationDepositAmount ?? 0) > 0;
-  const depositBreakdown = resolveBookingDepositBreakdown(booking, booking.rateCardSnapshot);
+  const depositBreakdown = resolveBookingDepositBreakdown(booking);
   const depositTotal = depositPaid ? depositBreakdown.totalDeposit : 0;
   const driverDepositAdvance = depositPaid ? depositBreakdown.driverSettlementAdvance : 0;
   const platformFee = depositPaid ? depositBreakdown.platformFee : 0;

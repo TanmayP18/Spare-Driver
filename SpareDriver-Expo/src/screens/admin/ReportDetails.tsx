@@ -87,7 +87,7 @@ export const ReportDetails = ({ route, navigation }: any) => {
 
   const handleResolveEscrow = (resolution: 'refunded_to_customer' | 'released_to_driver') => {
     if (actionLoading || !linkedBooking) return;
-    const breakdown = resolveBookingDepositBreakdown(linkedBooking, linkedBooking.rateCardSnapshot);
+    const breakdown = resolveBookingDepositBreakdown(linkedBooking);
     const depositAmt = breakdown.totalDeposit;
     const settleAmt = linkedBooking.driverSettlementAmount ?? breakdown.driverSettlementAdvance;
     const confirmMsg =
@@ -162,7 +162,7 @@ export const ReportDetails = ({ route, navigation }: any) => {
     </AppCard>
   );
 
-  const depositBreakdown = resolveBookingDepositBreakdown(linkedBooking, linkedBooking?.rateCardSnapshot);
+  const depositBreakdown = resolveBookingDepositBreakdown(linkedBooking);
   const depositAmt = depositBreakdown.totalDeposit;
   const settleAmt = linkedBooking?.driverSettlementAmount ?? depositBreakdown.driverSettlementAdvance;
 

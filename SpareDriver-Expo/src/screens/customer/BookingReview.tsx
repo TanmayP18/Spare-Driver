@@ -13,12 +13,10 @@ import {
   MapPin,
   ShieldCheck,
   Star,
-  Wallet,
 } from 'lucide-react-native';
 import { theme, makeShadow } from '../../theme';
 import { AppCard } from '../../components/AppCard';
 import { Avatar } from '../../components/Avatar';
-import { IconBadge } from '../../components/IconBadge';
 import { SectionHeader } from '../../components/SectionHeader';
 import { getRatingLabel } from '../../utils/driverReviewRatings';
 import { PrimaryButton } from '../../components/PrimaryButton';
@@ -32,7 +30,7 @@ import {
 import { buildDriverRateCardSnapshot, resolveDriverRateCard, getAdminMinRates } from '../../utils/rateCardUtils';
 import { RateCardService } from '../../services/rateCardService';
 import { StandardRateCard, TransmissionType, TripDirection, TripLocation, VehicleType } from '../../types';
-import { FareBreakdownRows, getVehicleLabelKey } from '../../components/FareBreakdownRows';
+import { FareBreakdownRows, UpfrontPaymentBreakdown, getVehicleLabelKey } from '../../components/FareBreakdownRows';
 import { OutstationHaltCard } from '../../components/OutstationHaltCard';
 import {
   createInitialHaltAgreement,
@@ -140,7 +138,7 @@ export const BookingReview = ({ route, navigation }: any) => {
     rateCard: driverRateSnapshot,
   });
   const estimatedCost = breakdown.totalEstimatedPrice;
-  const deposit = calculateConfirmationDepositBreakdown(estimatedCost, driverRateSnapshot);
+  const deposit = calculateConfirmationDepositBreakdown(estimatedCost);
 
   const bookingMode: BookingMode = searchParams.bookingMode || 'self';
   const guardianDetails: GuardianDetails | undefined = searchParams.guardianDetails;
@@ -529,25 +527,16 @@ export const BookingReview = ({ route, navigation }: any) => {
             {`${t('baseDriverWageLabel')}: ${formatCurrency(breakdown.baseDriverWage)}${breakdown.fixedAddonsTotal > 0 ? ` + ${t('fixedAllowancesTotalLabel')}: ${formatCurrency(breakdown.fixedAddonsTotal)}` : ''}`}
           </Text>
 
-          {/* Escrow split callout */}
-          <View style={[styles.escrowBox, { backgroundColor: colors.surfaceTinted, borderColor: colors.borderSubtle }]}>
-            <View style={styles.escrowHead}>
-              <IconBadge icon={Wallet} tone="primary" size="sm" />
-              <Text style={[styles.escrowTitle, { color: colors.textPrimary }]}>{t('advanceDeposit')}</Text>
-              <Text style={[styles.escrowAmount, { color: colors.primary }]}>
-                {formatCurrency(deposit.totalDeposit)}
-              </Text>
-            </View>
-            <View style={styles.escrowSplitRow}>
-              <Text style={[styles.escrowSplitLabel, { color: colors.textSecondary }]}>{t('bk5_escrowDriverShare', { amount: formatCurrency(deposit.driverSettlementAdvance) })}</Text>
-              <Text style={[styles.escrowSplitValue, { color: colors.textPrimary }]}>{formatCurrency(deposit.driverSettlementAdvance)}</Text>
-            </View>
-            <View style={styles.escrowSplitRow}>
-              <Text style={[styles.escrowSplitLabel, { color: colors.textSecondary }]}>{t('platformFeesShort')}</Text>
-              <Text style={[styles.escrowSplitValue, { color: colors.textPrimary }]}>{formatCurrency(deposit.platformFee)}</Text>
-            </View>
-            <Text style={[styles.escrowNote, { color: colors.textSecondary }]}>{t('bk5_escrowWhen', { amount: formatCurrency(deposit.totalDeposit) })}</Text>
-          </View>
+          <UpfrontPaymentBreakdown
+            t={t}
+            audience="customer"
+            tripFare={estimatedCost}
+            driverSettlementAdvance={deposit.driverSettlementAdvance}
+            platformFee={deposit.platformFee}
+            totalDeposit={deposit.totalDeposit}
+            balanceToDriver={deposit.balanceToDriver}
+          />
+          <Text style={[styles.escrowNote, { color: colors.textSecondary }]}>{t('bk5_escrowWhen', { amount: formatCurrency(deposit.totalDeposit) })}</Text>
         </AppCard>
 
         {/* Policy banner */}
@@ -555,7 +544,11 @@ export const BookingReview = ({ route, navigation }: any) => {
           <ShieldCheck size={18} color={colors.infoSoftText} />
           <View style={styles.flex}>
             <Text style={[styles.bannerTitle, { color: colors.infoSoftText }]}>{t('cancellationPolicy')}</Text>
-            <Text style={[styles.bannerBody, { color: colors.infoSoftText }]}>{t('bk5_policyBody')}</Text>
+            <Text style={[styles.bannerBody, { color: colors.infoSoftText }]}>{t('bk5_policyBody', {
+              advance: formatCurrency(deposit.driverSettlementAdvance),
+              fee: formatCurrency(deposit.platformFee),
+              total: formatCurrency(deposit.totalDeposit),
+            })}</Text>
           </View>
         </View>
 
@@ -724,23 +717,6 @@ const styles = StyleSheet.create({
   totalLabel: { ...theme.typography.label, flex: 1 },
   totalValue: { ...theme.typography.heading, ...theme.tabularNums, flexShrink: 0 },
   totalSplit: { ...theme.typography.micro, marginTop: theme.spacing.xs },
-  escrowBox: {
-    marginTop: theme.spacing.md,
-    padding: theme.spacing.md,
-    borderRadius: theme.radii.md,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  escrowHead: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, marginBottom: theme.spacing.sm },
-  escrowTitle: { ...theme.typography.label, flex: 1 },
-  escrowAmount: { ...theme.typography.subheading, ...theme.tabularNums, flexShrink: 0 },
-  escrowSplitRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: theme.spacing.xxs,
-    gap: theme.spacing.md,
-  },
-  escrowSplitLabel: { ...theme.typography.small, flex: 1 },
-  escrowSplitValue: { ...theme.typography.small, ...theme.tabularNums, flexShrink: 0 },
   escrowNote: { ...theme.typography.micro, marginTop: theme.spacing.sm },
   banner: {
     flexDirection: 'row',

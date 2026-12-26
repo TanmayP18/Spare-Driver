@@ -6,6 +6,7 @@ import {
   buildStandardAcceptanceUpdate,
   buildStatusUpdate,
   buildTripCompletionConfirmation,
+  calculateCancellationRefundBreakdown,
   evaluateCancellationRefundPolicy,
   occupiesDriverSchedule,
 } from '../src/utils/bookingStateMachine';
@@ -84,19 +85,19 @@ const baseBooking = (overrides: Partial<Booking> = {}): Booking => ({
   ...overrides,
 });
 
-describe('Phase 6A — ₹200 Escrow Deposit, Policy Matrix, Monthly Split, Razorpay Guard & DigiLocker Sandbox', () => {
+describe('Phase 6A — ₹210 Escrow Deposit, Policy Matrix, Monthly Split, Razorpay Guard & DigiLocker Sandbox', () => {
   describe('1. Escrow Terms Resolution & Deposit Split Defaults', () => {
-    it('resolves ₹200 deposit, ₹10 fee, ₹190 driver settlement, 8h/15m/30m defaults', () => {
+    it('resolves ₹210 deposit, ₹10 fee, ₹200 driver settlement, 8h/15m/30m defaults', () => {
       const terms = resolveEscrowTerms(DEFAULT_STANDARD_RATE_CARD);
-      expect(terms.confirmationDepositAmount).toBe(200);
+      expect(terms.confirmationDepositAmount).toBe(210);
       expect(terms.platformFeeAmount).toBe(10);
-      expect(terms.driverSettlementAmount).toBe(190);
+      expect(terms.driverSettlementAmount).toBe(200);
       expect(terms.freeCancellationHours).toBe(8);
       expect(terms.sameDayGraceMinutes).toBe(15);
       expect(terms.paymentWindowMinutes).toBe(30);
     });
 
-    it('honors custom Admin rate card overrides', () => {
+    it('honors Admin window overrides but keeps the deposit split fixed', () => {
       const custom = resolveEscrowTerms({
         ...DEFAULT_STANDARD_RATE_CARD,
         confirmationDepositAmount: 300,
@@ -105,9 +106,9 @@ describe('Phase 6A — ₹200 Escrow Deposit, Policy Matrix, Monthly Split, Razo
         sameDayGraceMinutes: 20,
         paymentWindowMinutes: 45,
       });
-      expect(custom.confirmationDepositAmount).toBe(300);
-      expect(custom.platformFeeAmount).toBe(25);
-      expect(custom.driverSettlementAmount).toBe(275);
+      expect(custom.confirmationDepositAmount).toBe(210);
+      expect(custom.platformFeeAmount).toBe(10);
+      expect(custom.driverSettlementAmount).toBe(200);
       expect(custom.freeCancellationHours).toBe(12);
       expect(custom.sameDayGraceMinutes).toBe(20);
       expect(custom.paymentWindowMinutes).toBe(45);
@@ -121,9 +122,9 @@ describe('Phase 6A — ₹200 Escrow Deposit, Policy Matrix, Monthly Split, Razo
 
       expect(update.status).toBe('awaiting_confirmation_payment');
       expect(update.escrowStatus).toBe('pending_payment');
-      expect(update.confirmationDepositAmount).toBe(200);
+      expect(update.confirmationDepositAmount).toBe(210);
       expect(update.platformFeeAmount).toBe(10);
-      expect(update.driverSettlementAmount).toBe(190);
+      expect(update.driverSettlementAmount).toBe(200);
       expect(update.collectFromCustomerAmount).toBe(1100);
       expect(update.paymentDeadlineAt).toBe('2026-12-18T10:30:00.000Z');
 
@@ -210,7 +211,84 @@ describe('Phase 6A — ₹200 Escrow Deposit, Policy Matrix, Monthly Split, Razo
       expect(update.status).toBe('awaiting_confirmation_payment');
       expect(update.escrowStatus).toBe('pending_payment');
       expect(update.agreedPrice).toBe(1600); // 1100 wage + 500 food
-      expect(update.collectFromCustomerAmount).toBe(1400); // 1600 - 200 deposit
+      expect(update.collectFromCustomerAmount).toBe(1400); // 1600 - 200 driver advance
+    });
+  });
+
+  describe('V2.5 cancellation refunds (₹210 = ₹200 + ₹10)', () => {
+    const startMs = new Date(2026, 11, 20, 9, 0, 0).getTime();
+    const HOUR = 60 * 60 * 1000;
+    const at = (hoursBeforeStart: number) => new Date(startMs - hoursBeforeStart * HOUR);
+    const held = (overrides: Partial<Booking> = {}): Booking =>
+      baseBooking({
+        status: 'accepted',
+        escrowStatus: 'held',
+        confirmationDepositAmount: 210,
+        platformFeeAmount: 10,
+        driverSettlementAmount: 200,
+        agreedPrice: 1000,
+        startDate: '2026-12-20',
+        date: '2026-12-20',
+        startTime: '09:00 AM',
+        paidAt: at(48).toISOString(),
+        ...overrides,
+      });
+
+    it.each([24, 8])('customer cancels %ih before start: ₹200 back, ₹10 kept', (hours) => {
+      expect(calculateCancellationRefundBreakdown(held(), 'customer', at(hours))).toEqual({
+        customerRefundAmount: 200,
+        retainedPlatformFee: 10,
+        driverPayoutAmount: 0,
+        isFreeWindow: true,
+        reasonCode: 'free_cancel_over_8h',
+      });
+    });
+
+    it('customer cancels a same-day booking inside the 15m grace: ₹200 back, ₹10 kept', () => {
+      const b = held({ paidAt: at(4).toISOString() });
+      const tenMinutesLater = new Date(at(4).getTime() + 10 * 60 * 1000);
+      expect(calculateCancellationRefundBreakdown(b, 'customer', tenMinutesLater)).toEqual({
+        customerRefundAmount: 200,
+        retainedPlatformFee: 10,
+        driverPayoutAmount: 0,
+        isFreeWindow: true,
+        reasonCode: 'same_day_grace_15m',
+      });
+    });
+
+    it('customer cancels late: ₹200 goes to the driver, ₹10 kept', () => {
+      expect(calculateCancellationRefundBreakdown(held(), 'customer', at(7.9))).toEqual({
+        customerRefundAmount: 0,
+        retainedPlatformFee: 10,
+        driverPayoutAmount: 200,
+        isFreeWindow: false,
+        reasonCode: 'late_cancel_forfeited',
+      });
+    });
+
+    it.each([24, 1])('driver cancels %ih before start: full ₹210 back', (hours) => {
+      expect(calculateCancellationRefundBreakdown(held(), 'driver', at(hours))).toEqual({
+        customerRefundAmount: 210,
+        retainedPlatformFee: 0,
+        driverPayoutAmount: 0,
+        isFreeWindow: false,
+        reasonCode: 'driver_cancelled_refund',
+      });
+    });
+
+    it('writes the previewed amounts to the booking', () => {
+      const byCustomer = buildStatusUpdate(held(), 'cancelled_by_customer', 'customer', at(24).toISOString());
+      expect(byCustomer).toMatchObject({ escrowStatus: 'refunded_to_customer', refundAmount: 200, driverCompensationAmount: 0 });
+      const byDriver = buildStatusUpdate(held(), 'cancelled_by_driver', 'driver', at(1).toISOString());
+      expect(byDriver).toMatchObject({ escrowStatus: 'refunded_to_customer', refundAmount: 210 });
+    });
+
+    it('monthly statement gives the driver 100% of the fare', () => {
+      const done = held({ id: 'bk_v25', status: 'completed', escrowStatus: 'released_to_driver', foodAllowanceAmount: 0 });
+      const summary = calculateMonthlyEarningsSummary([done], { id: 'drv_6a' }, 2026, 12);
+      expect(summary.totalDirectCashUpiCollected).toBe(800);
+      expect(summary.totalPlatformSettlements).toBe(200);
+      expect(summary.totalGrossRevenue).toBe(1000);
     });
   });
 
@@ -237,7 +315,7 @@ describe('Phase 6A — ₹200 Escrow Deposit, Policy Matrix, Monthly Split, Razo
       expect(res.refundAmount).toBe(0);
     });
 
-    it('customer cancel >8 hours before start yields 100% ₹200 refund', () => {
+    it('customer cancel >8 hours before start yields 100% ₹200 refund on a pre-V2.5 booking', () => {
       const b = heldAccepted(); // starts 2026-12-20 09:00 IST (03:30 UTC)
       const cancelTime = '2026-12-19T10:00:00.000Z'; // > 17h before start
       const policy = evaluateCancellationRefundPolicy(b, 'customer', cancelTime);

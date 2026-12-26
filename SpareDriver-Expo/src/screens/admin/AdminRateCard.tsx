@@ -15,7 +15,7 @@ import { AppCard } from '../../components/AppCard';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { IconBadge, IconBadgeTone } from '../../components/IconBadge';
 import { RateCardService, DEFAULT_STANDARD_RATE_CARD } from '../../services/rateCardService';
-import { formatCurrency } from '../../utils/pricingUtils';
+import { CONFIRMATION_DEPOSIT, DRIVER_DEPOSIT_ADVANCE, PLATFORM_FEE, formatCurrency } from '../../utils/pricingUtils';
 import { FOOD_ALLOWANCE_PER_DAY, MAX_DAILY_RATE_CAP, MIN_ADMIN_FLOOR_RATE, validateAdminMinRates } from '../../utils/rateCardUtils';
 import { StandardRateCard } from '../../types';
 import { getAuth } from '@react-native-firebase/auth';
@@ -39,8 +39,6 @@ export const AdminRateCard = ({ navigation }: any) => {
   const [outstationOneWayReturnAllowance, setOutstationOneWayReturnAllowance] = useState(String(DEFAULT_STANDARD_RATE_CARD.outstationOneWayReturnAllowance));
   const [suvMultiplier, setSuvMultiplier] = useState(String(DEFAULT_STANDARD_RATE_CARD.suvMultiplier));
   const [luxuryMultiplier, setLuxuryMultiplier] = useState(String(DEFAULT_STANDARD_RATE_CARD.luxuryMultiplier));
-  const [confirmationDepositAmount, setConfirmationDepositAmount] = useState(String(DEFAULT_STANDARD_RATE_CARD.confirmationDepositAmount));
-  const [platformBookingFee, setPlatformBookingFee] = useState(String(DEFAULT_STANDARD_RATE_CARD.platformBookingFee));
   const [freeCancellationHours, setFreeCancellationHours] = useState(String(DEFAULT_STANDARD_RATE_CARD.freeCancellationHours));
   const [sameDayGraceMinutes, setSameDayGraceMinutes] = useState(String(DEFAULT_STANDARD_RATE_CARD.sameDayGraceMinutes));
   const [paymentWindowMinutes, setPaymentWindowMinutes] = useState(String(DEFAULT_STANDARD_RATE_CARD.paymentWindowMinutes));
@@ -80,8 +78,6 @@ export const AdminRateCard = ({ navigation }: any) => {
     setOutstationOneWayReturnAllowance(String(card.outstationOneWayReturnAllowance ?? DEFAULT_STANDARD_RATE_CARD.outstationOneWayReturnAllowance));
     setSuvMultiplier(String(card.suvMultiplier ?? DEFAULT_STANDARD_RATE_CARD.suvMultiplier));
     setLuxuryMultiplier(String(card.luxuryMultiplier ?? DEFAULT_STANDARD_RATE_CARD.luxuryMultiplier));
-    setConfirmationDepositAmount(String(card.confirmationDepositAmount ?? DEFAULT_STANDARD_RATE_CARD.confirmationDepositAmount));
-    setPlatformBookingFee(String(card.platformBookingFee ?? DEFAULT_STANDARD_RATE_CARD.platformBookingFee));
     setFreeCancellationHours(String(card.freeCancellationHours ?? DEFAULT_STANDARD_RATE_CARD.freeCancellationHours));
     setSameDayGraceMinutes(String(card.sameDayGraceMinutes ?? DEFAULT_STANDARD_RATE_CARD.sameDayGraceMinutes));
     setPaymentWindowMinutes(String(card.paymentWindowMinutes ?? DEFAULT_STANDARD_RATE_CARD.paymentWindowMinutes));
@@ -100,8 +96,6 @@ export const AdminRateCard = ({ navigation }: any) => {
     const oneWayReturn = parseFloat(outstationOneWayReturnAllowance);
     const suvMultVal = parseFloat(suvMultiplier);
     const luxuryMultVal = parseFloat(luxuryMultiplier);
-    const depositAmtVal = parseFloat(confirmationDepositAmount);
-    const platformFeeVal = parseFloat(platformBookingFee);
     const freeCancelHrsVal = parseFloat(freeCancellationHours);
     const graceMinsVal = parseFloat(sameDayGraceMinutes);
     const payWinMinsVal = parseFloat(paymentWindowMinutes);
@@ -149,14 +143,6 @@ export const AdminRateCard = ({ navigation }: any) => {
       appAlert(t('error'), t('errMultiplierMinOne'), undefined, { variant: 'warning' });
       return;
     }
-    if (isNaN(depositAmtVal) || depositAmtVal < 50) {
-      appAlert(t('error'), t('errDepositMin50'), undefined, { variant: 'warning' });
-      return;
-    }
-    if (isNaN(platformFeeVal) || platformFeeVal < 0 || platformFeeVal >= depositAmtVal) {
-      appAlert(t('error'), t('errPlatformFeeRange'), undefined, { variant: 'warning' });
-      return;
-    }
     if (isNaN(freeCancelHrsVal) || freeCancelHrsVal < 1) {
       appAlert(t('error'), t('errFreeCancelHoursMin1'), undefined, { variant: 'warning' });
       return;
@@ -186,8 +172,8 @@ export const AdminRateCard = ({ navigation }: any) => {
           outstationExtraKmRate: 0,
           suvMultiplier: Math.round(suvMultVal * 100) / 100,
           luxuryMultiplier: Math.round(luxuryMultVal * 100) / 100,
-          confirmationDepositAmount: Math.round(depositAmtVal),
-          platformBookingFee: Math.round(platformFeeVal),
+          confirmationDepositAmount: CONFIRMATION_DEPOSIT,
+          platformBookingFee: PLATFORM_FEE,
           freeCancellationHours: Math.round(freeCancelHrsVal),
           sameDayGraceMinutes: Math.round(graceMinsVal),
           paymentWindowMinutes: Math.round(payWinMinsVal),
@@ -326,8 +312,13 @@ export const AdminRateCard = ({ navigation }: any) => {
 
         {renderSection(t('adminRateSec5'), Wallet, 'primary', (
           <>
-            {renderField(t('confirmationDepositField'), confirmationDepositAmount, setConfirmationDepositAmount, String(DEFAULT_STANDARD_RATE_CARD.confirmationDepositAmount))}
-            {renderField(t('platformBookingFeeField'), platformBookingFee, setPlatformBookingFee, String(DEFAULT_STANDARD_RATE_CARD.platformBookingFee))}
+            <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
+              {t('adminDepositFixedNote', {
+                total: formatCurrency(CONFIRMATION_DEPOSIT),
+                advance: formatCurrency(DRIVER_DEPOSIT_ADVANCE),
+                fee: formatCurrency(PLATFORM_FEE),
+              })}
+            </Text>
             {renderField(t('freeCancellationHoursField'), freeCancellationHours, setFreeCancellationHours, String(DEFAULT_STANDARD_RATE_CARD.freeCancellationHours))}
             {renderField(t('sameDayGraceMinutesField'), sameDayGraceMinutes, setSameDayGraceMinutes, String(DEFAULT_STANDARD_RATE_CARD.sameDayGraceMinutes))}
             {renderField(t('paymentWindowMinutesField'), paymentWindowMinutes, setPaymentWindowMinutes, String(DEFAULT_STANDARD_RATE_CARD.paymentWindowMinutes))}

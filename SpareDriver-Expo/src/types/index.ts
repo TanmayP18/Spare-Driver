@@ -32,8 +32,8 @@ export interface StandardRateCard {
   suvMultiplier?: number;                   // e.g. 1.15
   luxuryMultiplier?: number;                // e.g. 1.30
   // Phase 6A Deposit Escrow & Cancellation Window Defaults
-  confirmationDepositAmount?: number;       // e.g. 200
-  platformBookingFee?: number;              // e.g. 10 (driver keeps deposit - fee = 190)
+  confirmationDepositAmount?: number;       // e.g. 210 (200 driver advance + 10 platform fee)
+  platformBookingFee?: number;              // e.g. 10 (paid by the customer on top of the fare)
   freeCancellationHours?: number;           // e.g. 8
   sameDayGraceMinutes?: number;             // e.g. 15
   paymentWindowMinutes?: number;            // e.g. 30

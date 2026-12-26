@@ -55,7 +55,7 @@ import {
 } from '../../utils/handoverSafetyUtils';
 import { RazorpayCheckoutModal } from '../../components/RazorpayCheckoutModal';
 import { TripMapView } from '../../components/TripMapView';
-import { FareBreakdownRows, getVehicleLabelKey } from '../../components/FareBreakdownRows';
+import { FareBreakdownRows, UpfrontPaymentBreakdown, getVehicleLabelKey } from '../../components/FareBreakdownRows';
 import {
   computeNegotiatedBookingTotal,
   formatCurrency,
@@ -64,7 +64,7 @@ import {
   resolveEscrowTerms,
   resolveBookingDepositBreakdown,
 } from '../../utils/pricingUtils';
-import { evaluateCancellationRefundPolicy } from '../../utils/bookingStateMachine';
+import { calculateCancellationRefundBreakdown } from '../../utils/bookingStateMachine';
 import { isValidCoordinate, manualLocation, mapsUrlFor } from '../../utils/locationUtils';
 import { doc, getFirestore, onSnapshot } from '@react-native-firebase/firestore';
 import { useAppTheme } from '../../context/ThemeContext';
@@ -400,16 +400,21 @@ export const BookingDetails = ({ route, navigation }: any) => {
       (booking.confirmationDepositAmount || booking.escrowStatus === 'held')
     ) {
       const terms = resolveEscrowTerms(booking.rateCardSnapshot);
-      const depositAmt = resolveBookingDepositBreakdown(booking, booking.rateCardSnapshot).totalDeposit;
-      const preview = evaluateCancellationRefundPolicy(booking, 'customer', new Date().toISOString());
-      if (preview.refundAmount > 0) {
-        confirmMsg = t('cancelRefundPreviewFull', { amount: preview.refundAmount });
+      const depositAmt = resolveBookingDepositBreakdown(booking).totalDeposit;
+      const preview = calculateCancellationRefundBreakdown(booking, 'customer');
+      if (preview.isFreeWindow && preview.retainedPlatformFee > 0) {
+        confirmMsg = t('cancelRefundPreviewFeeRetained', {
+          amount: preview.customerRefundAmount,
+          fee: preview.retainedPlatformFee,
+        });
+      } else if (preview.isFreeWindow) {
+        confirmMsg = t('cancelRefundPreviewFull', { amount: preview.customerRefundAmount });
       } else {
         confirmMsg = t('cancelRefundPreviewForfeit', {
           deposit: depositAmt,
           hours: terms.freeCancellationHours,
-          driverShare: preview.driverCompensationAmount,
-          fee: preview.platformFeeRetained,
+          driverShare: preview.driverPayoutAmount,
+          fee: preview.retainedPlatformFee,
         });
       }
     }
@@ -714,7 +719,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
 
   // Escrow terms (used by the awaiting-payment card and the status hero countdown)
   const terms = resolveEscrowTerms(booking.rateCardSnapshot);
-  const depositBreakdown = resolveBookingDepositBreakdown(booking, booking.rateCardSnapshot);
+  const depositBreakdown = resolveBookingDepositBreakdown(booking);
   const depositAmt = effectivePricing.depositTotal || depositBreakdown.totalDeposit;
   const feeAmt = effectivePricing.platformFee || depositBreakdown.platformFee;
   const driverShare = effectivePricing.driverDepositAdvance || depositBreakdown.driverSettlementAdvance;
@@ -896,15 +901,15 @@ export const BookingDetails = ({ route, navigation }: any) => {
               </View>
             </View>
 
-            <View style={[styles.moneyBox, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-              <MoneyRow label={t('agreedBookingTotalLabel')} value={formatCurrency(displayTotal)} />
-              <MoneyRow
-                label={t('confirmationDepositNowLabel', { driverShare, fee: feeAmt })}
-                value={formatCurrency(depositAmt)}
-                strong
-              />
-              <MoneyRow label={t('remainingDirectPayLabel')} value={formatCurrency(collectRemaining)} />
-            </View>
+            <UpfrontPaymentBreakdown
+              t={t}
+              audience="customer"
+              tripFare={displayTotal}
+              driverSettlementAdvance={driverShare}
+              platformFee={feeAmt}
+              totalDeposit={depositAmt}
+              balanceToDriver={collectRemaining}
+            />
 
             <TouchableOpacity
               style={styles.policyRow}
@@ -1372,6 +1377,9 @@ export const BookingDetails = ({ route, navigation }: any) => {
               <Text style={[styles.sectionTitle, styles.flex1, { color: colors.textPrimary }]}>{t('escrowSummaryTitle')}</Text>
             </View>
             <MoneyRow label={t('escrowStatusLabel')} value={booking.escrowStatus.replace(/_/g, ' ').toUpperCase()} />
+            <MoneyRow label={t('driverSettlementAdvanceLabel')} value={formatCurrency(driverShare)} />
+            <MoneyRow label={t('platformConvenienceFeeLabel')} value={formatCurrency(feeAmt)} />
+            <MoneyRow label={t('totalPaidUpfrontLabel')} value={formatCurrency(depositAmt)} strong />
             {booking.refundAmount !== undefined && booking.refundAmount !== null ? (
               <Text style={[styles.actionBody, { color: colors.textSecondary }]}>
                 {t('escrowRefundAmountLine', { amount: booking.refundAmount })}

@@ -7,6 +7,13 @@ import {
   VehicleType,
 } from '../types';
 
+/** Standard driver settlement advance inside the confirmation deposit (INR). */
+export const DRIVER_DEPOSIT_ADVANCE = 200;
+/** Flat platform convenience fee paid by the customer on top of the trip fare (INR). */
+export const PLATFORM_FEE = 10;
+/** Standard amount the customer pays to confirm a booking (INR). */
+export const CONFIRMATION_DEPOSIT = DRIVER_DEPOSIT_ADVANCE + PLATFORM_FEE;
+
 export const DEFAULT_STANDARD_RATE_CARD: StandardRateCard = {
   version: '1.0',
   effectiveDate: '2026-10-01T00:00:00.000Z',
@@ -29,8 +36,8 @@ export const DEFAULT_STANDARD_RATE_CARD: StandardRateCard = {
   outstationExtraKmRate: 0,
   suvMultiplier: 1.15,
   luxuryMultiplier: 1.3,
-  confirmationDepositAmount: 200,
-  platformBookingFee: 10,
+  confirmationDepositAmount: CONFIRMATION_DEPOSIT,
+  platformBookingFee: PLATFORM_FEE,
   freeCancellationHours: 8,
   sameDayGraceMinutes: 15,
   paymentWindowMinutes: 30,
@@ -49,28 +56,21 @@ export const DEFAULT_RATES = {
   OUTSTATION_EXTRA_KM_RATE: DEFAULT_STANDARD_RATE_CARD.outstationExtraKmRate ?? 3,
   SUV_MULTIPLIER: DEFAULT_STANDARD_RATE_CARD.suvMultiplier ?? 1.15,
   LUXURY_MULTIPLIER: DEFAULT_STANDARD_RATE_CARD.luxuryMultiplier ?? 1.3,
-  CONFIRMATION_DEPOSIT: DEFAULT_STANDARD_RATE_CARD.confirmationDepositAmount ?? 200,
-  PLATFORM_BOOKING_FEE: DEFAULT_STANDARD_RATE_CARD.platformBookingFee ?? 10,
+  CONFIRMATION_DEPOSIT: CONFIRMATION_DEPOSIT,
+  PLATFORM_BOOKING_FEE: PLATFORM_FEE,
   FREE_CANCELLATION_HOURS: DEFAULT_STANDARD_RATE_CARD.freeCancellationHours ?? 8,
   SAME_DAY_GRACE_MINUTES: DEFAULT_STANDARD_RATE_CARD.sameDayGraceMinutes ?? 15,
   PAYMENT_WINDOW_MINUTES: DEFAULT_STANDARD_RATE_CARD.paymentWindowMinutes ?? 30,
 };
 
 /**
- * Resolves confirmation deposit, platform fee, driver net settlement, and window rules.
+ * Resolves the standard deposit split plus the cancellation / payment windows.
+ *
+ * Only the windows are read from the rate card. The deposit split is fixed platform policy, so a
+ * rate card saved before V2.5 (200 total with the fee carved out of it) can never bring back the
+ * old split on a new booking.
  */
 export function resolveEscrowTerms(rateCard?: StandardRateCard) {
-  const confirmationDepositAmount = Math.round(
-    rateCard?.confirmationDepositAmount ??
-      DEFAULT_STANDARD_RATE_CARD.confirmationDepositAmount ??
-      200
-  );
-  const platformFeeAmount = Math.round(
-    rateCard?.platformBookingFee ??
-      DEFAULT_STANDARD_RATE_CARD.platformBookingFee ??
-      10
-  );
-  const driverSettlementAmount = Math.max(0, confirmationDepositAmount - platformFeeAmount);
   const freeCancellationHours =
     rateCard?.freeCancellationHours ??
     DEFAULT_STANDARD_RATE_CARD.freeCancellationHours ??
@@ -85,58 +85,144 @@ export function resolveEscrowTerms(rateCard?: StandardRateCard) {
     30;
 
   return {
-    confirmationDepositAmount,
-    platformFeeAmount,
-    driverSettlementAmount,
+    confirmationDepositAmount: CONFIRMATION_DEPOSIT,
+    platformFeeAmount: PLATFORM_FEE,
+    driverSettlementAmount: DRIVER_DEPOSIT_ADVANCE,
     freeCancellationHours,
     sameDayGraceMinutes,
     paymentWindowMinutes,
   };
 }
 
-export interface ConfirmationDepositBreakdown {
+/** How a confirmation deposit divides between the driver and the platform. */
+export interface DepositSplit {
   /** Total amount the customer pays now to confirm the booking. */
   totalDeposit: number;
-  /** Portion of the deposit that is advanced to the driver's settlement. */
+  /** Portion of the deposit advanced to the driver; counts toward the trip fare. */
   driverSettlementAdvance: number;
-  /** Non-refundable platform booking fee contained in the deposit. */
+  /** Platform convenience fee, charged on top of the trip fare. */
   platformFee: number;
 }
 
+export interface ConfirmationDepositBreakdown extends DepositSplit {
+  /** Fare still payable directly to the driver after the trip. */
+  balanceToDriver: number;
+  /** Everything the customer pays: trip fare plus platform fee. */
+  customerTotalOutlay: number;
+}
+
 /**
- * Single source of truth for the confirmation deposit shown anywhere in the app.
+ * Single source of truth for the confirmation deposit on new bookings (zero-commission model).
  *
- * The deposit is the flat confirmation amount from the rate card (default ₹200),
- * capped at the estimated trip total. The platform fee is carved out of it and the
- * remainder is the driver settlement advance, so that
- * `driverSettlementAdvance + platformFee === totalDeposit` always holds.
+ * With F = max(0, round(agreedTripFare)):
+ *
+ *   driverSettlementAdvance = min(200, F)
+ *   platformFee             = platformFeeWaived ? 0 : 10
+ *   totalDeposit            = driverSettlementAdvance + platformFee
+ *   balanceToDriver         = F - driverSettlementAdvance
+ *   customerTotalOutlay     = F + platformFee
+ *
+ * Invariants:
+ *   driverSettlementAdvance + platformFee === totalDeposit
+ *   driverSettlementAdvance + balanceToDriver === F   (driver keeps 100%, commission = 0%)
+ *
+ * Example, F = 1000: deposit 210 (200 + 10), balance 800, customer pays 1010, driver gets 1000.
+ *
+ * For a booking that already stores its deposit, use `resolveBookingDepositBreakdown`.
  */
 export function calculateConfirmationDepositBreakdown(
-  estimatedTotal: number,
-  rateCard?: StandardRateCard
+  agreedTripFare: number,
+  options?: { platformFeeWaived?: boolean }
 ): ConfirmationDepositBreakdown {
-  const terms = resolveEscrowTerms(rateCard);
-  const safeTotal = Number.isFinite(estimatedTotal) ? Math.max(0, Math.round(estimatedTotal)) : 0;
-  const totalDeposit = Math.max(0, Math.min(terms.confirmationDepositAmount, safeTotal));
-  const platformFee = Math.max(0, Math.min(terms.platformFeeAmount, totalDeposit));
-  const driverSettlementAdvance = totalDeposit - platformFee;
+  const fare = Number.isFinite(agreedTripFare) ? Math.max(0, Math.round(agreedTripFare)) : 0;
+  const driverSettlementAdvance = Math.min(DRIVER_DEPOSIT_ADVANCE, fare);
+  const platformFee = options?.platformFeeWaived ? 0 : PLATFORM_FEE;
+  return {
+    totalDeposit: driverSettlementAdvance + platformFee,
+    driverSettlementAdvance,
+    platformFee,
+    balanceToDriver: fare - driverSettlementAdvance,
+    customerTotalOutlay: fare + platformFee,
+  };
+}
+
+type DepositBookingFields = Partial<
+  Pick<
+    Booking,
+    | 'confirmationDepositAmount'
+    | 'platformFeeAmount'
+    | 'driverSettlementAmount'
+    | 'agreedPrice'
+    | 'estimatedRate'
+    | 'indicativePrice'
+    | 'extensionHistory'
+  >
+>;
+
+/** Trip fare the deposit was based on, i.e. before any approved extension. */
+function getDepositBaseFare(booking?: DepositBookingFields | null): number {
+  return (
+    booking?.extensionHistory?.[0]?.previousTotalAmount ||
+    booking?.agreedPrice ||
+    booking?.estimatedRate ||
+    booking?.indicativePrice ||
+    0
+  );
+}
+
+/** Split a new booking at this fare would get; the standard split when the fare is unknown. */
+function getStandardSplit(booking?: DepositBookingFields | null): DepositSplit {
+  const { totalDeposit, driverSettlementAdvance, platformFee } =
+    calculateConfirmationDepositBreakdown(getDepositBaseFare(booking) || DRIVER_DEPOSIT_ADVANCE);
   return { totalDeposit, driverSettlementAdvance, platformFee };
 }
 
 /**
- * Same split as `calculateConfirmationDepositBreakdown`, but for an existing booking:
- * prefers the amounts frozen on the booking document and falls back to the rate card.
+ * Deposit split for an existing booking. Amounts stored on the booking always win, so bookings
+ * confirmed before V2.5 keep showing their own 200 = 190 + 10 receipt. The standard split is
+ * used only while no deposit has been stored yet.
  */
-export function resolveBookingDepositBreakdown(
-  booking?: { confirmationDepositAmount?: number; platformFeeAmount?: number } | null,
-  rateCard?: StandardRateCard
-): ConfirmationDepositBreakdown {
-  const terms = resolveEscrowTerms(rateCard);
-  const rawDeposit = booking?.confirmationDepositAmount ?? terms.confirmationDepositAmount;
-  const totalDeposit = Number.isFinite(rawDeposit) ? Math.max(0, Math.round(rawDeposit)) : terms.confirmationDepositAmount;
-  const rawFee = booking?.platformFeeAmount ?? terms.platformFeeAmount;
-  const platformFee = Math.max(0, Math.min(Number.isFinite(rawFee) ? Math.round(rawFee) : 0, totalDeposit));
-  return { totalDeposit, driverSettlementAdvance: totalDeposit - platformFee, platformFee };
+export function resolveBookingDepositBreakdown(booking?: DepositBookingFields | null): DepositSplit {
+  const toAmount = (value: unknown): number | undefined =>
+    typeof value === 'number' && Number.isFinite(value) ? Math.max(0, Math.round(value)) : undefined;
+
+  const storedTotal = toAmount(booking?.confirmationDepositAmount);
+  const storedFee = toAmount(booking?.platformFeeAmount);
+  const storedAdvance = toAmount(booking?.driverSettlementAmount);
+
+  if (storedTotal !== undefined) {
+    const fee =
+      storedFee ?? (storedAdvance !== undefined ? Math.max(0, storedTotal - storedAdvance) : PLATFORM_FEE);
+    const platformFee = Math.min(fee, storedTotal);
+    return {
+      totalDeposit: storedTotal,
+      driverSettlementAdvance: storedTotal - platformFee,
+      platformFee,
+    };
+  }
+  if (storedAdvance !== undefined) {
+    const platformFee = storedFee ?? PLATFORM_FEE;
+    return {
+      totalDeposit: storedAdvance + platformFee,
+      driverSettlementAdvance: storedAdvance,
+      platformFee,
+    };
+  }
+  return getStandardSplit(booking);
+}
+
+/**
+ * True when the stored deposit predates V2.5, i.e. the platform fee was carved out of the
+ * driver's share (200 = 190 + 10) instead of being added on top of the fare.
+ */
+export function isLegacyDepositBooking(booking?: DepositBookingFields | null): boolean {
+  if (typeof booking?.confirmationDepositAmount !== 'number' || booking.confirmationDepositAmount <= 0) {
+    return false;
+  }
+  return (
+    resolveBookingDepositBreakdown(booking).driverSettlementAdvance !==
+    getStandardSplit(booking).driverSettlementAdvance
+  );
 }
 
 /**

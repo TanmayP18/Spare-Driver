@@ -2264,9 +2264,9 @@ export const translations: Translations = {
     hi: '⚠️ सुरक्षा के लिए रोका गया',
   },
   platformStandardRatesApply: {
-    en: '🏛️ Platform Standard Rates Apply',
-    mr: '🏛️ प्लॅटफॉर्मचे मानक दर लागू आहेत',
-    hi: '🏛️ प्लेटफ़ॉर्म की मानक दरें लागू हैं',
+    en: 'Minimum Daily Rates',
+    mr: 'किमान दैनिक दर',
+    hi: 'न्यूनतम दैनिक दरें',
   },
   platformStandardRatesSummary: {
     en: '{local}/day Local • {outstation}/day Outstation • {food}/day Mandatory Food Allowance • Duty {hours} hrs',
@@ -2274,9 +2274,9 @@ export const translations: Translations = {
     hi: '{local}/दिन स्थानीय • {outstation}/दिन आउटस्टेशन • {food}/दिन अनिवार्य भोजन भत्ता • ड्यूटी {hours} घंटे',
   },
   allDriversStandardRatesNote: {
-    en: 'All drivers follow platform-wide standard rates.',
-    mr: 'सर्व चालक प्लॅटफॉर्म-व्यापी मानक दरांचे पालन करतात.',
-    hi: 'सभी चालक प्लेटफ़ॉर्म की मानक दरों का पालन करते हैं।',
+    en: 'You set your own daily rates at or above these Admin minimums, and keep 100% of your trip fare (0% commission).',
+    mr: 'तुम्ही या अ‍ॅडमिन किमान दरांइतके किंवा त्याहून जास्त दैनिक दर स्वतः ठरवता आणि प्रवास भाड्याचे 100% तुम्हालाच मिळतात (0% कमिशन).',
+    hi: 'आप इन एडमिन न्यूनतम दरों के बराबर या उससे अधिक अपनी दैनिक दरें खुद तय करते हैं और यात्रा किराए का 100% आपको मिलता है (0% कमीशन)।',
   },
   zeroFeeVerificationTitle: {
     en: '100% Free Driver Onboarding',
@@ -3381,9 +3381,9 @@ export const translations: Translations = {
     hi: 'मानक प्लेटफ़ॉर्म मूल्य',
   },
   allDriversCentralRatesNote: {
-    en: 'All drivers operate under central platform-managed standard rates.',
-    mr: 'सर्व चालक केंद्रीय प्लॅटफॉर्म-नियंत्रित मानक दरांनुसार कार्य करतात.',
-    hi: 'सभी चालक केंद्रीय प्लेटफ़ॉर्म-प्रबंधित मानक दरों के तहत काम करते हैं।',
+    en: 'These are the Admin minimum rates. You can set your own daily rates at or above them.',
+    mr: 'हे अ‍ॅडमिनचे किमान दर आहेत. तुम्ही त्याइतके किंवा त्याहून जास्त स्वतःचे दैनिक दर ठरवू शकता.',
+    hi: 'ये एडमिन की न्यूनतम दरें हैं। आप इनके बराबर या इनसे अधिक अपनी दैनिक दरें तय कर सकते हैं।',
   },
   platformRateCardVersion: {
     en: '🏛️ Platform Rate Card v{version}',
@@ -5184,16 +5184,6 @@ export const translations: Translations = {
     mr: 'अॅडव्हान्स ठेवीची प्रतीक्षा',
     hi: 'पुष्टिकरण जमा की प्रतीक्षा',
   },
-  errDepositMin50: {
-    en: 'Confirmation deposit must be at least ₹50.',
-    mr: 'निश्चिती ठेव किमान ₹50 असणे आवश्यक आहे.',
-    hi: 'पुष्टिकरण जमा राशि कम से कम ₹50 होनी चाहिए।',
-  },
-  errPlatformFeeRange: {
-    en: 'Platform booking fee must be ₹0 or greater and less than the deposit amount.',
-    mr: 'प्लॅटफॉर्म बुकिंग शुल्क ₹0 किंवा अधिक आणि ठेवीपेक्षा कमी असावे.',
-    hi: 'प्लैटफ़ॉर्म बुकिंग शुल्क ₹0 या अधिक और जमा राशि से कम होना चाहिए।',
-  },
   errFreeCancelHoursMin1: {
     en: 'Free cancellation window must be at least 1 hour.',
     mr: 'मोफत रद्दीकरण कालावधी किमान 1 तास असणे आवश्यक आहे.',
@@ -5203,16 +5193,6 @@ export const translations: Translations = {
     en: '5. Confirmation Deposit & Escrow Policy',
     mr: '५. निश्चिती ठेव व एस्क्रो धोरण',
     hi: '5. पुष्टिकरण जमा और एस्क्रो नीति',
-  },
-  confirmationDepositField: {
-    en: 'Confirmation Deposit (₹)',
-    mr: 'निश्चिती ठेव (₹)',
-    hi: 'पुष्टिकरण जमा (₹)',
-  },
-  platformBookingFeeField: {
-    en: 'Platform Booking Fee (₹ from Deposit)',
-    mr: 'प्लॅटफॉर्म बुकिंग शुल्क (₹ ठेवीतून)',
-    hi: 'प्लैटफ़ॉर्म बुकिंग शुल्क (₹ जमा में से)',
   },
   freeCancellationHoursField: {
     en: 'Free Cancellation Window (Hours Before Start)',
@@ -5294,20 +5274,15 @@ export const translations: Translations = {
     mr: 'तुमच्या चालकाने विनंती स्वीकारली आहे! बुकिंग पक्के करण्यासाठी कृपया ₹{deposit} निश्चिती ठेव भरा.',
     hi: 'ड्राइवर ने बुकिंग स्वीकार कर ली है! बुकिंग लॉक करने के लिए ₹{deposit} पुष्टिकरण जमा पूरा करें।',
   },
-  confirmationDepositNowLabel: {
-    en: 'Confirmation Deposit Now (₹{driverShare} driver + ₹{fee} fee)',
-    mr: 'आता भरायची ठेव (₹{driverShare} चालक + ₹{fee} शुल्क)',
-    hi: 'अभी देय जमा राशि (₹{driverShare} ड्राइवर + ₹{fee} शुल्क)',
-  },
   remainingDirectPayLabel: {
     en: 'Balance Direct to Driver (Cash / Driver UPI)',
     mr: 'उर्वरित थेट चालकाला द्या (रोख / चालकाचे UPI)',
     hi: 'शेष राशि सीधे ड्राइवर को (नकद / ड्राइवर UPI)',
   },
   depositPolicyDisclosure: {
-    en: 'I understand: Free refund if cancelled >{hours}h before trip start or within {graceMins} mins of same-day payment before driver arrival. Cancelling within {hours}h forfeits ₹{deposit} (₹{driverShare} driver compensation + ₹{fee} platform fee). Driver cancellations refund 100% or carry over to a 1-tap replacement.',
-    mr: 'मला मान्य आहे: प्रवासाच्या {hours} तासांपूर्वी किंवा त्याच दिवशी पेमेंटनंतर {graceMins} मिनिटांत (चालक येण्यापूर्वी) मोफत परतावा मिळेल. प्रवासाच्या {hours} तासांच्या आत रद्द केल्यास ₹{deposit} जप्त होतील (₹{driverShare} चालक भरपाई + ₹{fee} प्लॅटफॉर्म शुल्क). चालकाने रद्द केल्यास 100% परतावा मिळेल किंवा एका टॅपमध्ये पर्यायी चालकाकडे बुकिंग हस्तांतरित होईल.',
-    hi: 'मैं समझता/समझती हूँ: यात्रा से {hours} घंटे पहले या उसी दिन भुगतान के {graceMins} मिनट के भीतर (ड्राइवर के पहुंचने से पहले) रद्द करने पर पूर्ण रिफंड मिलेगा। यात्रा से {hours} घंटे के भीतर रद्द करने पर ₹{deposit} ज़ब्त होंगे (₹{driverShare} ड्राइवर मुआवज़ा + ₹{fee} प्लेटफ़ॉर्म शुल्क)। ड्राइवर द्वारा रद्द करने पर 100% रिफंड मिलेगा या एक टैप में दूसरे ड्राइवर पर बुकिंग स्थानांतरित हो जाएगी।',
+    en: 'I understand: If I cancel at least {hours}h before trip start, or within {graceMins} mins of same-day payment before driver arrival, ₹{driverShare} is refunded and the ₹{fee} platform convenience fee is non-refundable. If I cancel later, I forfeit ₹{deposit} (₹{driverShare} driver compensation + ₹{fee} platform fee). If the driver cancels, the full ₹{deposit} is refunded or carried over to a 1-tap replacement.',
+    mr: 'मला मान्य आहे: प्रवासाच्या किमान {hours} तास आधी किंवा त्याच दिवशी पेमेंटनंतर {graceMins} मिनिटांत (चालक येण्यापूर्वी) मी रद्द केल्यास ₹{driverShare} परत मिळतील आणि ₹{fee} प्लॅटफॉर्म सुविधा शुल्क परत मिळणार नाही. त्यानंतर रद्द केल्यास ₹{deposit} जप्त होतील (₹{driverShare} चालक भरपाई + ₹{fee} प्लॅटफॉर्म शुल्क). चालकाने रद्द केल्यास संपूर्ण ₹{deposit} परत मिळतील किंवा एका टॅपमध्ये पर्यायी चालकाच्या बुकिंगसाठी वापरता येतील.',
+    hi: 'मैं समझता/समझती हूँ: यात्रा से कम से कम {hours} घंटे पहले या उसी दिन भुगतान के {graceMins} मिनट के भीतर (ड्राइवर के पहुंचने से पहले) मेरे रद्द करने पर ₹{driverShare} वापस मिलेंगे और ₹{fee} प्लेटफ़ॉर्म सुविधा शुल्क वापस नहीं होगा। इसके बाद रद्द करने पर ₹{deposit} ज़ब्त होंगे (₹{driverShare} ड्राइवर मुआवज़ा + ₹{fee} प्लेटफ़ॉर्म शुल्क)। ड्राइवर द्वारा रद्द करने पर पूरे ₹{deposit} वापस मिलेंगे या एक टैप में दूसरे ड्राइवर की बुकिंग में इस्तेमाल हो सकेंगे।',
   },
   payDepositTestModeBtn: {
     en: 'Pay ₹{amount} Confirmation Deposit (Test Mode)',
@@ -5385,9 +5360,9 @@ export const translations: Translations = {
     hi: 'ग्राहक से सीधे लें (नकद / आपका UPI)',
   },
   driverPlatformSettlementLabel: {
-    en: 'Spare Driver Net Settlement (₹{deposit} deposit − ₹{fee} fee)',
-    mr: 'स्पेअर ड्रायव्हर सेटलमेंट (₹{deposit} ठेव − ₹{fee} शुल्क)',
-    hi: 'स्पेयर ड्राइवर निपटान (₹{deposit} जमा − ₹{fee} शुल्क)',
+    en: 'Advance Secured (customer paid ₹{deposit}, including ₹{fee} platform fee)',
+    mr: 'सुरक्षित आगाऊ रक्कम (ग्राहकाने ₹{fee} प्लॅटफॉर्म शुल्कासह ₹{deposit} भरले)',
+    hi: 'सुरक्षित अग्रिम (ग्राहक ने ₹{fee} प्लेटफ़ॉर्म शुल्क सहित ₹{deposit} चुकाए)',
   },
   disputeRefundCustomerConfirm: {
     en: 'Refund full ₹{amount} confirmation deposit to the customer? This resolves the escrow dispute.',
@@ -5873,20 +5848,15 @@ export const translations: Translations = {
     mr: 'मार्ग',
     hi: 'रूट',
   },
-  bk5_escrowDriverShare: {
-    en: "{amount} counted toward the driver's settlement",
-    mr: '{amount} ड्रायव्हरच्या सेटलमेंटमध्ये जमा होतात',
-    hi: '{amount} ड्राइवर के सेटलमेंट में गिने जाते हैं',
-  },
   bk5_escrowWhen: {
     en: '{amount} escrow due once the driver accepts',
     mr: 'ड्रायव्हरने स्वीकारल्यानंतर {amount} एस्क्रो भरावे लागेल',
     hi: 'ड्राइवर के स्वीकार करने पर {amount} एस्क्रो देय है',
   },
   bk5_policyBody: {
-    en: 'Free cancellation up to 8 hours before the trip. Same-day bookings get a 15-minute grace window.',
-    mr: 'प्रवासाच्या 8 तास आधीपर्यंत मोफत रद्द करता येते. त्याच दिवशीच्या बुकिंगसाठी 15 मिनिटांची सवलत मिळते.',
-    hi: 'यात्रा से 8 घंटे पहले तक मुफ्त रद्दीकरण। उसी दिन की बुकिंग पर 15 मिनट की छूट मिलती है।',
+    en: 'Cancel 8 or more hours before the trip, or within 15 minutes of paying for a same-day booking, and {advance} is refunded. The {fee} platform fee is non-refundable. If the driver cancels, you get the full {total} back.',
+    mr: 'प्रवासाच्या 8 किंवा अधिक तास आधी, किंवा त्याच दिवशीच्या बुकिंगचे पेमेंट केल्यापासून 15 मिनिटांत रद्द केल्यास {advance} परत मिळतात. {fee} प्लॅटफॉर्म शुल्क परत मिळत नाही. चालकाने रद्द केल्यास संपूर्ण {total} परत मिळतात.',
+    hi: 'यात्रा से 8 या अधिक घंटे पहले, या उसी दिन की बुकिंग के भुगतान के 15 मिनट के भीतर रद्द करने पर {advance} वापस मिलते हैं। {fee} प्लेटफ़ॉर्म शुल्क वापस नहीं होता। ड्राइवर के रद्द करने पर पूरे {total} वापस मिलते हैं।',
   },
   bk5_stepDriverReviews: {
     en: 'Driver reviews your request',
@@ -8252,9 +8222,9 @@ export const translations: Translations = {
     hi: 'अतिरिक्त दूरी शुल्क ({km} किमी चले)',
   },
   meterAdvancePaidLabel: {
-    en: 'Less Deposit Advance ({deposit} − {fee} fee)',
-    mr: 'वजा ठेव आगाऊ ({deposit} − {fee} शुल्क)',
-    hi: 'घटाएं जमा अग्रिम ({deposit} − {fee} शुल्क)',
+    en: 'Less Driver Settlement Advance',
+    mr: 'वजा चालक सेटलमेंट आगाऊ',
+    hi: 'घटाएं ड्राइवर सेटलमेंट अग्रिम',
   },
   meterBalanceCollectDriver: {
     en: 'Collect Direct from Customer',
@@ -9140,6 +9110,121 @@ export const translations: Translations = {
     en: 'Withdraw your pending trip extension request before confirming completion.',
     mr: 'प्रवास पूर्ण झाल्याची खात्री करण्यापूर्वी तुमची प्रलंबित वाढ विनंती मागे घ्या.',
     hi: 'समाप्ति की पुष्टि करने से पहले अपना लंबित विस्तार अनुरोध वापस लें।',
+  },
+  cancelRefundPreviewFeeRetained: {
+    en: 'Cancelling now refunds ₹{amount} (Test Mode). The ₹{fee} platform convenience fee is non-refundable. Proceed with cancellation?',
+    mr: 'आता रद्द केल्यास ₹{amount} परत मिळतील (टेस्ट मोड). ₹{fee} प्लॅटफॉर्म सुविधा शुल्क परत मिळणार नाही. रद्द करायचे का?',
+    hi: 'अभी रद्द करने पर ₹{amount} वापस मिलेंगे (टेस्ट मोड)। ₹{fee} प्लेटफ़ॉर्म सुविधा शुल्क वापस नहीं होगा। क्या रद्द करना चाहते हैं?',
+  },
+  cancelTripRefundNotice: {
+    en: 'The customer will be refunded the full ₹{amount}, including the platform fee.',
+    mr: 'ग्राहकाला प्लॅटफॉर्म शुल्कासह संपूर्ण ₹{amount} परत केले जातील.',
+    hi: 'ग्राहक को प्लेटफ़ॉर्म शुल्क सहित पूरे ₹{amount} वापस किए जाएंगे।',
+  },
+  upfrontPaymentTitle: {
+    en: 'Upfront Payment Breakdown',
+    mr: 'आगाऊ पेमेंटचा तपशील',
+    hi: 'अग्रिम भुगतान का विवरण',
+  },
+  tripFareLabel: {
+    en: 'Trip Fare',
+    mr: 'प्रवास भाडे',
+    hi: 'यात्रा किराया',
+  },
+  driverSettlementAdvanceLabel: {
+    en: 'Driver Settlement Advance',
+    mr: 'चालक सेटलमेंट आगाऊ',
+    hi: 'ड्राइवर सेटलमेंट अग्रिम',
+  },
+  driverSettlementAdvanceHint: {
+    en: '100% goes to the driver, deducted from trip fare',
+    mr: '100% चालकाला मिळते, प्रवास भाड्यातून वजा होते',
+    hi: '100% ड्राइवर को मिलता है, यात्रा किराए से घटाया जाता है',
+  },
+  platformConvenienceFeeLabel: {
+    en: 'Platform Convenience Fee',
+    mr: 'प्लॅटफॉर्म सुविधा शुल्क',
+    hi: 'प्लेटफ़ॉर्म सुविधा शुल्क',
+  },
+  platformConvenienceFeeHint: {
+    en: 'Non-refundable on customer cancellation',
+    mr: 'ग्राहकाने रद्द केल्यास परत मिळत नाही',
+    hi: 'ग्राहक के रद्द करने पर वापस नहीं होता',
+  },
+  totalDueNowLabel: {
+    en: 'Total Due Now',
+    mr: 'आता भरायची एकूण रक्कम',
+    hi: 'अभी देय कुल राशि',
+  },
+  totalPaidUpfrontLabel: {
+    en: 'Total Upfront Payment',
+    mr: 'एकूण आगाऊ पेमेंट',
+    hi: 'कुल अग्रिम भुगतान',
+  },
+  remainingBalanceAfterTripLabel: {
+    en: 'Remaining Balance to Driver After Trip',
+    mr: 'प्रवासानंतर चालकाला द्यायची उर्वरित रक्कम',
+    hi: 'यात्रा के बाद ड्राइवर को देय शेष राशि',
+  },
+  customerTotalOutlayLabel: {
+    en: 'Your Total Cost (Trip Fare + Fee)',
+    mr: 'तुमचा एकूण खर्च (प्रवास भाडे + शुल्क)',
+    hi: 'आपका कुल खर्च (यात्रा किराया + शुल्क)',
+  },
+  zeroCommissionTitle: {
+    en: '0% Driver Commission',
+    mr: '0% चालक कमिशन',
+    hi: '0% ड्राइवर कमीशन',
+  },
+  zeroCommissionNote: {
+    en: 'Driver receives {advance} advance + {balance} direct = {total}.',
+    mr: 'चालकाला {advance} आगाऊ + {balance} थेट = {total} मिळतात.',
+    hi: 'ड्राइवर को {advance} अग्रिम + {balance} सीधे = {total} मिलते हैं।',
+  },
+  driverEarningsSplitTitle: {
+    en: 'Your Payout (100% of Trip Fare)',
+    mr: 'तुमची कमाई (प्रवास भाड्याच्या 100%)',
+    hi: 'आपकी कमाई (यात्रा किराए का 100%)',
+  },
+  driverAdvanceSecuredLabel: {
+    en: 'Advance Secured on Confirmation',
+    mr: 'बुकिंग निश्चित झाल्यावर सुरक्षित आगाऊ रक्कम',
+    hi: 'बुकिंग पक्की होने पर सुरक्षित अग्रिम',
+  },
+  driverDirectBalanceLabel: {
+    en: 'Direct Balance from Customer',
+    mr: 'ग्राहकाकडून थेट उर्वरित रक्कम',
+    hi: 'ग्राहक से सीधे शेष राशि',
+  },
+  driverCommissionLabel: {
+    en: 'Platform Commission',
+    mr: 'प्लॅटफॉर्म कमिशन',
+    hi: 'प्लेटफ़ॉर्म कमीशन',
+  },
+  driverTotalReceivedLabel: {
+    en: 'Total You Receive',
+    mr: 'तुम्हाला मिळणारी एकूण रक्कम',
+    hi: 'आपको मिलने वाली कुल राशि',
+  },
+  reportFeePaidByCustomerNote: {
+    en: 'On bookings with the {total} deposit, the {fee} platform fee is paid by the customer and is not cut from your fare.',
+    mr: '{total} ठेवीच्या बुकिंगमध्ये {fee} प्लॅटफॉर्म शुल्क ग्राहक भरतो; ते तुमच्या भाड्यातून कापले जात नाही.',
+    hi: '{total} जमा वाली बुकिंग में {fee} प्लेटफ़ॉर्म शुल्क ग्राहक देता है; यह आपके किराए से नहीं काटा जाता।',
+  },
+  meterPlatformFeeLabel: {
+    en: 'Platform Convenience Fee ({fee}, paid upfront)',
+    mr: 'प्लॅटफॉर्म सुविधा शुल्क ({fee}, आधीच भरले)',
+    hi: 'प्लेटफ़ॉर्म सुविधा शुल्क ({fee}, पहले ही चुकाया)',
+  },
+  meterNotDeducted: {
+    en: 'Not deducted',
+    mr: 'वजा नाही',
+    hi: 'घटाया नहीं गया',
+  },
+  adminDepositFixedNote: {
+    en: 'The confirmation deposit is fixed at {total}: {advance} driver advance + {fee} platform fee.',
+    mr: 'निश्चिती ठेव {total} निश्चित आहे: {advance} चालक आगाऊ + {fee} प्लॅटफॉर्म शुल्क.',
+    hi: 'पुष्टिकरण जमा {total} तय है: {advance} ड्राइवर अग्रिम + {fee} प्लेटफ़ॉर्म शुल्क।',
   },
 };
 

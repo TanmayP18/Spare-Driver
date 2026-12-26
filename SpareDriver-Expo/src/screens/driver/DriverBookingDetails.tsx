@@ -88,6 +88,7 @@ import { TwoWayReviewService } from '../../services/twoWayReviewService';
 import { isBlindReviewRevealed, isTripEligibleForReviewAndReputation } from '../../utils/twoWayReviewUtils';
 import { isHaltAgreementLocked } from '../../utils/haltAgreementUtils';
 import { resolveStartOdometerKm } from '../../utils/liveTripMeterUtils';
+import { calculateCancellationRefundBreakdown } from '../../utils/bookingStateMachine';
 
 const parseStartOdoFromRecord = (rec: CarHandoverRecord | null | undefined): number | null => {
   if (!rec?.startOdometerKm) return null;
@@ -497,7 +498,13 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
   };
 
   const handleCancelTrip = () => {
-    appAlert(t('cancelTrip'), t('cancelTripPrompt'), [
+    // Driver cancellations always return the whole deposit to the customer, platform fee included.
+    const preview = booking ? calculateCancellationRefundBreakdown(booking, 'driver') : null;
+    const message =
+      preview && preview.customerRefundAmount > 0
+        ? `${t('cancelTripPrompt')} ${t('cancelTripRefundNotice', { amount: preview.customerRefundAmount })}`
+        : t('cancelTripPrompt');
+    appAlert(t('cancelTrip'), message, [
       { text: t('no'), style: 'cancel' },
       {
         text: t('yesCancel'),
@@ -1107,10 +1114,7 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
 
           {booking.status === 'awaiting_confirmation_payment' && !isExpired
             ? (() => {
-                const depositAmt = resolveBookingDepositBreakdown(
-                  booking,
-                  booking.rateCardSnapshot
-                ).totalDeposit;
+                const depositAmt = resolveBookingDepositBreakdown(booking).totalDeposit;
                 return (
                   <Banner
                     tone="warning"
@@ -1456,10 +1460,7 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
         {/* Payment split */}
         {showPaymentSplit
           ? (() => {
-              const depositBreakdown = resolveBookingDepositBreakdown(
-                booking,
-                booking.rateCardSnapshot
-              );
+              const depositBreakdown = resolveBookingDepositBreakdown(booking);
               const depositAmt = effectivePricing.depositTotal || depositBreakdown.totalDeposit;
               const feeAmt = effectivePricing.platformFee || depositBreakdown.platformFee;
               const settlementAmt = effectivePricing.driverDepositAdvance || depositBreakdown.driverSettlementAdvance;
@@ -1491,6 +1492,15 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
                       {formatCurrency(settlementAmt)}
                     </Text>
                   </View>
+                  {booking.status !== 'cancelled_by_customer' ? (
+                    <Text style={[styles.commissionNote, { color: colors.successSoftText }]}>
+                      {`${t('zeroCommissionTitle')}. ${t('zeroCommissionNote', {
+                        advance: formatCurrency(settlementAmt),
+                        balance: formatCurrency(baseDirect),
+                        total: formatCurrency(settlementAmt + baseDirect),
+                      })}`}
+                    </Text>
+                  ) : null}
                   {booking.escrowStatus ? (
                     <View style={styles.escrowRow}>
                       <Text style={[styles.escrowLabel, { color: colors.textSecondary }]}>
@@ -2025,6 +2035,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
     flexShrink: 0,
   },
+  commissionNote: { ...theme.typography.small, fontWeight: '600', marginTop: theme.spacing.sm },
   escrowRow: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -16,7 +16,7 @@ import { Booking, BookingMessage, PriceOffer } from '../types';
 import { NotificationService } from './notificationService';
 import { BookingService } from './bookingService';
 import { buildOfferAcceptanceUpdate, isNegotiationOpen } from '../utils/bookingStateMachine';
-import { computeNegotiatedBookingTotal } from '../utils/pricingUtils';
+import { computeNegotiatedBookingTotal, CONFIRMATION_DEPOSIT } from '../utils/pricingUtils';
 
 export const ChatService = {
   /**
@@ -206,7 +206,7 @@ export const ChatService = {
 
     let agreedPrice: number | undefined;
     let agreedDriverWage: number | undefined;
-    let depositAmount = 200;
+    let depositAmount = CONFIRMATION_DEPOSIT;
     let counterOffer: PriceOffer | undefined;
     let recipientUid = '';
     let bookingDate = '';
@@ -240,7 +240,7 @@ export const ChatService = {
         const updates = buildOfferAcceptanceUpdate(b, responderRole, nowIso, b.currentOffer.id);
         agreedDriverWage = updates.agreedDriverWage ?? b.currentOffer.amount;
         agreedPrice = updates.agreedPrice ?? computeNegotiatedBookingTotal(b, agreedDriverWage);
-        depositAmount = updates.confirmationDepositAmount ?? 200;
+        depositAmount = updates.confirmationDepositAmount ?? CONFIRMATION_DEPOSIT;
 
         transaction.update(bookingRef, updates);
       } else if (response === 'reject') {
@@ -293,7 +293,7 @@ export const ChatService = {
       }
     });
 
-    // Post system message in chat (driver schedule locks only after ₹200 confirmation payment)
+    // Post system message in chat (driver schedule locks only after the confirmation payment)
     if (response === 'accept') {
       const acceptText =
         agreedDriverWage !== undefined && agreedPrice !== agreedDriverWage

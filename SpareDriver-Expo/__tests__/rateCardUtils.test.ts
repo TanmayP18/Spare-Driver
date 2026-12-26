@@ -49,7 +49,7 @@ describe('V2 Sprint 1 — Flat Outstation Pricing & 30 km Auto-Lock', () => {
     expect(b.distanceSurchargeAmount).toBe(0);
     expect(b.nightAllowanceAmount).toBe(0);
     expect(b.totalEstimatedPrice).toBe(1500);
-    expect(calculateConfirmationDepositBreakdown(b.totalEstimatedPrice)).toEqual({
+    expect(calculateConfirmationDepositBreakdown(b.totalEstimatedPrice)).toMatchObject({
       totalDeposit: CONFIRMATION_DEPOSIT,
       driverSettlementAdvance: DRIVER_DEPOSIT_ADVANCE,
       platformFee: PLATFORM_FEE,
@@ -82,8 +82,8 @@ describe('V2 Sprint 1 — Admin Floors, Driver Rate Card & Immutable Snapshot', 
     expect(OVERTIME_PER_HOUR).toBe(100);
     expect(FOOD_ALLOWANCE_PER_DAY).toBe(500);
     expect(NIGHT_CHARGE).toBe(0);
-    expect(CONFIRMATION_DEPOSIT).toBe(200);
-    expect(DRIVER_DEPOSIT_ADVANCE).toBe(190);
+    expect(CONFIRMATION_DEPOSIT).toBe(210);
+    expect(DRIVER_DEPOSIT_ADVANCE).toBe(200);
     expect(PLATFORM_FEE).toBe(10);
   });
 

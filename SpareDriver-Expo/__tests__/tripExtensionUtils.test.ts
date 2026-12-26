@@ -116,6 +116,18 @@ describe('tripExtensionUtils', () => {
     expect(resNoFood.quote.newBalanceDue).toBe(resNoFood.quote.proposedTotalAmount - 190);
   });
 
+  it('deducts the stored ₹200 advance on a V2.5 booking', () => {
+    const res = calculateTripExtensionQuote(
+      makeBooking({ confirmationDepositAmount: 210, platformFeeAmount: 10, driverSettlementAmount: 200 }),
+      '2026-12-25'
+    );
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.quote.depositTotal).toBe(210);
+    expect(res.quote.driverDepositAdvance).toBe(200);
+    expect(res.quote.newBalanceDue).toBe(res.quote.proposedTotalAmount - 200);
+  });
+
   test('rejects date shortening, negative/decimal bonus, and bonus above cap', () => {
     const bk = makeBooking({ endDate: '2026-12-26' });
     expect(calculateTripExtensionQuote(bk, '2026-12-25')).toEqual({ ok: false, error: 'date_not_later' });

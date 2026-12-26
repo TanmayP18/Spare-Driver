@@ -15,6 +15,7 @@ import {
 import { arrayRemove, arrayUnion, doc, getFirestore, updateDoc } from '@react-native-firebase/firestore';
 import { DriverSummary, DriverVerificationDocument } from '../../types';
 import { AppCard } from '../../components/AppCard';
+import { OutstationFastTrackCard } from '../../components/OutstationFastTrackCard';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { Avatar } from '../../components/Avatar';
 import { IconBadge, IconBadgeTone, resolveTone } from '../../components/IconBadge';
@@ -380,6 +381,9 @@ export const VerificationDetails = ({ route, navigation }: any) => {
             </AppCard>
           );
         })()}
+
+        {/* 4C. VETERAN OUTSTATION FAST-TRACK */}
+        <OutstationFastTrackCard driverId={driver.id} />
 
         {/* 5. DIGILOCKER VERIFICATION AUDIT */}
         <AppCard variant="outlined" style={styles.card}>

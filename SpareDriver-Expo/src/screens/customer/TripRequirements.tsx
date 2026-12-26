@@ -35,11 +35,14 @@ import { validateCarDropDetails, validateGuardianDetails } from '../../utils/boo
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { calculateDaysCount, formatCurrency } from '../../utils/pricingUtils';
 import { FOOD_ALLOWANCE_PER_DAY } from '../../utils/rateCardUtils';
-import { MAX_INTERMEDIATE_STOPS } from '../../utils/locationUtils';
+import { MAX_INTERMEDIATE_STOPS, manualLocation } from '../../utils/locationUtils';
 import { RateCardService } from '../../services/rateCardService';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { useKeyboardHeight } from '../../hooks/useKeyboardHeight';
+import { getAuth } from '@react-native-firebase/auth';
+import { CustomerService } from '../../services/customerService';
+import { SavedGarageCar, garageVehicleTypeToBooking } from '../../utils/customerTrustUtils';
 import {
   CAR_SIZE_OPTIONS,
   MAX_CUSTOM_CAR_MODEL_LENGTH,
@@ -93,6 +96,11 @@ export const TripRequirements = ({ route, navigation }: any) => {
   const [isOtherCar, setIsOtherCar] = useState(false);
   const [customCarModel, setCustomCarModel] = useState('');
   const [customCarSize, setCustomCarSize] = useState<string | null>(null);
+  const [garage, setGarage] = useState<SavedGarageCar[]>([]);
+  const [garageCarId, setGarageCarId] = useState<string | null>(null);
+  const [defaultPickupArea, setDefaultPickupArea] = useState('');
+  // Remounts the picker, which reads a typed address only once.
+  const [pickupPrefillCount, setPickupPrefillCount] = useState(0);
   const [tripDirection, setTripDirection] = useState<TripDirection>('round_trip');
   const [vehicleType, setVehicleType] = useState<VehicleType>('sedan');
   const [transmission, setTransmission] = useState<TransmissionType>('manual');
@@ -130,6 +138,19 @@ export const TripRequirements = ({ route, navigation }: any) => {
       active = false;
     };
   }, []);
+
+  // Reload on focus so a car just added in Profile appears here.
+  useEffect(() => {
+    const loadDefaults = async () => {
+      const uid = getAuth().currentUser?.uid;
+      const profile = uid ? await CustomerService.getCustomerProfile(uid) : null;
+      if (!profile) return;
+      setGarage(profile.savedCars ?? []);
+      setDefaultPickupArea(profile.defaultPickupArea ?? '');
+    };
+    loadDefaults();
+    return navigation.addListener('focus', loadDefaults);
+  }, [navigation]);
 
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [showEndDatePicker, setShowEndDatePicker] = useState(false);
@@ -221,14 +242,32 @@ export const TripRequirements = ({ route, navigation }: any) => {
   }, [carQuery]);
   const selectedCar = findCarModelById(selectedCarId);
 
+  const garageCar = garage.find((c) => c.id === garageCarId);
+
+  const prefillPickup = (area: string) => {
+    setPickup(manualLocation(area));
+    setPickupPrefillCount((n) => n + 1);
+    setErrors((prev: any) => ({ ...prev, pickupLocation: null }));
+  };
+  const selectGarageCar = (car: SavedGarageCar) => {
+    setGarageCarId(car.id);
+    setSelectedCarId(null);
+    setIsOtherCar(false);
+    setVehicleType(garageVehicleTypeToBooking(car.vehicleType));
+    setTransmission(car.transmission);
+    // Never replace a pickup the customer already chose.
+    if (car.defaultPickupArea && !pickup) prefillPickup(car.defaultPickupArea);
+  };
   const selectCarModel = (id: string) => {
     const car = findCarModelById(id);
     if (!car) return;
+    setGarageCarId(null);
     setSelectedCarId(car.id);
     setIsOtherCar(false);
     setVehicleType(carTierToVehicleType(car.tier));
   };
   const selectOtherCar = () => {
+    setGarageCarId(null);
     setSelectedCarId(null);
     setIsOtherCar(true);
   };
@@ -241,10 +280,13 @@ export const TripRequirements = ({ route, navigation }: any) => {
   const selectVehicleTypeManually = (veh: VehicleType) => {
     setVehicleType(veh);
     // A manual category change no longer matches a picked model.
+    if (garageCar && garageVehicleTypeToBooking(garageCar.vehicleType) !== veh) setGarageCarId(null);
     if (selectedCar && carTierToVehicleType(selectedCar.tier) !== veh) setSelectedCarId(null);
     if (isOtherCar) setCustomCarSize(null);
   };
-  const resolvedCarModel = isOtherCar ? sanitizeCustomCarModel(customCarModel) : selectedCar?.label ?? '';
+  const resolvedCarModel = garageCar
+    ? garageCar.carModel
+    : isOtherCar ? sanitizeCustomCarModel(customCarModel) : selectedCar?.label ?? '';
 
   const onDateChange = (event: DateTimePickerEvent, selectedDate?: Date) => {
     const currentDate = selectedDate || date;
@@ -395,7 +437,8 @@ export const TripRequirements = ({ route, navigation }: any) => {
     const validStops = stops.map((s) => s.location).filter((loc): loc is TripLocation => !!loc);
 
     const searchParams = {
-      tripType,
+      tripType: localLocked ? ('outstation' as const) : tripType,
+      isAutoLockedOutstation: localLocked,
       tripDirection,
       vehicleType,
       transmission,
@@ -413,6 +456,7 @@ export const TripRequirements = ({ route, navigation }: any) => {
       estimatedReturnTime: returnTimeStr,
       distanceKm: roadDistance ? roadDistance.distanceKm : undefined,
       ...(resolvedCarModel ? { carModel: resolvedCarModel } : {}),
+      ...(garageCar ? { carRegistrationNumber: garageCar.registrationNumber } : {}),
       foodArrangement,
       foodAllowanceAmount: foodAllowanceNum,
       bookingMode,
@@ -578,6 +622,7 @@ export const TripRequirements = ({ route, navigation }: any) => {
             {renderRail(<CircleDot size={18} color={colors.primary} />, true)}
             <View style={styles.routeBody}>
               <LocationPicker
+                key={`pickup-${pickupPrefillCount}`}
                 label={`${t('pickupLocation')} *`}
                 value={pickup}
                 onChange={(loc) => {
@@ -589,6 +634,13 @@ export const TripRequirements = ({ route, navigation }: any) => {
                 allowMapPicker
                 mapModalTitle={t('loc4_choosePickupOnMap')}
               />
+              {defaultPickupArea && !pickup ? (
+                <View style={styles.chipWrap}>
+                  {renderChip('default-pickup', t('dpUseChip', { area: defaultPickupArea }), false, () =>
+                    prefillPickup(defaultPickupArea),
+                  )}
+                </View>
+              ) : null}
             </View>
           </View>
 
@@ -734,6 +786,18 @@ export const TripRequirements = ({ route, navigation }: any) => {
               {t('selectYourCar')}
             </Text>
           </View>
+          {garage.length > 0 ? (
+            <View style={styles.garageBlock} testID="garage-car-chips">
+              <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>{t('garageFromTitle')}</Text>
+              <View style={styles.chipWrap}>
+                {garage.map((car) =>
+                  renderChip(car.id, `${car.carModel} · ${car.registrationNumber}`, garageCarId === car.id, () =>
+                    selectGarageCar(car),
+                  ),
+                )}
+              </View>
+            </View>
+          ) : null}
           <View
             style={[styles.searchBox, { backgroundColor: colors.surfaceSunken, borderColor: colors.borderSubtle }]}
           >
@@ -1110,6 +1174,7 @@ export const TripRequirements = ({ route, navigation }: any) => {
 };
 
 const styles = StyleSheet.create({
+  garageBlock: { marginBottom: theme.spacing.md },
   container: { flex: 1 },
   content: { padding: theme.spacing.md },
   title: { ...theme.typography.title },

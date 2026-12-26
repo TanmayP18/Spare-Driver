@@ -8,6 +8,9 @@ import { TwoWayReviewService } from '../../services/twoWayReviewService';
 import { DriverService } from '../../services/driverService';
 import { canDriverAcceptBookingMode } from '../../utils/bookingModeUtils';
 import { CustomerReputationBadge } from '../../components/CustomerReputationBadge';
+import { CustomerTrustBadges } from '../../components/CustomerTrustBadges';
+import { OutstationGateService } from '../../services/outstationGateService';
+import { isOutstationBookingType } from '../../utils/outstationGateUtils';
 import { Booking, CustomerReputationSummary } from '../../types';
 import { formatRating } from '../../utils/formatters';
 import { formatCurrency } from '../../utils/pricingUtils';
@@ -45,11 +48,14 @@ export const BookingRequests = ({ navigation }: any) => {
         DriverService.getDriverById(uid),
       ]);
       setAvoidedCustomerIds(avoided);
-      // Silently omit incoming pending requests from avoided customers and unverified Car Drop requests.
+      const gate = drv ? await OutstationGateService.getFromBookings(drv).catch(() => null) : null;
+      // Silently omit requests from avoided customers, unverified Car Drop requests, and Outstation
+      // requests the driver has not unlocked.
       const visible = reqs.filter(
         (r) =>
           !avoided.has(r.customerId) &&
-          (r.bookingMode !== 'car_drop' || !drv || canDriverAcceptBookingMode(drv, 'car_drop'))
+          (r.bookingMode !== 'car_drop' || !drv || canDriverAcceptBookingMode(drv, 'car_drop')) &&
+          (!isOutstationBookingType(r.tripType) || gate?.unlocked === true)
       );
       setRequests(visible);
       const uniqueCustIds = Array.from(new Set(visible.map((r) => r.customerId).filter(Boolean)));
@@ -166,6 +172,8 @@ export const BookingRequests = ({ navigation }: any) => {
           </View>
         </View>
 
+        <CustomerTrustBadges customer={item.customerSummary} reputation={customerReps[item.customerId]} />
+
         {/* MASKED ROUTE */}
         <View style={[styles.routeBox, { backgroundColor: colors.surfaceSunken }]}>
           <View style={styles.routeRow}>
@@ -195,7 +203,9 @@ export const BookingRequests = ({ navigation }: any) => {
           <View style={styles.metaRow}>
             <Car size={14} color={colors.textSecondary} />
             <Text style={[styles.metaText, { color: colors.textSecondary }]}>
-              {t(getVehicleLabelKey(item.vehicleType))}
+              {[item.carModel || t(getVehicleLabelKey(item.vehicleType)), item.carRegistrationNumber]
+                .filter(Boolean)
+                .join(' · ')}
             </Text>
           </View>
         ) : null}

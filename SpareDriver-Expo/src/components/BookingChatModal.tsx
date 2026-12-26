@@ -32,6 +32,7 @@ import { theme } from '../theme';
 import { KeyboardAvoidingContainer } from './KeyboardAwareScrollView';
 import { Booking, BookingMessage } from '../types';
 import { ChatService } from '../services/chatService';
+import { OUTSTATION_UNLOCK_REQUIRED } from '../services/outstationGateService';
 import {
   computeNegotiatedBookingTotal,
   formatCurrency,
@@ -193,6 +194,8 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
         ? t('chatNegotiationLockedError')
         : e?.code === CHAT_CLOSED_CODE
         ? t('chatClosedNotice')
+        : e?.code === OUTSTATION_UNLOCK_REQUIRED
+        ? t(currentUserRole === 'driver' ? 'ogAcceptLocked' : 'ogDriverLocked')
         : e?.message || fallback;
     appAlert(t('error'), message, undefined, { variant: 'danger' });
   };

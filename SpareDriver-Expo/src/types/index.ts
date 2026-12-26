@@ -1,3 +1,5 @@
+import type { SavedGarageCar } from '../utils/customerTrustUtils';
+
 export type VehicleType = 'hatchback' | 'sedan' | 'suv_muv' | 'luxury';
 export type TransmissionType = 'manual' | 'automatic';
 export type TripDirection = 'round_trip' | 'one_way';
@@ -114,6 +116,12 @@ export interface DriverSummary {
   aiReasonKey?: string;
   aiReasonParams?: Record<string, string | number>;
   uniqueCustomerCount?: number;
+  // V2.5 Outstation Unlock Gate. The fast-track fields are written by Admin only.
+  outstationFastTrackApproved?: boolean;
+  outstationFastTrackAt?: string;
+  outstationFastTrackBy?: string;
+  /** Computed at query time by OutstationGateService, never stored. */
+  outstationCleared?: boolean;
 }
 
 export type DrivetrainBadge = 'manual' | 'automatic' | 'large_suv' | 'ev';
@@ -177,10 +185,14 @@ export interface CustomerProfile {
   rating: number;
   completedTrips: number;
   preferredDriverIds?: string[];
-  emergencyContact?: EmergencyContact | null;
+  phoneVerified?: boolean;
+  /** Level 2 "Verified Owner" badge. Written by Admin only. */
+  customerOwnerVerified?: boolean;
+  savedCars?: SavedGarageCar[];
+  defaultPickupArea?: string;
 }
 
-/** V2.5 Safety Suite: the customer's single default emergency contact (`users/{uid}.emergencyContact`). */
+/** V2.5 Safety Suite: the customer's single default emergency contact (`users/{uid}/private/safety`). */
 export interface EmergencyContact {
   name: string;
   /** Local 10-digit Indian mobile, without the 91 prefix. */
@@ -303,7 +315,14 @@ export interface Booking {
   status: BookingStatus;
   notes?: string;
   driverSummary?: DriverSummary & { phone?: string };
-  customerSummary?: { id: string; name: string; reliabilityScore: number; phone?: string };
+  customerSummary?: {
+    id: string;
+    name: string;
+    reliabilityScore: number;
+    phone?: string;
+    phoneVerified?: boolean;
+    customerOwnerVerified?: boolean;
+  };
   isReplacement?: boolean;
   originalBookingId?: string;
   replacementAttemptCount?: number;
@@ -334,6 +353,7 @@ export interface Booking {
   // Phase 4A Hybrid Pricing Breakdown (immutable snapshots at request creation)
   vehicleType?: VehicleType;
   carModel?: string;                    // customer-friendly car label, e.g. "Hyundai Creta"
+  carRegistrationNumber?: string;       // number plate, e.g. "MH 09 AB 1234"
   transmission?: TransmissionType;
   tripDirection?: TripDirection;
   baseDriverWage?: number;
@@ -444,6 +464,8 @@ export interface CustomerReputationSummary {
   averageRating: number | null;
   ratedTripsCount: number;
   completedTripsCount: number;
+  /** Completed trips any viewer can confirm; drives the Trusted Regular badge. */
+  provenTripsCount?: number;
   positiveTags: { tag: CustomerPositiveTag; count: number }[];
   visibleCautionTags: { tag: CustomerCautionTag; count: number }[];
 }
@@ -635,6 +657,8 @@ export interface UserSummary {
   verificationStatus?: 'verified' | 'pending' | 'rejected' | 'unverified';
   rating?: number;
   completedTrips: number;
+  outstationFastTrackApproved?: boolean;
+  customerOwnerVerified?: boolean;
 }
 
 export interface AdminStats {

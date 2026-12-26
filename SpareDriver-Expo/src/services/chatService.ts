@@ -15,6 +15,7 @@ import { getAuth } from '@react-native-firebase/auth';
 import { Booking, BookingMessage, PriceOffer } from '../types';
 import { NotificationService } from './notificationService';
 import { BookingService } from './bookingService';
+import { OutstationGateService } from './outstationGateService';
 import { BookingRuleError, buildOfferAcceptanceUpdate, isNegotiationOpen } from '../utils/bookingStateMachine';
 import {
   canRespondToFareOffer,
@@ -216,6 +217,12 @@ export const ChatService = {
 
     const db = getFirestore();
     const bookingRef = doc(db, 'bookings', bookingId);
+
+    if (response === 'accept') {
+      const current = await getDoc(bookingRef);
+      // Once the terms are locked, the lock error below is the one to show.
+      if (current.exists() && isNegotiationOpen(current.data() as Booking)) await OutstationGateService.assertDriverCanTake(current.data() as Booking);
+    }
 
     let agreedPrice: number | undefined;
     let agreedDriverWage: number | undefined;

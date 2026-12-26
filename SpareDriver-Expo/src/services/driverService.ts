@@ -6,6 +6,10 @@ import { DEFAULT_RATES } from '../utils/pricingUtils';
 import { DailyRateCard } from '../types';
 import { rankAndRecommendDrivers } from '../utils/recommendationUtils';
 import { withLiveRatings } from './driverRatingService';
+import { OutstationGateService } from './outstationGateService';
+
+const withRatingsAndGate = async (drivers: DriverSummary[]): Promise<DriverSummary[]> =>
+  OutstationGateService.withEligibility(await withLiveRatings(drivers));
 
 export const DriverService = {
   getAvailableDrivers: async (
@@ -67,6 +71,7 @@ export const DriverService = {
           endorsedBadges: Array.isArray(data.endorsedBadges) ? data.endorsedBadges : undefined,
           nonSmokerAdminClearedAt: typeof data.nonSmokerAdminClearedAt === 'string' ? data.nonSmokerAdminClearedAt : undefined,
           isAvailable: data.isAvailable !== false,
+          outstationFastTrackApproved: data.outstationFastTrackApproved === true,
           level: data.level || 1,
           drivingLicenceNumber: data.drivingLicenceNumber,
           dlExpiryDate: data.dlExpiryDate,
@@ -126,7 +131,7 @@ export const DriverService = {
           }
         }
 
-        return rankAndRecommendDrivers(await withLiveRatings(proximityMatched), {
+        return rankAndRecommendDrivers(await withRatingsAndGate(proximityMatched), {
           radiusKm: maxRadiusKm,
           tripType: recommendationOptions?.tripType,
           vehicleType: recommendationOptions?.vehicleType,
@@ -134,7 +139,7 @@ export const DriverService = {
         });
       }
 
-      return rankAndRecommendDrivers(await withLiveRatings(availableDrivers), {
+      return rankAndRecommendDrivers(await withRatingsAndGate(availableDrivers), {
         radiusKm: maxRadiusKm,
         tripType: recommendationOptions?.tripType,
         vehicleType: recommendationOptions?.vehicleType,
@@ -184,6 +189,7 @@ export const DriverService = {
         endorsedBadges: Array.isArray(data.endorsedBadges) ? data.endorsedBadges : undefined,
         nonSmokerAdminClearedAt: typeof data.nonSmokerAdminClearedAt === 'string' ? data.nonSmokerAdminClearedAt : undefined,
         isAvailable: data.isAvailable !== false,
+        outstationFastTrackApproved: data.outstationFastTrackApproved === true,
         level: data.level || 1,
         drivingLicenceNumber: data.drivingLicenceNumber,
         dlExpiryDate: data.dlExpiryDate,

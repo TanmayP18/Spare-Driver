@@ -860,6 +860,9 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
               }
             />
           ) : null}
+          {booking.carRegistrationNumber ? (
+            <InfoRow icon={Car} label={t('carNumberLabel')} value={booking.carRegistrationNumber} />
+          ) : null}
         </AppCard>
 
         {/* Quick actions */}

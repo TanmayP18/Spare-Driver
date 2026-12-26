@@ -135,6 +135,8 @@ export function bookingSubmitErrorKey(error: unknown): string {
       return 'duplicateRequestMessage';
     case 'replacement_limit_reached':
       return 'replacementLimitReachedMessage';
+    case 'outstation_unlock_required':
+      return 'ogDriverLocked';
     case 'booking_not_saved':
       return 'bookingNotSavedMessage';
     case 'booking_outcome_unknown':

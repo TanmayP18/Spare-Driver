@@ -39,6 +39,8 @@ import { isHaltAgreementLocked } from '../../utils/haltAgreementUtils';
 import { formatIsoToDisplay } from '../../utils/scheduleUtils';
 import { TwoWayReviewService } from '../../services/twoWayReviewService';
 import { CustomerReputationBadge } from '../../components/CustomerReputationBadge';
+import { CustomerTrustBadges } from '../../components/CustomerTrustBadges';
+import { OUTSTATION_UNLOCK_REQUIRED } from '../../services/outstationGateService';
 import { CustomerReputationSummary } from '../../types';
 import { buildPickupNavigationUrl, canViewExactTripLocation, manualLocation } from '../../utils/locationUtils';
 import { AppCard } from '../../components/AppCard';
@@ -113,6 +115,8 @@ export const RequestDetails = ({ route, navigation }: any) => {
                   id: cust.id,
                   name: cust.name,
                   reliabilityScore: cust.rating,
+                  phoneVerified: cust.phoneVerified,
+                  customerOwnerVerified: cust.customerOwnerVerified,
                 };
               }
               TwoWayReviewService.getCustomerReputationSummary(b.customerId)
@@ -177,7 +181,8 @@ export const RequestDetails = ({ route, navigation }: any) => {
         ], { variant: 'success' });
       }
     } catch (e: any) {
-      appAlert(t('error'), e.message || t('failedUpdateBookingStatus'), undefined, { variant: 'danger' });
+      const message = e?.code === OUTSTATION_UNLOCK_REQUIRED ? t('ogAcceptLocked') : e.message;
+      appAlert(t('error'), message || t('failedUpdateBookingStatus'), undefined, { variant: 'danger' });
     } finally {
       setActionLoading(false);
     }
@@ -277,6 +282,9 @@ export const RequestDetails = ({ route, navigation }: any) => {
         }`,
     });
   }
+  if (booking.carRegistrationNumber) {
+    specs.push({ key: 'plate', icon: Car, label: t('carNumberLabel'), value: booking.carRegistrationNumber });
+  }
   if (booking.distanceKm) {
     specs.push({ key: 'distance', icon: Navigation, label: t('roadDistanceLabel'), value: `${booking.distanceKm} km` });
   }
@@ -323,6 +331,7 @@ export const RequestDetails = ({ route, navigation }: any) => {
             </View>
             <StatusBadge status={booking.status} booking={booking} size="sm" />
           </View>
+          <CustomerTrustBadges customer={booking.customerSummary} reputation={customerRep} />
 
           {isExpired ? (
             <View style={[styles.inlineNotice, { backgroundColor: colors.neutralSoft }]}>

@@ -12,6 +12,7 @@ import {
 } from '@react-native-firebase/firestore';
 import { DriverSummary, ScheduleBlock } from '../types';
 import { withLiveRatings } from './driverRatingService';
+import { OutstationGateService } from './outstationGateService';
 import {
   MAX_PREFERRED_DRIVERS,
   PreferredDriverAvailability,
@@ -100,6 +101,7 @@ export const PreferredDriversService = {
           isAvailable: d.isAvailable !== false,
           rateCard: d.rateCard,
           completedTrips: d.completedTrips ?? 0,
+          outstationFastTrackApproved: d.outstationFastTrackApproved === true,
         };
         const blocks: ScheduleBlock[] = blocksSnap
           ? blocksSnap.docs.map((b) => ({ ...(b.data() as ScheduleBlock), id: b.id }))
@@ -115,7 +117,9 @@ export const PreferredDriversService = {
       }
     }
 
-    const rated = await withLiveRatings(results.map((r) => r.driver));
+    const rated = await OutstationGateService.withEligibility(
+      await withLiveRatings(results.map((r) => r.driver))
+    );
     return filterVisibleDriversExcludingAvoided(
       results.map((r, i) => ({ ...r, driver: rated[i], id: r.driver.id })),
       avoidedDriverIds

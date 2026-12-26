@@ -8,6 +8,7 @@ import { AdminService, UserLiveActivity } from '../../services/adminService';
 import { UserSummary } from '../../types';
 import { getRatingLabel } from '../../utils/driverReviewRatings';
 import { AppCard } from '../../components/AppCard';
+import { OutstationFastTrackCard } from '../../components/OutstationFastTrackCard';
 import { Avatar } from '../../components/Avatar';
 import { IconBadge } from '../../components/IconBadge';
 import { PrimaryButton } from '../../components/PrimaryButton';
@@ -105,6 +106,7 @@ export const UserDetails = ({ route, navigation }: any) => {
                   label={isActive ? t('a7_active') : t('a7_suspended')}
                   tone={isActive ? 'success' : 'danger'}
                 />
+                {user.customerOwnerVerified ? <AdminPill label={t('ctOwner')} tone="success" /> : null}
               </View>
             </View>
           </View>
@@ -136,6 +138,8 @@ export const UserDetails = ({ route, navigation }: any) => {
           {isDriver && renderRow(Star, t('ratingPrefix'), activity ? getRatingLabel(activity, t('ratingNewLabel')) : t('loading'))}
           {renderRow(Route, t('completedTripsPrefix'), activity ? String(activity.completedTrips) : t('loading'))}
         </AppCard>
+
+        {isDriver ? <OutstationFastTrackCard driverId={user.id} /> : null}
       </ScrollView>
 
       <View

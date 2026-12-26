@@ -12,10 +12,12 @@ import {
   LogOut,
   Activity,
   BarChart3,
+  Car,
   LucideIcon,
 } from 'lucide-react-native';
 import { theme } from '../../theme';
 import { AdminService } from '../../services/adminService';
+import { CustomerVerificationService } from '../../services/customerVerificationService';
 import { useLiveRateCard } from '../../hooks/useLiveRateCard';
 import { AdminStats } from '../../types';
 import { AppCard } from '../../components/AppCard';
@@ -31,6 +33,7 @@ import { formatCurrency } from '../../utils/pricingUtils';
 
 export const AdminHome = ({ navigation }: any) => {
   const [stats, setStats] = useState<AdminStats | null>(null);
+  const [ownerDocsPending, setOwnerDocsPending] = useState(0);
   const rateCard = useLiveRateCard();
   const [refreshing, setRefreshing] = useState(false);
 
@@ -39,6 +42,9 @@ export const AdminHome = ({ navigation }: any) => {
   const insets = useSafeAreaInsets();
 
   const loadData = async () => {
+    CustomerVerificationService.getPendingCount()
+      .then(setOwnerDocsPending)
+      .catch((e) => console.warn('Owner verification count not loaded:', e));
     try {
       setStats(await AdminService.getStatistics());
     } catch (e) {
@@ -106,9 +112,17 @@ export const AdminHome = ({ navigation }: any) => {
     },
   ];
 
-  const actions: { key: string; title: string; icon: LucideIcon; tone: IconBadgeTone; route: string }[] = [
+  const actions: { key: string; title: string; icon: LucideIcon; tone: IconBadgeTone; route: string; note?: string }[] = [
     { key: 'rates', title: t('manageStandardRates'), icon: IndianRupee, tone: 'primary', route: 'AdminRateCard' },
     { key: 'verif', title: t('reviewVerifications'), icon: ShieldCheck, tone: 'warning', route: 'VerificationQueue' },
+    {
+      key: 'ownerDocs',
+      title: t('covTitle'),
+      icon: Car,
+      tone: 'success',
+      route: 'CustomerVerifications',
+      note: ownerDocsPending > 0 ? t('covPendingCount', { count: ownerDocsPending }) : undefined,
+    },
     { key: 'reports', title: t('reviewReports'), icon: Flag, tone: 'danger', route: 'ReportsList' },
     { key: 'users', title: t('manageUsers'), icon: Users, tone: 'info', route: 'UserManagement' },
   ];
@@ -227,6 +241,11 @@ export const AdminHome = ({ navigation }: any) => {
               <Text style={[styles.actionTitle, { color: colors.textPrimary }]}>
                 {a.title}
               </Text>
+              {a.note ? (
+                <Text style={[styles.actionNote, { color: colors.warningSoftText, backgroundColor: colors.warningSoft }]}>
+                  {a.note}
+                </Text>
+              ) : null}
               <ChevronRight size={20} color={colors.textSecondary} />
             </View>
           </AppCard>
@@ -256,6 +275,13 @@ export const AdminHome = ({ navigation }: any) => {
 };
 
 const styles = StyleSheet.create({
+  actionNote: {
+    ...theme.typography.micro,
+    borderRadius: theme.radii.pill,
+    overflow: 'hidden',
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: 2,
+  },
   container: { flex: 1 },
   content: { padding: theme.spacing.md },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: theme.spacing.lg },

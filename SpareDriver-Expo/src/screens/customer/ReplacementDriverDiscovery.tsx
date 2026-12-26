@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RefreshCw, ShieldCheck, AlertTriangle, UserSearch } from 'lucide-react-native';
 import { theme } from '../../theme';
 import { DriverCard } from '../../components/DriverCard';
+import { isOutstationBookingType } from '../../utils/outstationGateUtils';
 import { AppCard } from '../../components/AppCard';
 import { IconBadge } from '../../components/IconBadge';
 import { PrimaryButton } from '../../components/PrimaryButton';
@@ -67,7 +68,10 @@ export const ReplacementDriverDiscovery = ({ route, navigation }: any) => {
         pickupLoc
       );
       // Remove the driver who cancelled
-      const filtered = results.filter((d) => d.id !== originalBooking.driverId);
+      const needsClearance = isOutstationBookingType(originalBooking.tripType);
+      const filtered = results.filter(
+        (d) => d.id !== originalBooking.driverId && (!needsClearance || d.outstationCleared === true)
+      );
       setDrivers(filtered);
       setLoading(false);
     };
@@ -171,6 +175,8 @@ export const ReplacementDriverDiscovery = ({ route, navigation }: any) => {
                   tripDirection: originalBooking.tripDirection || 'round_trip',
                   vehicleType: originalBooking.vehicleType || 'sedan',
                   transmission: originalBooking.transmission || 'manual',
+                  carModel: originalBooking.carModel,
+                  carRegistrationNumber: originalBooking.carRegistrationNumber,
                   foodArrangement:
                     originalBooking.foodArrangement === 'provided_by_customer'
                       ? 'provided_by_customer'

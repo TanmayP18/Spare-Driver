@@ -23,6 +23,10 @@ jest.mock('@react-native-firebase/firestore', () => ({
   where: (...args: any[]) => mockWhere(...args),
 }));
 
+jest.mock('@react-native-firebase/auth', () => ({
+  getAuth: () => ({ currentUser: null }),
+}));
+
 describe('Phase 2: 10 km Driver Discovery & Location Filtering', () => {
   // Test reference coordinates (Pune region)
   const puneStation: TripLocation = {

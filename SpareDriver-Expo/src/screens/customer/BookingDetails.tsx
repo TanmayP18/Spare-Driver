@@ -34,7 +34,7 @@ import { theme } from '../../theme';
 import { BookingService } from '../../services/bookingService';
 import { DriverService } from '../../services/driverService';
 import { Booking, EmergencyContact, PrivateTripDetails, TripLocation } from '../../types';
-import { CustomerService } from '../../services/customerService';
+import { UserPrivateService } from '../../services/userPrivateService';
 import { DriverIdentityVerifyCard } from '../../components/DriverIdentityVerifyCard';
 import { EmergencyShareCard } from '../../components/EmergencyShareCard';
 import { PreTripHandoverGateCard } from '../../components/PreTripHandoverGateCard';
@@ -328,7 +328,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
     const loadContact = () => {
       const uid = getAuth().currentUser?.uid;
       if (!uid) return;
-      CustomerService.getEmergencyContact(uid)
+      UserPrivateService.getEmergencyContact(uid)
         .then(setEmergencyContact)
         .catch(() => {});
     };
@@ -888,6 +888,9 @@ export const BookingDetails = ({ route, navigation }: any) => {
               }
             />
           ) : null}
+          {booking.carRegistrationNumber ? (
+            <InfoRow icon={Car} label={t('carNumberLabel')} value={booking.carRegistrationNumber} />
+          ) : null}
           {booking.distanceKm ? (
             <InfoRow icon={MapPin} label={t('roadDistanceLabel')} value={`${booking.distanceKm} km`} />
           ) : null}
@@ -934,6 +937,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
             customerName={booking.customerName}
             driverName={booking.driverSummary?.name || t('driverLabel')}
             carSummary={carSummary}
+            carRegistrationNumber={booking.carRegistrationNumber}
             tripStartedAt={resolveTripStartedAt(booking)}
             pickup={resolvedPickup?.address || booking.pickupLocation}
             destination={resolvedDestination?.address || booking.destination}
@@ -1615,6 +1619,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
                   vehicleType: booking.vehicleType || 'sedan',
                   transmission: booking.transmission || 'manual',
                   carModel: booking.carModel,
+                  carRegistrationNumber: booking.carRegistrationNumber,
                   foodArrangement: booking.foodArrangement,
                   destination: booking.destination,
                   location: booking.pickupArea || booking.pickupLocation,

@@ -22,6 +22,11 @@ import { SKILL_ENDORSEMENT_TAGS } from '../../utils/driverSkillBadgesUtils';
 import { getAuth } from '@react-native-firebase/auth';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { OptionChips } from '../../components/OptionChips';
+
+/** One-tap phrases, saved as the start of the review text. */
+const QUICK_FEEDBACK = ['on_time', 'safe_driving', 'polite', 'knows_roads'] as const;
+type QuickFeedback = (typeof QUICK_FEEDBACK)[number];
 
 const RATING_LABEL_KEYS = [
   'c5b_tapToRate',
@@ -81,7 +86,8 @@ const StarButton = ({
 export const WriteReview = ({ route, navigation }: any) => {
   const { booking } = route.params;
   const [rating, setRating] = useState(0);
-  const [reviewText, setReviewText] = useState('');
+  const [comment, setComment] = useState('');
+  const [quickFeedback, setQuickFeedback] = useState<QuickFeedback[]>([]);
   const [agreeToReference, setAgreeToReference] = useState(false);
   const [skillTags, setSkillTags] = useState<CustomerSkillEndorsementTag[]>([]);
   const [smokingObserved, setSmokingObserved] = useState(false);
@@ -97,6 +103,9 @@ export const WriteReview = ({ route, navigation }: any) => {
       setError(t('selectRatingError') || 'Please select a rating');
       return;
     }
+    const reviewText = [quickFeedback.map((key) => t(`qf_${key}`)).join(', '), comment.trim()]
+      .filter(Boolean)
+      .join('. ');
     try {
       setSubmitting(true);
       setError('');
@@ -177,15 +186,21 @@ export const WriteReview = ({ route, navigation }: any) => {
           {error ? <Text style={[styles.errorText, { color: colors.danger }]}>{error}</Text> : null}
         </AppCard>
 
-        <Text style={[styles.fieldLabel, { color: colors.textPrimary }]}>{t('reviewOptional')}</Text>
+        <Text style={[styles.fieldLabel, { color: colors.textPrimary }]}>{t('qfTitle')}</Text>
+        <OptionChips
+          options={QUICK_FEEDBACK.map((key) => ({ key, label: t(`qf_${key}`) }))}
+          selected={quickFeedback}
+          onSelect={(key) =>
+            setQuickFeedback((prev) => (prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]))
+          }
+        />
         <TextInput
-          value={reviewText}
-          onChangeText={setReviewText}
-          placeholder={t('howWasRide')}
+          value={comment}
+          onChangeText={setComment}
+          placeholder={t('qfOneLine')}
           placeholderTextColor={colors.textMuted}
-          multiline
-          numberOfLines={5}
-          textAlignVertical="top"
+          maxLength={200}
+          returnKeyType="done"
           style={[
             styles.input,
             {
@@ -194,7 +209,7 @@ export const WriteReview = ({ route, navigation }: any) => {
               borderColor: colors.borderSubtle,
             },
           ]}
-          accessibilityLabel={t('reviewOptional')}
+          accessibilityLabel={t('qfOneLine')}
         />
 
         {/* V2 SPRINT 5: OPTIONAL SKILL & CABIN ETIQUETTE FEEDBACK */}
@@ -315,7 +330,7 @@ const styles = StyleSheet.create({
   fieldLabel: { ...theme.typography.label, marginTop: theme.spacing.lg, marginBottom: theme.spacing.sm },
   input: {
     ...theme.typography.bodyMd,
-    minHeight: 120,
+    minHeight: theme.minTouch,
     borderWidth: 1,
     borderRadius: theme.radii.md,
     padding: theme.spacing.md,

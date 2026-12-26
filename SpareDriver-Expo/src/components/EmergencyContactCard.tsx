@@ -4,7 +4,7 @@ import { getAuth } from '@react-native-firebase/auth';
 import { PhoneCall, Trash2 } from 'lucide-react-native';
 import { useAppTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
-import { CustomerService } from '../services/customerService';
+import { UserPrivateService } from '../services/userPrivateService';
 import { theme } from '../theme';
 import { EmergencyContact } from '../types';
 import { appAlert } from '../utils/appDialog';
@@ -33,7 +33,7 @@ export const EmergencyContactCard: React.FC = () => {
   useEffect(() => {
     if (!uid) return undefined;
     let active = true;
-    CustomerService.getEmergencyContact(uid)
+    UserPrivateService.getEmergencyContact(uid)
       .then(saved => {
         if (!active) return;
         setContact(saved);
@@ -58,7 +58,7 @@ export const EmergencyContactCard: React.FC = () => {
     if (!uid || saving) return;
     setSaving(true);
     try {
-      await CustomerService.saveEmergencyContact(uid, next);
+      await UserPrivateService.saveEmergencyContact(uid, next);
       setContact(next);
       setLoaded(true);
       setEditing(false);

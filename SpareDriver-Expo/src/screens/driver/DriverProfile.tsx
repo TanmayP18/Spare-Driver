@@ -40,6 +40,8 @@ import { ReputationCard } from '../../components/ReputationCard';
 import { UpiPayoutCard } from '../../components/UpiPayoutCard';
 import { DriverRateCardEditor } from '../../components/DriverRateCardEditor';
 import { DriverSkillsEditor } from '../../components/DriverSkillsEditor';
+import { OutstationClearedBadge } from '../../components/OutstationClearedBadge';
+import { OutstationGateService } from '../../services/outstationGateService';
 import { buildReputationInput, computeReputation } from '../../utils/reputationEngine';
 
 const TAB_BAR_CLEARANCE = 96;
@@ -48,6 +50,7 @@ const REVIEW_PREVIEW_COUNT = 3;
 export const DriverProfile = ({ navigation }: any) => {
   const [profile, setProfile] = useState<DriverSummary | null>(null);
   const [reviews, setReviews] = useState<Review[]>([]);
+  const [outstationCleared, setOutstationCleared] = useState(false);
   const [metrics, setMetrics] = useState({
     totalTrips: 0,
     completedTrips: 0,
@@ -105,6 +108,11 @@ export const DriverProfile = ({ navigation }: any) => {
         if (activeProfile) setProfile(activeProfile);
         if (liveMetrics) setMetrics(liveMetrics);
         setReviews(receivedReviews);
+        if (activeProfile) {
+          OutstationGateService.getFromBookings(activeProfile)
+            .then((gate) => setOutstationCleared(gate.unlocked))
+            .catch((e) => console.warn('Outstation status not loaded:', e));
+        }
       }
     });
     return unsub;
@@ -232,6 +240,11 @@ export const DriverProfile = ({ navigation }: any) => {
                 {isVerified ? t('verified') : t('pendingVerification')}
               </Text>
             </View>
+            {outstationCleared ? (
+              <View style={styles.clearedBadge}>
+                <OutstationClearedBadge />
+              </View>
+            ) : null}
           </View>
           <Pressable
             onPress={goEdit}
@@ -384,6 +397,7 @@ export const DriverProfile = ({ navigation }: any) => {
 };
 
 const styles = StyleSheet.create({
+  clearedBadge: { marginTop: theme.spacing.xs },
   container: { flex: 1 },
   content: { paddingHorizontal: theme.spacing.md },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: theme.spacing.sm },

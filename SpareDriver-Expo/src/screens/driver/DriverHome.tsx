@@ -21,6 +21,10 @@ import { BookingService } from '../../services/bookingService';
 import { TwoWayReviewService } from '../../services/twoWayReviewService';
 import { canDriverAcceptBookingMode } from '../../utils/bookingModeUtils';
 import { DriverService } from '../../services/driverService';
+import { OutstationGateService } from '../../services/outstationGateService';
+import { OutstationEligibility, isOutstationBookingType } from '../../utils/outstationGateUtils';
+import { getAdminMinRates } from '../../utils/rateCardUtils';
+import { OutstationUnlockCard } from '../../components/OutstationUnlockCard';
 import { getRatingLabel } from '../../utils/driverReviewRatings';
 import { formatCurrency } from '../../utils/pricingUtils';
 import { Booking, DriverSummary } from '../../types';
@@ -54,6 +58,7 @@ export const DriverHome = ({ navigation }: any) => {
     cancelledByDriver: 0,
     recentCompletedLast30Days: 0,
   });
+  const [outstationGate, setOutstationGate] = useState<OutstationEligibility | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
   const { colors, isDark } = useAppTheme();
@@ -69,19 +74,23 @@ export const DriverHome = ({ navigation }: any) => {
     setProfile(activeProfile || null);
 
     if (activeProfile) {
-      const [pendingReqs, allBookings, liveMetrics, avoided] = await Promise.all([
+      const [pendingReqs, allBookings, liveMetrics, avoided, gate] = await Promise.all([
         BookingService.getDriverRequests(activeProfile.id),
         BookingService.getDriverBookings(activeProfile.id),
         BookingService.getDriverLiveMetrics(activeProfile.id),
         TwoWayReviewService.getDriverAvoidedCustomerIds(activeProfile.id),
+        OutstationGateService.getFromBookings(activeProfile).catch(() => null),
       ]);
-      // Expired requests, avoided customers, and unverified Car Drop requests are silently omitted.
+      setOutstationGate(gate);
+      // Expired requests, avoided customers, unverified Car Drop requests, and Outstation requests
+      // the driver has not unlocked are silently omitted.
       setPendingItems(
         pendingReqs.filter(
           (b) =>
             !isBookingExpired(b) &&
             !avoided.has(b.customerId) &&
-            (b.bookingMode !== 'car_drop' || canDriverAcceptBookingMode(activeProfile, 'car_drop'))
+            (b.bookingMode !== 'car_drop' || canDriverAcceptBookingMode(activeProfile, 'car_drop')) &&
+            (!isOutstationBookingType(b.tripType) || gate?.unlocked === true)
         )
       );
       setMetrics(liveMetrics);
@@ -232,6 +241,14 @@ export const DriverHome = ({ navigation }: any) => {
       </Text>
 
       {profile ? <ReputationCard reputation={computeReputation(buildReputationInput(profile, metrics))} /> : null}
+
+      {outstationGate ? (
+        <OutstationUnlockCard
+          eligibility={outstationGate}
+          minOutstationRate={getAdminMinRates(rateCard).outstation}
+          style={styles.outstationCard}
+        />
+      ) : null}
 
       {/* MONTHLY EARNINGS CARD */}
       <TouchableOpacity
@@ -401,6 +418,7 @@ export const DriverHome = ({ navigation }: any) => {
 };
 
 const styles = StyleSheet.create({
+  outstationCard: { marginTop: theme.spacing.md },
   container: { flex: 1 },
   content: { paddingHorizontal: theme.spacing.md, paddingBottom: 96 },
   header: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md, marginBottom: theme.spacing.lg },

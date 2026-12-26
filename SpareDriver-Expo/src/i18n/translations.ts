@@ -9789,6 +9789,611 @@ export const translations: Translations = {
     mr: 'लाइव्ह ट्रॅक करा: {value}',
     hi: 'लाइव ट्रैक करें: {value}',
   },
+  ogCardTitle: {
+    en: 'Unlock Outstation trips',
+    mr: 'बाह्यगाव ट्रिप अनलॉक करा',
+    hi: 'आउटस्टेशन ट्रिप अनलॉक करें',
+  },
+  ogProgressTrips: {
+    en: '{count}/{required} local trips',
+    mr: '{count}/{required} लोकल ट्रिप',
+    hi: '{count}/{required} लोकल ट्रिप',
+  },
+  ogProgressReviews: {
+    en: '{count}/{required} reviews',
+    mr: '{count}/{required} रिव्ह्यू',
+    hi: '{count}/{required} रिव्यू',
+  },
+  ogNoRating: {
+    en: 'No rating yet',
+    mr: 'अजून रेटिंग नाही',
+    hi: 'अभी कोई रेटिंग नहीं',
+  },
+  ogStillNeeded: {
+    en: 'To unlock {rate}+/day Outstation trips, you still need: {needs}.',
+    mr: '{rate}+/दिवस बाह्यगाव ट्रिप अनलॉक करण्यासाठी अजून हवे: {needs}.',
+    hi: '{rate}+/दिन आउटस्टेशन ट्रिप अनलॉक करने के लिए अभी चाहिए: {needs}।',
+  },
+  ogNeedTrip: {
+    en: '1 more local trip',
+    mr: 'आणखी 1 लोकल ट्रिप',
+    hi: '1 और लोकल ट्रिप',
+  },
+  ogNeedTrips: {
+    en: '{count} more local trips',
+    mr: 'आणखी {count} लोकल ट्रिप',
+    hi: '{count} और लोकल ट्रिप',
+  },
+  ogNeedReview: {
+    en: '1 more customer review',
+    mr: 'आणखी 1 ग्राहक रिव्ह्यू',
+    hi: '1 और ग्राहक रिव्यू',
+  },
+  ogNeedReviews: {
+    en: '{count} more customer reviews',
+    mr: 'आणखी {count} ग्राहक रिव्ह्यू',
+    hi: '{count} और ग्राहक रिव्यू',
+  },
+  ogNeedRating: {
+    en: 'an average rating of {rating}★ or higher',
+    mr: 'किमान {rating}★ सरासरी रेटिंग',
+    hi: 'कम से कम {rating}★ औसत रेटिंग',
+  },
+  ogShortTripNote: {
+    en: 'Trips under 4 hours do not count.',
+    mr: '4 तासांपेक्षा कमी वेळेच्या ट्रिप मोजल्या जात नाहीत.',
+    hi: '4 घंटे से कम की ट्रिप नहीं गिनी जातीं।',
+  },
+  ogClearedBadge: {
+    en: 'Outstation Cleared',
+    mr: 'बाह्यगावसाठी मंजूर',
+    hi: 'आउटस्टेशन के लिए मंज़ूर',
+  },
+  ogClearedBody: {
+    en: 'You can take Outstation trips from {rate}+/day.',
+    mr: 'तुम्ही {rate}+/दिवस दराच्या बाह्यगाव ट्रिप घेऊ शकता.',
+    hi: 'आप {rate}+/दिन की आउटस्टेशन ट्रिप ले सकते हैं।',
+  },
+  ogClearedFastTrack: {
+    en: 'Approved by Admin as an experienced highway driver.',
+    mr: 'अनुभवी हायवे चालक म्हणून अॅडमिनने मंजूर केले.',
+    hi: 'अनुभवी हाईवे ड्राइवर के रूप में एडमिन ने मंज़ूर किया।',
+  },
+  ogFilterPill: {
+    en: 'Showing Outstation-Cleared drivers only',
+    mr: 'फक्त बाह्यगावसाठी मंजूर चालक दाखवत आहे',
+    hi: 'केवल आउटस्टेशन के लिए मंज़ूर ड्राइवर दिखाए जा रहे हैं',
+  },
+  ogNoDriversTitle: {
+    en: 'No Outstation-Cleared drivers found',
+    mr: 'बाह्यगावसाठी मंजूर चालक सापडले नाहीत',
+    hi: 'आउटस्टेशन के लिए मंज़ूर ड्राइवर नहीं मिले',
+  },
+  ogNoDriversBody: {
+    en: 'Try another date, time or pickup area.',
+    mr: 'दुसरी तारीख, वेळ किंवा पिकअप भाग वापरून पहा.',
+    hi: 'दूसरी तारीख, समय या पिकअप क्षेत्र आज़माएँ।',
+  },
+  ogAcceptLocked: {
+    en: 'Outstation trips are still locked for you. See what is left on your home screen.',
+    mr: 'बाह्यगाव ट्रिप तुमच्यासाठी अजून लॉक आहेत. काय बाकी आहे ते होम स्क्रीनवर पहा.',
+    hi: 'आउटस्टेशन ट्रिप अभी आपके लिए लॉक हैं। क्या बाकी है, यह होम स्क्रीन पर देखें।',
+  },
+  ogDriverLocked: {
+    en: 'This driver is not cleared for Outstation trips yet. Please choose an Outstation-Cleared driver.',
+    mr: 'हा चालक अजून बाह्यगाव ट्रिपसाठी मंजूर नाही. कृपया बाह्यगावसाठी मंजूर चालक निवडा.',
+    hi: 'यह ड्राइवर अभी आउटस्टेशन ट्रिप के लिए मंज़ूर नहीं है। कृपया आउटस्टेशन के लिए मंज़ूर ड्राइवर चुनें।',
+  },
+  ogAdminTitle: {
+    en: 'Veteran Outstation Fast-Track',
+    mr: 'अनुभवी चालक बाह्यगाव फास्ट-ट्रॅक',
+    hi: 'अनुभवी ड्राइवर आउटस्टेशन फास्ट-ट्रैक',
+  },
+  ogAdminBody: {
+    en: 'For experienced highway drivers, e.g. 3+ years on a commercial licence. Unlocks Outstation without the trip, rating and review requirements.',
+    mr: 'अनुभवी हायवे चालकांसाठी, उदा. 3+ वर्षे व्यावसायिक परवाना. ट्रिप, रेटिंग आणि रिव्ह्यूच्या अटींशिवाय बाह्यगाव अनलॉक होते.',
+    hi: 'अनुभवी हाईवे ड्राइवरों के लिए, जैसे 3+ साल का कमर्शियल लाइसेंस। ट्रिप, रेटिंग और रिव्यू की शर्तों के बिना आउटस्टेशन अनलॉक होता है।',
+  },
+  ogAdminOnTitle: {
+    en: 'Turn on fast-track?',
+    mr: 'फास्ट-ट्रॅक सुरू करायचे?',
+    hi: 'फास्ट-ट्रैक चालू करें?',
+  },
+  ogAdminOnBody: {
+    en: '{name} will be able to take Outstation trips right away.',
+    mr: '{name} लगेच बाह्यगाव ट्रिप घेऊ शकतील.',
+    hi: '{name} तुरंत आउटस्टेशन ट्रिप ले सकेंगे।',
+  },
+  ogAdminOffTitle: {
+    en: 'Turn off fast-track?',
+    mr: 'फास्ट-ट्रॅक बंद करायचे?',
+    hi: 'फास्ट-ट्रैक बंद करें?',
+  },
+  ogAdminOffBody: {
+    en: '{name} will need to meet the trip, rating and review requirements.',
+    mr: '{name} यांना ट्रिप, रेटिंग आणि रिव्ह्यूच्या अटी पूर्ण कराव्या लागतील.',
+    hi: '{name} को ट्रिप, रेटिंग और रिव्यू की शर्तें पूरी करनी होंगी।',
+  },
+  ogAdminLocked: {
+    en: 'Outstation locked',
+    mr: 'बाह्यगाव लॉक आहे',
+    hi: 'आउटस्टेशन लॉक है',
+  },
+  ogAdminSaveFailed: {
+    en: 'Could not update fast-track. Please try again.',
+    mr: 'फास्ट-ट्रॅक अपडेट झाले नाही. कृपया पुन्हा प्रयत्न करा.',
+    hi: 'फास्ट-ट्रैक अपडेट नहीं हुआ। कृपया फिर कोशिश करें।',
+  },
+  ctSectionTitle: {
+    en: 'Account Verification & Trust Badges',
+    mr: 'खाते पडताळणी आणि विश्वास बॅज',
+    hi: 'खाता सत्यापन और भरोसा बैज',
+  },
+  ctPhone: {
+    en: 'Phone Verified',
+    mr: 'फोन सत्यापित',
+    hi: 'फ़ोन सत्यापित',
+  },
+  ctOwner: {
+    en: 'Verified Owner',
+    mr: 'सत्यापित मालक',
+    hi: 'सत्यापित मालिक',
+  },
+  ctRegular: {
+    en: 'Trusted Regular',
+    mr: 'विश्वासू नियमित ग्राहक',
+    hi: 'भरोसेमंद नियमित ग्राहक',
+  },
+  ctLevel: {
+    en: 'Level {level}',
+    mr: 'स्तर {level}',
+    hi: 'स्तर {level}',
+  },
+  ctPhoneBody: {
+    en: 'Your mobile number was verified at sign-up.',
+    mr: 'नोंदणी करताना तुमचा मोबाइल नंबर सत्यापित झाला.',
+    hi: 'पंजीकरण के समय आपका मोबाइल नंबर सत्यापित हुआ।',
+  },
+  ctPhoneMissing: {
+    en: 'No verified mobile number on this account.',
+    mr: 'या खात्यावर सत्यापित मोबाइल नंबर नाही.',
+    hi: 'इस खाते पर सत्यापित मोबाइल नंबर नहीं है।',
+  },
+  ctOwnerBody: {
+    en: 'Optional. Upload one clear photo of your Vehicle RC or Driving Licence.',
+    mr: 'ऐच्छिक. तुमच्या वाहन RC किंवा ड्रायव्हिंग लायसन्सचा एक स्पष्ट फोटो अपलोड करा.',
+    hi: 'वैकल्पिक। अपने वाहन RC या ड्राइविंग लाइसेंस की एक साफ़ फ़ोटो अपलोड करें।',
+  },
+  ctOwnerPending: {
+    en: 'Admin is reviewing your document.',
+    mr: 'अॅडमिन तुमचे कागदपत्र तपासत आहे.',
+    hi: 'एडमिन आपके दस्तावेज़ की जाँच कर रहा है।',
+  },
+  ctOwnerApproved: {
+    en: 'Drivers see this badge on all your requests.',
+    mr: 'तुमच्या सर्व विनंत्यांवर चालकांना हा बॅज दिसतो.',
+    hi: 'आपके सभी अनुरोधों पर ड्राइवरों को यह बैज दिखता है।',
+  },
+  ctOwnerRejected: {
+    en: 'Not approved: {reason}',
+    mr: 'मंजूर झाले नाही: {reason}',
+    hi: 'मंज़ूर नहीं हुआ: {reason}',
+  },
+  ctNoAadhaar: {
+    en: 'No Aadhaar required. Please do not upload it.',
+    mr: 'आधारची गरज नाही. कृपया ते अपलोड करू नका.',
+    hi: 'आधार की ज़रूरत नहीं। कृपया इसे अपलोड न करें।',
+  },
+  ctPrivacyNote: {
+    en: 'Only you and Admin can see this photo.',
+    mr: 'हा फोटो फक्त तुम्ही आणि अॅडमिन पाहू शकता.',
+    hi: 'यह फ़ोटो केवल आप और एडमिन देख सकते हैं।',
+  },
+  ctUploadBtn: {
+    en: 'Upload RC or Licence',
+    mr: 'RC किंवा लायसन्स अपलोड करा',
+    hi: 'RC या लाइसेंस अपलोड करें',
+  },
+  ctReuploadBtn: {
+    en: 'Upload again',
+    mr: 'पुन्हा अपलोड करा',
+    hi: 'फिर से अपलोड करें',
+  },
+  ctDocTypeLabel: {
+    en: 'Document',
+    mr: 'कागदपत्र',
+    hi: 'दस्तावेज़',
+  },
+  ctDoc_vehicle_rc: {
+    en: 'Vehicle RC',
+    mr: 'वाहन RC',
+    hi: 'वाहन RC',
+  },
+  ctDoc_driving_licence: {
+    en: 'Driving Licence',
+    mr: 'ड्रायव्हिंग लायसन्स',
+    hi: 'ड्राइविंग लाइसेंस',
+  },
+  ctAddPhoto: {
+    en: 'Add photo',
+    mr: 'फोटो जोडा',
+    hi: 'फ़ोटो जोड़ें',
+  },
+  ctChangePhoto: {
+    en: 'Change photo',
+    mr: 'फोटो बदला',
+    hi: 'फ़ोटो बदलें',
+  },
+  ctSubmitBtn: {
+    en: 'Submit for review',
+    mr: 'तपासणीसाठी पाठवा',
+    hi: 'जाँच के लिए भेजें',
+  },
+  ctSubmitFailed: {
+    en: 'Could not submit the document. Please try again.',
+    mr: 'कागदपत्र पाठवता आले नाही. कृपया पुन्हा प्रयत्न करा.',
+    hi: 'दस्तावेज़ नहीं भेजा जा सका। कृपया फिर कोशिश करें।',
+  },
+  ctPlateOptional: {
+    en: 'Car number (optional)',
+    mr: 'कार नंबर (ऐच्छिक)',
+    hi: 'कार नंबर (वैकल्पिक)',
+  },
+  ctRegularBody: {
+    en: '{trips}/{minTrips} completed trips · Driver rating {rating} (needs {minRating}★)',
+    mr: '{trips}/{minTrips} पूर्ण ट्रिप · चालकांचे रेटिंग {rating} ({minRating}★ हवे)',
+    hi: '{trips}/{minTrips} पूरी ट्रिप · ड्राइवर रेटिंग {rating} ({minRating}★ चाहिए)',
+  },
+  ctRegularEarned: {
+    en: 'Earned through your completed trips and driver ratings.',
+    mr: 'तुमच्या पूर्ण ट्रिप आणि चालकांच्या रेटिंगमुळे मिळाला.',
+    hi: 'आपकी पूरी ट्रिप और ड्राइवर रेटिंग से मिला।',
+  },
+  ctPillEarned: {
+    en: 'Active',
+    mr: 'सक्रिय',
+    hi: 'सक्रिय',
+  },
+  ctPillPending: {
+    en: 'In review',
+    mr: 'तपासणीत',
+    hi: 'जाँच में',
+  },
+  ctPillRejected: {
+    en: 'Rejected',
+    mr: 'नाकारले',
+    hi: 'अस्वीकृत',
+  },
+  ctPillNotYet: {
+    en: 'Not yet',
+    mr: 'अजून नाही',
+    hi: 'अभी नहीं',
+  },
+  garageTitle: {
+    en: 'My Garage',
+    mr: 'माझे गॅरेज',
+    hi: 'मेरा गैराज',
+  },
+  garageSub: {
+    en: 'Save your cars and fill in booking details with one tap.',
+    mr: 'तुमच्या कार जतन करा आणि एका टॅपमध्ये बुकिंग तपशील भरा.',
+    hi: 'अपनी कारें सहेजें और एक टैप में बुकिंग विवरण भरें।',
+  },
+  garageAddBtn: {
+    en: 'Add car',
+    mr: 'कार जोडा',
+    hi: 'कार जोड़ें',
+  },
+  garageEditTitle: {
+    en: 'Edit car',
+    mr: 'कार संपादित करा',
+    hi: 'कार संपादित करें',
+  },
+  garageModelLabel: {
+    en: 'Car model',
+    mr: 'कार मॉडेल',
+    hi: 'कार मॉडल',
+  },
+  garageFuelLabel: {
+    en: 'Fuel type',
+    mr: 'इंधन प्रकार',
+    hi: 'ईंधन का प्रकार',
+  },
+  garagePickupLabel: {
+    en: 'Default pickup area (optional)',
+    mr: 'डीफॉल्ट पिकअप भाग (ऐच्छिक)',
+    hi: 'डिफ़ॉल्ट पिकअप क्षेत्र (वैकल्पिक)',
+  },
+  garageDefaultPill: {
+    en: 'Default',
+    mr: 'डीफॉल्ट',
+    hi: 'डिफ़ॉल्ट',
+  },
+  garageSetDefaultBtn: {
+    en: 'Set as default',
+    mr: 'डीफॉल्ट करा',
+    hi: 'डिफ़ॉल्ट बनाएँ',
+  },
+  garageEditBtn: {
+    en: 'Edit',
+    mr: 'संपादित करा',
+    hi: 'संपादित करें',
+  },
+  garageDeleteBtn: {
+    en: 'Delete',
+    mr: 'हटवा',
+    hi: 'हटाएँ',
+  },
+  garageDeleteTitle: {
+    en: 'Delete this car?',
+    mr: 'ही कार हटवायची?',
+    hi: 'यह कार हटाएँ?',
+  },
+  garageDeleteBody: {
+    en: '{car} will be removed from My Garage.',
+    mr: '{car} माझ्या गॅरेजमधून हटवली जाईल.',
+    hi: '{car} मेरे गैराज से हटा दी जाएगी।',
+  },
+  garageSaveFailed: {
+    en: 'Could not save My Garage. Please try again.',
+    mr: 'गॅरेज जतन झाले नाही. कृपया पुन्हा प्रयत्न करा.',
+    hi: 'गैराज सहेजा नहीं गया। कृपया फिर कोशिश करें।',
+  },
+  garageFromTitle: {
+    en: 'From My Garage',
+    mr: 'माझ्या गॅरेजमधून',
+    hi: 'मेरे गैराज से',
+  },
+  garageErrModel: {
+    en: 'Enter the car model (up to 60 characters).',
+    mr: 'कार मॉडेल टाका (जास्तीत जास्त 60 अक्षरे).',
+    hi: 'कार मॉडल दर्ज करें (अधिकतम 60 अक्षर)।',
+  },
+  garageErrPlate: {
+    en: 'Enter a valid car number, e.g. MH 09 AB 1234.',
+    mr: 'योग्य कार नंबर टाका, उदा. MH 09 AB 1234.',
+    hi: 'सही कार नंबर दर्ज करें, जैसे MH 09 AB 1234।',
+  },
+  garageErrOptions: {
+    en: 'Choose the fuel, transmission and vehicle type.',
+    mr: 'इंधन, ट्रान्समिशन आणि वाहन प्रकार निवडा.',
+    hi: 'ईंधन, ट्रांसमिशन और वाहन का प्रकार चुनें।',
+  },
+  garageErrPickup: {
+    en: 'Keep the pickup area under 120 characters.',
+    mr: 'पिकअप भाग 120 अक्षरांपेक्षा कमी ठेवा.',
+    hi: 'पिकअप क्षेत्र 120 अक्षरों से कम रखें।',
+  },
+  garageErrFull: {
+    en: 'You can save up to 10 cars.',
+    mr: 'तुम्ही जास्तीत जास्त 10 कार जतन करू शकता.',
+    hi: 'आप अधिकतम 10 कारें सहेज सकते हैं।',
+  },
+  garageErrDuplicate: {
+    en: 'This car number is already in My Garage.',
+    mr: 'हा कार नंबर गॅरेजमध्ये आधीच आहे.',
+    hi: 'यह कार नंबर गैराज में पहले से है।',
+  },
+  garageFuel_petrol: {
+    en: 'Petrol',
+    mr: 'पेट्रोल',
+    hi: 'पेट्रोल',
+  },
+  garageFuel_diesel: {
+    en: 'Diesel',
+    mr: 'डिझेल',
+    hi: 'डीज़ल',
+  },
+  garageFuel_cng: {
+    en: 'CNG',
+    mr: 'सीएनजी',
+    hi: 'सीएनजी',
+  },
+  garageFuel_ev: {
+    en: 'Electric',
+    mr: 'इलेक्ट्रिक',
+    hi: 'इलेक्ट्रिक',
+  },
+  garageFuel_hybrid: {
+    en: 'Hybrid',
+    mr: 'हायब्रिड',
+    hi: 'हाइब्रिड',
+  },
+  garageType_hatchback: {
+    en: 'Hatchback',
+    mr: 'हॅचबॅक',
+    hi: 'हैचबैक',
+  },
+  garageType_sedan: {
+    en: 'Sedan',
+    mr: 'सेडान',
+    hi: 'सेडान',
+  },
+  garageType_suv: {
+    en: 'SUV',
+    mr: 'एसयूव्ही',
+    hi: 'एसयूवी',
+  },
+  garageType_muv: {
+    en: 'MUV',
+    mr: 'एमयूव्ही',
+    hi: 'एमयूवी',
+  },
+  garageType_luxury: {
+    en: 'Luxury',
+    mr: 'लक्झरी',
+    hi: 'लग्ज़री',
+  },
+  carNumberLabel: {
+    en: 'Car number',
+    mr: 'कार नंबर',
+    hi: 'कार नंबर',
+  },
+  dpSectionTitle: {
+    en: 'Booking Defaults',
+    mr: 'बुकिंग डीफॉल्ट',
+    hi: 'बुकिंग डिफ़ॉल्ट',
+  },
+  dpLabel: {
+    en: 'Default pickup area',
+    mr: 'डीफॉल्ट पिकअप भाग',
+    hi: 'डिफ़ॉल्ट पिकअप क्षेत्र',
+  },
+  dpPlaceholder: {
+    en: 'e.g. Rajarampuri, Kolhapur',
+    mr: 'उदा. राजारामपुरी, कोल्हापूर',
+    hi: 'जैसे राजारामपुरी, कोल्हापुर',
+  },
+  dpSaved: {
+    en: 'Default pickup area saved.',
+    mr: 'डीफॉल्ट पिकअप भाग जतन झाला.',
+    hi: 'डिफ़ॉल्ट पिकअप क्षेत्र सहेजा गया।',
+  },
+  dpSaveFailed: {
+    en: 'Could not save the pickup area. Please try again.',
+    mr: 'पिकअप भाग जतन झाला नाही. कृपया पुन्हा प्रयत्न करा.',
+    hi: 'पिकअप क्षेत्र सहेजा नहीं गया। कृपया फिर कोशिश करें।',
+  },
+  dpUseChip: {
+    en: 'Use default: {area}',
+    mr: 'डीफॉल्ट वापरा: {area}',
+    hi: 'डिफ़ॉल्ट इस्तेमाल करें: {area}',
+  },
+  covTitle: {
+    en: 'Customer Owner Verifications',
+    mr: 'ग्राहक मालक पडताळणी',
+    hi: 'ग्राहक मालिक सत्यापन',
+  },
+  covPendingCount: {
+    en: '{count} waiting',
+    mr: '{count} प्रतीक्षेत',
+    hi: '{count} प्रतीक्षा में',
+  },
+  covEmpty: {
+    en: 'No documents are waiting for review.',
+    mr: 'तपासणीसाठी कोणतेही कागदपत्र नाही.',
+    hi: 'जाँच के लिए कोई दस्तावेज़ नहीं है।',
+  },
+  covLoadFailed: {
+    en: 'Could not load the documents. Pull down to retry.',
+    mr: 'कागदपत्रे लोड झाली नाहीत. पुन्हा प्रयत्नासाठी खाली ओढा.',
+    hi: 'दस्तावेज़ लोड नहीं हुए। फिर कोशिश के लिए नीचे खींचें।',
+  },
+  covSubmitted: {
+    en: 'Submitted {date}',
+    mr: '{date} रोजी पाठवले',
+    hi: '{date} को भेजा गया',
+  },
+  covPolicy: {
+    en: 'Accept only a Vehicle RC or Driving Licence. Reject any Aadhaar upload.',
+    mr: 'फक्त वाहन RC किंवा ड्रायव्हिंग लायसन्स स्वीकारा. आधार अपलोड नाकारा.',
+    hi: 'केवल वाहन RC या ड्राइविंग लाइसेंस स्वीकारें। आधार अपलोड अस्वीकार करें।',
+  },
+  covApproveBtn: {
+    en: 'Approve',
+    mr: 'मंजूर करा',
+    hi: 'मंज़ूर करें',
+  },
+  covRejectBtn: {
+    en: 'Reject',
+    mr: 'नाकारा',
+    hi: 'अस्वीकार करें',
+  },
+  covApproveTitle: {
+    en: 'Approve this document?',
+    mr: 'हे कागदपत्र मंजूर करायचे?',
+    hi: 'यह दस्तावेज़ मंज़ूर करें?',
+  },
+  covApproveBody: {
+    en: '{name} will get the Verified Owner badge.',
+    mr: '{name} यांना सत्यापित मालक बॅज मिळेल.',
+    hi: '{name} को सत्यापित मालिक बैज मिलेगा।',
+  },
+  covRejectTitle: {
+    en: 'Why is it rejected?',
+    mr: 'नाकारण्याचे कारण काय?',
+    hi: 'अस्वीकार करने का कारण क्या है?',
+  },
+  covRejectSub: {
+    en: 'The customer sees this reason and can upload again.',
+    mr: 'ग्राहकाला हे कारण दिसते आणि ते पुन्हा अपलोड करू शकतात.',
+    hi: 'ग्राहक को यह कारण दिखता है और वे फिर अपलोड कर सकते हैं।',
+  },
+  covReasonLabel: {
+    en: 'Reason',
+    mr: 'कारण',
+    hi: 'कारण',
+  },
+  covReasonBlurry: {
+    en: 'Photo is blurry or unreadable',
+    mr: 'फोटो अस्पष्ट आहे किंवा वाचता येत नाही',
+    hi: 'फ़ोटो धुंधली है या पढ़ी नहीं जा सकती',
+  },
+  covReasonWrongDoc: {
+    en: 'Not a Vehicle RC or Driving Licence',
+    mr: 'वाहन RC किंवा ड्रायव्हिंग लायसन्स नाही',
+    hi: 'वाहन RC या ड्राइविंग लाइसेंस नहीं है',
+  },
+  covReasonExpired: {
+    en: 'Document has expired',
+    mr: 'कागदपत्राची मुदत संपली आहे',
+    hi: 'दस्तावेज़ की वैधता समाप्त हो गई है',
+  },
+  covReasonShort: {
+    en: 'Enter a reason of at least 5 characters.',
+    mr: 'किमान 5 अक्षरांचे कारण टाका.',
+    hi: 'कम से कम 5 अक्षरों का कारण दर्ज करें।',
+  },
+  covActionFailed: {
+    en: 'Could not save the decision. Please try again.',
+    mr: 'निर्णय जतन झाला नाही. कृपया पुन्हा प्रयत्न करा.',
+    hi: 'निर्णय सहेजा नहीं गया। कृपया फिर कोशिश करें।',
+  },
+  notif_owner_verif_title: {
+    en: 'Car Owner Verification',
+    mr: 'कार मालक पडताळणी',
+    hi: 'कार मालिक सत्यापन',
+  },
+  notif_owner_verif_approved_body: {
+    en: 'Your Verified Owner badge is now active.',
+    mr: 'तुमचा सत्यापित मालक बॅज आता सक्रिय आहे.',
+    hi: 'आपका सत्यापित मालिक बैज अब सक्रिय है।',
+  },
+  notif_owner_verif_rejected_body: {
+    en: 'Your document was not approved. Reason: {reason}',
+    mr: 'तुमचे कागदपत्र मंजूर झाले नाही. कारण: {reason}',
+    hi: 'आपका दस्तावेज़ मंज़ूर नहीं हुआ। कारण: {reason}',
+  },
+  qfTitle: {
+    en: 'Quick feedback',
+    mr: 'झटपट अभिप्राय',
+    hi: 'झटपट प्रतिक्रिया',
+  },
+  qf_on_time: {
+    en: 'On time',
+    mr: 'वेळेवर',
+    hi: 'समय पर',
+  },
+  qf_safe_driving: {
+    en: 'Safe driving',
+    mr: 'सुरक्षित ड्रायव्हिंग',
+    hi: 'सुरक्षित ड्राइविंग',
+  },
+  qf_polite: {
+    en: 'Polite',
+    mr: 'नम्र',
+    hi: 'विनम्र',
+  },
+  qf_knows_roads: {
+    en: 'Knows the roads',
+    mr: 'रस्त्यांची माहिती',
+    hi: 'रास्तों की जानकारी',
+  },
+  qfOneLine: {
+    en: 'Add one line (optional)',
+    mr: 'एक ओळ लिहा (ऐच्छिक)',
+    hi: 'एक लाइन लिखें (वैकल्पिक)',
+  },
 };
 
 export type TranslationKey = keyof typeof translations & string;

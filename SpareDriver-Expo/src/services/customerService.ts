@@ -1,6 +1,6 @@
 import { getFirestore, doc, getDoc, updateDoc } from '@react-native-firebase/firestore';
-import { CustomerProfile, EmergencyContact } from '../types';
-import { validateEmergencyContact } from '../utils/safetySuiteUtils';
+import { CustomerProfile } from '../types';
+import { SavedGarageCar, isCustomerPhoneVerified, sanitizeGarage } from '../utils/customerTrustUtils';
 
 export const CustomerService = {
   getCustomerProfile: async (uid: string): Promise<CustomerProfile | null> => {
@@ -17,7 +17,11 @@ export const CustomerService = {
         phone: data.phone || '',
         status: data.status || 'active',
         rating: data.rating || 5.0,
-        completedTrips: data.completedTrips || 0
+        completedTrips: data.completedTrips || 0,
+        phoneVerified: isCustomerPhoneVerified(data),
+        customerOwnerVerified: data.customerOwnerVerified === true,
+        savedCars: sanitizeGarage(data.savedCars),
+        defaultPickupArea: typeof data.defaultPickupArea === 'string' ? data.defaultPickupArea : '',
       } as CustomerProfile;
     } catch (e) {
       console.error("Failed to fetch customer profile", e);
@@ -25,17 +29,13 @@ export const CustomerService = {
     }
   },
 
-  /** Reads the customer's own default emergency contact; null when unset or malformed. */
-  getEmergencyContact: async (uid: string): Promise<EmergencyContact | null> => {
-    const snap = await getDoc(doc(getFirestore(), 'users', uid));
-    const raw = snap.data()?.emergencyContact;
-    const check = validateEmergencyContact(raw?.name, raw?.phone);
-    return check.ok ? { ...check.contact, ...(raw.updatedAt ? { updatedAt: raw.updatedAt } : {}) } : null;
+  /** Replaces the customer's My Garage list. */
+  saveGarage: async (uid: string, savedCars: SavedGarageCar[]): Promise<void> => {
+    await updateDoc(doc(getFirestore(), 'users', uid), { savedCars });
   },
 
-  /** Saves the default emergency contact, or removes it when given null. */
-  saveEmergencyContact: async (uid: string, contact: EmergencyContact | null): Promise<void> => {
-    await updateDoc(doc(getFirestore(), 'users', uid), { emergencyContact: contact });
+  saveDefaultPickupArea: async (uid: string, defaultPickupArea: string): Promise<void> => {
+    await updateDoc(doc(getFirestore(), 'users', uid), { defaultPickupArea });
   },
 
   updateCustomerProfile: async (uid: string, updates: Partial<CustomerProfile>): Promise<void> => {

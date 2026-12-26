@@ -62,6 +62,8 @@ export interface EmergencyShareParams {
   emergencyContact: Pick<EmergencyContact, 'name' | 'phone'>;
   driverName: string;
   carSummary: string;
+  /** Number plate, added to the car line when the booking has one. */
+  carRegistrationNumber?: string | null;
   tripStartedAt: string | null | undefined;
   /** Token-gated track.html link. Omitted only when the customer chose to share without live GPS. */
   liveTrackingUrl?: string | null;
@@ -73,6 +75,7 @@ export const buildEmergencyContactWhatsAppUrl = ({
   emergencyContact,
   driverName,
   carSummary,
+  carRegistrationNumber,
   tripStartedAt,
   liveTrackingUrl,
   language = 'en',
@@ -84,7 +87,8 @@ export const buildEmergencyContactWhatsAppUrl = ({
   };
   const startedAt = formatIstDateTime(tripStartedAt);
   const lines = [line('ecMsgIntro', emergencyContact.name.trim()), line('ecMsgDriver', driverName.trim())];
-  if (carSummary.trim()) lines.push(line('ecMsgCar', carSummary.trim()));
+  const car = [carSummary.trim(), carRegistrationNumber?.trim()].filter(Boolean).join(' · ');
+  if (car) lines.push(line('ecMsgCar', car));
   if (startedAt) lines.push(line('ecMsgStarted', startedAt));
   if (liveTrackingUrl) lines.push(line('ecMsgTrack', liveTrackingUrl));
   return buildWhatsAppUrl(emergencyContact.phone, lines.join('\n'));

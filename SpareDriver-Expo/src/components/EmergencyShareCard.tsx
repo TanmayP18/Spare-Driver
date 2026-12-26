@@ -19,6 +19,7 @@ interface EmergencyShareCardProps {
   customerName?: string;
   driverName: string;
   carSummary: string;
+  carRegistrationNumber?: string;
   tripStartedAt: string | null;
   pickup: string;
   destination?: string;
@@ -34,6 +35,7 @@ export const EmergencyShareCard: React.FC<EmergencyShareCardProps> = ({
   customerName,
   driverName,
   carSummary,
+  carRegistrationNumber,
   tripStartedAt,
   pickup,
   destination,
@@ -69,6 +71,7 @@ export const EmergencyShareCard: React.FC<EmergencyShareCardProps> = ({
       emergencyContact: contact,
       driverName,
       carSummary,
+      carRegistrationNumber,
       tripStartedAt,
       liveTrackingUrl,
       language,

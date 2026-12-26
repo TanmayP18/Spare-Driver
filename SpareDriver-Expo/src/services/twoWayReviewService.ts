@@ -17,6 +17,7 @@ import {
   CustomerReputationSummary,
   CustomerReview,
 } from '../types';
+import { TripCreditService } from './tripCreditService';
 import {
   CUSTOMER_CAUTION_TAGS,
   CUSTOMER_POSITIVE_TAGS,
@@ -179,13 +180,14 @@ export const TwoWayReviewService = {
       const db = getFirestore();
       const currentUid = getAuth().currentUser?.uid;
       const canListCustomerBookings = currentUid === customerId;
-      const [custReviewsSnap, custWrittenSnap, bookingsSnap] = await Promise.all([
+      const [custReviewsSnap, custWrittenSnap, bookingsSnap, credits] = await Promise.all([
         getDocs(query(collection(db, 'customer_reviews'), where('customerId', '==', customerId))),
         // These two only refine the summary, so a failure here must not hide the rating itself.
         getDocs(query(collection(db, 'reviews'), where('reviewerUid', '==', customerId))).catch(() => null),
         canListCustomerBookings
           ? getDocs(query(collection(db, 'bookings'), where('customerId', '==', customerId))).catch(() => null)
           : Promise.resolve(null),
+        TripCreditService.getTotals([customerId]).catch(() => null),
       ]);
 
       const custReviews = custReviewsSnap.docs.map((d) => d.data() as CustomerReview);
@@ -196,9 +198,20 @@ export const TwoWayReviewService = {
         ? bookingsSnap.docs.map((d) => ({ ...d.data(), id: d.id }) as Booking)
         : [];
 
-      return computeCustomerReputationSummary(customerId, custReviews, bookings, new Date(), {
-        customerReviewedBookingIds: reviewedIds,
-      });
+      // Drivers cannot list a customer's bookings, so trips are proven by reviews and trip credits.
+      const reviewedTrips = new Set([
+        ...custReviews.filter((r) => r.driverId !== customerId).map((r) => r.bookingId),
+        ...reviewedIds,
+      ]);
+      const ownTrips = bookings.filter((b) => b.status === 'completed' && !isSelfBooking(b));
+      if (canListCustomerBookings) TripCreditService.syncOwn(customerId, 'customer', ownTrips);
+
+      return {
+        ...computeCustomerReputationSummary(customerId, custReviews, bookings, new Date(), {
+          customerReviewedBookingIds: reviewedIds,
+        }),
+        provenTripsCount: Math.max(reviewedTrips.size, credits?.get(customerId)?.total ?? 0, ownTrips.length),
+      };
     } catch {
       return {
         averageRating: null,

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
+import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { appAlert } from '../../utils/appDialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Pencil, UserRound, ChevronRight, BarChart3, ShieldCheck, LogOut, Scale, Star } from 'lucide-react-native';
@@ -20,6 +20,11 @@ import { CustomerProfile as CustomerProfileType, CustomerReputationSummary } fro
 import { TwoWayReviewService } from '../../services/twoWayReviewService';
 import { TrustedContactsModal } from '../../components/TrustedContactsModal';
 import { EmergencyContactCard } from '../../components/EmergencyContactCard';
+import { AccountTrustCard } from '../../components/AccountTrustCard';
+import { BookingDefaultsCard } from '../../components/BookingDefaultsCard';
+import { CustomerTrustBadges } from '../../components/CustomerTrustBadges';
+import { MyGarageSection } from '../../components/MyGarageSection';
+import { KeyboardAvoidingContainer, KeyboardAwareScrollView } from '../../components/KeyboardAwareScrollView';
 import { LegalTermsModal } from '../../components/LegalTermsModal';
 import { loadTrustedContacts, MAX_TRUSTED_CONTACTS } from '../../utils/safetyShareUtils';
 
@@ -103,8 +108,10 @@ export const CustomerProfile = ({ navigation }: any) => {
   ];
 
   return (
-    <ScrollView
-      style={[styles.container, { backgroundColor: colors.background }]}
+    <KeyboardAvoidingContainer style={[styles.container, { backgroundColor: colors.background }]}>
+    <KeyboardAwareScrollView
+      style={styles.container}
+      keyboardShouldPersistTaps="handled"
       contentContainerStyle={[
         styles.content,
         { paddingTop: insets.top + theme.spacing.md, paddingBottom: insets.bottom + TAB_BAR_CLEARANCE },
@@ -149,6 +156,9 @@ export const CustomerProfile = ({ navigation }: any) => {
             <Pencil size={18} color={colors.textPrimary} strokeWidth={2.25} />
           </Pressable>
         </View>
+        <View style={styles.trustBadges}>
+          <CustomerTrustBadges customer={profile} reputation={myRating} />
+        </View>
       </AppCard>
 
       {/* APPEARANCE & LANGUAGE */}
@@ -164,6 +174,30 @@ export const CustomerProfile = ({ navigation }: any) => {
         <View style={[styles.divider, { backgroundColor: colors.borderSubtle }]} />
         <NotificationPermissionRow />
       </AppCard>
+
+      {profile ? (
+        <>
+          {/* TRUST BADGES */}
+          <Text style={[styles.groupLabel, { color: colors.textSecondary }]}>{t('ctSectionTitle')}</Text>
+          <AccountTrustCard profile={profile} reputation={myRating} />
+
+          {/* MY GARAGE */}
+          <Text style={[styles.groupLabel, { color: colors.textSecondary }]}>{t('garageTitle')}</Text>
+          <MyGarageSection
+            uid={profile.id}
+            cars={profile.savedCars ?? []}
+            onChange={savedCars => setProfile(prev => (prev ? { ...prev, savedCars } : prev))}
+          />
+
+          {/* BOOKING DEFAULTS */}
+          <Text style={[styles.groupLabel, { color: colors.textSecondary }]}>{t('dpSectionTitle')}</Text>
+          <BookingDefaultsCard
+            uid={profile.id}
+            defaultPickupArea={profile.defaultPickupArea ?? ''}
+            onSaved={defaultPickupArea => setProfile(prev => (prev ? { ...prev, defaultPickupArea } : prev))}
+          />
+        </>
+      ) : null}
 
       {/* SAFETY */}
       <Text style={[styles.groupLabel, { color: colors.textSecondary }]}>{t('ecSectionLabel')}</Text>
@@ -264,11 +298,13 @@ export const CustomerProfile = ({ navigation }: any) => {
         onClose={() => setContactsOpen(false)}
         onContactsChange={list => setContactCount(list.length)}
       />
-    </ScrollView>
+    </KeyboardAwareScrollView>
+    </KeyboardAvoidingContainer>
   );
 };
 
 const styles = StyleSheet.create({
+  trustBadges: { marginTop: theme.spacing.md },
   container: { flex: 1 },
   content: { paddingHorizontal: theme.spacing.md },
   heroRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md },

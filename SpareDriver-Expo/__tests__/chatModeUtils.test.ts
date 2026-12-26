@@ -306,7 +306,22 @@ describe('service lock', () => {
     ).rejects.toMatchObject({ code: 'chat_closed' });
   });
 
+  test('a driver without Outstation clearance cannot have an Outstation offer accepted', async () => {
+    mockStore.set('bookings/b1', booking());
+    mockStore.set('users/drv_1', { role: 'driver' });
+    await expect(
+      ChatService.respondToOffer({
+        bookingId: 'b1',
+        response: 'accept',
+        responderRole: 'customer',
+        responderName: 'Asha',
+      }),
+    ).rejects.toMatchObject({ code: 'outstation_unlock_required' });
+    expect(mockTxUpdate).not.toHaveBeenCalled();
+  });
+
   test('accepting an offer before the lock stores the 210 = 200 + 10 split', async () => {
+    mockStore.set('users/drv_1', { role: 'driver', outstationFastTrackApproved: true });
     mockStore.set('bookings/b1', booking({ currentOffer: pendingOffer, negotiationHistory: [pendingOffer] }));
     await ChatService.respondToOffer({
       bookingId: 'b1',

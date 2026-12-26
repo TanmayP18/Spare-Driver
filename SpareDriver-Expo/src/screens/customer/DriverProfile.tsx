@@ -32,6 +32,8 @@ import { useLiveRateCard } from '../../hooks/useLiveRateCard';
 import { PreferredDriversService } from '../../services/preferredDriversService';
 import { PreferredDriverHeart } from '../../components/PreferredDriverHeart';
 import { DriverSkillBadgesRow } from '../../components/DriverSkillBadgesRow';
+import { OutstationClearedBadge } from '../../components/OutstationClearedBadge';
+import { OutstationGateService } from '../../services/outstationGateService';
 import { isNonSmokerBadgeSuspended } from '../../utils/driverSkillBadgesUtils';
 import {
   DriverReviewSummaryResult,
@@ -81,7 +83,11 @@ export const DriverProfile = ({ route, navigation }: any) => {
           ReferenceService.getDriverReferences(driverId),
         ]);
         if (!active) return;
-        if (driverData) setDriver(driverData);
+        if (driverData) {
+          const [gated] = await OutstationGateService.withEligibility([driverData]);
+          if (!active) return;
+          setDriver(gated);
+        }
         const uid = getAuth().currentUser?.uid;
         if (uid) {
           PreferredDriversService.getPreferredDriverIds(uid)
@@ -234,6 +240,7 @@ export const DriverProfile = ({ route, navigation }: any) => {
               </View>
             )}
             <TierPill tier={reputationTier} />
+            {driver.outstationCleared ? <OutstationClearedBadge /> : null}
             {aiRec.isAiRecommended && <AiRecommendedPill />}
           </View>
           <View style={{ marginTop: theme.spacing.sm, width: '100%' }}>

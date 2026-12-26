@@ -213,8 +213,12 @@ describe('Phase 3: Multi-Destination Intermediate Stops & Stage-Aware Navigation
     });
 
     test('BookingService.createBookingRequest writes stopAreas on root booking and exact stops inside private/trip', async () => {
-      // Seed active driver doc so createBookingRequest passes status check
-      mockStoredDocs.set('users/drv_phase3', { role: 'driver', status: 'active' });
+      // Seed an active driver who is cleared for Outstation trips
+      mockStoredDocs.set('users/drv_phase3', {
+        role: 'driver',
+        status: 'active',
+        outstationFastTrackApproved: true,
+      });
 
       const booking = await BookingService.createBookingRequest(
         {

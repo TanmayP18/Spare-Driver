@@ -25,6 +25,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { TripEstimate, estimateSubLabel } from '../utils/tripEstimate';
 import { TierPill, AiRecommendedPill } from './ReputationCard';
 import { DriverSkillBadgesRow } from './DriverSkillBadgesRow';
+import { OutstationClearedBadge } from './OutstationClearedBadge';
 import { buildReputationInput, computeReputation } from '../utils/reputationEngine';
 import { TransmissionType, VehicleType } from '../types';
 
@@ -123,6 +124,7 @@ export const DriverCard: React.FC<DriverCardProps> = ({
               </View>
             )}
             <TierPill tier={reputationTier} />
+            {driver.outstationCleared ? <OutstationClearedBadge /> : null}
             <View style={[styles.smallPill, { backgroundColor: colors.surfaceSunken }]}>
               <View style={[styles.availDot, { backgroundColor: colors.success }]} />
               <Text style={[styles.smallPillText, { color: colors.textSecondary }]}>

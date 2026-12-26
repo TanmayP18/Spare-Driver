@@ -114,6 +114,8 @@ export const BookingReview = ({ route, navigation }: any) => {
   const carModel: string | undefined =
     typeof searchParams.carModel === 'string' && searchParams.carModel.trim() ? searchParams.carModel.trim() : undefined;
 
+  const carRegistrationNumber: string | undefined = searchParams.carRegistrationNumber || undefined;
+
   const resolvedDriverRates = resolveDriverRateCard(driver, getAdminMinRates(rateCard));
   const driverRateSnapshot = buildDriverRateCardSnapshot(driver, rateCard);
 
@@ -216,6 +218,7 @@ export const BookingReview = ({ route, navigation }: any) => {
           tripDirection,
           vehicleType,
           ...(carModel ? { carModel } : {}),
+          ...(carRegistrationNumber ? { carRegistrationNumber } : {}),
           transmission,
           destination: searchParams.destination || (isOutstation ? 'Outstation' : 'Local'),
           startTime: searchParams.time || '09:00 AM',
@@ -335,6 +338,7 @@ export const BookingReview = ({ route, navigation }: any) => {
         ? `${carModel} · ${transmission === 'automatic' ? t('autoTransmission') : t('manualTransmission')}`
         : `${t(getVehicleLabelKey(vehicleType))} (${transmission === 'automatic' ? t('autoTransmission') : t('manualTransmission')})`,
     },
+    ...(carRegistrationNumber ? [{ label: t('carNumberLabel'), value: carRegistrationNumber }] : []),
     { label: t('schedule'), value: scheduleText },
     { label: t('startTime'), value: searchParams.time || '09:00 AM' },
   ];

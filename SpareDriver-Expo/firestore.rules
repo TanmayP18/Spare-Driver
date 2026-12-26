@@ -32,7 +32,12 @@ service cloud.firestore {
               // verification metadata (SRS FR-M10-07): written by the submission path or by admins
               'verificationSubmittedAt', 'verificationConsentAt', 'verificationProvider',
               'verificationMethod', 'verificationReference', 'verifiedAt', 'verificationReviewedAt',
-              'verificationReviewedBy', 'verificationRejectionReason'];
+              'verificationReviewedBy', 'verificationRejectionReason'].concat(adminOnlyUserFields());
+    }
+    // V2.5: trust decisions only Admin may record. Never allowed on signup or self-update.
+    function adminOnlyUserFields() {
+      return ['outstationFastTrackApproved', 'outstationFastTrackAt', 'outstationFastTrackBy',
+              'customerOwnerVerified'];
     }
 
     function validNewUser(userId) {
@@ -44,7 +49,9 @@ service cloud.firestore {
         && d.get('rating', 5) == 5
         && d.get('completedTrips', 0) == 0
         && d.get('reputationScore', 100) == 100
-        && d.get('level', 1) == 1;
+        && d.get('level', 1) == 1
+        && !d.keys().hasAny(adminOnlyUserFields())
+        && !('emergencyContact' in d);
     }
 
     function verificationDocPath(uid, type) {
@@ -95,18 +102,21 @@ service cloud.firestore {
         ));
     }
 
-    // V2.5: customer's default emergency contact; null removes it.
-    function validEmergencyContactUpdate() {
-      let c = request.resource.data.get('emergencyContact', null);
+    // V2.5: the emergency contact lives in users/{uid}/private/safety. The old public field may
+    // only be cleared, never written.
+    function legacyEmergencyContactOnlyCleared() {
       return !changed().hasAny(['emergencyContact'])
+        || request.resource.data.get('emergencyContact', null) == null;
+    }
+
+    // V2.5: My Garage and the default pickup area belong to customers.
+    function validGarageUpdate() {
+      let d = request.resource.data;
+      return !changed().hasAny(['savedCars', 'defaultPickupArea'])
         || (resource.data.role == 'customer'
-            && (c == null || (
-              c is map
-              && c.keys().hasOnly(['name', 'phone', 'updatedAt'])
-              && c.name is string && c.name.size() > 0 && c.name.size() <= 60
-              && c.phone is string && c.phone.matches('^[6-9][0-9]{9}$')
-              && c.get('updatedAt', '') is string
-            )));
+            && (!('savedCars' in d) || (d.savedCars is list && d.savedCars.size() <= 10))
+            && (!('defaultPickupArea' in d)
+                || (d.defaultPickupArea is string && d.defaultPickupArea.size() <= 120)));
     }
 
     // V2 Sprint 1: Validate driver-editable 3-tier daily rate card against Admin floors & ₹5,000 cap.
@@ -134,7 +144,8 @@ service cloud.firestore {
           && !changed().hasAny(privilegedUserFields())
           && !changed().hasAny(['endorsedBadges', 'nonSmokerAdminClearedAt'])
           && validDriverRateCardUpdate()
-          && validEmergencyContactUpdate())
+          && legacyEmergencyContactOnlyCleared()
+          && validGarageUpdate())
         || (me() == userId && ownerVerificationSubmission())
         // Spark-mode client transaction allowance; tighten once Cloud Functions are deployed:
         // Allow the reviewing counter-party to atomically update driver rating aggregates during ReviewService.submitReview.
@@ -161,6 +172,59 @@ service cloud.firestore {
         || (isAdmin() && adminVerificationChangeValid(userId))
       );
       allow delete: if isAdmin() && me() != userId;
+
+      // V2.5: private data such as the emergency contact (private/safety).
+      match /private/{docId} {
+        allow read, write: if signedIn() && (me() == userId || isAdmin());
+      }
+    }
+
+    // ---------- customer owner verification (V2.5 Level 2 badge) ----------
+    // One Vehicle RC or Driving Licence photo (100 KB, about 136,540 base64 characters). The key
+    // list leaves no room for ID numbers. An approved record can no longer be changed by its owner.
+    function validOwnerVerificationSubmission(userId) {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['uid', 'docType', 'photoUri', 'vehicleNumber', 'status', 'submittedAt'])
+        && d.uid == userId
+        && d.status == 'pending'
+        && d.docType in ['vehicle_rc', 'driving_licence']
+        && d.photoUri is string && d.photoUri.size() <= 136600 && d.photoUri[0:11] == 'data:image/'
+        && d.submittedAt is string
+        && d.get('vehicleNumber', '') is string && d.get('vehicleNumber', '').size() <= 20;
+    }
+    match /customer_verifications/{userId} {
+      allow get: if signedIn() && (me() == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if signedIn() && me() == userId && validOwnerVerificationSubmission(userId);
+      allow update: if (signedIn() && me() == userId && resource.data.status != 'approved'
+                        && validOwnerVerificationSubmission(userId))
+                    || isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // ---------- trip credits (V2.5 public proof of completed trips) ----------
+    // Bookings are private, so each party publishes trip_credits/{bookingId}_{uid} for their own
+    // completed bookings. Every credit is checked against the real booking; short trips (< 4h) are
+    // left out by the client because rules cannot parse ISO timestamps.
+    match /trip_credits/{creditId} {
+      allow read: if signedIn();
+      allow create: if signedIn() && validTripCredit(creditId);
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+    function validTripCredit(creditId) {
+      let d = request.resource.data;
+      let b = get(bookingPath(d.bookingId)).data;
+      return d.keys().hasOnly(['uid', 'bookingId', 'role', 'countsAsLocal', 'createdAt'])
+        && d.uid == me()
+        && creditId == d.bookingId + '_' + me()
+        && b.status == 'completed'
+        && b.customerId != b.driverId
+        && d.role in ['customer', 'driver']
+        && d.role == bookingRole(b)
+        && d.createdAt is string
+        && d.countsAsLocal is bool
+        && (d.countsAsLocal == false || (d.role == 'driver' && b.get('tripType', 'local') != 'outstation'));
     }
 
     // ---------- driver verifications (Phase 2) ----------
@@ -282,6 +346,8 @@ service cloud.firestore {
         && b.estimatedRate is number && b.estimatedRate > 0
         && (!('indicativePrice' in b) || (b.indicativePrice is number && b.indicativePrice > 0))
         && (!('vehicleType' in b) || b.vehicleType in ['hatchback', 'sedan', 'suv_muv', 'luxury'])
+        && (!('carRegistrationNumber' in b)
+            || (b.carRegistrationNumber is string && b.carRegistrationNumber.size() <= 20))
         && (!('transmission' in b) || b.transmission in ['manual', 'automatic'])
         && (!('tripDirection' in b) || b.tripDirection in ['round_trip', 'one_way'])
         && (!('foodArrangement' in b) || b.foodArrangement in ['allowance', 'provided_by_customer'])
@@ -686,7 +752,7 @@ service cloud.firestore {
         // Each branch in this group already requires one of these statuses. Checking first keeps
         // active-trip updates under Firestore's limit of 1000 evaluated expressions per request.
         (resource.data.status in ['requested', 'negotiating', 'awaiting_confirmation_payment']
-          && !changed().hasAny(tripSafetyFields()) && (
+          && !changed().hasAny(tripSafetyFields().concat(['carRegistrationNumber'])) && (
           driverAcceptsStandard()
           || partyAcceptsOffer()
           || partyRejectsOffer()

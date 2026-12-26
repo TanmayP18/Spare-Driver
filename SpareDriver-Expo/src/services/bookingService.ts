@@ -2,6 +2,8 @@ import { CustomerService } from './customerService';
 import { DriverService } from './driverService';
 import { NotificationService } from './notificationService';
 import { ReportService } from './reportService';
+import { OutstationGateService } from './outstationGateService';
+import { TripCreditService } from './tripCreditService';
 import { 
   getFirestore, 
   collection, 
@@ -364,6 +366,9 @@ export const BookingService = {
         if (checkErr instanceof BookingRuleError) throw checkErr;
       }
 
+      // A locked driver never sees Outstation requests, so do not let one be sent.
+      await OutstationGateService.assertDriverCanTake(bookingData);
+
       const bookingRef = options.requestId
         ? doc(collection(db, 'bookings'), options.requestId)
         : doc(collection(db, 'bookings'));
@@ -583,6 +588,8 @@ export const BookingService = {
               name: cust.name,
               reliabilityScore: cust.rating,
               phone: cust.phone,
+              phoneVerified: cust.phoneVerified,
+              customerOwnerVerified: cust.customerOwnerVerified,
             };
             if (!b.customerName) b.customerName = cust.name;
             if (b.customerReliability === undefined) b.customerReliability = String(cust.rating);
@@ -727,6 +734,10 @@ export const BookingService = {
     const user = getAuth().currentUser;
     if (!user) throw new BookingRuleError('unauthenticated', 'User must be signed in.');
 
+    // The server function predates the Outstation gate, so check before calling it.
+    const requested = await getDoc(doc(getFirestore(), 'bookings', bookingId));
+    if (requested.exists()) await OutstationGateService.assertDriverCanTake(requested.data() as Booking);
+
     // If server functions are deployed, call the HTTPS callable endpoint:
     try {
       const token = await user.getIdToken?.();
@@ -803,6 +814,7 @@ export const BookingService = {
             );
           }
         }
+        if (isNegotiationOpen(b)) await OutstationGateService.assertDriverCanTake(b);
         await BookingService.assertNoScheduleConflict(b);
       }
 
@@ -1549,6 +1561,9 @@ export const BookingService = {
       tx.update(bookingRef, sanitizeForFirestore(update));
       updatedBooking = { ...b, ...update };
     });
+
+    // Lets drivers confirm this customer's trip history (Trusted Regular badge).
+    TripCreditService.syncOwn(uid, 'customer', [updatedBooking]);
 
     // Free driver schedule blocks
     try {

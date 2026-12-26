@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import {
   ArrowRight,
+  Compass,
   CalendarDays,
   Heart,
   List as ListIcon,
@@ -32,6 +33,7 @@ import { TwoWayReviewService } from '../../services/twoWayReviewService';
 import { PreferredDriversService, PreferredDriverWithStatus } from '../../services/preferredDriversService';
 import { filterVisibleDriversExcludingAvoided } from '../../utils/preferredDriversUtils';
 import { canDriverAcceptBookingMode } from '../../utils/bookingModeUtils';
+import { isOutstationBookingType } from '../../utils/outstationGateUtils';
 import { getAuth } from '@react-native-firebase/auth';
 import { DriverSummary } from '../../types';
 import { isValidCoordinate } from '../../utils/locationUtils';
@@ -61,6 +63,12 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
   const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
   const [selectedDriver, setSelectedDriver] = useState<DriverSummary | null>(null);
+
+  const isOutstation = isOutstationBookingType(searchParams.tripType, searchParams.isAutoLockedOutstation);
+  // Drivers who may take this trip: verified for Car Drop, cleared for Outstation.
+  const canTakeTrip = (d: DriverSummary) =>
+    (searchParams.bookingMode !== 'car_drop' || canDriverAcceptBookingMode(d, 'car_drop')) &&
+    (!isOutstation || d.outstationCleared === true);
 
   const hasCoords = isValidCoordinate(searchParams.pickup?.lat, searchParams.pickup?.lng);
 
@@ -116,11 +124,7 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
       uid ? TwoWayReviewService.getCustomerAvoidedByDriverIds(uid) : Promise.resolve(new Set<string>()),
     ]);
     // Silently omit any driver who marked "Avoid This Customer" — zero toast/badge/explanation.
-    let results = filterVisibleDriversExcludingAvoided(rawResults, avoidedIds);
-    // Feature 4: Car Drop strictly shows Admin-Verified Drivers only.
-    if (searchParams.bookingMode === 'car_drop') {
-      results = results.filter((d) => canDriverAcceptBookingMode(d, 'car_drop'));
-    }
+    const results = filterVisibleDriversExcludingAvoided(rawResults, avoidedIds).filter(canTakeTrip);
     setDrivers(results);
     setSortBy('recommended');
     applyFiltersAndSort(results, 'recommended', 0, false, '', 0);
@@ -130,13 +134,7 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
         avoidedDriverIds: avoidedIds,
         tripDateIso: searchParams.startDate || searchParams.date,
       })
-        .then((prefs) =>
-          setPreferredDrivers(
-            searchParams.bookingMode === 'car_drop'
-              ? prefs.filter((p) => canDriverAcceptBookingMode(p.driver, 'car_drop'))
-              : prefs
-          )
-        )
+        .then((prefs) => setPreferredDrivers(prefs.filter((p) => canTakeTrip(p.driver))))
         .catch(() => setPreferredDrivers([]));
     } else {
       setPreferredDrivers([]);
@@ -574,6 +572,12 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
                 </Text>
               </View>
             ) : null}
+            {isOutstation ? (
+              <View style={[styles.outstationPill, { backgroundColor: colors.infoSoft }]} testID="outstation-filter-pill">
+                <Compass size={16} color={colors.infoSoftText} />
+                <Text style={[styles.outstationPillText, { color: colors.infoSoftText }]}>{t('ogFilterPill')}</Text>
+              </View>
+            ) : null}
             {trustedStrip}
             {mapSection}
           </>
@@ -583,12 +587,16 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
           <View style={styles.emptyContainer}>
             <IconBadge icon={UserSearch} tone="neutral" size="lg" />
             <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>
-              {hasCoords
+              {isOutstation
+                ? t('ogNoDriversTitle')
+                : hasCoords
                 ? t('noDriversWithin10Km')
                 : t('noDriversAvailable')}
             </Text>
             <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>
-              {hasCoords
+              {isOutstation
+                ? t('ogNoDriversBody')
+                : hasCoords
                 ? t('noDriversWithin10KmDesc', { area: pickupLabel })
                 : t('tryAdjustingDateTime')}
             </Text>
@@ -688,6 +696,17 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
 };
 
 const styles = StyleSheet.create({
+  outstationPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 6,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.xs,
+    borderRadius: theme.radii.pill,
+    marginBottom: theme.spacing.sm,
+  },
+  outstationPillText: { ...theme.typography.small, flexShrink: 1 },
   container: { flex: 1 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   flex1: { flex: 1 },

@@ -4,6 +4,7 @@ import MapView, { Marker, Circle, Callout, Polyline, PROVIDER_GOOGLE, Region } f
 import { MapPin, Navigation, Clock, Route, Users } from 'lucide-react-native';
 import { theme, makeShadow } from '../theme';
 import { TripLocation, DriverSummary } from '../types';
+import { getRatingLabel } from '../utils/driverReviewRatings';
 import { isValidCoordinate } from '../utils/locationUtils';
 import { getAdminMinRates, resolveDriverRateCard } from '../utils/rateCardUtils';
 import { RateCardService } from '../services/rateCardService';
@@ -341,7 +342,7 @@ export const TripMapView: React.FC<TripMapViewProps> = ({
               key={driver.id}
               coordinate={{ latitude: base.lat as number, longitude: base.lng as number }}
               title={driver.name}
-              description={`★ ${driver.avgRating} • ₹${driverDaily}${t('perDay')} • ~${driver.distanceKm || 0} km`}
+              description={`★ ${getRatingLabel(driver, t('ratingNewLabel'))} • ₹${driverDaily}${t('perDay')} • ~${driver.distanceKm || 0} km`}
               pinColor={isSelected ? 'yellow' : 'blue'}
               onPress={() => onSelectDriver && onSelectDriver(driver)}
             >
@@ -349,7 +350,7 @@ export const TripMapView: React.FC<TripMapViewProps> = ({
                 <View style={[styles.calloutBox, calloutBoxColors]}>
                   <Text style={[styles.calloutTitle, { color: colors.textPrimary }]}>{driver.name}</Text>
                   <Text style={[styles.calloutSub, { color: colors.textSecondary }]}>
-                    ★ {driver.avgRating} ({t('reviewsCountLabel', { count: driver.reviewCount })}) • {t('yrsExpShort', { years: driver.experienceYears })}
+                    ★ {getRatingLabel(driver, t('ratingNewLabel'))} ({t('reviewsCountLabel', { count: driver.reviewCount })}) • {t('yrsExpShort', { years: driver.experienceYears })}
                   </Text>
                   {driver.distanceKm !== undefined && (
                     <Text style={[styles.calloutDistance, { color: colors.success }]}>

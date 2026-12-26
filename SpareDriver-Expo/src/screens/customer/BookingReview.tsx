@@ -20,7 +20,7 @@ import { AppCard } from '../../components/AppCard';
 import { Avatar } from '../../components/Avatar';
 import { IconBadge } from '../../components/IconBadge';
 import { SectionHeader } from '../../components/SectionHeader';
-import { formatRating } from '../../utils/formatters';
+import { getRatingLabel } from '../../utils/driverReviewRatings';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { BookingService } from '../../services/bookingService';
 import {
@@ -374,7 +374,7 @@ export const BookingReview = ({ route, navigation }: any) => {
               <View style={styles.metaRow}>
                 <Star size={14} color={colors.warning} fill={colors.warning} />
                 <Text style={[styles.metaText, { color: colors.textSecondary }]}>
-                  {formatRating(driver.avgRating)}
+                  {getRatingLabel(driver, t('ratingNewLabel'))}
                 </Text>
                 {driver.verificationStatus === 'verified' ? (
                   <View style={[styles.verifiedPill, { backgroundColor: colors.successSoft }]}>

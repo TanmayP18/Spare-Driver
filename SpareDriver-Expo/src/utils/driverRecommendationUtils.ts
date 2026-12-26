@@ -114,7 +114,7 @@ function compareRanked<T extends RecommendableDriver & { aiScore?: number }>(a: 
   if (byScore !== 0) return byScore;
   const byTrips = num(b.completedTrips) - num(a.completedTrips);
   if (byTrips !== 0) return byTrips;
-  const byRating = realRating(b) - realRating(a);
+  const byRating = smoothedRating(realRating(b), b.reviewCount) - smoothedRating(realRating(a), a.reviewCount);
   if (byRating !== 0) return byRating;
   const da = typeof a.distanceKm === 'number' ? a.distanceKm : Number.POSITIVE_INFINITY;
   const db = typeof b.distanceKm === 'number' ? b.distanceKm : Number.POSITIVE_INFINITY;

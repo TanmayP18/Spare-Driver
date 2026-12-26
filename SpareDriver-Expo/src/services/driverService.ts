@@ -5,6 +5,7 @@ import { approximateDistanceKm, isWithinRadiusKm, isValidCoordinate, roundDistan
 import { DEFAULT_RATES } from '../utils/pricingUtils';
 import { DailyRateCard } from '../types';
 import { rankAndRecommendDrivers } from '../utils/recommendationUtils';
+import { withLiveRatings } from './driverRatingService';
 
 export const DriverService = {
   getAvailableDrivers: async (
@@ -125,7 +126,7 @@ export const DriverService = {
           }
         }
 
-        return rankAndRecommendDrivers(proximityMatched, {
+        return rankAndRecommendDrivers(await withLiveRatings(proximityMatched), {
           radiusKm: maxRadiusKm,
           tripType: recommendationOptions?.tripType,
           vehicleType: recommendationOptions?.vehicleType,
@@ -133,7 +134,7 @@ export const DriverService = {
         });
       }
 
-      return rankAndRecommendDrivers(availableDrivers, {
+      return rankAndRecommendDrivers(await withLiveRatings(availableDrivers), {
         radiusKm: maxRadiusKm,
         tripType: recommendationOptions?.tripType,
         vehicleType: recommendationOptions?.vehicleType,
@@ -153,7 +154,7 @@ export const DriverService = {
       const data = docSnap.data()!;
       const dailyRateLocal = data.dailyRateLocal || DEFAULT_RATES.DAILY_LOCAL;
       const dailyRateOutstation = data.dailyRateOutstation || DEFAULT_RATES.DAILY_OUTSTATION;
-      return {
+      const driver = {
         id: docSnap.id,
         name: data.name || 'Unknown Driver',
         initials: data.name ? data.name.substring(0, 2).toUpperCase() : 'DR',
@@ -197,6 +198,7 @@ export const DriverService = {
         aiReviewSummaryReviewCount: data.aiReviewSummaryReviewCount,
         aiReviewSummarySource: data.aiReviewSummarySource,
       } as unknown as DriverSummary;
+      return (await withLiveRatings([driver]))[0];
     } catch (e) {
       console.error("Error fetching driver by ID", e);
       return undefined;

@@ -41,7 +41,8 @@ import {
 import { CustomerReference, DriverSummary, Review, StandardRateCard } from '../../types';
 import { formatCurrency } from '../../utils/pricingUtils';
 import { getAdminMinRates, resolveDriverRateCard } from '../../utils/rateCardUtils';
-import { formatRating } from '../../utils/formatters';
+import { getRatingLabel } from '../../utils/driverReviewRatings';
+import { DriverReviewCard, StarRow } from '../../components/DriverReviewCard';
 import { Avatar } from '../../components/Avatar';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { AppCard } from '../../components/AppCard';
@@ -54,8 +55,6 @@ import { computeDriverRecommendation } from '../../utils/driverRecommendationUti
 import { getAuth } from '@react-native-firebase/auth';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
-
-const STAR_COUNT = 5;
 
 export const DriverProfile = ({ route, navigation }: any) => {
   const { driverId, searchParams } = route.params;
@@ -162,22 +161,12 @@ export const DriverProfile = ({ route, navigation }: any) => {
   const aiReason = aiRec.isAiRecommended ? t(aiRec.reasonKey as any, aiRec.reasonParams) : '';
   const locality = driver.baseLocation?.area || driver.serviceArea || '';
   const vehicleClasses = driver.dlVehicleClasses || [];
-  const reviewTotal = reviews.length || driver.reviewCount || 0;
+  const reviewTotal = driver.reviewCount || 0;
   // Same live estimate as DriverCard and BookingReview (customer's TripRequirements + driver's resolved rates).
   const resolvedRates = resolveDriverRateCard(driver, getAdminMinRates(rateCard));
   const estimate = estimateTripFromSearchParams(searchParams, rateCard, driver);
   const estimateLabelKey = estimateSubLabel(estimate);
   const estimateLabel = t(estimateLabelKey.key as any, estimateLabelKey.params);
-
-  const renderStars = (rating: number, size = 14) => (
-    <View style={styles.starRow}>
-      {Array.from({ length: STAR_COUNT }).map((_, i) => {
-        const filled = i < Math.round(rating);
-        const tint = filled ? colors.starActive : colors.border;
-        return <Star key={i} size={size} color={tint} fill={filled ? tint : 'transparent'} />;
-      })}
-    </View>
-  );
 
   const rateRows: { key: string; label: string; value: string; highlight?: boolean; note?: string }[] = [
     {
@@ -365,7 +354,7 @@ export const DriverProfile = ({ route, navigation }: any) => {
             <View style={styles.kpiValueRow}>
               <Star size={14} color={colors.starActive} fill={colors.starActive} />
               <Text style={[styles.kpiValue, theme.tabularNums, { color: colors.textPrimary }]} numberOfLines={1}>
-                {(driver.reviewCount || 0) > 0 ? formatRating(driver.avgRating) : t('ratingNewLabel')}
+                {getRatingLabel(driver, t('ratingNewLabel'))}
               </Text>
             </View>
             <Text style={[styles.kpiLabel, { color: colors.textSecondary }]} numberOfLines={2}>
@@ -520,7 +509,7 @@ export const DriverProfile = ({ route, navigation }: any) => {
                       })}
                     </Text>
                   </View>
-                  {renderStars(ref.rating)}
+                  <StarRow rating={ref.rating} />
                 </View>
                 <Text style={[styles.quoteText, { color: colors.textPrimary }]}>{`"${ref.quote}"`}</Text>
                 <Pressable
@@ -573,33 +562,7 @@ export const DriverProfile = ({ route, navigation }: any) => {
           style={styles.sectionHeader}
         />
         {reviews.length > 0 ? (
-          reviews.map((r) => (
-            <AppCard key={r.id} variant="outlined" padding="md" style={styles.listCard}>
-              <View style={styles.cardHeaderRow}>
-                <Avatar name={r.reviewerName || t('customerLabel')} size={36} />
-                <View style={styles.cardHeaderText}>
-                  <Text style={[styles.cardName, { color: colors.textPrimary }]} numberOfLines={1}>
-                    {r.reviewerName || t('customerLabel')}
-                  </Text>
-                  {r.createdAt ? (
-                    <Text style={[styles.cardMeta, theme.tabularNums, { color: colors.textSecondary }]}>
-                      {new Date(r.createdAt).toLocaleDateString()}
-                    </Text>
-                  ) : null}
-                </View>
-                {renderStars(r.rating)}
-              </View>
-              <View style={[styles.verifiedTripBadge, { backgroundColor: colors.successSoft }]}>
-                <CheckCircle2 size={12} color={colors.successSoftText} />
-                <Text style={[styles.verifiedTripText, { color: colors.successSoftText }]}>
-                  {t('verifiedTrip')}
-                </Text>
-              </View>
-              {r.reviewText ? (
-                <Text style={[styles.reviewText, { color: colors.textPrimary }]}>{r.reviewText}</Text>
-              ) : null}
-            </AppCard>
-          ))
+          reviews.map((r) => <DriverReviewCard key={r.id} review={r} />)
         ) : (
           <AppCard variant="outlined" padding="md" style={styles.section}>
             <View style={styles.emptyRow}>
@@ -775,18 +738,6 @@ const styles = StyleSheet.create({
     minHeight: 36,
   },
   contactBtnText: { ...theme.typography.label },
-  verifiedTripBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    gap: theme.spacing.xs,
-    paddingHorizontal: theme.spacing.sm,
-    paddingVertical: theme.spacing.xxs,
-    borderRadius: theme.radii.pill,
-    marginTop: theme.spacing.sm,
-  },
-  verifiedTripText: { ...theme.typography.micro },
-  reviewText: { ...theme.typography.bodyMd, marginTop: theme.spacing.sm },
 
   emptyRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md },
   emptyText: { flex: 1 },

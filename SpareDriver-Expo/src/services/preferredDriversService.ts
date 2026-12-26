@@ -11,6 +11,7 @@ import {
   where,
 } from '@react-native-firebase/firestore';
 import { DriverSummary, ScheduleBlock } from '../types';
+import { withLiveRatings } from './driverRatingService';
 import {
   MAX_PREFERRED_DRIVERS,
   PreferredDriverAvailability,
@@ -114,8 +115,9 @@ export const PreferredDriversService = {
       }
     }
 
+    const rated = await withLiveRatings(results.map((r) => r.driver));
     return filterVisibleDriversExcludingAvoided(
-      results.map((r) => ({ ...r, id: r.driver.id })),
+      results.map((r, i) => ({ ...r, driver: rated[i], id: r.driver.id })),
       avoidedDriverIds
     ).map(({ driver, availability }) => ({ driver, availability }));
   },

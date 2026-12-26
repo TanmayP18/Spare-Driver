@@ -1641,6 +1641,11 @@ export const translations: Translations = {
     mr: 'अलीकडील पुनरावलोकने',
     hi: 'हाल की समीक्षाएं',
   },
+  viewAllReviewsAction: {
+    en: 'View all',
+    mr: 'सर्व पहा',
+    hi: 'सभी देखें',
+  },
   noReviewsYet: {
     en: 'No reviews yet',
     mr: 'अद्याप कोणतीही पुनरावलोकने नाहीत',

@@ -145,7 +145,7 @@ export const BookingRequests = ({ navigation }: any) => {
             <View style={styles.badgeRow}>
               <StatusBadge status={item.status} booking={item} size="sm" />
               {customerReps[item.customerId] ? (
-                <CustomerReputationBadge summary={customerReps[item.customerId]} />
+                <CustomerReputationBadge summary={customerReps[item.customerId]} showTags />
               ) : (
                 <View style={styles.ratingRow}>
                   <Star size={12} color={colors.starActive} fill={colors.starActive} />

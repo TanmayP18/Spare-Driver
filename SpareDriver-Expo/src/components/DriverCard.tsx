@@ -16,7 +16,7 @@ import { Avatar } from './Avatar';
 import { AppCard } from './AppCard';
 import { PrimaryButton } from './PrimaryButton';
 import { FareBreakdownRows } from './FareBreakdownRows';
-import { formatRating } from '../utils/formatters';
+import { getRatingLabel } from '../utils/driverReviewRatings';
 import { formatCurrency } from '../utils/pricingUtils';
 import { RateCardService } from '../services/rateCardService';
 import { getAdminMinRates, resolveDriverRateCard } from '../utils/rateCardUtils';
@@ -201,7 +201,7 @@ export const DriverCard: React.FC<DriverCardProps> = ({
         <View style={[styles.metricTile, { backgroundColor: colors.surfaceSunken }]}>
           <Star size={16} color={colors.starActive} fill={colors.starActive} />
           <Text style={[styles.metricValue, theme.tabularNums, { color: colors.textPrimary }]} numberOfLines={1}>
-            {(driver.reviewCount || 0) > 0 ? formatRating(driver.avgRating) : t('ratingNewLabel')}
+            {getRatingLabel(driver, t('ratingNewLabel'))}
             {(driver.reviewCount || 0) > 0 && (
               <Text style={[styles.metricSub, { color: colors.textSecondary }]}>
                 {` (${driver.reviewCount})`}

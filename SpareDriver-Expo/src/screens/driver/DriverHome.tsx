@@ -20,7 +20,7 @@ import { BookingService } from '../../services/bookingService';
 import { TwoWayReviewService } from '../../services/twoWayReviewService';
 import { canDriverAcceptBookingMode } from '../../utils/bookingModeUtils';
 import { DriverService } from '../../services/driverService';
-import { formatRating } from '../../utils/formatters';
+import { getRatingLabel } from '../../utils/driverReviewRatings';
 import { formatCurrency } from '../../utils/pricingUtils';
 import { Booking, DriverSummary } from '../../types';
 import { AppCard } from '../../components/AppCard';
@@ -117,7 +117,7 @@ export const DriverHome = ({ navigation }: any) => {
       key: 'rating',
       icon: Star,
       tone: 'warning' as const,
-      value: formatRating(profile.avgRating),
+      value: getRatingLabel(profile, t('ratingNewLabel')),
       label: t('rating'),
       valueColor: colors.starActive,
     },

@@ -22,7 +22,7 @@ import { IconBadge } from '../../components/IconBadge';
 import { BookingCard } from '../../components/BookingCard';
 import { CustomerService } from '../../services/customerService';
 import { BookingService } from '../../services/bookingService';
-import { formatRating } from '../../utils/formatters';
+import { getRatingLabel } from '../../utils/driverReviewRatings';
 import { Booking } from '../../types';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -204,7 +204,7 @@ export const CustomerHome = ({ navigation }: any) => {
                     <View style={styles.statsRow}>
                       <Star size={14} color={colors.starActive} fill={colors.starActive} strokeWidth={2} />
                       <Text style={[styles.driverStats, theme.tabularNums, { color: colors.textPrimary }]}>
-                        {formatRating(driver.rating)}
+                        {getRatingLabel(driver, t('ratingNewLabel'))}
                       </Text>
                       <Text style={[styles.driverStats, { color: colors.textSecondary }]}>{'  ·  '}</Text>
                       <Text style={[styles.driverStats, { color: colors.textSecondary }]} numberOfLines={1}>

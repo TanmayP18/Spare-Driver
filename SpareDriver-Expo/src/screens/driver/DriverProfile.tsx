@@ -21,7 +21,10 @@ import { theme } from '../../theme';
 import { DriverService } from '../../services/driverService';
 import { BookingService } from '../../services/bookingService';
 import { AuthService } from '../../services/authService';
-import { DriverSummary } from '../../types';
+import { ReviewService } from '../../services/reviewService';
+import { DriverSummary, Review } from '../../types';
+import { DriverReviewCard } from '../../components/DriverReviewCard';
+import { SectionHeader } from '../../components/SectionHeader';
 import { AppCard } from '../../components/AppCard';
 import { IconBadge, IconBadgeTone } from '../../components/IconBadge';
 import { PrimaryButton } from '../../components/PrimaryButton';
@@ -40,9 +43,11 @@ import { DriverSkillsEditor } from '../../components/DriverSkillsEditor';
 import { buildReputationInput, computeReputation } from '../../utils/reputationEngine';
 
 const TAB_BAR_CLEARANCE = 96;
+const REVIEW_PREVIEW_COUNT = 3;
 
 export const DriverProfile = ({ navigation }: any) => {
   const [profile, setProfile] = useState<DriverSummary | null>(null);
+  const [reviews, setReviews] = useState<Review[]>([]);
   const [metrics, setMetrics] = useState({
     totalTrips: 0,
     completedTrips: 0,
@@ -92,12 +97,14 @@ export const DriverProfile = ({ navigation }: any) => {
       const auth = getAuth();
       const uid = auth.currentUser?.uid;
       if (uid) {
-        const [activeProfile, liveMetrics] = await Promise.all([
+        const [activeProfile, liveMetrics, receivedReviews] = await Promise.all([
           DriverService.getDriverById(uid),
           BookingService.getDriverLiveMetrics(uid),
+          ReviewService.getDriverReviews(uid),
         ]);
         if (activeProfile) setProfile(activeProfile);
         if (liveMetrics) setMetrics(liveMetrics);
+        setReviews(receivedReviews);
       }
     });
     return unsub;
@@ -265,6 +272,21 @@ export const DriverProfile = ({ navigation }: any) => {
       {/* REPUTATION & PERFORMANCE */}
       <ReputationCard reputation={computeReputation(buildReputationInput(profile, metrics))} />
 
+      {/* RECEIVED REVIEWS (revealed only, newest first) */}
+      <SectionHeader
+        title={`${t('customerReviews')} (${reviews.length})`}
+        actionLabel={reviews.length > REVIEW_PREVIEW_COUNT ? t('viewAllReviewsAction') : undefined}
+        onAction={() => navigation.navigate('DriverReviews')}
+        style={styles.reviewsHeader}
+      />
+      {reviews.length > 0 ? (
+        reviews.slice(0, REVIEW_PREVIEW_COUNT).map((r) => <DriverReviewCard key={r.id} review={r} />)
+      ) : (
+        <AppCard variant="outlined" padding="md">
+          <Text style={[styles.metaText, { color: colors.textSecondary }]}>{t('noReviewsYet')}</Text>
+        </AppCard>
+      )}
+
       {/* PAYOUT UPI */}
       <Text style={[styles.groupLabel, { color: colors.textSecondary }]}>{t('upiPayoutSection')}</Text>
       <UpiPayoutCard
@@ -420,6 +442,7 @@ const styles = StyleSheet.create({
     marginBottom: theme.spacing.sm,
     marginLeft: theme.spacing.xs,
   },
+  reviewsHeader: { marginTop: theme.spacing.lg },
   prefLabel: { ...theme.typography.label, marginBottom: theme.spacing.sm },
   prefLabelInline: { ...theme.typography.label, flex: 1 },
   divider: { height: StyleSheet.hairlineWidth, marginVertical: theme.spacing.md },

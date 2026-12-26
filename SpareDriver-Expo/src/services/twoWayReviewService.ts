@@ -181,15 +181,16 @@ export const TwoWayReviewService = {
       const canListCustomerBookings = currentUid === customerId;
       const [custReviewsSnap, custWrittenSnap, bookingsSnap] = await Promise.all([
         getDocs(query(collection(db, 'customer_reviews'), where('customerId', '==', customerId))),
-        getDocs(query(collection(db, 'reviews'), where('reviewerUid', '==', customerId))),
+        // These two only refine the summary, so a failure here must not hide the rating itself.
+        getDocs(query(collection(db, 'reviews'), where('reviewerUid', '==', customerId))).catch(() => null),
         canListCustomerBookings
-          ? getDocs(query(collection(db, 'bookings'), where('customerId', '==', customerId)))
+          ? getDocs(query(collection(db, 'bookings'), where('customerId', '==', customerId))).catch(() => null)
           : Promise.resolve(null),
       ]);
 
       const custReviews = custReviewsSnap.docs.map((d) => d.data() as CustomerReview);
       const reviewedIds = new Set(
-        custWrittenSnap.docs.map((d) => String(d.data()?.bookingId || '')).filter(Boolean)
+        (custWrittenSnap?.docs ?? []).map((d) => String(d.data()?.bookingId || '')).filter(Boolean)
       );
       const bookings = bookingsSnap
         ? bookingsSnap.docs.map((d) => ({ ...d.data(), id: d.id }) as Booking)

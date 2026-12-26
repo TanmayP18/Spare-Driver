@@ -40,7 +40,7 @@ import { rankDriversWithAiRecommendation } from '../../utils/driverRecommendatio
 import { formatCurrency } from '../../utils/pricingUtils';
 import { formatIsoToDisplay } from '../../utils/scheduleUtils';
 import { getResolvedDailyRateForTrip } from '../../utils/rateCardUtils';
-import { formatRating } from '../../utils/formatters';
+import { compareByWeightedRating, getRatingLabel } from '../../utils/driverReviewRatings';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { AppCard } from '../../components/AppCard';
 import { Avatar } from '../../components/Avatar';
@@ -190,7 +190,7 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
     result.sort((a, b) => {
       if (sort === 'distance') return (a.distanceKm ?? 9999) - (b.distanceKm ?? 9999);
       if (sort === 'recommended') return 0; // keep AI order (stable sort)
-      if (sort === 'rating') return b.avgRating - a.avgRating;
+      if (sort === 'rating') return compareByWeightedRating(a, b);
       if (sort === 'experience') return b.experienceYears - a.experienceYears;
       if (sort === 'rate') {
         const ra = getResolvedDailyRateForTrip(a, rateCard, {
@@ -451,7 +451,7 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
                   <View style={styles.overlayMetaRow}>
                     <Star size={13} color={colors.starActive} fill={colors.starActive} />
                     <Text style={[styles.overlayMeta, theme.tabularNums, { color: colors.textSecondary }]}>
-                      {formatRating(selectedDriver.avgRating)}
+                      {getRatingLabel(selectedDriver, t('ratingNewLabel'))}
                     </Text>
                     <Text style={[styles.overlayPrice, theme.tabularNums, { color: colors.textPrimary }]}>
                       {formatCurrency(estimateForDriver(selectedDriver).total)}
@@ -533,7 +533,7 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
                     {pref.name}
                   </Text>
                   <Text style={{ ...theme.typography.micro, color: colors.textSecondary }}>
-                    {pref.reviewCount > 0 ? `★ ${formatRating(pref.avgRating)}` : t('newLabel')}
+                    {pref.reviewCount > 0 ? `★ ${getRatingLabel(pref, t('newLabel'))}` : t('newLabel')}
                   </Text>
                 </View>
               </View>

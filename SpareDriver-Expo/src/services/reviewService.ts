@@ -6,6 +6,7 @@ import {
   isSelfBooking,
   isTripEligibleForReviewAndReputation,
 } from '../utils/twoWayReviewUtils';
+import { loadDriverReviewFeeds } from './driverRatingService';
 
 export const ReviewService = {
   submitReview: async (
@@ -61,10 +62,10 @@ export const ReviewService = {
 
         if (revieweeSnap.exists() && revieweeSnap.data()?.role === 'driver') {
           const rData = revieweeSnap.data()!;
-          const currentRating = rData.rating || 5.0;
+          const currentRating = rData.rating || 0;
           const currentReviewCount = rData.reviewCount ?? 0;
           const newReviewCount = currentReviewCount + 1;
-          const newAvg = currentReviewCount === 0
+          const newAvg = currentReviewCount === 0 || currentRating <= 0
             ? rating
             : ((currentRating * currentReviewCount) + rating) / newReviewCount;
           // Trip counts come only from completed bookings; a review never inflates them.
@@ -109,20 +110,22 @@ export const ReviewService = {
     }
   },
 
-  getDriverReviews: async (driverId: string): Promise<Review[]> => {
+  /**
+   * Revealed reviews written by customers for this driver, newest first.
+   * `includeUnrevealed` is for admin moderation only: it also returns reviews inside the 48h window.
+   */
+  getDriverReviews: async (
+    driverId: string,
+    options?: { includeUnrevealed?: boolean }
+  ): Promise<Review[]> => {
+    if (!driverId) return [];
     try {
-      const db = getFirestore();
-      const q = query(
-        collection(db, 'reviews'),
-        where('revieweeUid', '==', driverId)
-      );
-      
-      const snap = await getDocs(q);
-      const reviews = snap.docs.map(d => d.data() as Review);
-      return reviews.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      const feeds = await loadDriverReviewFeeds([driverId]);
+      const feed = feeds.get(driverId);
+      return (options?.includeUnrevealed ? feed?.allReviews : feed?.reviews) ?? [];
     } catch (e) {
       console.error("Error getting driver reviews:", e);
       return [];
     }
-  }
+  },
 };

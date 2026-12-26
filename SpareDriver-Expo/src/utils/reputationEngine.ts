@@ -15,6 +15,8 @@
  *   verified     10
  */
 
+import { RATING_PRIOR_MEAN, computeSmoothedRating } from './driverReviewRatings';
+
 export type ReputationTier = 'rising' | 'trusted' | 'pro' | 'elite';
 
 export interface ReputationInput {
@@ -71,8 +73,6 @@ export const REPUTATION_TIERS: { tier: ReputationTier; min: number; labelKey: st
 const WEIGHTS = { trips: 30, rating: 30, recent: 15, reliability: 15, verified: 10 };
 const TRIPS_SATURATION = 50;
 const RECENT_SATURATION = 5;
-const BAYES_PRIOR_MEAN = 4.0;
-const BAYES_PRIOR_WEIGHT = 3;
 const RELIABILITY_PRIOR = 2; // phantom completions so one early cancel isn't catastrophic
 const MAX_TRIP_GOAL = 50;
 const RECENT_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
@@ -94,9 +94,9 @@ function round1(v: number): number {
 export function smoothedRating(rating?: number | null, reviewCount?: number | null): number {
   const count = Math.floor(num(reviewCount));
   const r = num(rating);
-  if (count === 0 || r === 0) return BAYES_PRIOR_MEAN;
+  if (count === 0 || r === 0) return RATING_PRIOR_MEAN;
   const bounded = Math.min(5, r);
-  return (bounded * count + BAYES_PRIOR_MEAN * BAYES_PRIOR_WEIGHT) / (count + BAYES_PRIOR_WEIGHT);
+  return computeSmoothedRating(bounded * count, count);
 }
 
 export function getTierForScore(score: number): ReputationTier {

@@ -1,4 +1,5 @@
 import { DriverSummary, RecommendationReasonDescriptor, VehicleType } from '../types';
+import { RATING_PRIOR_MEAN, computeSmoothedRating } from './driverReviewRatings';
 
 export interface RecommendationContext {
   radiusKm?: number;
@@ -12,8 +13,6 @@ export interface EligibilityResult {
   reason?: 'suspended' | 'out_of_radius' | 'incompatible_vehicle_class';
 }
 
-const BAYESIAN_PRIOR_MEAN = 4.0;
-const BAYESIAN_PRIOR_WEIGHT = 3;
 const RECOMMENDATION_THRESHOLD = 0.65;
 const MAX_RECOMMENDED_DRIVERS = 3;
 
@@ -100,9 +99,8 @@ export function evaluateDriverEligibility(
  */
 export function computeBayesianRatingScore(avgRating: number, reviewCount: number): number {
   const n = Math.max(0, reviewCount || 0);
-  const avg = Math.max(1, Math.min(5, avgRating || BAYESIAN_PRIOR_MEAN));
-  const bayesian =
-    (n * avg + BAYESIAN_PRIOR_WEIGHT * BAYESIAN_PRIOR_MEAN) / (n + BAYESIAN_PRIOR_WEIGHT);
+  const avg = Math.max(1, Math.min(5, avgRating || RATING_PRIOR_MEAN));
+  const bayesian = computeSmoothedRating(n * avg, n);
   return Math.max(0, Math.min(1, (bayesian - 1) / 4));
 }
 

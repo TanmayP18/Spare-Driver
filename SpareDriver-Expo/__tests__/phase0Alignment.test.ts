@@ -217,6 +217,7 @@ describe('Phase 0 Alignment: UI Hygiene, Negotiation, Reviews, Notifications & P
       customerId: 'cust_1',
       driverId: 'drv_1',
       status: 'completed',
+      completedAt: '2026-01-05T10:00:00.000Z', // past the 48h blind window
     });
 
     const review = await ReviewService.submitReview('bk_99', 4, 'Smooth highway drive');
@@ -235,7 +236,9 @@ describe('Phase 0 Alignment: UI Hygiene, Negotiation, Reviews, Notifications & P
     expect(updatedDriver.completedTrips).toBe(7);
 
     const mappedDriver = await DriverService.getDriverById('drv_1');
-    expect(mappedDriver?.reviewCount).toBe(2);
+    // Live rating comes from the one real review record, not the stored aggregate.
+    expect(mappedDriver?.reviewCount).toBe(1);
+    expect(mappedDriver?.avgRating).toBe(4);
 
     await expect(ReviewService.submitReview('bk_99', 5, 'Duplicate')).rejects.toThrow(
       /already reviewed/i

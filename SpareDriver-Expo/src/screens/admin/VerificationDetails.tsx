@@ -48,7 +48,7 @@ export const VerificationDetails = ({ route, navigation }: any) => {
       const [driverData, docList, drvReviews] = await Promise.all([
         DriverService.getDriverById(userId),
         AdminService.getDriverVerificationDocuments(userId),
-        ReviewService.getDriverReviews(userId),
+        ReviewService.getDriverReviews(userId, { includeUnrevealed: true }),
       ]);
       if (driverData) {
         setDriver(driverData);

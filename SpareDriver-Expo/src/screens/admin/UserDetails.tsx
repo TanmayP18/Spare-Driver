@@ -6,7 +6,7 @@ import { ShieldCheck, Star, Route, Ban, UserCheck, Gavel, Hash } from 'lucide-re
 import { theme } from '../../theme';
 import { AdminService } from '../../services/adminService';
 import { UserSummary } from '../../types';
-import { formatRating } from '../../utils/formatters';
+import { getRatingLabel } from '../../utils/driverReviewRatings';
 import { AppCard } from '../../components/AppCard';
 import { Avatar } from '../../components/Avatar';
 import { IconBadge } from '../../components/IconBadge';
@@ -131,7 +131,7 @@ export const UserDetails = ({ route, navigation }: any) => {
               t('verificationStatusPrefix'),
               (user.verificationStatus || 'unverified').toUpperCase(),
             )}
-          {isDriver && renderRow(Star, t('ratingPrefix'), formatRating(user.rating))}
+          {isDriver && renderRow(Star, t('ratingPrefix'), getRatingLabel({ avgRating: user.rating, reviewCount: (user as { reviewCount?: number }).reviewCount }, t('ratingNewLabel')))}
           {renderRow(Route, t('completedTripsPrefix'), String(user.completedTrips))}
         </AppCard>
       </ScrollView>

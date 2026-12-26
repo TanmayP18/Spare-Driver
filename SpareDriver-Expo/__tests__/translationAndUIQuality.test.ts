@@ -117,7 +117,7 @@ describe('Translations & UI Quality Assurance', () => {
     expect(formatted).toBe('≈ 14.2 km (approx.)');
   });
 
-  test('RegisterFormScreen rate-card keys exist in en, mr, and hi and include ₹500 food allowance', () => {
+  test('RegisterFormScreen rate-card keys exist in en, mr, and hi and interpolate the live food allowance', () => {
     const rateKeys: TranslationKey[] = [
       'platformStandardRatesApply',
       'platformStandardRatesSummary',
@@ -129,9 +129,9 @@ describe('Translations & UI Quality Assurance', () => {
       expect(translations[key].mr.trim().length).toBeGreaterThan(0);
       expect(translations[key].hi.trim().length).toBeGreaterThan(0);
     }
-    expect(translations.platformStandardRatesSummary.en).toContain('₹500');
-    expect(translations.platformStandardRatesSummary.mr).toContain('₹500');
-    expect(translations.platformStandardRatesSummary.hi).toContain('₹500');
+    expect(translations.platformStandardRatesSummary.en).toContain('{food}');
+    expect(translations.platformStandardRatesSummary.mr).toContain('{food}');
+    expect(translations.platformStandardRatesSummary.hi).toContain('{food}');
   });
 
   test('all translation entries have matching {param} placeholders across en, mr, and hi', () => {

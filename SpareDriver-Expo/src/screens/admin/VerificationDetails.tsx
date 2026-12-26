@@ -145,7 +145,7 @@ export const VerificationDetails = ({ route, navigation }: any) => {
     const tc = resolveTone(colors, tone, false);
     return (
       <View key={key} style={[styles.pill, { backgroundColor: tc.bg }]}>
-        <Text style={[styles.pillText, { color: tc.fg }]} numberOfLines={1}>
+        <Text style={[styles.pillText, { color: tc.fg }]}>
           {label}
         </Text>
       </View>
@@ -155,7 +155,7 @@ export const VerificationDetails = ({ route, navigation }: any) => {
   const renderSectionHead = (icon: any, tone: IconBadgeTone, title: string, right?: React.ReactNode) => (
     <View style={styles.sectionHead}>
       <IconBadge icon={icon} tone={tone} size="sm" shape="rounded" />
-      <Text style={[styles.sectionTitle, { color: colors.textPrimary }]} numberOfLines={2}>
+      <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
         {title}
       </Text>
       {right}
@@ -179,7 +179,7 @@ export const VerificationDetails = ({ route, navigation }: any) => {
       </View>
       <View style={styles.docStatusRow}>
         <CheckCircle2 size={14} color={colors.success} />
-        <Text style={[styles.docStatusText, { color: colors.success }]} numberOfLines={1}>
+        <Text style={[styles.docStatusText, { color: colors.success }]}>
           {t('docImageUploaded', { type: contentType || 'image/jpeg' })}
         </Text>
       </View>

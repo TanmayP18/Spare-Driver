@@ -33,7 +33,8 @@ import { StandardRateCard, TransmissionType, TripDirection, TripLocation, Vehicl
 import { BookingModeSelector } from '../../components/BookingModeSelector';
 import { validateCarDropDetails, validateGuardianDetails } from '../../utils/bookingModeUtils';
 import { PrimaryButton } from '../../components/PrimaryButton';
-import { calculateDaysCount } from '../../utils/pricingUtils';
+import { calculateDaysCount, formatCurrency } from '../../utils/pricingUtils';
+import { FOOD_ALLOWANCE_PER_DAY } from '../../utils/rateCardUtils';
 import { MAX_INTERMEDIATE_STOPS } from '../../utils/locationUtils';
 import { RateCardService } from '../../services/rateCardService';
 import { useAppTheme } from '../../context/ThemeContext';
@@ -116,7 +117,7 @@ export const TripRequirements = ({ route, navigation }: any) => {
     nonBaileeAcknowledged: false,
   });
   const [rateCard, setRateCard] = useState<StandardRateCard>(RateCardService.getCachedRateCard());
-  const foodAllowancePerDay = rateCard.foodAllowancePerDay ?? 500;
+  const foodAllowancePerDay = rateCard.foodAllowancePerDay ?? FOOD_ALLOWANCE_PER_DAY;
   const [accommodation, setAccommodation] = useState<'not_required' | 'provided_by_customer' | 'allowance'>('not_required');
   const [additionalRequirements, setAdditionalRequirements] = useState('');
 
@@ -489,7 +490,6 @@ export const TripRequirements = ({ route, navigation }: any) => {
     >
       {locked ? <Lock size={13} color={colors.textSecondary} /> : null}
       <Text
-        numberOfLines={1}
         style={[styles.pillText, { color: selected ? colors.textOnPrimary : colors.textSecondary }]}
       >
         {label}
@@ -515,7 +515,6 @@ export const TripRequirements = ({ route, navigation }: any) => {
     >
       {selected ? <Check size={13} color={colors.textOnPrimary} /> : null}
       <Text
-        numberOfLines={1}
         style={[styles.pillText, { color: selected ? colors.textOnPrimary : colors.textSecondary }]}
       >
         {label}
@@ -552,7 +551,6 @@ export const TripRequirements = ({ route, navigation }: any) => {
       >
         {icon}
         <Text
-          numberOfLines={1}
           style={[styles.tileText, { color: valueText ? colors.inputText : colors.inputPlaceholder }]}
         >
           {valueText ?? placeholder}
@@ -682,7 +680,7 @@ export const TripRequirements = ({ route, navigation }: any) => {
               size="sm"
               icon={Plus}
             />
-            <Text style={[styles.hintText, { color: colors.textSecondary }]} numberOfLines={2}>
+            <Text style={[styles.hintText, { color: colors.textSecondary }]}>
               {stopsFull ? t('maxStopsReachedHint', { count: stops.length }) : t('intermediateStopsHint')}
             </Text>
           </View>
@@ -711,7 +709,7 @@ export const TripRequirements = ({ route, navigation }: any) => {
         </View>
 
         {roadLoading || roadDistance ? (
-          <Text style={[styles.roadDistanceText, { color: colors.textSecondary }]} numberOfLines={1}>
+          <Text style={[styles.roadDistanceText, { color: colors.textSecondary }]}>
             {roadLoading
               ? t('calculatingRoadDistance')
               : t('roadDistanceValue', { km: Math.round(roadDistance!.distanceKm).toString() })}
@@ -834,7 +832,6 @@ export const TripRequirements = ({ route, navigation }: any) => {
                   style={[styles.segmentBtn, seg.active && { backgroundColor: colors.primary }]}
                 >
                   <Text
-                    numberOfLines={1}
                     style={[styles.segmentText, { color: seg.active ? colors.textOnPrimary : colors.textSecondary }]}
                   >
                     {seg.label}
@@ -947,9 +944,9 @@ export const TripRequirements = ({ route, navigation }: any) => {
             {
               key: 'allowance' as const,
               label: t('foodAllowanceChoice', { rate: foodAllowancePerDay }),
-              amount: `₹${foodAllowancePerDay}${t('perDay')}`,
+              amount: `${formatCurrency(foodAllowancePerDay)}${t('perDay')}`,
             },
-            { key: 'provided_by_customer' as const, label: t('foodProvidedChoice'), amount: '₹0' },
+            { key: 'provided_by_customer' as const, label: t('foodProvidedChoice'), amount: formatCurrency(0) },
           ].map((opt) => {
             const selected = foodArrangement === opt.key;
             return (
@@ -963,7 +960,7 @@ export const TripRequirements = ({ route, navigation }: any) => {
                 style={styles.foodCard}
               >
                 <IconBadge icon={Utensils} tone={opt.key === 'allowance' ? 'success' : 'info'} size="sm" />
-                <Text style={[styles.foodLabel, { color: colors.textPrimary }]} numberOfLines={2}>
+                <Text style={[styles.foodLabel, { color: colors.textPrimary }]}>
                   {opt.label}
                 </Text>
                 <Text style={[styles.foodAmount, { color: selected ? colors.primary : colors.textSecondary }]}>
@@ -976,7 +973,7 @@ export const TripRequirements = ({ route, navigation }: any) => {
         <Text style={[styles.foodNote, { color: colors.textSecondary }]}>
           {foodArrangement === 'provided_by_customer'
             ? t('foodProvidedNote')
-            : `${t('foodAllowanceNote', { rate: foodAllowancePerDay })} ${t('total')}: ₹${foodTotal}`}
+            : `${t('foodAllowanceNote', { rate: foodAllowancePerDay })} ${t('total')}: ${formatCurrency(foodTotal)}`}
         </Text>
 
         {/* COLLAPSIBLE OPTIONAL DETAILS */}
@@ -990,7 +987,7 @@ export const TripRequirements = ({ route, navigation }: any) => {
             accessibilityState={{ expanded: showOptionalFields }}
           >
             <IconBadge icon={SlidersHorizontal} tone="primary" size="sm" />
-            <Text style={[styles.optionalTitle, { color: colors.textPrimary }]} numberOfLines={2}>
+            <Text style={[styles.optionalTitle, { color: colors.textPrimary }]}>
               {t('optionalTripDetails')}
             </Text>
             {!isMultiDay && !showOptionalFields ? (
@@ -1092,7 +1089,7 @@ export const TripRequirements = ({ route, navigation }: any) => {
           },
         ]}
       >
-        <Text style={[styles.bottomSummary, { color: colors.textSecondary }]} numberOfLines={1}>
+        <Text style={[styles.bottomSummary, { color: colors.textSecondary }]}>
           {computedDays} {computedDays === 1 ? (t('day') || 'Day') : (t('days') || 'Days')}
           {'  ·  '}
           {resolvedCarModel || selectedVehicleLabel}
@@ -1122,6 +1119,8 @@ const styles = StyleSheet.create({
   cardTitleInline: { marginBottom: 0, flexShrink: 1, marginRight: theme.spacing.sm },
   cardHeaderRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    rowGap: theme.spacing.sm,
     alignItems: 'center',
     justifyContent: 'space-between',
     marginBottom: theme.spacing.md,
@@ -1183,7 +1182,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pillText: { ...theme.typography.label, fontSize: 13 },
+  pillText: { ...theme.typography.label, fontSize: 13, flexShrink: 1, textAlign: 'center' },
   pillLocked: { flexDirection: 'row', gap: 6, opacity: 0.6 },
 
   // Road distance + outstation lock
@@ -1213,6 +1212,7 @@ const styles = StyleSheet.create({
   searchInput: { ...theme.typography.bodyMd, flex: 1, paddingVertical: 8 },
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.xs },
   chip: {
+    maxWidth: '100%',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
@@ -1235,7 +1235,7 @@ const styles = StyleSheet.create({
   // Schedule
   segment: { flexDirection: 'row', borderRadius: theme.radii.pill, padding: 3 },
   segmentBtn: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: theme.radii.pill },
-  segmentText: { ...theme.typography.small, fontWeight: '600' },
+  segmentText: { ...theme.typography.small, fontWeight: '600', textAlign: 'center' },
   tileRow: { flexDirection: 'row', gap: theme.spacing.sm, marginBottom: theme.spacing.sm },
   tileCol: { flex: 1 },
   tile: {

@@ -79,7 +79,6 @@ export const BookingHistory = ({ navigation }: any) => {
       >
         <Text
           style={[styles.pillText, { color: isActive ? colors.textOnPrimary : colors.textOnSurface }]}
-          numberOfLines={1}
         >
           {label}
         </Text>
@@ -178,7 +177,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pillText: { ...theme.typography.label },
+  pillText: { ...theme.typography.label, textAlign: 'center' },
   list: { paddingHorizontal: theme.spacing.md, paddingTop: theme.spacing.sm },
   listEmpty: { flexGrow: 1 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },

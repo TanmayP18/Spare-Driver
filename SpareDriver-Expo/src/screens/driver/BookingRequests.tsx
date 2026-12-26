@@ -159,7 +159,7 @@ export const BookingRequests = ({ navigation }: any) => {
           <View style={styles.priceCol}>
             <Text style={[styles.price, { color: colors.textPrimary }]}>{priceValue}</Text>
             {priceCaption ? (
-              <Text style={[styles.priceCaption, { color: colors.textSecondary }]} numberOfLines={2}>
+              <Text style={[styles.priceCaption, { color: colors.textSecondary }]}>
                 {priceCaption}
               </Text>
             ) : null}
@@ -186,7 +186,7 @@ export const BookingRequests = ({ navigation }: any) => {
 
         <View style={styles.metaRow}>
           <CalendarDays size={14} color={colors.textSecondary} />
-          <Text style={[styles.metaText, { color: colors.textSecondary }]} numberOfLines={1}>
+          <Text style={[styles.metaText, { color: colors.textSecondary }]}>
             {t('dateAtTime', { date: item.date, time: item.startTime })} ·{' '}
             {t('durationHoursShort', { hours: item.durationHours })}
           </Text>
@@ -194,7 +194,7 @@ export const BookingRequests = ({ navigation }: any) => {
         {item.vehicleType ? (
           <View style={styles.metaRow}>
             <Car size={14} color={colors.textSecondary} />
-            <Text style={[styles.metaText, { color: colors.textSecondary }]} numberOfLines={1}>
+            <Text style={[styles.metaText, { color: colors.textSecondary }]}>
               {t(getVehicleLabelKey(item.vehicleType))}
             </Text>
           </View>
@@ -238,7 +238,6 @@ export const BookingRequests = ({ navigation }: any) => {
             >
               <Text
                 style={[styles.tabText, { color: active ? colors.textOnPrimary : colors.textSecondary }]}
-                numberOfLines={1}
               >
                 {tab.label} <Text style={styles.tabular}>({tab.count})</Text>
               </Text>
@@ -275,7 +274,7 @@ export const BookingRequests = ({ navigation }: any) => {
             >
               <View style={styles.historyRow}>
                 <IconBadge icon={History} tone="primary" size="sm" />
-                <Text style={[styles.historyText, { color: colors.textPrimary }]} numberOfLines={2}>
+                <Text style={[styles.historyText, { color: colors.textPrimary }]}>
                   {t('viewBookingHistoryAndTrips')}
                 </Text>
                 <ChevronRight size={18} color={colors.textSecondary} />
@@ -329,9 +328,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: theme.spacing.xs,
+    paddingVertical: theme.spacing.xxs,
     borderRadius: theme.radii.pill,
   },
-  tabText: { ...theme.typography.small },
+  tabText: { ...theme.typography.small, textAlign: 'center' },
   tabular: { fontVariant: ['tabular-nums'] },
   list: { padding: theme.spacing.md, paddingBottom: 96 },
   historyBanner: { marginBottom: theme.spacing.md },
@@ -341,12 +341,12 @@ const styles = StyleSheet.create({
   topRow: { flexDirection: 'row', alignItems: 'flex-start', gap: theme.spacing.sm },
   nameCol: { flex: 1 },
   custName: { ...theme.typography.subheading },
-  badgeRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, marginTop: theme.spacing.xs },
+  badgeRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: theme.spacing.sm, marginTop: theme.spacing.xs },
   ratingRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xxs },
   ratingText: { ...theme.typography.small, fontVariant: ['tabular-nums'] },
-  priceCol: { flexShrink: 0, alignItems: 'flex-end' },
+  priceCol: { flexShrink: 0, maxWidth: '42%', alignItems: 'flex-end' },
   price: { ...theme.typography.subheading, fontVariant: ['tabular-nums'] },
-  priceCaption: { ...theme.typography.micro, marginTop: theme.spacing.xxs },
+  priceCaption: { ...theme.typography.micro, textAlign: 'right', marginTop: theme.spacing.xxs },
   routeBox: {
     marginTop: theme.spacing.sm,
     padding: theme.spacing.sm,

@@ -48,8 +48,8 @@ export const AdminStatistics = ({ navigation }: any) => {
     );
   }
 
-  const customerPercent = stats.totalUsers > 0 ? (stats.customers / stats.totalUsers) * 100 : 50;
-  const driverPercent = stats.totalUsers > 0 ? (stats.drivers / stats.totalUsers) * 100 : 50;
+  const customerPercent = stats.totalUsers > 0 ? (stats.customers / stats.totalUsers) * 100 : 0;
+  const driverPercent = stats.totalUsers > 0 ? (stats.drivers / stats.totalUsers) * 100 : 0;
 
   const renderRow = (
     icon: LucideIcon,
@@ -66,7 +66,7 @@ export const AdminStatistics = ({ navigation }: any) => {
       ]}
     >
       <IconBadge icon={icon} tone={tone} size="sm" shape="rounded" />
-      <Text style={[styles.label, { color: colors.textSecondary }]} numberOfLines={2}>
+      <Text style={[styles.label, { color: colors.textSecondary }]}>
         {label}
       </Text>
       <Text style={[styles.value, theme.tabularNums, { color: valueColor }]}>{value}</Text>

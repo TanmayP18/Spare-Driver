@@ -180,7 +180,10 @@ export const LiveTripMeterCard: React.FC<LiveTripMeterCardProps> = ({
         <View style={styles.row}>
           <Text style={[styles.rowLabel, { color: rowColor }]}>
             {meter.overtimeHours > 0
-              ? t('meterOvertimeChargedLabel', { hours: meter.overtimeHours })
+              ? t('meterOvertimeChargedLabel', {
+                  hours: meter.overtimeHours,
+                  rate: formatCurrency(Math.round(meter.overtimeAmount / meter.overtimeHours)),
+                })
               : t('meterOvertimeGraceLabel')}
           </Text>
           <Text

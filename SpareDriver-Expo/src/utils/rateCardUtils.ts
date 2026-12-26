@@ -1,5 +1,5 @@
 import { DailyRateCard, DriverSummary, StandardRateCard } from '../types';
-import { DEFAULT_STANDARD_RATE_CARD } from './pricingUtils';
+import { calculateDaysCount, DEFAULT_STANDARD_RATE_CARD } from './pricingUtils';
 
 /** Default Admin minimum daily rate floors (INR). */
 export const DEFAULT_MIN_RATES: Readonly<DailyRateCard> = {
@@ -273,6 +273,36 @@ export function buildDriverRateCardSnapshot(
     overtimePerHour,
     capturedAt,
   };
+}
+
+export interface DailyRateTier {
+  tier: RateTierKey;
+  amount: number;
+  /** True for the tier the customer's current trip would be billed at. */
+  appliesToTrip: boolean;
+}
+
+/**
+ * The driver's three live per-day rates in display order. Every amount is a positive number: missing
+ * or invalid driver rates resolve to the Admin floor, so a profile can never show an empty price.
+ */
+export function buildDailyRateTiers(
+  driver: DriverRateCardSource | Partial<DailyRateCard> | null | undefined,
+  adminRateCard: Partial<StandardRateCard> | null | undefined,
+  trip?: { tripType?: string; daysCount?: number; startDate?: string; date?: string; endDate?: string } | null
+): DailyRateTier[] {
+  const rates = resolveDriverRateCard(driver, getAdminMinRates(adminRateCard));
+  let active: RateTierKey | null = null;
+  if (trip) {
+    const start = trip.startDate || trip.date;
+    const days = trip.daysCount || (start ? calculateDaysCount(start, trip.endDate) : 1);
+    active = days > 1 ? 'multiDay' : trip.tripType === 'outstation' ? 'outstation' : 'local';
+  }
+  return (['local', 'multiDay', 'outstation'] as const).map((tier) => ({
+    tier,
+    amount: rates[tier],
+    appliesToTrip: tier === active,
+  }));
 }
 
 /**

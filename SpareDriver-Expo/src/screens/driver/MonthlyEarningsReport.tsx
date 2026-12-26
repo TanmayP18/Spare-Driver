@@ -170,7 +170,7 @@ export const MonthlyEarningsReport = ({ navigation }: any) => {
 
   const MoneyLine = ({ label, value }: { label: string; value: number }) => (
     <View style={styles.moneyLine}>
-      <Text style={[styles.moneyLineLabel, { color: colors.textSecondary }]} numberOfLines={2}>
+      <Text style={[styles.moneyLineLabel, { color: colors.textSecondary }]}>
         {label}
       </Text>
       <Text style={[styles.moneyLineValue, { color: colors.textPrimary }]}>
@@ -194,7 +194,7 @@ export const MonthlyEarningsReport = ({ navigation }: any) => {
   }) => (
     <View style={[styles.pill, { backgroundColor: bg }]}>
       <Icon size={16} color={fg} />
-      <Text style={[styles.pillLabel, { color: fg }]} numberOfLines={2}>
+      <Text style={[styles.pillLabel, { color: fg }]}>
         {label}
       </Text>
       <Text style={[styles.pillValue, { color: fg }]}>{formatCurrency(value)}</Text>
@@ -258,7 +258,7 @@ export const MonthlyEarningsReport = ({ navigation }: any) => {
       <View style={[styles.hero, { backgroundColor: isDark ? HERO_BG_DARK : HERO_BG_LIGHT }]}>
         <View style={styles.heroTopRow}>
           <TrendingUp size={18} color={HERO_TEXT_SUB} />
-          <Text style={[styles.heroLabel, { color: HERO_TEXT_SUB }]} numberOfLines={2}>
+          <Text style={[styles.heroLabel, { color: HERO_TEXT_SUB }]}>
             {t('totalGrossRevenueLabel')}
           </Text>
         </View>
@@ -275,7 +275,7 @@ export const MonthlyEarningsReport = ({ navigation }: any) => {
         <View style={[styles.heroDivider, { backgroundColor: HERO_DIVIDER }]} />
         <View style={[styles.heroChip, { backgroundColor: HERO_CHIP_BG }]}>
           <CheckCircle size={16} color={HERO_TEXT} />
-          <Text style={[styles.heroChipText, { color: HERO_TEXT }]} numberOfLines={2}>
+          <Text style={[styles.heroChipText, { color: HERO_TEXT }]}>
             {t('completedTripsUpper')}
           </Text>
           <Text style={[styles.heroChipValue, { color: HERO_TEXT }]}>
@@ -291,7 +291,7 @@ export const MonthlyEarningsReport = ({ navigation }: any) => {
       <View style={styles.twoCol}>
         <AppCard variant="elevated" padding="md" style={styles.colCard}>
           <IconBadge icon={Wallet} tone="success" size="sm" />
-          <Text style={[styles.colLabel, { color: colors.textSecondary }]} numberOfLines={2}>
+          <Text style={[styles.colLabel, { color: colors.textSecondary }]}>
             {t('driverServiceEarningsUpper')}
           </Text>
           <Text
@@ -308,7 +308,7 @@ export const MonthlyEarningsReport = ({ navigation }: any) => {
 
         <AppCard variant="elevated" padding="md" style={styles.colCard}>
           <IconBadge icon={Receipt} tone="warning" size="sm" />
-          <Text style={[styles.colLabel, { color: colors.textSecondary }]} numberOfLines={2}>
+          <Text style={[styles.colLabel, { color: colors.textSecondary }]}>
             {t('customerReimbursementsUpper')}
           </Text>
           <Text
@@ -446,7 +446,7 @@ export const MonthlyEarningsReport = ({ navigation }: any) => {
 
               <View style={[styles.itemBreakdown, { backgroundColor: colors.surfaceSunken }]}>
                 <View style={styles.itemCol}>
-                  <Text style={[styles.itemLabel, { color: colors.textSecondary }]} numberOfLines={2}>
+                  <Text style={[styles.itemLabel, { color: colors.textSecondary }]}>
                     {t('baseFareLabel')}
                   </Text>
                   <Text style={[styles.itemVal, { color: colors.textPrimary }]}>
@@ -454,15 +454,15 @@ export const MonthlyEarningsReport = ({ navigation }: any) => {
                   </Text>
                 </View>
                 <View style={styles.itemCol}>
-                  <Text style={[styles.itemLabel, { color: colors.textSecondary }]} numberOfLines={2}>
-                    {t('food500PerDayShort')}
+                  <Text style={[styles.itemLabel, { color: colors.textSecondary }]}>
+                    {t('foodAllowance')}
                   </Text>
                   <Text style={[styles.itemVal, { color: colors.textPrimary }]}>
                     {formatCurrency(item.foodAllowance)}
                   </Text>
                 </View>
                 <View style={styles.itemCol}>
-                  <Text style={[styles.itemLabel, { color: colors.textSecondary }]} numberOfLines={2}>
+                  <Text style={[styles.itemLabel, { color: colors.textSecondary }]}>
                     {t('tollsExtrasShort')}
                   </Text>
                   <Text style={[styles.itemVal, { color: colors.textPrimary }]}>

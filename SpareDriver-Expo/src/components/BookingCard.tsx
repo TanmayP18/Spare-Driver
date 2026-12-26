@@ -98,7 +98,6 @@ export const BookingCard = ({
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 }}>
             <Text
               style={[styles.dateText, { color: colors.textSecondary }]}
-              numberOfLines={1}
             >
               {t('dateAtTime', { date: booking.date, time: booking.startTime })}
             </Text>
@@ -149,17 +148,17 @@ export const BookingCard = ({
               <Text style={[styles.driverName, { color: colors.textPrimary }]} numberOfLines={1}>
                 {driverName}
               </Text>
-              <Text style={[styles.duration, { color: colors.textSecondary }]} numberOfLines={1}>
+              <Text style={[styles.duration, { color: colors.textSecondary }]}>
                 {booking.durationHours} {t('hrsUnit')}
               </Text>
             </View>
           </View>
           <View style={styles.fareCol}>
-            <Text style={[styles.fare, { color: colors.textPrimary }]} numberOfLines={1}>
+            <Text style={[styles.fare, { color: colors.textPrimary }]}>
               {priceAmount}
             </Text>
             {priceCaption ? (
-              <Text style={[styles.fareCaption, { color: colors.textSecondary }]} numberOfLines={1}>
+              <Text style={[styles.fareCaption, { color: colors.textSecondary }]}>
                 {priceCaption}
               </Text>
             ) : null}
@@ -197,8 +196,9 @@ const styles = StyleSheet.create({
   },
   badgeRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
-    flexShrink: 0,
+    flexShrink: 1,
     marginRight: theme.spacing.sm,
   },
   replacementTag: {
@@ -210,7 +210,7 @@ const styles = StyleSheet.create({
     borderRadius: theme.radii.pill,
   },
   replacementText: { ...theme.typography.micro, marginLeft: 3 },
-  dateText: { ...theme.typography.small, ...theme.tabularNums, flexShrink: 0 },
+  dateText: { ...theme.typography.small, ...theme.tabularNums, flexShrink: 1 },
   route: { marginTop: theme.spacing.sm + theme.spacing.xs },
   routeRow: { flexDirection: 'row', alignItems: 'center' },
   routeIconCol: { width: 22, alignItems: 'center' },

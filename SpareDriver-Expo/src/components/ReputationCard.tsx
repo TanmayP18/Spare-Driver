@@ -30,7 +30,7 @@ export const TierPill = ({ tier }: { tier: ReputationTier }) => {
   return (
     <View style={[styles.pill, { backgroundColor: c.bg }]}>
       <Award size={12} color={c.fg} />
-      <Text style={[styles.pillText, { color: c.fg }]} numberOfLines={1}>
+      <Text style={[styles.pillText, { color: c.fg }]}>
         {t(getTierLabelKey(tier))}
       </Text>
     </View>
@@ -43,7 +43,7 @@ export const AiRecommendedPill = () => {
   return (
     <View style={[styles.pill, { backgroundColor: colors.accentSoft }]}>
       <Sparkles size={12} color={colors.accentSoftText} />
-      <Text style={[styles.pillText, { color: colors.accentSoftText }]} numberOfLines={1}>
+      <Text style={[styles.pillText, { color: colors.accentSoftText }]}>
         {t('aiRecommended')}
       </Text>
     </View>
@@ -64,7 +64,7 @@ export const ReputationCard = ({ reputation }: { reputation: ReputationResult })
     <AppCard variant="elevated" padding="md" style={styles.card}>
       <View style={styles.headerRow}>
         <IconBadge icon={Award} tone="accent" size="sm" />
-        <Text style={[styles.title, { color: colors.textPrimary }]} numberOfLines={2}>
+        <Text style={[styles.title, { color: colors.textPrimary }]}>
           {t('reputationPerformanceTitle')}
         </Text>
         <TierPill tier={reputation.tier} />
@@ -83,7 +83,7 @@ export const ReputationCard = ({ reputation }: { reputation: ReputationResult })
         <View style={[styles.fill, { width: `${progressPct}%`, backgroundColor: colors.primary }]} />
       </View>
       {reputation.nextTierLabelKey ? (
-        <Text style={[styles.progressLabel, { color: colors.textSecondary }]} numberOfLines={2}>
+        <Text style={[styles.progressLabel, { color: colors.textSecondary }]}>
           {t('reputationProgressTo', { tier: t(reputation.nextTierLabelKey) })}
         </Text>
       ) : null}
@@ -92,7 +92,7 @@ export const ReputationCard = ({ reputation }: { reputation: ReputationResult })
         <View style={styles.stat}>
           <CheckCircle2 size={16} color={colors.success} />
           <Text style={[styles.statValue, { color: colors.textPrimary }]}>{reputation.completedTrips}</Text>
-          <Text style={[styles.statLabel, { color: colors.textSecondary }]} numberOfLines={1}>
+          <Text style={[styles.statLabel, { color: colors.textSecondary }]}>
             {t('tripsCompleted')}
           </Text>
         </View>
@@ -101,7 +101,7 @@ export const ReputationCard = ({ reputation }: { reputation: ReputationResult })
           <Text style={[styles.statValue, { color: colors.textPrimary }]}>
             {reputation.displayRating !== null ? reputation.displayRating.toFixed(1) : t('ratingNewLabel')}
           </Text>
-          <Text style={[styles.statLabel, { color: colors.textSecondary }]} numberOfLines={1}>
+          <Text style={[styles.statLabel, { color: colors.textSecondary }]}>
             {t('rating')}
           </Text>
         </View>

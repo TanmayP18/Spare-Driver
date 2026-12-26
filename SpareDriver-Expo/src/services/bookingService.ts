@@ -57,7 +57,7 @@ import {
 } from '../utils/bookingRequest';
 import { bookingLocationFields, privateTripDocument } from '../utils/locationUtils';
 import { FEATURES } from '../config/features';
-import { isActiveBooking, isBookingExpired } from '../utils/bookingLifecycleUtils';
+import { CustomerTripStats, isActiveBooking, isBookingExpired, summarizeCustomerTrips } from '../utils/bookingLifecycleUtils';
 import { countRecentCompletedTrips } from '../utils/reputationEngine';
 import { canEndTripToday, canStartTripToday } from '../utils/tripDateGateUtils';
 import {
@@ -976,6 +976,18 @@ export const BookingService = {
         reliabilityScore: 100,
         recentCompletedLast30Days: 0,
       };
+    }
+  },
+
+  /** Live trip counters for the customer's own profile; null when bookings cannot be read. */
+  getCustomerTripStats: async (customerId: string): Promise<CustomerTripStats | null> => {
+    try {
+      const q = query(collection(getFirestore(), 'bookings'), where('customerId', '==', customerId));
+      const snap = await getDocs(q);
+      return summarizeCustomerTrips(snap.docs.map(d => healBookingStatus({ ...d.data(), id: d.id } as Booking)));
+    } catch (e) {
+      console.warn('Error fetching customer trip stats:', e);
+      return null;
     }
   },
 

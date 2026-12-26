@@ -22,6 +22,9 @@ import { TrustedContactsModal } from '../../components/TrustedContactsModal';
 import { LegalTermsModal } from '../../components/LegalTermsModal';
 import { loadTrustedContacts, MAX_TRUSTED_CONTACTS } from '../../utils/safetyShareUtils';
 
+import { BookingService } from '../../services/bookingService';
+import { CustomerTripStats } from '../../utils/bookingLifecycleUtils';
+
 const TAB_BAR_CLEARANCE = 96;
 
 export const CustomerProfile = ({ navigation }: any) => {
@@ -32,6 +35,7 @@ export const CustomerProfile = ({ navigation }: any) => {
   const [contactsOpen, setContactsOpen] = useState(false);
   const [termsOpen, setTermsOpen] = useState(false);
   const [contactCount, setContactCount] = useState(0);
+  const [tripStats, setTripStats] = useState<CustomerTripStats | null>(null);
   const [myRating, setMyRating] = useState<CustomerReputationSummary | null>(null);
 
   useEffect(() => {
@@ -51,12 +55,14 @@ export const CustomerProfile = ({ navigation }: any) => {
       const auth = getAuth();
       const uid = auth.currentUser?.uid;
       if (uid) {
-        const [data, rep] = await Promise.all([
+        const [data, rep, trips] = await Promise.all([
           CustomerService.getCustomerProfile(uid),
           TwoWayReviewService.getCustomerReputationSummary(uid),
+          BookingService.getCustomerTripStats(uid),
         ]);
         if (data) setProfile(data);
         setMyRating(rep);
+        if (trips) setTripStats(trips);
       }
     };
     const unsub = navigation.addListener('focus', fetchProfile);
@@ -90,9 +96,9 @@ export const CustomerProfile = ({ navigation }: any) => {
   const goEdit = () => navigation.navigate('EditCustomerProfile', { profile });
 
   const stats = [
-    { value: profile?.completedTrips || 0, label: t('totalLabel') },
-    { value: profile?.completedTrips || 0, label: t('completedLabel') },
-    { value: 0, label: t('cancelledLabel') },
+    { value: tripStats?.total ?? '–', label: t('totalLabel') },
+    { value: tripStats?.completed ?? '–', label: t('completedLabel') },
+    { value: tripStats?.cancelled ?? '–', label: t('cancelledLabel') },
   ];
 
   return (

@@ -222,7 +222,6 @@ export const RazorpayCheckoutModal: React.FC<RazorpayCheckoutModalProps> = ({
           <View style={styles.headerText}>
             <Text
               style={[styles.headerTitle, { color: colors.textPrimary }]}
-              numberOfLines={1}
             >
               {t('bk5_escrowSecured')}
             </Text>

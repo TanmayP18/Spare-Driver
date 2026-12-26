@@ -97,10 +97,10 @@ export const LiveSharingBanner: React.FC<LiveSharingBannerProps> = ({
     >
       <LivePulseDot />
       <View style={styles.flex}>
-        <Text style={[theme.typography.label, { color: colors.successSoftText }]} numberOfLines={2}>
+        <Text style={[theme.typography.label, { color: colors.successSoftText }]}>
           {t('liveTrack_bannerTitle')}
         </Text>
-        <Text style={[theme.typography.caption, { color: colors.successSoftText }]} numberOfLines={2}>
+        <Text style={[theme.typography.caption, { color: colors.successSoftText }]}>
           {t('liveTrack_bannerSubtitle')}
         </Text>
       </View>

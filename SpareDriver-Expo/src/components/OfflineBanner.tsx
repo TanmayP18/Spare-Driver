@@ -35,7 +35,7 @@ export const OfflineBanner: React.FC = () => {
     >
       <View style={styles.row}>
         <WifiOff size={20} strokeWidth={2} color={colors.warningSoftText} style={styles.fixed} />
-        <Text style={[theme.typography.small, styles.message, { color: colors.warningSoftText }]} numberOfLines={2}>
+        <Text style={[theme.typography.small, styles.message, { color: colors.warningSoftText }]}>
           {t('offlineBanner_message')}
         </Text>
         <Pressable
@@ -59,7 +59,7 @@ export const OfflineBanner: React.FC = () => {
           {isChecking ? (
             <ActivityIndicator size="small" color={colors.warningSoftText} />
           ) : (
-            <Text style={[theme.typography.label, { color: colors.warningSoftText }]} numberOfLines={1}>
+            <Text style={[theme.typography.label, { color: colors.warningSoftText }]}>
               {t('retry')}
             </Text>
           )}

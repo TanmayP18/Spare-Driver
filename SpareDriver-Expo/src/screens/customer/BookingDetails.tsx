@@ -267,7 +267,7 @@ const QuickTile = ({ icon: Icon, label, onPress, tone }: { icon: any; label: str
         accessibilityLabel={label}
       >
         <Icon size={20} color={tone === 'danger' ? colors.danger : colors.primary} />
-        <Text style={[styles.tileLabel, { color: tone === 'danger' ? colors.danger : colors.textPrimary }]} numberOfLines={2}>{label}</Text>
+        <Text style={[styles.tileLabel, { color: tone === 'danger' ? colors.danger : colors.textPrimary }]}>{label}</Text>
       </TouchableOpacity>
     </View>
   );
@@ -1169,7 +1169,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
             >
               <Navigation size={16} color={colors.primary} />
               <Text style={[styles.mapsLinkText, { color: colors.primary }]}>{t('openInGoogleMaps')}</Text>
-              <Text style={[styles.mapsLinkSub, { color: colors.textSecondary }]} numberOfLines={1}>
+              <Text style={[styles.mapsLinkSub, { color: colors.textSecondary }]}>
                 {t('pickupLocation')}
               </Text>
             </TouchableOpacity>
@@ -1354,6 +1354,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
             agreement={booking.haltAgreement}
             isMultiDay={Boolean(booking.isMultiDay || (booking.daysCount ?? 1) > 1)}
             locked={isHaltAgreementLocked(booking)}
+            foodAllowancePerDay={booking.rateCardSnapshot?.foodAllowancePerDay}
             style={styles.cardGap}
           />
         )}
@@ -1590,7 +1591,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
         onClose={() => setShowChat(false)}
         booking={booking}
         currentUserRole="customer"
-        currentUserName="Customer"
+        currentUserName={t('customerLabel')}
       />
 
       {canShareLiveTrip && (

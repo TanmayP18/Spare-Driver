@@ -408,7 +408,7 @@ export const RequestDetails = ({ route, navigation }: any) => {
                 <View key={spec.key} style={[styles.specCell, { backgroundColor: colors.surfaceSunken }]}>
                   <View style={styles.specLabelRow}>
                     <SpecIcon size={14} color={colors.textSecondary} />
-                    <Text style={[styles.specLabel, { color: colors.textSecondary }]} numberOfLines={2}>{spec.label}</Text>
+                    <Text style={[styles.specLabel, { color: colors.textSecondary }]}>{spec.label}</Text>
                   </View>
                   <Text style={[styles.specValue, { color: colors.textPrimary }]}>{spec.value}</Text>
                 </View>
@@ -474,6 +474,7 @@ export const RequestDetails = ({ route, navigation }: any) => {
             agreement={booking.haltAgreement}
             isMultiDay={Boolean(isMultiDay)}
             locked={isHaltAgreementLocked(booking)}
+            foodAllowancePerDay={booking.rateCardSnapshot?.foodAllowancePerDay}
             style={styles.card}
           />
         )}
@@ -643,7 +644,7 @@ export const RequestDetails = ({ route, navigation }: any) => {
         onClose={() => setShowChat(false)}
         booking={booking}
         currentUserRole="driver"
-        currentUserName="Driver"
+        currentUserName={t('driverLabel')}
       />
     </View>
   );
@@ -753,11 +754,13 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     gap: theme.spacing.sm,
   },
-  bottomRow: { flexDirection: 'row', alignItems: 'stretch', gap: theme.spacing.sm },
-  bottomHalf: { flex: 1.7, paddingHorizontal: theme.spacing.sm },
+  bottomRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'stretch', gap: theme.spacing.sm },
+  bottomHalf: { flexGrow: 1.7, flexShrink: 1, flexBasis: 190, paddingHorizontal: theme.spacing.sm },
   bottomActionLabel: { fontSize: 14 },
   declineBtn: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 110,
     minHeight: 52,
     borderWidth: 1.5,
     borderRadius: theme.radii.md,

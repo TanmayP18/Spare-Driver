@@ -194,7 +194,7 @@ export const CarHandoverModal: React.FC<CarHandoverModalProps> = ({ visible, onC
                         <CheckCircle2 size={16} color={colors.successSoftText} />
                       </View>
                       <View style={[styles.slotFooter, { backgroundColor: colors.surface }]}>
-                        <Text style={[theme.typography.small, styles.flex1, { color: colors.textPrimary }]} numberOfLines={2}>
+                        <Text style={[theme.typography.small, styles.flex1, { color: colors.textPrimary }]}>
                           {label}
                         </Text>
                         {!isLocked && (
@@ -208,7 +208,7 @@ export const CarHandoverModal: React.FC<CarHandoverModalProps> = ({ visible, onC
                   ) : (
                     <View style={styles.emptySlot}>
                       <Camera size={22} color={colors.textSecondary} />
-                      <Text style={[theme.typography.small, styles.center, { color: colors.textSecondary }]} numberOfLines={2}>
+                      <Text style={[theme.typography.small, styles.center, { color: colors.textSecondary }]}>
                         {label}
                       </Text>
                     </View>

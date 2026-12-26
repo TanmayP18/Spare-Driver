@@ -58,13 +58,13 @@ export const UpiPayoutCard = ({ driver, onVerify, onEdit }: Props) => {
         <IconBadge icon={IndianRupee} tone="success" size="sm" />
         <View style={styles.textCol}>
           <Text style={[styles.title, { color: colors.textPrimary }]}>{t('upiPayoutTitle')}</Text>
-          <Text style={[styles.sub, theme.tabularNums, { color: colors.textSecondary }]} numberOfLines={1}>
+          <Text style={[styles.sub, theme.tabularNums, { color: colors.textSecondary }]}>
             {hasUpi ? maskUpiId(driver.upiId || '') : t('upiAddCta')}
           </Text>
           {hasUpi ? (
             <View style={[styles.pill, { backgroundColor: colors.successSoft }]}>
               <CheckCircle2 size={12} color={colors.successSoftText} />
-              <Text style={[styles.pillText, { color: colors.successSoftText }]} numberOfLines={1}>
+              <Text style={[styles.pillText, { color: colors.successSoftText }]}>
                 {t('upiPayoutReady')}
               </Text>
             </View>

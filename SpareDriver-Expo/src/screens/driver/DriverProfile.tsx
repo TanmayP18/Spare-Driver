@@ -250,7 +250,7 @@ export const DriverProfile = ({ navigation }: any) => {
         {area ? (
           <View style={styles.metaRow}>
             <MapPin size={14} color={colors.textSecondary} />
-            <Text style={[styles.metaText, { color: colors.textSecondary }]} numberOfLines={1}>
+            <Text style={[styles.metaText, { color: colors.textSecondary }]}>
               {t('operatingBasePrefix')} {area}
               {hasGps ? ` ${t('gpsActiveParen')}` : ''}
             </Text>
@@ -261,7 +261,7 @@ export const DriverProfile = ({ navigation }: any) => {
           {stats.map(s => (
             <View key={s.label} style={[styles.statBox, { backgroundColor: colors.surfaceSunken }]}>
               <Text style={[styles.statValue, { color: colors.textPrimary }]}>{s.value}</Text>
-              <Text style={[styles.statLabel, { color: colors.textSecondary }]} numberOfLines={2}>
+              <Text style={[styles.statLabel, { color: colors.textSecondary }]}>
                 {s.label}
               </Text>
             </View>

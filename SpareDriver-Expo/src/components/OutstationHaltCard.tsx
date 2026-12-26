@@ -2,6 +2,8 @@ import React from 'react';
 import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { BedDouble, Lock, Repeat, Utensils } from 'lucide-react-native';
 import { useAppTheme } from '../context/ThemeContext';
+import { formatCurrency } from '../utils/pricingUtils';
+import { FOOD_ALLOWANCE_PER_DAY } from '../utils/rateCardUtils';
 import { useLanguage } from '../context/LanguageContext';
 import { theme } from '../theme';
 import { OutstationHaltAgreement } from '../types';
@@ -14,6 +16,8 @@ interface OutstationHaltCardProps {
   agreement: OutstationHaltAgreement;
   isMultiDay: boolean;
   locked?: boolean;
+  /** Per-day food allowance from the live rate card or the booking's rate snapshot. */
+  foodAllowancePerDay?: number;
   onChange?: (next: OutstationHaltAgreement) => void;
   style?: object;
 }
@@ -23,6 +27,7 @@ export const OutstationHaltCard: React.FC<OutstationHaltCardProps> = ({
   agreement,
   isMultiDay,
   locked = false,
+  foodAllowancePerDay = FOOD_ALLOWANCE_PER_DAY,
   onChange,
   style,
 }) => {
@@ -66,10 +71,11 @@ export const OutstationHaltCard: React.FC<OutstationHaltCardProps> = ({
     </TouchableOpacity>
   );
 
+  const allowanceLabel = t('haltMealsAllowance', { rate: formatCurrency(foodAllowancePerDay) });
   const mealsSummary =
     agreement.mealsArrangement === 'customer_provides'
       ? t('haltMealsCustomer')
-      : t('haltMealsAllowance');
+      : allowanceLabel;
 
   const staySummary =
     agreement.overnightStay === 'driver_arranges'
@@ -136,7 +142,7 @@ export const OutstationHaltCard: React.FC<OutstationHaltCardProps> = ({
             )}
             {renderPill(
               agreement.mealsArrangement === 'allowance_500',
-              t('haltMealsAllowance'),
+              allowanceLabel,
               () => update({ mealsArrangement: 'allowance_500' }),
               'halt-meals-allowance'
             )}

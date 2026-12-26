@@ -293,7 +293,7 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
         ]}
       >
         <Icon size={16} color={fg} strokeWidth={2.2} />
-        <Text style={[styles.offerActionText, { color: fg }]} numberOfLines={2}>
+        <Text style={[styles.offerActionText, { color: fg }]}>
           {label}
         </Text>
       </Pressable>
@@ -398,10 +398,10 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
             <ArrowLeft size={20} color={colors.textPrimary} strokeWidth={2.2} />
           </Pressable>
           <View style={styles.headerCenter}>
-            <Text style={[styles.headerTitle, { color: colors.textPrimary }]} numberOfLines={1}>
+            <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>
               {t('chatTitle')}
             </Text>
-            <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]} numberOfLines={1}>
+            <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>
               #{booking.id.substring(0, 8)} • {booking.date}
             </Text>
           </View>
@@ -419,10 +419,10 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
             <View style={styles.offerRow}>
               <IconBadge icon={IndianRupee} tone={bannerTone} size="md" />
               <View style={styles.offerTextCol}>
-                <Text style={[styles.offerLabel, { color: colors.textSecondary }]} numberOfLines={2}>
+                <Text style={[styles.offerLabel, { color: colors.textSecondary }]}>
                   {bannerLabel}
                 </Text>
-                <Text style={[styles.offerValue, { color: colors.textPrimary }]} numberOfLines={1}>
+                <Text style={[styles.offerValue, { color: colors.textPrimary }]}>
                   {formatCurrency(
                     booking.agreedPrice ||
                       pendingTotalWithAddons ||
@@ -716,7 +716,7 @@ const styles = StyleSheet.create({
     borderRadius: theme.radii.pill,
     paddingHorizontal: theme.spacing.sm,
   },
-  offerActionText: { ...theme.typography.small, fontWeight: '700' },
+  offerActionText: { ...theme.typography.small, fontWeight: '700', flexShrink: 1, textAlign: 'center' },
   offerForm: {
     marginTop: theme.spacing.sm + 4,
     paddingTop: theme.spacing.sm + 4,

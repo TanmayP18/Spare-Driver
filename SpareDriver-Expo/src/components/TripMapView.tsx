@@ -185,7 +185,7 @@ export const TripMapView: React.FC<TripMapViewProps> = ({
       ]}
     >
       <Icon size={12} color={iconColor} strokeWidth={2.4} />
-      <Text style={[styles.legendText, { color: colors.textPrimary }]} numberOfLines={1}>
+      <Text style={[styles.legendText, { color: colors.textPrimary }]}>
         {label}
       </Text>
     </View>

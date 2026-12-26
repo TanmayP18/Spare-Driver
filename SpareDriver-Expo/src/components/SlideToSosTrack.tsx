@@ -120,6 +120,8 @@ export const SlideToSosTrack: React.FC<SlideToSosTrackProps> = ({ onActivate, di
       <Animated.Text
         pointerEvents="none"
         numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.7}
         style={[
           theme.typography.label,
           styles.label,

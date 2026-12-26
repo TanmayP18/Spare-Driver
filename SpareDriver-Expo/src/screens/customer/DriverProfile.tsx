@@ -28,7 +28,7 @@ import { theme } from '../../theme';
 import { DriverService } from '../../services/driverService';
 import { ReviewService } from '../../services/reviewService';
 import { ReferenceService } from '../../services/referenceService';
-import { RateCardService } from '../../services/rateCardService';
+import { useLiveRateCard } from '../../hooks/useLiveRateCard';
 import { PreferredDriversService } from '../../services/preferredDriversService';
 import { PreferredDriverHeart } from '../../components/PreferredDriverHeart';
 import { DriverSkillBadgesRow } from '../../components/DriverSkillBadgesRow';
@@ -38,9 +38,9 @@ import {
   MIN_REVIEWS_FOR_SUMMARY,
   getOrRefreshDriverReviewSummary,
 } from '../../services/aiSummaryService';
-import { CustomerReference, DriverSummary, Review, StandardRateCard } from '../../types';
+import { CustomerReference, DriverSummary, Review } from '../../types';
 import { formatCurrency } from '../../utils/pricingUtils';
-import { getAdminMinRates, resolveDriverRateCard } from '../../utils/rateCardUtils';
+import { buildDailyRateTiers, RateTierKey } from '../../utils/rateCardUtils';
 import { getRatingLabel } from '../../utils/driverReviewRatings';
 import { DriverReviewCard, StarRow } from '../../components/DriverReviewCard';
 import { Avatar } from '../../components/Avatar';
@@ -48,7 +48,6 @@ import { PrimaryButton } from '../../components/PrimaryButton';
 import { AppCard } from '../../components/AppCard';
 import { IconBadge } from '../../components/IconBadge';
 import { SectionHeader } from '../../components/SectionHeader';
-import { estimateSubLabel, estimateTripFromSearchParams } from '../../utils/tripEstimate';
 import { TierPill, AiRecommendedPill } from '../../components/ReputationCard';
 import { buildReputationInput, computeReputation } from '../../utils/reputationEngine';
 import { computeDriverRecommendation } from '../../utils/driverRecommendationUtils';
@@ -61,7 +60,7 @@ export const DriverProfile = ({ route, navigation }: any) => {
   const [driver, setDriver] = useState<DriverSummary | null>(null);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [references, setReferences] = useState<CustomerReference[]>([]);
-  const [rateCard, setRateCard] = useState<StandardRateCard>(RateCardService.getCachedRateCard());
+  const rateCard = useLiveRateCard();
   const [reviewSummary, setReviewSummary] = useState<DriverReviewSummaryResult | null>(null);
   const [summaryLoading, setSummaryLoading] = useState(false);
   const [contactRequested, setContactRequested] = useState<Record<string, boolean>>({});
@@ -76,15 +75,13 @@ export const DriverProfile = ({ route, navigation }: any) => {
     let active = true;
     const fetchData = async () => {
       try {
-        const [driverData, reviewList, refList, activeCard] = await Promise.all([
+        const [driverData, reviewList, refList] = await Promise.all([
           DriverService.getDriverById(driverId),
           ReviewService.getDriverReviews(driverId),
           ReferenceService.getDriverReferences(driverId),
-          RateCardService.getActiveRateCard(),
         ]);
         if (!active) return;
         if (driverData) setDriver(driverData);
-        if (activeCard) setRateCard(activeCard);
         const uid = getAuth().currentUser?.uid;
         if (uid) {
           PreferredDriversService.getPreferredDriverIds(uid)
@@ -162,54 +159,32 @@ export const DriverProfile = ({ route, navigation }: any) => {
   const locality = driver.baseLocation?.area || driver.serviceArea || '';
   const vehicleClasses = driver.dlVehicleClasses || [];
   const reviewTotal = driver.reviewCount || 0;
-  // Same live estimate as DriverCard and BookingReview (customer's TripRequirements + driver's resolved rates).
-  const resolvedRates = resolveDriverRateCard(driver, getAdminMinRates(rateCard));
-  const estimate = estimateTripFromSearchParams(searchParams, rateCard, driver);
-  const estimateLabelKey = estimateSubLabel(estimate);
-  const estimateLabel = t(estimateLabelKey.key as any, estimateLabelKey.params);
-
+  // Per-day rates only: the full itemized estimate for the trip lives on BookingReview.
+  const tierLabels: Record<RateTierKey, string> = {
+    local: t('localDayRate', { hours: rateCard.standardDutyHours }),
+    multiDay: t('multiDayDailyRateLabel'),
+    outstation: t('outstationDayRate'),
+  };
   const rateRows: { key: string; label: string; value: string; highlight?: boolean; note?: string }[] = [
-    {
-      key: 'local',
-      label: t('localDayRate'),
-      value: `${formatCurrency(resolvedRates.local)}${t('perDay')}`,
-    },
-    {
-      key: 'outstation',
-      label: t('outstationDayRate'),
-      value: `${formatCurrency(resolvedRates.outstation)}${t('perDay')}`,
-    },
+    ...buildDailyRateTiers(driver, rateCard, searchParams).map(({ tier, amount, appliesToTrip }) => ({
+      key: tier,
+      label: tierLabels[tier],
+      value: `${formatCurrency(amount)}${t('perDay')}`,
+      highlight: appliesToTrip,
+      note: appliesToTrip ? t('rateAppliesToTrip') : undefined,
+    })),
     {
       key: 'food',
       label: t('mandatoryFoodAllowanceTitle'),
       value: `${formatCurrency(rateCard.foodAllowancePerDay)}${t('perDay')}`,
     },
-  ];
-  const multiDay = resolvedRates.multiDay;
-  if (multiDay) {
-    rateRows.push({
-      key: 'multiDay',
-      label: t('multiDayDailyRateLabel'),
-      value: `${formatCurrency(multiDay)}${t('perDay')}`,
-      highlight: true,
-    });
-  }
-  const extraHour = driver.extraHourRate || rateCard.extraHourRate;
-  if (extraHour) {
-    rateRows.push({
+    {
       key: 'extraHour',
       label: t('extraHourRate'),
-      value: `${formatCurrency(extraHour)}${t('perHr')}`,
+      value: `${formatCurrency(rateCard.extraHourRate)}${t('perHr')}`,
       note: t('extraHourMutuallyAgreed'),
-    });
-  }
-  if (driver.advanceDepositRequired) {
-    rateRows.push({
-      key: 'advance',
-      label: t('advanceRequiredLabel'),
-      value: formatCurrency(driver.advanceDepositRequired),
-    });
-  }
+    },
+  ];
 
   const showBeFirst = driver.reviewCount === 0 && reviews.length === 0;
   const isGemini = reviewSummary?.source === 'gemini';
@@ -300,7 +275,7 @@ export const DriverProfile = ({ route, navigation }: any) => {
             />
           </View>
           {aiReason ? (
-            <Text style={[styles.aiReason, { color: colors.textSecondary }]} numberOfLines={2}>
+            <Text style={[styles.aiReason, { color: colors.textSecondary }]}>
               {aiReason}
             </Text>
           ) : null}
@@ -342,10 +317,10 @@ export const DriverProfile = ({ route, navigation }: any) => {
         <View style={styles.kpiRow}>
           <AppCard variant="outlined" padding="md" style={styles.kpiTile}>
             <IconBadge icon={Route} tone="primary" size="sm" />
-            <Text style={[styles.kpiValue, theme.tabularNums, { color: colors.textPrimary }]} numberOfLines={1}>
+            <Text style={[styles.kpiValue, theme.tabularNums, { color: colors.textPrimary }]}>
               {driver.completedTrips ?? 0}
             </Text>
-            <Text style={[styles.kpiLabel, { color: colors.textSecondary }]} numberOfLines={2}>
+            <Text style={[styles.kpiLabel, { color: colors.textSecondary }]}>
               {t('completedTrips')}
             </Text>
           </AppCard>
@@ -353,23 +328,23 @@ export const DriverProfile = ({ route, navigation }: any) => {
             <IconBadge icon={Star} tone="warning" size="sm" />
             <View style={styles.kpiValueRow}>
               <Star size={14} color={colors.starActive} fill={colors.starActive} />
-              <Text style={[styles.kpiValue, theme.tabularNums, { color: colors.textPrimary }]} numberOfLines={1}>
+              <Text style={[styles.kpiValue, theme.tabularNums, { color: colors.textPrimary }]}>
                 {getRatingLabel(driver, t('ratingNewLabel'))}
               </Text>
             </View>
-            <Text style={[styles.kpiLabel, { color: colors.textSecondary }]} numberOfLines={2}>
+            <Text style={[styles.kpiLabel, { color: colors.textSecondary }]}>
               {(driver.reviewCount || 0) > 0 ? t('drv4_avgRating') : t('noReviewsYet')}
             </Text>
-            <Text style={[styles.kpiMeta, theme.tabularNums, { color: colors.textSecondary }]} numberOfLines={1}>
+            <Text style={[styles.kpiMeta, theme.tabularNums, { color: colors.textSecondary }]}>
               {t('reviewsCountBadge', { count: reviewTotal })}
             </Text>
           </AppCard>
           <AppCard variant="outlined" padding="md" style={styles.kpiTile}>
             <IconBadge icon={Briefcase} tone="info" size="sm" />
-            <Text style={[styles.kpiValue, theme.tabularNums, { color: colors.textPrimary }]} numberOfLines={1}>
+            <Text style={[styles.kpiValue, theme.tabularNums, { color: colors.textPrimary }]}>
               {t('yearsShortVal', { years: driver.experienceYears })}
             </Text>
-            <Text style={[styles.kpiLabel, { color: colors.textSecondary }]} numberOfLines={2}>
+            <Text style={[styles.kpiLabel, { color: colors.textSecondary }]}>
               {t('yearsOfExp')}
             </Text>
           </AppCard>
@@ -500,7 +475,7 @@ export const DriverProfile = ({ route, navigation }: any) => {
                     <Text style={[styles.cardName, { color: colors.textPrimary }]} numberOfLines={1}>
                       {ref.customerDisplayName}
                     </Text>
-                    <Text style={[styles.cardMeta, { color: colors.textSecondary }]} numberOfLines={1}>
+                    <Text style={[styles.cardMeta, { color: colors.textSecondary }]}>
                       {t('tripCompletedMonthLabel', {
                         month:
                           ref.tripDateMonth && ref.tripDateMonth !== 'Invalid Date'
@@ -586,19 +561,14 @@ export const DriverProfile = ({ route, navigation }: any) => {
           },
         ]}
       >
-        <View style={styles.ctaPriceCol}>
-          <Text style={[styles.ctaLabel, { color: colors.textSecondary }]} numberOfLines={1}>
-            {estimateLabel}
-          </Text>
-          <View style={styles.ctaPriceRow}>
-            <Text style={[styles.ctaPrice, theme.tabularNums, { color: colors.textPrimary }]} numberOfLines={1}>
-              {formatCurrency(estimate.total)}
-            </Text>
-          </View>
-        </View>
         <PrimaryButton
           title={t('bookThisDriver')}
-          onPress={() => navigation.navigate('BookingReview', { driver, searchParams })}
+          onPress={() =>
+            // Opened from "My Drivers" there is no trip yet, so collect its details first.
+            searchParams
+              ? navigation.navigate('BookingReview', { driver, searchParams })
+              : navigation.navigate('TripRequirements', { preselectedDriver: driver })
+          }
           style={styles.ctaButton}
         />
       </View>
@@ -752,9 +722,5 @@ const styles = StyleSheet.create({
     paddingTop: theme.spacing.sm,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
-  ctaPriceCol: { flexShrink: 1 },
-  ctaLabel: { ...theme.typography.micro },
-  ctaPriceRow: { flexDirection: 'row', alignItems: 'baseline', gap: theme.spacing.xxs },
-  ctaPrice: { ...theme.typography.heading, flexShrink: 0 },
   ctaButton: { flex: 1 },
 });

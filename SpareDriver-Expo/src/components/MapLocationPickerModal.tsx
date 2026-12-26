@@ -266,10 +266,10 @@ export const MapLocationPickerModal: React.FC<MapLocationPickerModalProps> = ({
             <X size={22} color={colors.textPrimary} strokeWidth={2.2} />
           </Pressable>
           <View style={styles.headerTextCol}>
-            <Text style={[styles.title, { color: colors.textPrimary }]} numberOfLines={1}>
+            <Text style={[styles.title, { color: colors.textPrimary }]}>
               {title || t('loc4_chooseOnMap')}
             </Text>
-            <Text style={[styles.subtitle, { color: colors.textSecondary }]} numberOfLines={1}>
+            <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
               {t('loc4_moveMapHint')}
             </Text>
           </View>

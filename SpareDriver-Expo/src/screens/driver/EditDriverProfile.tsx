@@ -19,8 +19,8 @@ import { AppCard } from '../../components/AppCard';
 import { IconBadge } from '../../components/IconBadge';
 import { DriverService } from '../../services/driverService';
 import { StorageService } from '../../services/storageService';
-import { RateCardService } from '../../services/rateCardService';
-import { StandardRateCard, TripLocation } from '../../types';
+import { useLiveRateCard } from '../../hooks/useLiveRateCard';
+import { TripLocation } from '../../types';
 import { LocationPicker } from '../../components/LocationPicker';
 import { manualLocation } from '../../utils/locationUtils';
 import { useAppTheme } from '../../context/ThemeContext';
@@ -41,7 +41,7 @@ export const EditDriverProfile = ({ route, navigation }: any) => {
   );
   const [photoUrl, setPhotoUrl] = useState(profile.photoUrl || '');
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
-  const [rateCard, setRateCard] = useState<StandardRateCard>(RateCardService.getCachedRateCard());
+  const rateCard = useLiveRateCard();
   const [saving, setSaving] = useState(false);
   const [upiId, setUpiId] = useState<string>(profile.upiId || '');
   const payoutVerified = isDriverVerifiedForPayouts(profile);
@@ -51,12 +51,6 @@ export const EditDriverProfile = ({ route, navigation }: any) => {
   const { t } = useLanguage();
   const upiError = upiTrimmed && !isValidIndianUpiId(upiTrimmed) ? t('upiInvalid') : undefined;
   const insets = useSafeAreaInsets();
-
-  useEffect(() => {
-    RateCardService.getRateCard().then((card) => {
-      if (card) setRateCard(card);
-    });
-  }, []);
 
   const handlePickPhoto = async (useCamera: boolean) => {
     try {
@@ -192,8 +186,8 @@ export const EditDriverProfile = ({ route, navigation }: any) => {
     ...(rateCard.multiDayDiscountDailyRate
       ? [{ key: 'multi', label: t('multiDayRateLabel'), value: `${formatCurrency(rateCard.multiDayDiscountDailyRate)}${t('perDay')}` }]
       : []),
-    { key: 'duty', label: t('standardDutyHoursLabel'), value: `${rateCard.standardDutyHours || 8} ${t('hrsPerDay')}` },
-    { key: 'ot', label: t('overtimeExtensionLabel'), value: `${formatCurrency(rateCard.extraHourRate || 100)} ${t('perHr')}` },
+    { key: 'duty', label: t('standardDutyHoursLabel'), value: `${rateCard.standardDutyHours} ${t('hrsPerDay')}` },
+    { key: 'ot', label: t('overtimeExtensionLabel'), value: `${formatCurrency(rateCard.extraHourRate)} ${t('perHr')}` },
   ];
 
   const initials = (name || t('driverLabel')).trim().substring(0, 2).toUpperCase();
@@ -332,7 +326,7 @@ export const EditDriverProfile = ({ route, navigation }: any) => {
         <AppCard variant="outlined" padding="md">
           <View style={styles.rateHeaderRow}>
             <IconBadge icon={IndianRupee} tone="primary" size="sm" />
-            <Text style={[styles.rateCardTitle, { color: colors.textPrimary }]} numberOfLines={2}>
+            <Text style={[styles.rateCardTitle, { color: colors.textPrimary }]}>
               {t('platformRateCardVersion', { version: rateCard.version })}
             </Text>
             <View style={[styles.enforcedPill, { backgroundColor: colors.successSoft }]}>

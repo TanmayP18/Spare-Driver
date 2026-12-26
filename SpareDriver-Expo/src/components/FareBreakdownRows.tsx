@@ -170,7 +170,7 @@ export const FareBreakdownRows: React.FC<FareBreakdownRowsProps> = ({
     rows.push({
       label:
         overtimeHours && overtimeHours > 0
-          ? t('overtimeChargeLabel', { hours: overtimeHours, rate: extraHourRate || 100 })
+          ? t('overtimeChargeLabel', { hours: overtimeHours, rate: extraHourRate || Math.round(overtimeAmount! / overtimeHours) })
           : t('overtimeSimpleLabel'),
       value: formatCurrency(overtimeAmount!),
     });

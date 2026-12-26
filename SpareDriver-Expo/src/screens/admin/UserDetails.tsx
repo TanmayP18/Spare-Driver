@@ -4,7 +4,7 @@ import { appAlert } from '../../utils/appDialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ShieldCheck, Star, Route, Ban, UserCheck, Gavel, Hash } from 'lucide-react-native';
 import { theme } from '../../theme';
-import { AdminService } from '../../services/adminService';
+import { AdminService, UserLiveActivity } from '../../services/adminService';
 import { UserSummary } from '../../types';
 import { getRatingLabel } from '../../utils/driverReviewRatings';
 import { AppCard } from '../../components/AppCard';
@@ -18,6 +18,7 @@ import { AdminPill } from './adminBadges';
 export const UserDetails = ({ route, navigation }: any) => {
   const { userId } = route.params;
   const [user, setUser] = useState<UserSummary | null>(null);
+  const [activity, setActivity] = useState<UserLiveActivity | null>(null);
 
   const { colors } = useAppTheme();
   const { t } = useLanguage();
@@ -25,7 +26,9 @@ export const UserDetails = ({ route, navigation }: any) => {
 
   const fetchUser = async () => {
     const data = await AdminService.getUserById(userId);
-    if (data) setUser(data);
+    if (!data) return;
+    setUser(data);
+    setActivity(await AdminService.getUserLiveActivity(data));
   };
 
   useEffect(() => {
@@ -75,12 +78,11 @@ export const UserDetails = ({ route, navigation }: any) => {
   const renderRow = (Icon: typeof Hash, label: string, value: string, valueColor?: string) => (
     <View style={[styles.statRow, { borderBottomColor: colors.borderSubtle }]}>
       <Icon size={16} color={colors.textSecondary} />
-      <Text style={[styles.statLabel, { color: colors.textSecondary }]} numberOfLines={2}>
+      <Text style={[styles.statLabel, { color: colors.textSecondary }]}>
         {label}
       </Text>
       <Text
         style={[styles.statValue, theme.tabularNums, { color: valueColor ?? colors.textPrimary }]}
-        numberOfLines={1}
       >
         {value}
       </Text>
@@ -131,8 +133,8 @@ export const UserDetails = ({ route, navigation }: any) => {
               t('verificationStatusPrefix'),
               (user.verificationStatus || 'unverified').toUpperCase(),
             )}
-          {isDriver && renderRow(Star, t('ratingPrefix'), getRatingLabel({ avgRating: user.rating, reviewCount: (user as { reviewCount?: number }).reviewCount }, t('ratingNewLabel')))}
-          {renderRow(Route, t('completedTripsPrefix'), String(user.completedTrips))}
+          {isDriver && renderRow(Star, t('ratingPrefix'), activity ? getRatingLabel(activity, t('ratingNewLabel')) : t('loading'))}
+          {renderRow(Route, t('completedTripsPrefix'), activity ? String(activity.completedTrips) : t('loading'))}
         </AppCard>
       </ScrollView>
 

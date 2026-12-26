@@ -198,8 +198,6 @@ export const PrimaryButton: React.FC<PrimaryButtonProps> = ({
             ) : null}
             <Text
               style={[styles.text, { color: fg, fontSize }, textStyle]}
-              numberOfLines={2}
-              ellipsizeMode="tail"
             >
               {title}
             </Text>

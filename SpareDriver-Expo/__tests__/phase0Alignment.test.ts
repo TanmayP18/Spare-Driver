@@ -130,7 +130,7 @@ describe('Phase 0 Alignment: UI Hygiene, Negotiation, Reviews, Notifications & P
       'utf8'
     );
     expect(registerSrc).toContain("t('platformStandardRatesApply')");
-    expect(registerSrc).toContain("t('platformStandardRatesSummary')");
+    expect(registerSrc).toContain("t('platformStandardRatesSummary', {");
     expect(registerSrc).toContain("t('allDriversStandardRatesNote')");
     expect(registerSrc).toContain("from 'react-native-safe-area-context'");
   });

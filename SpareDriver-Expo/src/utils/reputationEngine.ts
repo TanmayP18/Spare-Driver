@@ -70,7 +70,7 @@ export const REPUTATION_TIERS: { tier: ReputationTier; min: number; labelKey: st
   { tier: 'elite', min: 85, labelKey: 'tierElite', perks: ['perkProAiEligible', 'perkElitePriority'] },
 ];
 
-const WEIGHTS = { trips: 30, rating: 30, recent: 15, reliability: 15, verified: 10 };
+export const REPUTATION_WEIGHTS = { trips: 30, rating: 30, recent: 15, reliability: 15, verified: 10 };
 const TRIPS_SATURATION = 50;
 const RECENT_SATURATION = 5;
 const RELIABILITY_PRIOR = 2; // phantom completions so one early cancel isn't catastrophic
@@ -117,12 +117,12 @@ function rawScore(input: ReputationInput): { score: number; breakdown: Reputatio
   const recent = Math.min(Math.floor(num(input.recentTripsLast30Days)), trips || Infinity);
   const streak = Math.floor(num(input.activeStreakDays));
 
-  const tripsPts = WEIGHTS.trips * clamp01(Math.log1p(trips) / Math.log1p(TRIPS_SATURATION));
-  const ratingPts = WEIGHTS.rating * clamp01((smoothedRating(input.rating, input.reviewCount) - 3) / 2);
-  const recentPts = WEIGHTS.recent * clamp01((recent + Math.min(streak, 7) / 7) / RECENT_SATURATION);
+  const tripsPts = REPUTATION_WEIGHTS.trips * clamp01(Math.log1p(trips) / Math.log1p(TRIPS_SATURATION));
+  const ratingPts = REPUTATION_WEIGHTS.rating * clamp01((smoothedRating(input.rating, input.reviewCount) - 3) / 2);
+  const recentPts = REPUTATION_WEIGHTS.recent * clamp01((recent + Math.min(streak, 7) / 7) / RECENT_SATURATION);
   const reliabilityPts =
-    WEIGHTS.reliability * clamp01((trips + RELIABILITY_PRIOR) / (trips + cancels + RELIABILITY_PRIOR));
-  const verifiedPts = input.isVerified ? WEIGHTS.verified : 0;
+    REPUTATION_WEIGHTS.reliability * clamp01((trips + RELIABILITY_PRIOR) / (trips + cancels + RELIABILITY_PRIOR));
+  const verifiedPts = input.isVerified ? REPUTATION_WEIGHTS.verified : 0;
 
   const breakdown: ReputationBreakdown = {
     trips: round1(tripsPts),
@@ -140,7 +140,7 @@ function buildGoal(input: ReputationInput, score: number, tier: ReputationTier):
   const next = REPUTATION_TIERS[idx + 1];
   if (!next) return { key: 'reputationGoalElite' };
 
-  if (!input.isVerified && score + WEIGHTS.verified >= next.min) {
+  if (!input.isVerified && score + REPUTATION_WEIGHTS.verified >= next.min) {
     return { key: 'reputationGoalVerify', tierLabelKey: next.labelKey };
   }
 

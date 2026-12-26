@@ -16,8 +16,8 @@ import {
 } from 'lucide-react-native';
 import { theme } from '../../theme';
 import { AdminService } from '../../services/adminService';
-import { RateCardService } from '../../services/rateCardService';
-import { AdminStats, StandardRateCard } from '../../types';
+import { useLiveRateCard } from '../../hooks/useLiveRateCard';
+import { AdminStats } from '../../types';
 import { AppCard } from '../../components/AppCard';
 import { IconBadge, IconBadgeTone } from '../../components/IconBadge';
 import { PrimaryButton } from '../../components/PrimaryButton';
@@ -31,7 +31,7 @@ import { formatCurrency } from '../../utils/pricingUtils';
 
 export const AdminHome = ({ navigation }: any) => {
   const [stats, setStats] = useState<AdminStats | null>(null);
-  const [rateCard, setRateCard] = useState<StandardRateCard | null>(null);
+  const rateCard = useLiveRateCard();
   const [refreshing, setRefreshing] = useState(false);
 
   const { colors } = useAppTheme();
@@ -40,12 +40,7 @@ export const AdminHome = ({ navigation }: any) => {
 
   const loadData = async () => {
     try {
-      const [statsData, cardData] = await Promise.all([
-        AdminService.getStatistics(),
-        RateCardService.getRateCard(),
-      ]);
-      setStats(statsData);
-      setRateCard(cardData);
+      setStats(await AdminService.getStatistics());
     } catch (e) {
       console.warn('Error loading admin home data:', e);
     }
@@ -131,10 +126,10 @@ export const AdminHome = ({ navigation }: any) => {
             <BarChart3 size={22} color={onNavy} />
           </View>
           <View style={styles.heroTextWrap}>
-            <Text style={[styles.heroTitle, { color: onNavy }]} numberOfLines={2}>
+            <Text style={[styles.heroTitle, { color: onNavy }]}>
               {t('adminDashboard')}
             </Text>
-            <Text style={[styles.heroSub, { color: onNavySub }]} numberOfLines={1}>
+            <Text style={[styles.heroSub, { color: onNavySub }]}>
               {t('overviewHeading')}
             </Text>
           </View>
@@ -168,7 +163,7 @@ export const AdminHome = ({ navigation }: any) => {
             >
               {k.value}
             </Text>
-            <Text style={[styles.kpiLabel, { color: colors.textSecondary }]} numberOfLines={2}>
+            <Text style={[styles.kpiLabel, { color: colors.textSecondary }]}>
               {k.label}
             </Text>
           </AppCard>
@@ -184,33 +179,33 @@ export const AdminHome = ({ navigation }: any) => {
       <AppCard variant="outlined" padding="md" style={styles.block}>
         <View style={styles.rateHeader}>
           <IconBadge icon={IndianRupee} tone="primary" size="sm" />
-          <Text style={[styles.rateVersion, { color: colors.textPrimary }]} numberOfLines={1}>
-            {t('standardRateCardVersion', { version: rateCard?.version || '1.0' })}
+          <Text style={[styles.rateVersion, { color: colors.textPrimary }]}>
+            {t('standardRateCardVersion', { version: rateCard.version })}
           </Text>
         </View>
         <View style={[styles.rateRow, { borderTopColor: colors.borderSubtle }]}>
-          <Text style={[styles.rateLabel, { color: colors.textSecondary }]} numberOfLines={2}>
+          <Text style={[styles.rateLabel, { color: colors.textSecondary }]}>
             {t('localShort')}
           </Text>
           <Text style={[styles.rateValue, theme.tabularNums, { color: colors.textPrimary }]}>
-            {formatCurrency(rateCard?.dailyRateLocal || 800)}
+            {formatCurrency(rateCard.dailyRateLocal)}
             {t('perDay')}
           </Text>
         </View>
         <View style={[styles.rateRow, { borderTopColor: colors.borderSubtle }]}>
-          <Text style={[styles.rateLabel, { color: colors.textSecondary }]} numberOfLines={2}>
+          <Text style={[styles.rateLabel, { color: colors.textSecondary }]}>
             {t('outstationShort')}
           </Text>
           <Text style={[styles.rateValue, theme.tabularNums, { color: colors.textPrimary }]}>
-            {formatCurrency(rateCard?.dailyRateOutstation || 1000)}
+            {formatCurrency(rateCard.dailyRateOutstation)}
             {t('perDay')}
           </Text>
         </View>
         <Text style={[styles.rateSub, theme.tabularNums, { color: colors.textSecondary }]}>
           {t('rateSubSummary', {
-            hours: rateCard?.standardDutyHours || 8,
-            extra: formatCurrency(rateCard?.extraHourRate || 100),
-            food: formatCurrency(rateCard?.foodAllowancePerDay || 500),
+            hours: rateCard.standardDutyHours,
+            extra: formatCurrency(rateCard.extraHourRate),
+            food: formatCurrency(rateCard.foodAllowancePerDay),
           })}
         </Text>
       </AppCard>
@@ -229,7 +224,7 @@ export const AdminHome = ({ navigation }: any) => {
           >
             <View style={styles.actionRow}>
               <IconBadge icon={a.icon} tone={a.tone} size="md" />
-              <Text style={[styles.actionTitle, { color: colors.textPrimary }]} numberOfLines={2}>
+              <Text style={[styles.actionTitle, { color: colors.textPrimary }]}>
                 {a.title}
               </Text>
               <ChevronRight size={20} color={colors.textSecondary} />

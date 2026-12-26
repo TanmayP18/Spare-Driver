@@ -161,7 +161,6 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
       <Icon size={small ? 12 : 14} color={fg} strokeWidth={2.4} />
       <Text
         style={[styles.text, small && styles.textSm, { color: fg }]}
-        numberOfLines={1}
       >
         {label}
       </Text>

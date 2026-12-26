@@ -139,7 +139,6 @@ export const ReportDetails = ({ route, navigation }: any) => {
       <Text style={[styles.label, { color: colors.textSecondary }]}>{label}</Text>
       <Text
         style={[styles.value, numeric && theme.tabularNums, { color: colors.textPrimary }]}
-        numberOfLines={1}
       >
         {value}
       </Text>
@@ -150,7 +149,7 @@ export const ReportDetails = ({ route, navigation }: any) => {
     <AppCard variant="elevated" style={styles.partyCard}>
       <View style={styles.partyHeader}>
         <IconBadge icon={Icon} tone={tone} size="sm" />
-        <Text style={[styles.partyLabel, { color: colors.textSecondary }]} numberOfLines={2}>
+        <Text style={[styles.partyLabel, { color: colors.textSecondary }]}>
           {label}
         </Text>
       </View>
@@ -180,7 +179,7 @@ export const ReportDetails = ({ route, navigation }: any) => {
           <View style={styles.headerRow}>
             <IconBadge icon={Flag} tone="danger" size="md" shape="rounded" />
             <View style={styles.headerText}>
-              <Text style={[styles.sectionTitle, { color: colors.textPrimary }]} numberOfLines={2}>
+              <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
                 {formatReportCategory(report.category)}
               </Text>
               <Text style={[styles.subtle, { color: colors.textSecondary }]}>{t('reportOverview')}</Text>

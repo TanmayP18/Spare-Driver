@@ -606,7 +606,6 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
             styles.quickTileLabel,
             { color: tone === 'danger' ? colors.dangerSoftText : colors.textPrimary },
           ]}
-          numberOfLines={2}
         >
           {label}
         </Text>
@@ -1434,6 +1433,7 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
             agreement={booking.haltAgreement}
             isMultiDay={Boolean(booking.isMultiDay || (booking.daysCount ?? 1) > 1)}
             locked={isHaltAgreementLocked(booking)}
+            foodAllowancePerDay={booking.rateCardSnapshot?.foodAllowancePerDay}
             style={styles.card}
           />
         ) : null}
@@ -1777,7 +1777,6 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
                     <Camera size={20} color={colors.textSecondary} />
                     <Text
                       style={[styles.proofTileText, { color: colors.textSecondary }]}
-                      numberOfLines={2}
                     >
                       {item.label}
                     </Text>

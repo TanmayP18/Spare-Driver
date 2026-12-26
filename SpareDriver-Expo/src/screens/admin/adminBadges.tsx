@@ -42,7 +42,7 @@ export const SosEmergencyPill: React.FC = () => {
       accessibilityLabel={t('sos_adminPill')}
     >
       <ShieldAlert size={12} color={colors.textOnDanger} />
-      <Text style={[styles.pillText, { color: colors.textOnDanger }]} numberOfLines={1}>
+      <Text style={[styles.pillText, { color: colors.textOnDanger }]}>
         {t('sos_adminPill')}
       </Text>
     </View>
@@ -72,7 +72,7 @@ export const AdminPill: React.FC<PillProps> = ({ label, tone }) => {
   const { bg, fg } = resolveTone(colors, tone, false);
   return (
     <View style={[styles.pill, { backgroundColor: bg }]}>
-      <Text style={[styles.pillText, { color: fg }]} numberOfLines={1}>
+      <Text style={[styles.pillText, { color: fg }]}>
         {label}
       </Text>
     </View>

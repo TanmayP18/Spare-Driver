@@ -1,6 +1,13 @@
 import { getFirestore, collection, doc, getDoc, getDocs, updateDoc, query, where, writeBatch } from '@react-native-firebase/firestore';
 import { UserSummary, Report, AdminStats, DriverVerificationDocument } from '../types';
 import { NotificationService } from './notificationService';
+import { getLiveDriverRatings } from './driverRatingService';
+
+export interface UserLiveActivity {
+  avgRating: number;
+  reviewCount: number;
+  completedTrips: number;
+}
 
 export const AdminService = {
   getUsers: async (): Promise<UserSummary[]> => {
@@ -24,6 +31,32 @@ export const AdminService = {
       console.error("Error getting user by id:", e);
       return null;
     }
+  },
+
+  /**
+   * Rating and trip count computed from live `reviews` and `bookings`, through the same rating
+   * pipeline as the customer and driver screens. Seeded trip history on the user doc is a lower
+   * bound for the trip count, and the fallback when bookings cannot be read.
+   */
+  getUserLiveActivity: async (user: UserSummary & { reviewCount?: number }): Promise<UserLiveActivity> => {
+    const isDriver = user.role === 'driver';
+    const [ratings, liveTrips] = await Promise.all([
+      isDriver ? getLiveDriverRatings([user]) : undefined,
+      getDocs(
+        query(collection(getFirestore(), 'bookings'), where(isDriver ? 'driverId' : 'customerId', '==', user.id))
+      )
+        .then((snap) => snap.docs.filter((d: any) => d.data().status === 'completed').length)
+        .catch((e) => {
+          console.warn('Live trip count unavailable, using stored count:', e);
+          return 0;
+        }),
+    ]);
+    const rating = ratings?.get(user.id);
+    return {
+      avgRating: rating?.averageRating ?? 0,
+      reviewCount: rating?.uniqueReviewCount ?? 0,
+      completedTrips: Math.max(Number(user.completedTrips) || 0, liveTrips),
+    };
   },
 
   updateUserStatus: async (uid: string, status: 'active' | 'suspended'): Promise<void> => {

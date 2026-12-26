@@ -31,7 +31,7 @@ import { useLanguage } from '../../context/LanguageContext';
 const TAB_BAR_CLEARANCE = 96;
 
 export const CustomerHome = ({ navigation }: any) => {
-  const [name, setName] = useState('Guest');
+  const [name, setName] = useState('');
   const [myDrivers, setMyDrivers] = useState<any[]>([]);
   const [activeBookings, setActiveBookings] = useState<Booking[]>([]);
   const { colors, isDark } = useAppTheme();
@@ -58,7 +58,7 @@ export const CustomerHome = ({ navigation }: any) => {
     return unsub;
   }, [navigation]);
 
-  const firstName = name.split(' ')[0];
+  const firstName = name.trim().split(/\s+/)[0] || t('customerLabel');
 
   // Brand hero surface: deep navy in both modes; foregrounds are fixed light
   // tones chosen for >= 4.5:1 contrast against it.
@@ -93,7 +93,7 @@ export const CustomerHome = ({ navigation }: any) => {
         {/* GREETING */}
         <View style={styles.header}>
           <View style={styles.headerTexts}>
-            <Text style={[styles.greeting, { color: colors.textPrimary }]} numberOfLines={1}>
+            <Text style={[styles.greeting, { color: colors.textPrimary }]}>
               {t('home3_greeting', { name: firstName })}
             </Text>
             <Text style={[styles.subtitle, { color: colors.textSecondary }]}>{t('whatDoYouNeed')}</Text>
@@ -119,7 +119,7 @@ export const CustomerHome = ({ navigation }: any) => {
               return (
                 <View key={p.key} style={[styles.pill, { backgroundColor: hero.pillBg, borderColor: hero.pillBorder }]}>
                   <Icon size={13} color={hero.eyebrow} strokeWidth={2.2} />
-                  <Text style={[styles.pillText, { color: hero.pillText }]} numberOfLines={1}>
+                  <Text style={[styles.pillText, { color: hero.pillText }]}>
                     {p.label}
                   </Text>
                 </View>
@@ -207,7 +207,7 @@ export const CustomerHome = ({ navigation }: any) => {
                         {getRatingLabel(driver, t('ratingNewLabel'))}
                       </Text>
                       <Text style={[styles.driverStats, { color: colors.textSecondary }]}>{'  ·  '}</Text>
-                      <Text style={[styles.driverStats, { color: colors.textSecondary }]} numberOfLines={1}>
+                      <Text style={[styles.driverStats, { color: colors.textSecondary }]}>
                         {t('tripsWithMeCount', { count: driver.tripsWithMe })}
                       </Text>
                     </View>
@@ -296,10 +296,12 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     paddingHorizontal: 10,
     margin: 3,
+    maxWidth: '100%',
   },
   pillText: {
     ...theme.typography.small,
     marginLeft: 5,
+    flexShrink: 1,
   },
   section: {
     marginBottom: theme.spacing.lg,

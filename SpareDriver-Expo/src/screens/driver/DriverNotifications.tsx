@@ -175,11 +175,10 @@ export const DriverNotifications = ({ navigation }: any) => {
                         item.read ? styles.cardTitle : styles.cardTitleUnread,
                         { color: colors.textPrimary },
                       ]}
-                      numberOfLines={2}
                     >
                       {title}
                     </Text>
-                    <Text style={[styles.time, { color: colors.textSecondary }]} numberOfLines={1}>
+                    <Text style={[styles.time, { color: colors.textSecondary }]}>
                       {new Date(item.createdAt).toLocaleDateString()}
                     </Text>
                     {!item.read && <View style={[styles.dot, { backgroundColor: colors.accent }]} />}
@@ -189,7 +188,7 @@ export const DriverNotifications = ({ navigation }: any) => {
                   ) : null}
                   {actionHint ? (
                     <View style={styles.hintRow}>
-                      <Text style={[styles.hint, { color: colors.primary }]} numberOfLines={1}>
+                      <Text style={[styles.hint, { color: colors.primary }]}>
                         {actionHint}
                       </Text>
                       <ChevronRight size={16} color={colors.primary} strokeWidth={2.25} />

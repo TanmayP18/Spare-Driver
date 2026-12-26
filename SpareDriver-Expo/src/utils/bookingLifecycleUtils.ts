@@ -119,6 +119,21 @@ export function isBookingDatePassed(b: BookingDateLike, now: Date = new Date()):
   return toIsoDate(end) < todayIsoIST(now);
 }
 
+export interface CustomerTripStats {
+  total: number;
+  completed: number;
+  cancelled: number;
+}
+
+/** Live trip counters for a customer's profile, from their booking records. */
+export function summarizeCustomerTrips(bookings: { status?: string }[]): CustomerTripStats {
+  return {
+    total: bookings.length,
+    completed: bookings.filter((b) => b.status === 'completed').length,
+    cancelled: bookings.filter((b) => b.status === 'cancelled_by_customer' || b.status === 'cancelled_by_driver').length,
+  };
+}
+
 /** Date passed while the trip never started. */
 export function isBookingExpired(b: BookingDateLike, now: Date = new Date()): boolean {
   return !!b.status && PRE_TRIP_STATUSES.includes(b.status) && isBookingDatePassed(b, now);

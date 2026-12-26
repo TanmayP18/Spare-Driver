@@ -15,7 +15,8 @@ import { AppCard } from '../../components/AppCard';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { IconBadge, IconBadgeTone } from '../../components/IconBadge';
 import { RateCardService, DEFAULT_STANDARD_RATE_CARD } from '../../services/rateCardService';
-import { MAX_DAILY_RATE_CAP, MIN_ADMIN_FLOOR_RATE, validateAdminMinRates } from '../../utils/rateCardUtils';
+import { formatCurrency } from '../../utils/pricingUtils';
+import { FOOD_ALLOWANCE_PER_DAY, MAX_DAILY_RATE_CAP, MIN_ADMIN_FLOOR_RATE, validateAdminMinRates } from '../../utils/rateCardUtils';
 import { StandardRateCard } from '../../types';
 import { getAuth } from '@react-native-firebase/auth';
 import { useAppTheme } from '../../context/ThemeContext';
@@ -27,22 +28,22 @@ export const AdminRateCard = ({ navigation }: any) => {
   const [saving, setSaving] = useState(false);
 
   // Form state
-  const [dailyRateLocal, setDailyRateLocal] = useState('800');
-  const [dailyRateOutstation, setDailyRateOutstation] = useState('1000');
-  const [standardDutyHours, setStandardDutyHours] = useState('8');
-  const [extraHourRate, setExtraHourRate] = useState('100');
-  const [multiDayDiscountDailyRate, setMultiDayDiscountDailyRate] = useState('900');
-  const [foodAllowancePerDay, setFoodAllowancePerDay] = useState('500');
-  const [advanceDepositPercent, setAdvanceDepositPercent] = useState('20');
-  const [cancellationPolicyHours, setCancellationPolicyHours] = useState('24');
-  const [outstationOneWayReturnAllowance, setOutstationOneWayReturnAllowance] = useState('500');
-  const [suvMultiplier, setSuvMultiplier] = useState('1.15');
-  const [luxuryMultiplier, setLuxuryMultiplier] = useState('1.3');
-  const [confirmationDepositAmount, setConfirmationDepositAmount] = useState('200');
-  const [platformBookingFee, setPlatformBookingFee] = useState('10');
-  const [freeCancellationHours, setFreeCancellationHours] = useState('8');
-  const [sameDayGraceMinutes, setSameDayGraceMinutes] = useState('15');
-  const [paymentWindowMinutes, setPaymentWindowMinutes] = useState('30');
+  const [dailyRateLocal, setDailyRateLocal] = useState(String(DEFAULT_STANDARD_RATE_CARD.dailyRateLocal));
+  const [dailyRateOutstation, setDailyRateOutstation] = useState(String(DEFAULT_STANDARD_RATE_CARD.dailyRateOutstation));
+  const [standardDutyHours, setStandardDutyHours] = useState(String(DEFAULT_STANDARD_RATE_CARD.standardDutyHours));
+  const [extraHourRate, setExtraHourRate] = useState(String(DEFAULT_STANDARD_RATE_CARD.extraHourRate));
+  const [multiDayDiscountDailyRate, setMultiDayDiscountDailyRate] = useState(String(DEFAULT_STANDARD_RATE_CARD.multiDayDiscountDailyRate));
+  const [foodAllowancePerDay, setFoodAllowancePerDay] = useState(String(DEFAULT_STANDARD_RATE_CARD.foodAllowancePerDay));
+  const [advanceDepositPercent, setAdvanceDepositPercent] = useState(String(DEFAULT_STANDARD_RATE_CARD.advanceDepositPercent));
+  const [cancellationPolicyHours, setCancellationPolicyHours] = useState(String(DEFAULT_STANDARD_RATE_CARD.cancellationPolicyHours));
+  const [outstationOneWayReturnAllowance, setOutstationOneWayReturnAllowance] = useState(String(DEFAULT_STANDARD_RATE_CARD.outstationOneWayReturnAllowance));
+  const [suvMultiplier, setSuvMultiplier] = useState(String(DEFAULT_STANDARD_RATE_CARD.suvMultiplier));
+  const [luxuryMultiplier, setLuxuryMultiplier] = useState(String(DEFAULT_STANDARD_RATE_CARD.luxuryMultiplier));
+  const [confirmationDepositAmount, setConfirmationDepositAmount] = useState(String(DEFAULT_STANDARD_RATE_CARD.confirmationDepositAmount));
+  const [platformBookingFee, setPlatformBookingFee] = useState(String(DEFAULT_STANDARD_RATE_CARD.platformBookingFee));
+  const [freeCancellationHours, setFreeCancellationHours] = useState(String(DEFAULT_STANDARD_RATE_CARD.freeCancellationHours));
+  const [sameDayGraceMinutes, setSameDayGraceMinutes] = useState(String(DEFAULT_STANDARD_RATE_CARD.sameDayGraceMinutes));
+  const [paymentWindowMinutes, setPaymentWindowMinutes] = useState(String(DEFAULT_STANDARD_RATE_CARD.paymentWindowMinutes));
   const [termsAndConditions, setTermsAndConditions] = useState('');
 
   const { colors } = useAppTheme();
@@ -68,22 +69,22 @@ export const AdminRateCard = ({ navigation }: any) => {
   };
 
   const populateForm = (card: StandardRateCard) => {
-    setDailyRateLocal(String(card.dailyRateLocal ?? 800));
-    setDailyRateOutstation(String(card.dailyRateOutstation ?? 1000));
-    setStandardDutyHours(String(card.standardDutyHours ?? 8));
-    setExtraHourRate(String(card.extraHourRate ?? 100));
-    setMultiDayDiscountDailyRate(String(card.multiDayDiscountDailyRate ?? 900));
-    setFoodAllowancePerDay(String(card.foodAllowancePerDay ?? 500));
-    setAdvanceDepositPercent(String(card.advanceDepositPercent ?? 20));
-    setCancellationPolicyHours(String(card.cancellationPolicyHours ?? 24));
-    setOutstationOneWayReturnAllowance(String(card.outstationOneWayReturnAllowance ?? 500));
-    setSuvMultiplier(String(card.suvMultiplier ?? 1.15));
-    setLuxuryMultiplier(String(card.luxuryMultiplier ?? 1.3));
-    setConfirmationDepositAmount(String(card.confirmationDepositAmount ?? 200));
-    setPlatformBookingFee(String(card.platformBookingFee ?? 10));
-    setFreeCancellationHours(String(card.freeCancellationHours ?? 8));
-    setSameDayGraceMinutes(String(card.sameDayGraceMinutes ?? 15));
-    setPaymentWindowMinutes(String(card.paymentWindowMinutes ?? 30));
+    setDailyRateLocal(String(card.dailyRateLocal ?? DEFAULT_STANDARD_RATE_CARD.dailyRateLocal));
+    setDailyRateOutstation(String(card.dailyRateOutstation ?? DEFAULT_STANDARD_RATE_CARD.dailyRateOutstation));
+    setStandardDutyHours(String(card.standardDutyHours ?? DEFAULT_STANDARD_RATE_CARD.standardDutyHours));
+    setExtraHourRate(String(card.extraHourRate ?? DEFAULT_STANDARD_RATE_CARD.extraHourRate));
+    setMultiDayDiscountDailyRate(String(card.multiDayDiscountDailyRate ?? DEFAULT_STANDARD_RATE_CARD.multiDayDiscountDailyRate));
+    setFoodAllowancePerDay(String(card.foodAllowancePerDay ?? DEFAULT_STANDARD_RATE_CARD.foodAllowancePerDay));
+    setAdvanceDepositPercent(String(card.advanceDepositPercent ?? DEFAULT_STANDARD_RATE_CARD.advanceDepositPercent));
+    setCancellationPolicyHours(String(card.cancellationPolicyHours ?? DEFAULT_STANDARD_RATE_CARD.cancellationPolicyHours));
+    setOutstationOneWayReturnAllowance(String(card.outstationOneWayReturnAllowance ?? DEFAULT_STANDARD_RATE_CARD.outstationOneWayReturnAllowance));
+    setSuvMultiplier(String(card.suvMultiplier ?? DEFAULT_STANDARD_RATE_CARD.suvMultiplier));
+    setLuxuryMultiplier(String(card.luxuryMultiplier ?? DEFAULT_STANDARD_RATE_CARD.luxuryMultiplier));
+    setConfirmationDepositAmount(String(card.confirmationDepositAmount ?? DEFAULT_STANDARD_RATE_CARD.confirmationDepositAmount));
+    setPlatformBookingFee(String(card.platformBookingFee ?? DEFAULT_STANDARD_RATE_CARD.platformBookingFee));
+    setFreeCancellationHours(String(card.freeCancellationHours ?? DEFAULT_STANDARD_RATE_CARD.freeCancellationHours));
+    setSameDayGraceMinutes(String(card.sameDayGraceMinutes ?? DEFAULT_STANDARD_RATE_CARD.sameDayGraceMinutes));
+    setPaymentWindowMinutes(String(card.paymentWindowMinutes ?? DEFAULT_STANDARD_RATE_CARD.paymentWindowMinutes));
     setTermsAndConditions(card.termsAndConditions || '');
   };
 
@@ -128,8 +129,8 @@ export const AdminRateCard = ({ navigation }: any) => {
       appAlert(t('error'), t('errExtraHourNegative'), undefined, { variant: 'warning' });
       return;
     }
-    if (isNaN(food) || food < 500) {
-      appAlert(t('error'), t('errFoodAllowanceMin500'), undefined, { variant: 'warning' });
+    if (isNaN(food) || food < FOOD_ALLOWANCE_PER_DAY) {
+      appAlert(t('error'), t('errFoodAllowanceMin', { min: formatCurrency(FOOD_ALLOWANCE_PER_DAY) }), undefined, { variant: 'warning' });
       return;
     }
     if (isNaN(deposit) || deposit < 0 || deposit > 100) {
@@ -284,7 +285,7 @@ export const AdminRateCard = ({ navigation }: any) => {
           </Text>
           <View style={styles.noticeRow}>
             <Info size={16} color={colors.textSecondary} />
-            <Text style={[styles.noticeText, { color: colors.textSecondary }]}>{t('adminRateBannerNotice')}</Text>
+            <Text style={[styles.noticeText, { color: colors.textSecondary }]}>{t('adminRateBannerNotice', { max: formatCurrency(MAX_DAILY_RATE_CAP) })}</Text>
           </View>
         </AppCard>
 
@@ -293,43 +294,43 @@ export const AdminRateCard = ({ navigation }: any) => {
             <Text style={[styles.sectionHelper, { color: colors.textSecondary }]}>
               {t('adminMinRateFloorsSub', { min: MIN_ADMIN_FLOOR_RATE, max: MAX_DAILY_RATE_CAP })}
             </Text>
-            {renderField(t('adminLocalMinField'), dailyRateLocal, setDailyRateLocal, '800')}
-            {renderField(t('adminMultiDayMinField'), multiDayDiscountDailyRate, setMultiDayDiscountDailyRate, '900')}
-            {renderField(t('adminOutstationMinField'), dailyRateOutstation, setDailyRateOutstation, '1000')}
+            {renderField(t('adminLocalMinField'), dailyRateLocal, setDailyRateLocal, String(DEFAULT_STANDARD_RATE_CARD.dailyRateLocal))}
+            {renderField(t('adminMultiDayMinField'), multiDayDiscountDailyRate, setMultiDayDiscountDailyRate, String(DEFAULT_STANDARD_RATE_CARD.multiDayDiscountDailyRate))}
+            {renderField(t('adminOutstationMinField'), dailyRateOutstation, setDailyRateOutstation, String(DEFAULT_STANDARD_RATE_CARD.dailyRateOutstation))}
           </>
         ))}
 
         {renderSection(t('adminRateSec2'), Clock, 'info', (
           <>
-            {renderField(t('standardDutyHoursField'), standardDutyHours, setStandardDutyHours, '8')}
-            {renderField(t('extraHourRateField'), extraHourRate, setExtraHourRate, '100')}
+            {renderField(t('standardDutyHoursField'), standardDutyHours, setStandardDutyHours, String(DEFAULT_STANDARD_RATE_CARD.standardDutyHours))}
+            {renderField(t('extraHourRateField'), extraHourRate, setExtraHourRate, String(DEFAULT_STANDARD_RATE_CARD.extraHourRate))}
           </>
         ))}
 
         {renderSection(t('adminRateSec3'), ShieldCheck, 'success', (
           <>
-            {renderField(t('mandatoryFoodField'), foodAllowancePerDay, setFoodAllowancePerDay, '500')}
-            {renderField(t('advanceDepositPctField'), advanceDepositPercent, setAdvanceDepositPercent, '20')}
-            {renderField(t('freeCancelWindowField'), cancellationPolicyHours, setCancellationPolicyHours, '24')}
+            {renderField(t('mandatoryFoodField'), foodAllowancePerDay, setFoodAllowancePerDay, String(DEFAULT_STANDARD_RATE_CARD.foodAllowancePerDay))}
+            {renderField(t('advanceDepositPctField'), advanceDepositPercent, setAdvanceDepositPercent, String(DEFAULT_STANDARD_RATE_CARD.advanceDepositPercent))}
+            {renderField(t('freeCancelWindowField'), cancellationPolicyHours, setCancellationPolicyHours, String(DEFAULT_STANDARD_RATE_CARD.cancellationPolicyHours))}
             {renderField(t('platformTermsField'), termsAndConditions, setTermsAndConditions, t('platformTermsPlaceholder'), true)}
           </>
         ))}
 
         {renderSection(t('adminRateSec4'), Route, 'warning', (
           <>
-            {renderField(t('outstationOneWayReturnField'), outstationOneWayReturnAllowance, setOutstationOneWayReturnAllowance, '500')}
-            {renderField(t('suvMultiplierField'), suvMultiplier, setSuvMultiplier, '1.15')}
-            {renderField(t('luxuryMultiplierField'), luxuryMultiplier, setLuxuryMultiplier, '1.3')}
+            {renderField(t('outstationOneWayReturnField'), outstationOneWayReturnAllowance, setOutstationOneWayReturnAllowance, String(DEFAULT_STANDARD_RATE_CARD.outstationOneWayReturnAllowance))}
+            {renderField(t('suvMultiplierField'), suvMultiplier, setSuvMultiplier, String(DEFAULT_STANDARD_RATE_CARD.suvMultiplier))}
+            {renderField(t('luxuryMultiplierField'), luxuryMultiplier, setLuxuryMultiplier, String(DEFAULT_STANDARD_RATE_CARD.luxuryMultiplier))}
           </>
         ))}
 
         {renderSection(t('adminRateSec5'), Wallet, 'primary', (
           <>
-            {renderField(t('confirmationDepositField'), confirmationDepositAmount, setConfirmationDepositAmount, '200')}
-            {renderField(t('platformBookingFeeField'), platformBookingFee, setPlatformBookingFee, '10')}
-            {renderField(t('freeCancellationHoursField'), freeCancellationHours, setFreeCancellationHours, '8')}
-            {renderField(t('sameDayGraceMinutesField'), sameDayGraceMinutes, setSameDayGraceMinutes, '15')}
-            {renderField(t('paymentWindowMinutesField'), paymentWindowMinutes, setPaymentWindowMinutes, '30')}
+            {renderField(t('confirmationDepositField'), confirmationDepositAmount, setConfirmationDepositAmount, String(DEFAULT_STANDARD_RATE_CARD.confirmationDepositAmount))}
+            {renderField(t('platformBookingFeeField'), platformBookingFee, setPlatformBookingFee, String(DEFAULT_STANDARD_RATE_CARD.platformBookingFee))}
+            {renderField(t('freeCancellationHoursField'), freeCancellationHours, setFreeCancellationHours, String(DEFAULT_STANDARD_RATE_CARD.freeCancellationHours))}
+            {renderField(t('sameDayGraceMinutesField'), sameDayGraceMinutes, setSameDayGraceMinutes, String(DEFAULT_STANDARD_RATE_CARD.sameDayGraceMinutes))}
+            {renderField(t('paymentWindowMinutesField'), paymentWindowMinutes, setPaymentWindowMinutes, String(DEFAULT_STANDARD_RATE_CARD.paymentWindowMinutes))}
           </>
         ))}
       </KeyboardAwareScrollView>

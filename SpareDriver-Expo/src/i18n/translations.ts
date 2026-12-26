@@ -983,11 +983,6 @@ export const translations: Translations = {
     mr: 'अनिवार्य दैनिक भोजन भत्ता',
     hi: 'अनिवार्य दैनिक भोजन भत्ता',
   },
-  mandatoryFoodAllowanceDescription: {
-    en: 'Platform standard policy requires a mandatory ₹500/day food allowance paid by the customer to the driver for daily meals.',
-    mr: 'प्लॅटफॉर्म मानकांनुसार दैनंदिन जेवणासाठी ग्राहकाकडून ड्रायव्हरला दररोज ₹५०० भोजन भत्ता देणे अनिवार्य आहे.',
-    hi: 'प्लेटफ़ॉर्म नीति के अनुसार दैनिक भोजन के लिए ग्राहक द्वारा ड्राइवर को ₹५००/दिन भोजन भत्ता देना अनिवार्य है.',
-  },
   driverServiceCharge: {
     en: 'Driver Service Charge',
     mr: 'ड्रायव्हर सेवा शुल्क',
@@ -1078,9 +1073,9 @@ export const translations: Translations = {
 
   // Rate Card & Driver Custom Terms
   localDayRate: {
-    en: 'Local Day Rate (8 Hours)',
-    mr: 'स्थानिक दैनिक दर (८ तास)',
-    hi: 'स्थानीय दैनिक दर (8 घंटे)',
+    en: 'Local Day Rate ({hours} Hours)',
+    mr: 'स्थानिक दैनिक दर ({hours} तास)',
+    hi: 'स्थानीय दैनिक दर ({hours} घंटे)',
   },
   outstationDayRate: {
     en: 'Outstation Day Rate',
@@ -1108,9 +1103,14 @@ export const translations: Translations = {
     hi: 'शर्तें: आधी रात तक वापसी का नियम और ड्राइवर आचार संहिता लागू है।',
   },
   multiDayDailyRateLabel: {
-    en: 'Multi-Day Daily Rate (₹/day, Optional Discount)',
-    mr: 'बहु-दिवसीय दैनिक दर (₹/दिवस, पर्यायी सवलत)',
-    hi: 'बहु-दिवसीय दैनिक दर (₹/दिन, वैकल्पिक छूट)',
+    en: 'Multi-Day Daily Rate',
+    mr: 'बहु-दिवसीय दैनिक दर',
+    hi: 'बहु-दिवसीय दैनिक दर',
+  },
+  rateAppliesToTrip: {
+    en: 'Applies to your trip',
+    mr: 'तुमच्या प्रवासाला लागू',
+    hi: 'आपकी यात्रा पर लागू',
   },
   customTermsLabel: {
     en: 'Driver Custom Terms / Instructions',
@@ -2139,9 +2139,9 @@ export const translations: Translations = {
     hi: 'ऑफ़र का उत्तर दें',
   },
   chatAndNegotiate: {
-    en: 'Chat & Negotiate Price',
-    mr: 'चॅट करा आणि किंमत ठरवा',
-    hi: 'चैट करें और कीमत तय करें',
+    en: 'Chat & Negotiate',
+    mr: 'चॅट करा व किंमत ठरवा',
+    hi: 'चैट करें व कीमत तय करें',
   },
   mapViewUnavailable: {
     en: 'Map view unavailable. Please check location permissions or network connection.',
@@ -2269,9 +2269,9 @@ export const translations: Translations = {
     hi: '🏛️ प्लेटफ़ॉर्म की मानक दरें लागू हैं',
   },
   platformStandardRatesSummary: {
-    en: '₹800/day Local • ₹1,000/day Outstation • ₹500/day Mandatory Food Allowance • Duty 8 hrs',
-    mr: '₹800/दिवस स्थानिक • ₹1,000/दिवस बाह्यगाव • ₹500/दिवस अनिवार्य जेवण भत्ता • ड्यूटी 8 तास',
-    hi: '₹800/दिन स्थानीय • ₹1,000/दिन आउटस्टेशन • ₹500/दिन अनिवार्य भोजन भत्ता • ड्यूटी 8 घंटे',
+    en: '{local}/day Local • {outstation}/day Outstation • {food}/day Mandatory Food Allowance • Duty {hours} hrs',
+    mr: '{local}/दिवस स्थानिक • {outstation}/दिवस बाह्यगाव • {food}/दिवस अनिवार्य जेवण भत्ता • ड्यूटी {hours} तास',
+    hi: '{local}/दिन स्थानीय • {outstation}/दिन आउटस्टेशन • {food}/दिन अनिवार्य भोजन भत्ता • ड्यूटी {hours} घंटे',
   },
   allDriversStandardRatesNote: {
     en: 'All drivers follow platform-wide standard rates.',
@@ -3014,9 +3014,9 @@ export const translations: Translations = {
     hi: 'दैनिक दरों पर आधारित प्रारंभिक अनुमान। आप और चालक बातचीत कर सकते हैं।',
   },
   monthlyReportCardSub: {
-    en: 'Itemized driver earnings, ₹500/day food, tolls & PDF export',
-    mr: 'चालक कमाई, ₹500/दिवस जेवण भत्ता, टोल आणि PDF अहवाल',
-    hi: 'चालक आय, ₹500/दिन भोजन, टोल और PDF निर्यात',
+    en: 'Itemized driver earnings, {food}/day food, tolls & PDF export',
+    mr: 'चालक कमाई, {food}/दिवस जेवण भत्ता, टोल आणि PDF अहवाल',
+    hi: 'चालक आय, {food}/दिन भोजन, टोल और PDF निर्यात',
   },
   viewTripActionsBtn: {
     en: '🚗 View Trip Actions',
@@ -3210,16 +3210,6 @@ export const translations: Translations = {
     mr: 'ग्राहक परतावा',
     hi: 'ग्राहक प्रतिपूर्ति',
   },
-  food500AndTolls: {
-    en: 'Food (₹500/d) & Tolls',
-    mr: 'जेवण (₹500/दि.) व टोल',
-    hi: 'भोजन (₹500/दिन) व टोल',
-  },
-  foodAllowance500Label: {
-    en: '🍽️ Food Allowance (₹500/day):',
-    mr: '🍽️ जेवण भत्ता (₹500/दिवस):',
-    hi: '🍽️ भोजन भत्ता (₹500/दिन):',
-  },
   tollsAndParkingLabel: {
     en: '🛣️ Tolls & Parking:',
     mr: '🛣️ टोल व पार्किंग:',
@@ -3264,11 +3254,6 @@ export const translations: Translations = {
     en: 'Base Fare',
     mr: 'मूळ भाडे',
     hi: 'मूल किराया',
-  },
-  food500PerDayShort: {
-    en: 'Food (₹500/d)',
-    mr: 'जेवण (₹500/दि.)',
-    hi: 'भोजन (₹500/दिन)',
   },
   tollsExtrasShort: {
     en: 'Tolls / Extras',
@@ -3975,10 +3960,10 @@ export const translations: Translations = {
     mr: 'रात्र भत्ता नकारात्मक असू शकत नाही.',
     hi: 'रात्रि भत्ता नकारात्मक नहीं हो सकता।',
   },
-  errFoodAllowanceMin500: {
-    en: 'Mandatory daily food allowance must be at least ₹500/day.',
-    mr: 'अनिवार्य दैनिक जेवण भत्ता किमान ₹500/दिवस असणे आवश्यक आहे.',
-    hi: 'अनिवार्य दैनिक भोजन भत्ता कम से कम ₹500/दिन होना चाहिए।',
+  errFoodAllowanceMin: {
+    en: 'Mandatory daily food allowance must be at least {min}/day.',
+    mr: 'अनिवार्य दैनिक जेवण भत्ता किमान {min}/दिवस असणे आवश्यक आहे.',
+    hi: 'अनिवार्य दैनिक भोजन भत्ता कम से कम {min}/दिन होना चाहिए।',
   },
   errAdvancePercentRange: {
     en: 'Advance deposit percentage must be between 0% and 100%.',
@@ -4016,9 +4001,9 @@ export const translations: Translations = {
     hi: 'अंतिम अपडेट: {date}',
   },
   adminRateBannerNotice: {
-    en: 'These settings define platform minimum daily rate floors and standardized add-ons. Drivers can set their own daily rates at or above these minimums (max ₹5,000/day).',
-    mr: 'या सेटिंग्ज प्लॅटफॉर्मचे किमान दैनिक दर आणि मानक भत्ते ठरवतात. चालक या किमान दरांपेक्षा जास्त किंवा समान स्वतःचे दर ठरवू शकतात (कमाल ₹५,०००/दिवस).',
-    hi: 'ये सेटिंग्स प्लेटफ़ॉर्म की न्यूनतम दैनिक दरें और मानक भत्ते तय करती हैं। ड्राइवर इन न्यूनतम दरों या इससे अधिक पर अपनी दरें सेट कर सकते हैं (अधिकतम ₹5,000/दिन)।',
+    en: 'These settings define platform minimum daily rate floors and standardized add-ons. Drivers can set their own daily rates at or above these minimums (max {max}/day).',
+    mr: 'या सेटिंग्ज प्लॅटफॉर्मचे किमान दैनिक दर आणि मानक भत्ते ठरवतात. चालक या किमान दरांपेक्षा जास्त किंवा समान स्वतःचे दर ठरवू शकतात (कमाल {max}/दिवस).',
+    hi: 'ये सेटिंग्स प्लेटफ़ॉर्म की न्यूनतम दैनिक दरें और मानक भत्ते तय करती हैं। ड्राइवर इन न्यूनतम दरों या इससे अधिक पर अपनी दरें सेट कर सकते हैं (अधिकतम {max}/दिन)।',
   },
   adminRateSec1: {
     en: '1. Core Daily Rates (₹)',
@@ -5130,9 +5115,9 @@ export const translations: Translations = {
     hi: 'अनुशंसित क्रम में आपके बजट वाले ड्राइवरों को प्राथमिकता देता है',
   },
   maxBudgetPlaceholder: {
-    en: 'e.g. 900 (Optional)',
-    mr: 'उदा. ९०० (ऐच्छिक)',
-    hi: 'उदा. 900 (वैकल्पिक)',
+    en: 'e.g. {rate} (Optional)',
+    mr: 'उदा. {rate} (ऐच्छिक)',
+    hi: 'उदा. {rate} (वैकल्पिक)',
   },
   reasonVerifiedDriver: {
     en: 'Verified',
@@ -8127,9 +8112,9 @@ export const translations: Translations = {
     hi: 'ग्राहक देगा (₹0)',
   },
   haltMealsAllowance: {
-    en: '₹500/day allowance',
-    mr: '₹500/दिवस भत्ता',
-    hi: '₹500/दिन भत्ता',
+    en: '{rate}/day allowance',
+    mr: '{rate}/दिवस भत्ता',
+    hi: '{rate}/दिन भत्ता',
   },
   haltStayLabel: {
     en: 'Overnight Stay',
@@ -8247,9 +8232,9 @@ export const translations: Translations = {
     hi: 'ओवरटाइम (15 मि. ग्रेस लागू)',
   },
   meterOvertimeChargedLabel: {
-    en: 'Overtime ({hours} hr × ₹100/hr)',
-    mr: 'ओव्हरटाइम ({hours} तास × ₹100/तास)',
-    hi: 'ओवरटाइम ({hours} घंटे × ₹100/घंटा)',
+    en: 'Overtime ({hours} hr × {rate}/hr)',
+    mr: 'ओव्हरटाइम ({hours} तास × {rate}/तास)',
+    hi: 'ओवरटाइम ({hours} घंटे × {rate}/घंटा)',
   },
   meterNightLabel: {
     en: 'Night Charges',

@@ -55,7 +55,6 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({ compact }) =
             <Languages size={16} color={colors.textPrimary} strokeWidth={2.25} />
             <Text
               style={[styles.pillText, { color: colors.textPrimary }]}
-              numberOfLines={1}
             >
               {currentName}
             </Text>
@@ -85,13 +84,11 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({ compact }) =
             <View style={styles.rowText}>
               <Text
                 style={[theme.typography.subheading, { color: colors.textPrimary }]}
-                numberOfLines={1}
               >
                 {currentName}
               </Text>
               <Text
                 style={[theme.typography.small, { color: colors.textSecondary }]}
-                numberOfLines={1}
               >
                 {t(current.greetingKey)}
               </Text>
@@ -123,7 +120,7 @@ const styles = StyleSheet.create({
   pillText: {
     fontSize: 13,
     fontWeight: '600',
-    maxWidth: 96,
+    flexShrink: 1,
   },
   row: {
     flexDirection: 'row',

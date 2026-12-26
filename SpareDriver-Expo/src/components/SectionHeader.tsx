@@ -38,14 +38,12 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({
         <Text
           style={[styles.title, { color: colors.textPrimary }]}
           accessibilityRole="header"
-          numberOfLines={2}
         >
           {title}
         </Text>
         {subtitle ? (
           <Text
             style={[styles.subtitle, { color: colors.textSecondary }]}
-            numberOfLines={2}
           >
             {subtitle}
           </Text>

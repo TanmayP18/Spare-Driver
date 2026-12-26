@@ -215,7 +215,6 @@ export const AppDialogHost: React.FC = () => {
                 >
                   <Text
                     style={[styles.buttonText, { color: palette.fg }]}
-                    numberOfLines={2}
                   >
                     {label}
                   </Text>

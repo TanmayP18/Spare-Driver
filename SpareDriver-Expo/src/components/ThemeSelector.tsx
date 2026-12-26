@@ -59,7 +59,6 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({ compact }) => {
                   styles.segmentText,
                   { color: selected ? colors.textOnPrimary : colors.textPrimary },
                 ]}
-                numberOfLines={1}
               >
                 {label}
               </Text>

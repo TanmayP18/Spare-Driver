@@ -46,12 +46,9 @@ interface DriverCardProps {
   };
 }
 
-/** The lowest daily wage a driver card may ever display. */
-const MIN_DISPLAY_DAILY_RATE = 800;
-
 export const getDisplayDailyRate = (driver: DriverSummary): number => {
   const adminFloors = getAdminMinRates(RateCardService.getCachedRateCard());
-  return Math.max(MIN_DISPLAY_DAILY_RATE, resolveDriverRateCard(driver, adminFloors).local);
+  return resolveDriverRateCard(driver, adminFloors).local;
 };
 
 export const DriverCard: React.FC<DriverCardProps> = ({
@@ -111,7 +108,7 @@ export const DriverCard: React.FC<DriverCardProps> = ({
         <View style={styles.headerInfo}>
           <Text
             style={[styles.name, { color: colors.textPrimary }]}
-            numberOfLines={1}
+            numberOfLines={2}
             ellipsizeMode="tail"
           >
             {driver.name}
@@ -139,7 +136,7 @@ export const DriverCard: React.FC<DriverCardProps> = ({
           <Text style={[styles.priceValue, theme.tabularNums, { color: colors.primarySoftText }]}>
             {formatCurrency(priceValue)}
           </Text>
-          <Text style={[styles.priceUnit, { color: colors.primarySoftText }]} numberOfLines={1}>
+          <Text style={[styles.priceUnit, { color: colors.primarySoftText }]}>
             {priceUnit}
           </Text>
         </View>
@@ -150,7 +147,7 @@ export const DriverCard: React.FC<DriverCardProps> = ({
         <View style={styles.aiRow}>
           <AiRecommendedPill />
           {aiReason ? (
-            <Text style={[styles.aiReason, { color: colors.textSecondary }]} numberOfLines={2}>
+            <Text style={[styles.aiReason, { color: colors.textSecondary }]}>
               {aiReason}
             </Text>
           ) : null}
@@ -170,7 +167,6 @@ export const DriverCard: React.FC<DriverCardProps> = ({
             >
               <Text
                 style={[styles.reasonChipText, { color: colors.primarySoftText }]}
-                numberOfLines={1}
               >
                 {reason}
               </Text>
@@ -189,18 +185,18 @@ export const DriverCard: React.FC<DriverCardProps> = ({
       <View style={styles.metricsRow}>
         <View style={[styles.metricTile, { backgroundColor: colors.surfaceSunken }]}>
           <MapPin size={16} color={colors.primary} />
-          <Text style={[styles.metricValue, theme.tabularNums, { color: colors.textPrimary }]} numberOfLines={1}>
+          <Text style={[styles.metricValue, theme.tabularNums, { color: colors.textPrimary }]}>
             {driver.distanceKm !== undefined
               ? t('drv4_kmValue', { km: driver.distanceKm })
               : t('drv4_notAvailableShort')}
           </Text>
-          <Text style={[styles.metricLabel, { color: colors.textSecondary }]} numberOfLines={2}>
+          <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>
             {t('drv4_distance')}
           </Text>
         </View>
         <View style={[styles.metricTile, { backgroundColor: colors.surfaceSunken }]}>
           <Star size={16} color={colors.starActive} fill={colors.starActive} />
-          <Text style={[styles.metricValue, theme.tabularNums, { color: colors.textPrimary }]} numberOfLines={1}>
+          <Text style={[styles.metricValue, theme.tabularNums, { color: colors.textPrimary }]}>
             {getRatingLabel(driver, t('ratingNewLabel'))}
             {(driver.reviewCount || 0) > 0 && (
               <Text style={[styles.metricSub, { color: colors.textSecondary }]}>
@@ -208,16 +204,16 @@ export const DriverCard: React.FC<DriverCardProps> = ({
               </Text>
             )}
           </Text>
-          <Text style={[styles.metricLabel, { color: colors.textSecondary }]} numberOfLines={2}>
+          <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>
             {(driver.reviewCount || 0) > 0 ? t('rating') : t('noReviewsYet')}
           </Text>
         </View>
         <View style={[styles.metricTile, { backgroundColor: colors.surfaceSunken }]}>
           <Briefcase size={16} color={colors.primary} />
-          <Text style={[styles.metricValue, theme.tabularNums, { color: colors.textPrimary }]} numberOfLines={1}>
+          <Text style={[styles.metricValue, theme.tabularNums, { color: colors.textPrimary }]}>
             {t('drv4_yearsValue', { years: driver.experienceYears || 0 })}
           </Text>
-          <Text style={[styles.metricLabel, { color: colors.textSecondary }]} numberOfLines={2}>
+          <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>
             {t('drv4_experience')}
           </Text>
         </View>
@@ -226,7 +222,7 @@ export const DriverCard: React.FC<DriverCardProps> = ({
       {area ? (
         <View style={styles.areaRow}>
           <MapPin size={12} color={colors.textSecondary} />
-          <Text style={[styles.areaText, { color: colors.textSecondary }]} numberOfLines={1}>
+          <Text style={[styles.areaText, { color: colors.textSecondary }]}>
             {driver.distanceKm !== undefined
               ? `${t('approxStraightLineDist', { km: driver.distanceKm })} · ${area}`
               : area}
@@ -365,7 +361,8 @@ const styles = StyleSheet.create({
     borderRadius: 3,
   },
   pricePill: {
-    flexShrink: 0,
+    flexShrink: 1,
+    maxWidth: '42%',
     alignItems: 'flex-end',
     borderRadius: theme.radii.md,
     paddingHorizontal: theme.spacing.sm,
@@ -377,6 +374,7 @@ const styles = StyleSheet.create({
   },
   priceUnit: {
     ...theme.typography.micro,
+    textAlign: 'right',
   },
   aiRow: {
     flexDirection: 'row',
@@ -461,10 +459,12 @@ const styles = StyleSheet.create({
   },
   actionsRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: theme.spacing.sm,
     marginTop: theme.spacing.md,
   },
   actionBtn: {
-    flex: 1,
+    flexGrow: 1,
+    flexBasis: 130,
   },
 });

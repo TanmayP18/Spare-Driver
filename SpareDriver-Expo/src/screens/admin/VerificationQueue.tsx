@@ -92,7 +92,6 @@ export const VerificationQueue = ({ navigation }: any) => {
             >
               <Text
                 style={[styles.pillText, { color: active ? colors.textOnPrimary : colors.textOnSurface }]}
-                numberOfLines={1}
               >
                 {f.label}
               </Text>
@@ -123,18 +122,18 @@ export const VerificationQueue = ({ navigation }: any) => {
                 </Text>
                 <View style={[styles.statusPill, { backgroundColor: pendingTone.bg }]}>
                   <Clock size={12} color={pendingTone.fg} />
-                  <Text style={[styles.statusText, { color: pendingTone.fg }]} numberOfLines={1}>
+                  <Text style={[styles.statusText, { color: pendingTone.fg }]}>
                     {t('pendingVerification')}
                   </Text>
                 </View>
-                <Text style={[styles.date, { color: colors.textSecondary }]} numberOfLines={1}>
+                <Text style={[styles.date, { color: colors.textSecondary }]}>
                   {(item as any).verificationSubmittedAt
                     ? t('submittedPrefix', { date: new Date((item as any).verificationSubmittedAt).toLocaleDateString() })
                     : t('commercialDriverApp')}
                 </Text>
               </View>
               <View style={styles.reviewCol}>
-                <Text style={[styles.reviewText, { color: colors.primary }]} numberOfLines={2}>
+                <Text style={[styles.reviewText, { color: colors.primary }]}>
                   {t('titleReviewDriver')}
                 </Text>
                 <ChevronRight size={18} color={colors.primary} />

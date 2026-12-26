@@ -141,7 +141,6 @@ export const Notifications = ({ navigation }: any) => {
                         item.read ? styles.cardTitle : styles.cardTitleUnread,
                         { color: colors.textPrimary },
                       ]}
-                      numberOfLines={2}
                     >
                       {title}
                     </Text>

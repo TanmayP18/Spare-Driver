@@ -30,6 +30,7 @@ import { StatusBadge } from '../../components/StatusBadge';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { getAuth } from '@react-native-firebase/auth';
 import { useAppTheme } from '../../context/ThemeContext';
+import { useLiveRateCard } from '../../hooks/useLiveRateCard';
 import { useLanguage } from '../../context/LanguageContext';
 import { isActiveBooking, isBookingExpired } from '../../utils/bookingLifecycleUtils';
 import { getEffectiveBookingPricing } from '../../utils/tripExtensionUtils';
@@ -55,6 +56,7 @@ export const DriverHome = ({ navigation }: any) => {
 
   const { colors, isDark } = useAppTheme();
   const { t } = useLanguage();
+  const rateCard = useLiveRateCard();
   const insets = useSafeAreaInsets();
 
   const loadData = async () => {
@@ -183,7 +185,7 @@ export const DriverHome = ({ navigation }: any) => {
           )}
         </View>
         <View style={styles.headerText}>
-          <Text style={[styles.greeting, { color: colors.textPrimary }]} numberOfLines={2}>
+          <Text style={[styles.greeting, { color: colors.textPrimary }]}>
             {t('driverGreeting', { name: profile.name })}
           </Text>
           <View style={styles.pillRow}>
@@ -214,10 +216,10 @@ export const DriverHome = ({ navigation }: any) => {
         {kpis.map((kpi) => (
           <AppCard key={kpi.key} variant="elevated" padding="md" style={styles.kpiCard}>
             <IconBadge icon={kpi.icon} tone={kpi.tone} size="sm" />
-            <Text style={[styles.kpiValue, { color: kpi.valueColor }]} numberOfLines={1}>
+            <Text style={[styles.kpiValue, { color: kpi.valueColor }]}>
               {kpi.value}
             </Text>
-            <Text style={[styles.kpiLabel, { color: colors.textSecondary }]} numberOfLines={2}>
+            <Text style={[styles.kpiLabel, { color: colors.textSecondary }]}>
               {kpi.label}
             </Text>
           </AppCard>
@@ -243,12 +245,12 @@ export const DriverHome = ({ navigation }: any) => {
         <View style={styles.navyTextWrap}>
           <View style={styles.navyTitleRow}>
             <IndianRupee size={14} color={navyText} />
-            <Text style={[styles.navyTitle, { color: navyText }]} numberOfLines={2}>
+            <Text style={[styles.navyTitle, { color: navyText }]}>
               {t('monthlyEarningsReport')}
             </Text>
           </View>
-          <Text style={[styles.navySub, { color: navySubText }]} numberOfLines={2}>
-            {t('monthlyReportCardSub')}
+          <Text style={[styles.navySub, { color: navySubText }]}>
+            {t('monthlyReportCardSub', { food: formatCurrency(rateCard.foodAllowancePerDay) })}
           </Text>
         </View>
         <ChevronRight size={20} color={navyText} />
@@ -276,7 +278,7 @@ export const DriverHome = ({ navigation }: any) => {
           </View>
           <View style={styles.metaRow}>
             <CalendarDays size={14} color={colors.textSecondary} />
-            <Text style={[styles.metaText, { color: colors.textSecondary }]} numberOfLines={1}>
+            <Text style={[styles.metaText, { color: colors.textSecondary }]}>
               {t('dateAtTime', { date: nextBooking.date, time: nextBooking.startTime })} ·{' '}
               {t('durationHoursShort', { hours: nextBooking.durationHours })}
             </Text>
@@ -358,7 +360,7 @@ export const DriverHome = ({ navigation }: any) => {
                 </View>
                 <View style={styles.metaRow}>
                   <CalendarDays size={14} color={colors.textSecondary} />
-                  <Text style={[styles.metaText, { color: colors.textSecondary }]} numberOfLines={1}>
+                  <Text style={[styles.metaText, { color: colors.textSecondary }]}>
                     {t('dateAtTime', { date: item.date, time: item.startTime })} ·{' '}
                     {t('durationHoursShort', { hours: item.durationHours })}
                   </Text>
@@ -436,7 +438,7 @@ const styles = StyleSheet.create({
   cardTopRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm },
   cardName: { ...theme.typography.subheading, flex: 1 },
   cardPrice: { ...theme.typography.subheading, flexShrink: 0, fontVariant: ['tabular-nums'] },
-  badgeRow: { flexDirection: 'row', marginTop: theme.spacing.xs, marginBottom: theme.spacing.xs },
+  badgeRow: { flexDirection: 'row', flexWrap: 'wrap', marginTop: theme.spacing.xs, marginBottom: theme.spacing.xs },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs, marginTop: theme.spacing.xxs },
   metaText: { ...theme.typography.bodyMd, flex: 1 },
   cardBtn: { marginTop: theme.spacing.sm },

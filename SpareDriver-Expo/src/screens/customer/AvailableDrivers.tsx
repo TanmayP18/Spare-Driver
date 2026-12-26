@@ -24,7 +24,7 @@ import {
 } from 'lucide-react-native';
 import { theme } from '../../theme';
 import { DriverCard } from '../../components/DriverCard';
-import { RateCardService } from '../../services/rateCardService';
+import { useLiveRateCard } from '../../hooks/useLiveRateCard';
 import { estimateSubLabel, estimateTripFromSearchParams } from '../../utils/tripEstimate';
 import { TripMapView } from '../../components/TripMapView';
 import { DriverService } from '../../services/driverService';
@@ -33,13 +33,14 @@ import { PreferredDriversService, PreferredDriverWithStatus } from '../../servic
 import { filterVisibleDriversExcludingAvoided } from '../../utils/preferredDriversUtils';
 import { canDriverAcceptBookingMode } from '../../utils/bookingModeUtils';
 import { getAuth } from '@react-native-firebase/auth';
-import { DriverSummary, StandardRateCard } from '../../types';
+import { DriverSummary } from '../../types';
 import { isValidCoordinate } from '../../utils/locationUtils';
 import { rankAndRecommendDrivers } from '../../utils/recommendationUtils';
 import { rankDriversWithAiRecommendation } from '../../utils/driverRecommendationUtils';
 import { formatCurrency } from '../../utils/pricingUtils';
 import { formatIsoToDisplay } from '../../utils/scheduleUtils';
 import { getResolvedDailyRateForTrip } from '../../utils/rateCardUtils';
+import { getAdminMinRates } from '../../utils/rateCardUtils';
 import { compareByWeightedRating, getRatingLabel } from '../../utils/driverReviewRatings';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { AppCard } from '../../components/AppCard';
@@ -76,18 +77,7 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
   const { t } = useLanguage();
 
   // Live trip estimate from the customer's TripRequirements + central rate card.
-  const [rateCard, setRateCard] = useState<StandardRateCard>(RateCardService.getCachedRateCard());
-  useEffect(() => {
-    let active = true;
-    RateCardService.getRateCard()
-      .then(card => {
-        if (active && card) setRateCard(card);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, []);
+  const rateCard = useLiveRateCard();
   const estimate = useMemo(
     () => estimateTripFromSearchParams(searchParams, rateCard),
     [searchParams, rateCard],
@@ -334,11 +324,11 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
         </View>
         <View style={styles.tripMetaRow}>
           <CalendarDays size={13} color={colors.textSecondary} />
-          <Text style={[styles.tripMeta, { color: colors.textSecondary }]} numberOfLines={1}>
+          <Text style={[styles.tripMeta, { color: colors.textSecondary }]}>
             {metaParts.join(' · ')}
           </Text>
         </View>
-        <Text style={[styles.tripMeta, { color: colors.textSecondary }]} numberOfLines={2}>
+        <Text style={[styles.tripMeta, { color: colors.textSecondary }]}>
           {hasCoords
             ? t('drv4_radiusInfo', { area: pickupLabel })
             : t('drv4_gpsNeededInfo')}
@@ -382,7 +372,6 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
                     theme.tabularNums,
                     { color: active ? colors.textOnPrimary : colors.textOnSurface },
                   ]}
-                  numberOfLines={1}
                 >
                   {seg.label}
                 </Text>
@@ -437,7 +426,7 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
               <View style={styles.overlayHeader}>
                 <Avatar name={selectedDriver.name} photoUrl={(selectedDriver as any).photoUrl} size={44} />
                 <View style={styles.overlayInfo}>
-                  <Text style={[styles.overlayLabel, { color: colors.textSecondary }]} numberOfLines={1}>
+                  <Text style={[styles.overlayLabel, { color: colors.textSecondary }]}>
                     {t('selectedOnMapLabel')}
                   </Text>
                   <View style={styles.overlayNameRow}>
@@ -654,7 +643,7 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
                 backgroundColor: colors.surfaceSunken,
               },
             ]}
-            placeholder={t('maxBudgetPlaceholder')}
+            placeholder={t('maxBudgetPlaceholder', { rate: getAdminMinRates(rateCard).multiDay })}
             placeholderTextColor={colors.inputPlaceholder}
             keyboardType="numeric"
             value={maxBudgetInput}
@@ -757,7 +746,7 @@ const styles = StyleSheet.create({
     borderRadius: theme.radii.sm,
     paddingHorizontal: theme.spacing.xs,
   },
-  segmentText: { ...theme.typography.label, flexShrink: 1 },
+  segmentText: { ...theme.typography.label, flexShrink: 1, textAlign: 'center' },
   filterBtn: {
     flexDirection: 'row',
     alignItems: 'center',

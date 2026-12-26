@@ -125,7 +125,6 @@ export const LanguagePickerSheet: React.FC<LanguagePickerSheetProps> = ({
                       color: selected ? colors.primarySoftText : colors.textPrimary,
                     },
                   ]}
-                  numberOfLines={1}
                 >
                   {name}
                 </Text>
@@ -138,7 +137,6 @@ export const LanguagePickerSheet: React.FC<LanguagePickerSheetProps> = ({
                         : colors.textSecondary,
                     },
                   ]}
-                  numberOfLines={1}
                 >
                   {t(opt.greetingKey)}
                 </Text>

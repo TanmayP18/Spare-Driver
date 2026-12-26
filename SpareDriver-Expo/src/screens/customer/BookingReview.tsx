@@ -386,7 +386,7 @@ export const BookingReview = ({ route, navigation }: any) => {
             </View>
           </View>
           <View style={[styles.rateStrip, { backgroundColor: colors.primarySoft }]}>
-            <Text style={[styles.rateLabel, { color: colors.primarySoftText }]} numberOfLines={2}>
+            <Text style={[styles.rateLabel, { color: colors.primarySoftText }]}>
               {t('basicRatePerDay')} ({isOutstation ? t('outstation') : t('localWithinCity')})
             </Text>
             <Text style={[styles.rateValue, { color: colors.primarySoftText }]}>
@@ -493,6 +493,7 @@ export const BookingReview = ({ route, navigation }: any) => {
             agreement={haltAgreement}
             isMultiDay={isMultiDayTrip}
             onChange={setHaltAgreement}
+            foodAllowancePerDay={rateCard.foodAllowancePerDay}
           />
         )}
 
@@ -620,7 +621,7 @@ export const BookingReview = ({ route, navigation }: any) => {
         ]}
       >
         <View style={styles.footerTotal}>
-          <Text style={[styles.footerLabel, { color: colors.textSecondary }]} numberOfLines={2}>
+          <Text style={[styles.footerLabel, { color: colors.textSecondary }]}>
             {t('estimatedIndicativeAmount')}
           </Text>
           <Text style={[styles.footerValue, { color: colors.textPrimary }]}>{formatCurrency(estimatedCost)}</Text>

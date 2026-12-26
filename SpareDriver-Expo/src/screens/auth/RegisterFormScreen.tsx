@@ -26,6 +26,8 @@ import { AuthService, mapEmailAuthError } from '../../services/authService';
 import { LanguageSelector } from '../../components/LanguageSelector';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAppTheme } from '../../context/ThemeContext';
+import { useLiveRateCard } from '../../hooks/useLiveRateCard';
+import { formatCurrency } from '../../utils/pricingUtils';
 import { AuthInput, AuthErrorBanner } from './LoginScreen';
 import {
   OTP_LENGTH,
@@ -63,6 +65,7 @@ export const RegisterFormScreen = ({ route, navigation, pendingGoogleUser }: any
   const [error, setError] = useState('');
 
   const { t } = useLanguage();
+  const rateCard = useLiveRateCard();
   const { colors } = useAppTheme();
 
   // ── Mobile OTP verification ────────────────────────────────────────────
@@ -430,7 +433,12 @@ export const RegisterFormScreen = ({ route, navigation, pendingGoogleUser }: any
                     {t('platformStandardRatesApply')}
                   </Text>
                   <Text style={[styles.infoBody, { color: colors.textSecondary }]}>
-                    {t('platformStandardRatesSummary')}
+                    {t('platformStandardRatesSummary', {
+                      local: formatCurrency(rateCard.dailyRateLocal),
+                      outstation: formatCurrency(rateCard.dailyRateOutstation),
+                      food: formatCurrency(rateCard.foodAllowancePerDay),
+                      hours: rateCard.standardDutyHours,
+                    })}
                   </Text>
                   <Text style={[styles.infoNote, { color: colors.textSecondary }]}>
                     {t('allDriversStandardRatesNote')}

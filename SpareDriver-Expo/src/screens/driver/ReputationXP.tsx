@@ -24,12 +24,9 @@ import { BookingService } from '../../services/bookingService';
 import { DriverSummary } from '../../types';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAppTheme } from '../../context/ThemeContext';
-import { buildReputationInput, computeReputation } from '../../utils/reputationEngine';
+import { REPUTATION_WEIGHTS, buildReputationInput, computeReputation } from '../../utils/reputationEngine';
 
 const TAB_BAR_CLEARANCE = 96;
-
-// Maximum points per breakdown part; mirrors WEIGHTS in reputationEngine.
-const BREAKDOWN_MAX = { trips: 30, rating: 30, recent: 15, reliability: 15, verified: 10 } as const;
 
 export const ReputationXP = ({ navigation }: any) => {
   const { t } = useLanguage();
@@ -90,16 +87,16 @@ export const ReputationXP = ({ navigation }: any) => {
   const scoreColor = rep.tier === 'rising' ? colors.warning : colors.success;
 
   const breakdown = [
-    { key: 'trips', label: t('repBreakdownTrips'), pts: rep.breakdown.trips, max: BREAKDOWN_MAX.trips },
-    { key: 'rating', label: t('repBreakdownRating'), pts: rep.breakdown.rating, max: BREAKDOWN_MAX.rating },
-    { key: 'recent', label: t('repBreakdownRecent'), pts: rep.breakdown.recent, max: BREAKDOWN_MAX.recent },
+    { key: 'trips', label: t('repBreakdownTrips'), pts: rep.breakdown.trips, max: REPUTATION_WEIGHTS.trips },
+    { key: 'rating', label: t('repBreakdownRating'), pts: rep.breakdown.rating, max: REPUTATION_WEIGHTS.rating },
+    { key: 'recent', label: t('repBreakdownRecent'), pts: rep.breakdown.recent, max: REPUTATION_WEIGHTS.recent },
     {
       key: 'reliability',
       label: t('repBreakdownReliability'),
       pts: rep.breakdown.reliability,
-      max: BREAKDOWN_MAX.reliability,
+      max: REPUTATION_WEIGHTS.reliability,
     },
-    { key: 'verified', label: t('repBreakdownVerified'), pts: rep.breakdown.verified, max: BREAKDOWN_MAX.verified },
+    { key: 'verified', label: t('repBreakdownVerified'), pts: rep.breakdown.verified, max: REPUTATION_WEIGHTS.verified },
   ];
 
   const milestones = [

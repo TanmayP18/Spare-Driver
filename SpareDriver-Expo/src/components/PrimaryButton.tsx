@@ -191,7 +191,8 @@ export const PrimaryButton: React.FC<PrimaryButtonProps> = ({
           styles.button,
           {
             minHeight: HEIGHT[size],
-            paddingHorizontal: size === 'sm' ? theme.spacing.md : theme.spacing.lg,
+            // Buttons sharing a row need the width for the label, or single words split in two.
+            paddingHorizontal: outer.flex ? theme.spacing.sm + 4 : size === 'sm' ? theme.spacing.md : theme.spacing.lg,
             backgroundColor: bg,
             borderColor,
             borderWidth: variant === 'outline' ? 1.5 : 0,

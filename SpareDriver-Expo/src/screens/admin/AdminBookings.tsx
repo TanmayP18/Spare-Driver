@@ -8,9 +8,8 @@ import { SegmentedTabs } from '../../components/SegmentedTabs';
 import { StatusBadge } from '../../components/StatusBadge';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { AdminService } from '../../services/adminService';
+import { AdminBookingRow, AdminService } from '../../services/adminService';
 import { theme } from '../../theme';
-import type { Booking } from '../../types';
 import { isActiveBooking } from '../../utils/bookingLifecycleUtils';
 import { formatCurrency } from '../../utils/pricingUtils';
 import { getEffectiveBookingPricing } from '../../utils/tripExtensionUtils';
@@ -19,7 +18,7 @@ import { getEffectiveBookingPricing } from '../../utils/tripExtensionUtils';
 export const AdminBookings = () => {
   const { colors } = useAppTheme();
   const { t } = useLanguage();
-  const [bookings, setBookings] = useState<Booking[] | null>(null);
+  const [bookings, setBookings] = useState<AdminBookingRow[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [tab, setTab] = useState<'live' | 'all'>('live');
@@ -49,7 +48,7 @@ export const AdminBookings = () => {
 
   const live = bookings.filter((b) => isActiveBooking(b));
 
-  const renderItem = ({ item }: { item: Booking }) => (
+  const renderItem = ({ item }: { item: AdminBookingRow }) => (
     <AppCard variant="elevated" padding="md" style={styles.card}>
       <View style={styles.row}>
         <StatusBadge status={item.status} booking={item} size="sm" />
@@ -64,7 +63,7 @@ export const AdminBookings = () => {
         </Text>
       </View>
       <Text style={[styles.small, { color: colors.textSecondary }]}>
-        {`${t('driverLabel')}: ${item.driverSummary?.name || '-'}`}
+        {`${t('driverLabel')}: ${item.driverSummary?.name || item.driverName || '-'}`}
       </Text>
       <Text style={[styles.small, { color: colors.textSecondary }]}>
         {[item.date, item.pickupArea || item.pickupLocation].filter(Boolean).join(' · ')}

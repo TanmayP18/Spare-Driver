@@ -871,7 +871,9 @@ describe('handoverPhotoPicker', () => {
     resetAppDialogQueue();
     mockPicker.shoot.mockRejectedValueOnce(new Error('Camera busy'));
     expect(await Photo.captureLiveDriverSelfie(t)).toBeNull();
-    expect(getCurrentAppDialog()?.message).toBe('Camera busy');
+    // The native text never reaches the user; the translated message says how to recover.
+    expect(getCurrentAppDialog()?.message).toBe('couldNotOpenPhotoPicker');
+    resetAppDialogQueue();
     mockPicker.choose.mockRejectedValueOnce(null);
     expect(await pick(1)).toBeNull();
     expect(getCurrentAppDialog()?.message).toBe('couldNotOpenPhotoPicker');

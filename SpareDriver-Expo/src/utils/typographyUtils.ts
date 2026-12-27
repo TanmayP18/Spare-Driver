@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { TextStyle } from 'react-native';
 
 export type FontPreset = 'modern' | 'editorial' | 'technical';
@@ -62,6 +63,7 @@ export function getTypographyOverrides(
   preset: unknown,
   scale: unknown,
   platform: string,
+  devanagari = false,
 ): TextStyle | null {
   const fontPreset = normalizeFontPreset(preset);
   const textScale = normalizeTextScale(scale);
@@ -73,5 +75,32 @@ export function getTypographyOverrides(
     if (typeof style?.fontSize === 'number') overrides.fontSize = scaleFontSize(style.fontSize, textScale);
     if (typeof style?.lineHeight === 'number') overrides.lineHeight = scaleFontSize(style.lineHeight, textScale);
   }
+  // Android's Devanagari serif is taller than our line heights, which cut off the vowel signs on top.
+  const lineHeight = overrides.lineHeight ?? style?.lineHeight;
+  const fontSize = overrides.fontSize ?? style?.fontSize;
+  if (devanagari && platform === 'android' && (overrides.fontFamily ?? style?.fontFamily) === 'serif' && lineHeight && fontSize) {
+    overrides.lineHeight = Math.max(lineHeight, Math.ceil(fontSize * DEVANAGARI_SERIF_LINE_RATIO));
+  }
   return Object.keys(overrides).length > 0 ? overrides : null;
+}
+
+const DEVANAGARI = /[\u0900-\u097F]/;
+const THIN_SPACE = '\u2009';
+const DEVANAGARI_SERIF_LINE_RATIO = 1.75;
+
+/** Whether the text written directly in a Text (not in nested elements) contains Marathi or Hindi. */
+export const hasDevanagari = (children: ReactNode): boolean =>
+  (Array.isArray(children) ? children : [children]).some((part) => typeof part === 'string' && DEVANAGARI.test(part));
+
+/**
+ * Android can lay a Text out one pixel narrower than it measured it. In Marathi and Hindi labels
+ * the last word then wraps out of sight ("कन्फ़र्म /" instead of "कन्फ़र्म / स्वीकृत"). A trailing thin
+ * space is measured but ignored when lines are broken, so it absorbs the missing pixel.
+ */
+export function addDevanagariSlack(children: ReactNode, platform: string): ReactNode {
+  if (platform !== 'android') return children;
+  const parts = Array.isArray(children) ? children : [children];
+  if (!parts.every((part) => typeof part === 'string' || typeof part === 'number')) return children;
+  const text = parts.join('');
+  return DEVANAGARI.test(text) && !/\s$/.test(text) ? `${text}${THIN_SPACE}` : children;
 }

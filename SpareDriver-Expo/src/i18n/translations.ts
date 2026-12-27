@@ -2093,6 +2093,11 @@ export const translations: Translations = {
     mr: 'प्रवास पूर्ण झाला',
     hi: 'यात्रा पूरी हुई',
   },
+  tripCompletedThanks: {
+    en: 'Thank you for riding with Spare Driver!',
+    mr: 'स्पेअर ड्रायव्हरसोबत प्रवास केल्याबद्दल धन्यवाद!',
+    hi: 'स्पेयर ड्राइवर के साथ यात्रा करने के लिए धन्यवाद!',
+  },
   tripCompletedPrompt: {
     en: 'Thank you for riding with Spare Driver! Please take a moment to rate and review your driver.',
     mr: 'स्पेयर ड्रायव्हरसोबत प्रवास केल्याबद्दल धन्यवाद! कृपया तुमच्या चालकाचे मूल्यांकन करा.',
@@ -3516,9 +3521,9 @@ export const translations: Translations = {
     hi: 'गैलरी से चुनें',
   },
   couldNotOpenPhotoPicker: {
-    en: 'Could not open device photo picker.',
-    mr: 'डिव्हाइस फोटो निवडक उघडता आला नाही.',
-    hi: 'डिवाइस फ़ोटो पिकर नहीं खुल सका।',
+    en: 'Could not open the camera or gallery. Close the app fully, open it again and retry.',
+    mr: 'कॅमेरा किंवा गॅलरी उघडता आली नाही. अ‍ॅप पूर्णपणे बंद करून पुन्हा उघडा आणि पुन्हा प्रयत्न करा.',
+    hi: 'कैमरा या गैलरी नहीं खुल सकी। ऐप पूरी तरह बंद करके फिर से खोलें और दोबारा कोशिश करें।',
   },
   driverPortraitUploaded: {
     en: 'Driver portrait uploaded successfully!',
@@ -4111,9 +4116,9 @@ export const translations: Translations = {
     hi: 'यात्रा एवं बुकिंग आंकड़े',
   },
   activeTripsMetricsLabel: {
-    en: 'Active Trips (In Progress / Accepted)',
-    mr: 'सक्रिय प्रवास (सुरू / स्वीकारलेले)',
-    hi: 'सक्रिय यात्राएं (जारी / स्वीकृत)',
+    en: 'Active Bookings',
+    mr: 'सक्रिय बुकिंग्ज',
+    hi: 'सक्रिय बुकिंग्स',
   },
   completedTripsMetricsLabel: {
     en: 'Successfully Completed Trips',
@@ -6065,7 +6070,7 @@ export const translations: Translations = {
   },
   d6b_scoreOutOf: {
     en: '{score} / 100',
-    mr: '{score} / १००',
+    mr: '{score} / 100',
     hi: '{score} / 100',
   },
   d6b_milestonesTitle: {

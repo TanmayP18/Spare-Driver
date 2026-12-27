@@ -93,6 +93,8 @@ const styles = StyleSheet.create({
   sub: { ...theme.typography.small, marginTop: theme.spacing.xxs },
   badge: {
     flexShrink: 0,
+    // A long badge wraps, so the row label keeps room for its longest word.
+    maxWidth: '30%',
     borderRadius: theme.radii.pill,
     paddingHorizontal: theme.spacing.sm,
     paddingVertical: theme.spacing.xxs,

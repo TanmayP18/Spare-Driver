@@ -254,7 +254,8 @@ export const VerificationUI = () => {
         }
       }
     } catch (err: any) {
-      appAlert(t('error'), err.message || t('couldNotOpenPhotoPicker'), undefined, { variant: 'danger' });
+      console.warn('Photo picker failed to open:', err?.message);
+      appAlert(t('error'), t('couldNotOpenPhotoPicker'), undefined, { variant: 'danger' });
     }
   };
 
@@ -627,7 +628,7 @@ export const VerificationUI = () => {
             <Text style={[styles.heading, { color: colors.textPrimary }]}>{t('fastTrackDigiLocker')}</Text>
             <View style={styles.inlineRow}>
               <BadgeCheck size={14} color={colors.primary} />
-              <Text style={[styles.small, { color: colors.primary }]}>{t('govtAuthorizedSetu')}</Text>
+              <Text style={[styles.small, styles.flex, { color: colors.primary }]}>{t('govtAuthorizedSetu')}</Text>
             </View>
           </View>
           {digiSession?.status ? (

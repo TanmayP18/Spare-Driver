@@ -198,7 +198,7 @@ export const FleetDispatchDashboard = ({ navigation }: any) => {
             icon={Send}
             disabled={!verified}
             onPress={() => navigation.navigate('TripRequirements')}
-            style={styles.flex}
+            fullWidth
             testID="dispatch-car"
           />
           <PrimaryButton
@@ -207,7 +207,7 @@ export const FleetDispatchDashboard = ({ navigation }: any) => {
             variant="outline"
             disabled={!verified}
             onPress={() => setBroadcastOpen(true)}
-            style={styles.flex}
+            fullWidth
             testID="broadcast-need"
           />
         </View>
@@ -334,7 +334,7 @@ const styles = StyleSheet.create({
   bannerTitle: { ...theme.typography.label },
   bannerBtn: { marginTop: theme.spacing.sm, alignSelf: 'flex-start' },
   small: { ...theme.typography.small },
-  actionRow: { flexDirection: 'row', gap: theme.spacing.sm, marginBottom: theme.spacing.sm + 4 },
+  actionRow: { gap: theme.spacing.sm, marginBottom: theme.spacing.sm + 4 },
   collapsed: { marginTop: theme.spacing.md },
   broadcast: { borderTopWidth: StyleSheet.hairlineWidth, paddingVertical: theme.spacing.md },
   pastRow: {

@@ -2,12 +2,42 @@ import { getFirestore, collection, doc, getDoc, getDocs, updateDoc, query, where
 import { Booking, UserSummary, Report, AdminStats, DriverVerificationDocument } from '../types';
 import { NotificationService } from './notificationService';
 import { getLiveDriverRatings } from './driverRatingService';
+import { isActiveBooking } from '../utils/bookingLifecycleUtils';
 import { CONFIRMATION_DEPOSIT, DRIVER_DEPOSIT_ADVANCE } from '../utils/pricingUtils';
+import { formatIsoToDisplay } from '../utils/scheduleUtils';
 
 export interface UserLiveActivity {
   avgRating: number;
   reviewCount: number;
   completedTrips: number;
+}
+
+/** A booking with the driver's name resolved for the Admin list. */
+export type AdminBookingRow = Booking & { driverName?: string };
+
+/** Display names by uid. Reports and bookings store ids only, so Admin screens look the names up. */
+async function getUserNames(): Promise<Map<string, string>> {
+  try {
+    const snap = await getDocs(collection(getFirestore(), 'users'));
+    return new Map(snap.docs.map((d) => [d.id, String(d.data().name || d.data().email || '')]));
+  } catch (e) {
+    console.warn('User names not loaded for Admin list:', e);
+    return new Map();
+  }
+}
+
+const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
+
+function withReportDisplayFields(report: Report, names: Map<string, string>): Report {
+  const filedAt = Date.parse(String(report.createdAt ?? ''));
+  return {
+    ...report,
+    reporterName: report.reporterName || names.get(report.reporterUid || report.reporterId) || '-',
+    reportedUserName: report.reportedUserName || names.get(report.reportedUserId) || '-',
+    date:
+      report.date ||
+      (Number.isNaN(filedAt) ? '-' : formatIsoToDisplay(new Date(filedAt + IST_OFFSET_MS).toISOString().slice(0, 10))),
+  };
 }
 
 export const AdminService = {
@@ -158,8 +188,8 @@ export const AdminService = {
   getReports: async (): Promise<Report[]> => {
     try {
       const db = getFirestore();
-      const snap = await getDocs(collection(db, 'reports'));
-      return snap.docs.map(d => ({ id: d.id, ...d.data() } as Report));
+      const [snap, names] = await Promise.all([getDocs(collection(db, 'reports')), getUserNames()]);
+      return snap.docs.map(d => withReportDisplayFields({ id: d.id, ...d.data() } as Report, names));
     } catch (e) {
       console.error("Error getting reports:", e);
       return [];
@@ -170,7 +200,9 @@ export const AdminService = {
     try {
       const db = getFirestore();
       const snap = await getDoc(doc(db, 'reports', reportId));
-      if (snap.exists()) return { id: snap.id, ...snap.data() } as Report;
+      if (snap.exists()) {
+        return withReportDisplayFields({ id: snap.id, ...snap.data() } as Report, await getUserNames());
+      }
       return null;
     } catch (e) {
       console.error("Error getting report by id:", e);
@@ -219,10 +251,17 @@ export const AdminService = {
   },
 
   /** Every booking, newest first. Read-only; throws when it cannot be loaded. */
-  getAllBookings: async (): Promise<Booking[]> => {
-    const snap = await getDocs(collection(getFirestore(), 'bookings'));
+  getAllBookings: async (): Promise<AdminBookingRow[]> => {
+    const [snap, names] = await Promise.all([getDocs(collection(getFirestore(), 'bookings')), getUserNames()]);
     return snap.docs
-      .map((d) => ({ ...d.data(), id: d.id }) as Booking)
+      .map((d) => {
+        const b = { ...d.data(), id: d.id } as Booking;
+        return {
+          ...b,
+          customerName: b.customerName || names.get(b.customerId),
+          driverName: names.get(b.driverId),
+        } as AdminBookingRow;
+      })
       .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
   },
 
@@ -239,7 +278,8 @@ export const AdminService = {
 
       const bookingsSnap = await getDocs(collection(db, 'bookings'));
       const bookings = bookingsSnap.docs.map(d => d.data());
-      const activeBookings = bookings.filter(b => b.status === 'accepted' || b.status === 'in_progress').length;
+      // Same rule as the Admin bookings list, so expired trips are not counted as active.
+      const activeBookings = bookings.filter(b => isActiveBooking(b)).length;
       const completedBookings = bookings.filter(b => b.status === 'completed').length;
 
       const reportsSnap = await getDocs(collection(db, 'reports'));

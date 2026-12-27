@@ -46,6 +46,7 @@ import { getAdminMinRates, inspectDriverRateCard } from '../../utils/rateCardUti
 import { buildReputationInput, computeReputation } from '../../utils/reputationEngine';
 import { MAX_TRUSTED_CONTACTS, loadTrustedContacts } from '../../utils/safetyShareUtils';
 import { isDriverVerifiedForPayouts, isValidIndianUpiId } from '../../utils/upiUtils';
+import { driverVerificationLabelKey } from '../../utils/verificationRules';
 
 /** Profile hub: who I am, then one row per setting with its current value. */
 export const DriverProfile = ({ navigation }: any) => {
@@ -168,7 +169,7 @@ export const DriverProfile = ({ navigation }: any) => {
           <View style={[styles.pill, { backgroundColor: isVerified ? colors.successSoft : colors.warningSoft }]}>
             <VerifiedIcon size={12} color={verifiedFg} strokeWidth={2.5} />
             <Text style={[styles.pillText, { color: verifiedFg }]}>
-              {isVerified ? t('verified') : t('pendingVerification')}
+              {t(driverVerificationLabelKey(profile.verificationStatus))}
             </Text>
           </View>
           {outstationCleared ? <OutstationClearedBadge /> : null}
@@ -247,7 +248,7 @@ export const DriverProfile = ({ navigation }: any) => {
               tone: 'success',
               label: t('dpVerification'),
               onPress: go('VerificationUI'),
-              badge: isVerified ? t('verified') : t('pendingVerification'),
+              badge: t(driverVerificationLabelKey(profile.verificationStatus)),
               badgeActive: isVerified,
               testID: 'driver-row-verification',
             },

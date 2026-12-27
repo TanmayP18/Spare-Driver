@@ -1,6 +1,8 @@
 import { ColorPalette, GradientPreset, darkColors, lightColors } from '../src/theme';
 import {
   FONT_PRESETS,
+  addDevanagariSlack,
+  hasDevanagari,
   getFontFamilies,
   getTypographyOverrides,
   normalizeFontPreset,
@@ -140,5 +142,43 @@ describe.each<[string, ColorPalette]>([
     colors.gradients[preset].forEach((stop) =>
       texts.forEach((text) => expect(contrast(text, stop)).toBeGreaterThanOrEqual(4.5)),
     );
+  });
+});
+
+describe('addDevanagariSlack', () => {
+  it('pads Marathi and Hindi labels on Android so the last word is not wrapped away', () => {
+    expect(addDevanagariSlack('कन्फ़र्म / स्वीकृत', 'android')).toBe('कन्फ़र्म / स्वीकृत\u2009');
+    expect(addDevanagariSlack(['निश्चित', ' ', 2], 'android')).toBe('निश्चित 2\u2009');
+  });
+
+  it('leaves English, padded text, elements and other platforms alone', () => {
+    const nested = ['सहल', { type: 'Text' }] as any;
+    expect(addDevanagariSlack('Confirmed / Accepted', 'android')).toBe('Confirmed / Accepted');
+    expect(addDevanagariSlack('सहल ', 'android')).toBe('सहल ');
+    expect(addDevanagariSlack(nested, 'android')).toBe(nested);
+    expect(addDevanagariSlack(undefined, 'android')).toBeUndefined();
+    expect(addDevanagariSlack('सहल', 'ios')).toBe('सहल');
+  });
+});
+
+describe('Devanagari line height in Classic Serif', () => {
+  const style = { fontSize: 18, lineHeight: 26 };
+  const lineHeight = (preset: string, platform: string, devanagari: boolean, scale = 'standard') =>
+    getTypographyOverrides(style, preset, scale, platform, devanagari)?.lineHeight;
+
+  it('makes room for the vowel signs above the line, only where they were cut off', () => {
+    expect(lineHeight('editorial', 'android', true)).toBe(32);
+    expect(lineHeight('editorial', 'android', true, 'comfortable')).toBe(34);
+    expect(lineHeight('editorial', 'android', false)).toBeUndefined();
+    expect(lineHeight('technical', 'android', true)).toBeUndefined();
+    expect(lineHeight('editorial', 'ios', true)).toBeUndefined();
+    // The Classic Serif sample in App appearance sets its own font while another preset is active.
+    expect(getTypographyOverrides({ ...style, fontFamily: 'serif' }, 'modern', 'standard', 'android', true)?.lineHeight).toBe(32);
+  });
+
+  it('detects Marathi and Hindi in direct text only', () => {
+    expect(hasDevanagari(['₹850 (', 'सहमति', ')'])).toBe(true);
+    expect(hasDevanagari('Agreed price')).toBe(false);
+    expect(hasDevanagari(undefined)).toBe(false);
   });
 });

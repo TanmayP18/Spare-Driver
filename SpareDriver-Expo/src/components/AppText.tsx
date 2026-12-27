@@ -8,16 +8,20 @@ import {
   TextProps,
 } from 'react-native';
 import { useAppTheme } from '../context/ThemeContext';
-import { getTypographyOverrides } from '../utils/typographyUtils';
+import { addDevanagariSlack, getTypographyOverrides, hasDevanagari } from '../utils/typographyUtils';
 
 /**
  * Drop-in replacements for React Native's Text and TextInput that follow the font style and
  * text size chosen in Profile. Import them as `AppText as Text` / `AppTextInput as TextInput`.
  */
-export const AppText = ({ style, ...rest }: TextProps & { ref?: React.Ref<RNText> }) => {
+export const AppText = ({ style, children, ...rest }: TextProps & { ref?: React.Ref<RNText> }) => {
   const { fontPreset, textScale } = useAppTheme();
-  const overrides = getTypographyOverrides(StyleSheet.flatten(style), fontPreset, textScale, Platform.OS);
-  return <RNText {...rest} style={overrides ? [style, overrides] : style} />;
+  const overrides = getTypographyOverrides(StyleSheet.flatten(style), fontPreset, textScale, Platform.OS, hasDevanagari(children));
+  return (
+    <RNText {...rest} style={overrides ? [style, overrides] : style}>
+      {addDevanagariSlack(children, Platform.OS)}
+    </RNText>
+  );
 };
 
 export const AppTextInput = ({ style, ...rest }: TextInputProps & { ref?: React.Ref<RNTextInput> }) => {

@@ -49,6 +49,14 @@ export function normalizeIndianDLInput(raw: string): string {
     .slice(0, DL_MAX_LENGTH);
 }
 
+/** Status label key, so a driver who has submitted nothing is not shown as pending review. */
+export function driverVerificationLabelKey(status?: string | null) {
+  if (status === 'verified') return 'verified' as const;
+  if (status === 'pending') return 'pendingVerification' as const;
+  if (status === 'rejected') return 'd6b_statusRejected' as const;
+  return 'd6b_statusNotStarted' as const;
+}
+
 /** Validates an Indian commercial/personal Driving Licence number. */
 export function validateIndianDL(dl: string): boolean {
   const cleaned = toText(dl).replace(/[\s-]/g, '').toUpperCase();

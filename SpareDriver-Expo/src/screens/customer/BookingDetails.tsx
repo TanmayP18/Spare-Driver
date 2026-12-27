@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useIsFocused } from '@react-navigation/native';
 import { View, StyleSheet, ScrollView, ActivityIndicator, TouchableOpacity, Linking } from 'react-native';
 import { AppText as Text, AppTextInput as TextInput } from '../../components/AppText';
 import { appAlert } from '../../utils/appDialog';
@@ -315,6 +316,22 @@ export const BookingDetails = ({ route, navigation }: any) => {
   const [handoverChecked, setHandoverChecked] = useState(false);
   // undefined until loaded, so the "add a contact" shortcut never flashes for customers who have one.
   const [emergencyContact, setEmergencyContact] = useState<EmergencyContact | null | undefined>(undefined);
+
+  // Re-checked on return from the review form, so a second review is never offered.
+  const isFocused = useIsFocused();
+  const [hasReviewed, setHasReviewed] = useState<boolean | null>(null);
+  const completedBookingId = booking?.status === 'completed' ? booking.id : null;
+  const reviewerId = booking?.customerId;
+  useEffect(() => {
+    if (!isFocused || !completedBookingId || !reviewerId) return;
+    let active = true;
+    TwoWayReviewService.getCustomerReviewForBooking(completedBookingId, reviewerId).then((done) => {
+      if (active) setHasReviewed(done);
+    });
+    return () => {
+      active = false;
+    };
+  }, [isFocused, completedBookingId, reviewerId]);
   const scrollRef = useRef<ScrollView>(null);
   const extensionY = useRef(0);
 
@@ -685,16 +702,26 @@ export const BookingDetails = ({ route, navigation }: any) => {
     setActionLoading(true);
     try {
       await BookingService.confirmTripCompletion(bookingId, undefined, handoverSignOff);
+      // Trips under the minimum duty time cannot be reviewed, so do not invite one.
+      const canReview = isTripEligibleForReviewAndReputation({
+        ...booking,
+        status: 'completed',
+        completedAt: new Date().toISOString(),
+      });
       appAlert(
         t('tripCompletedTitle') || 'Trip Completed!',
-        t('tripCompletedPrompt') || 'Thank you for riding with Spare Driver! Please take a moment to rate and review your driver.',
-        [
-          {
-            text: t('rateAndReview') || 'Rate & Review',
-            onPress: () => handleWriteReview(),
-          },
-          { text: t('later') || 'Later', style: 'cancel' },
-        ],
+        canReview
+          ? t('tripCompletedPrompt') || 'Thank you for riding with Spare Driver! Please take a moment to rate and review your driver.'
+          : t('tripCompletedThanks'),
+        canReview
+          ? [
+              {
+                text: t('rateAndReview') || 'Rate & Review',
+                onPress: () => handleWriteReview(),
+              },
+              { text: t('later') || 'Later', style: 'cancel' },
+            ]
+          : [{ text: t('ok') }],
         { variant: 'success' }
       );
     } catch (e: any) {
@@ -1291,8 +1318,8 @@ export const BookingDetails = ({ route, navigation }: any) => {
             {booking.driverId ? (
               <BookingDetailsPreferredRow driverId={booking.driverId} />
             ) : null}
-            <BookingDetailsBlindPill booking={booking} role="customer" />
-            {isTripEligibleForReviewAndReputation(booking) ? (
+            <BookingDetailsBlindPill key={String(hasReviewed)} booking={booking} role="customer" />
+            {isTripEligibleForReviewAndReputation(booking) && hasReviewed === false ? (
               <PrimaryButton
                 title={t('writeReview')}
                 icon={Star}

@@ -2,16 +2,16 @@ export const RELEASE_CONFIG = {
   appName: "Spare Driver",
   version: "v2.5.0",
   fileName: "SpareDriver-V2.5-Release.apk",
-  fileSize: "61.61 MB",
-  sizeMb: 61.61,
-  sizeBytes: 64598321,
+  fileSize: "61.65 MB",
+  sizeMb: 61.65,
+  sizeBytes: 64649693,
   minAndroid: "Android 7.0+",
   rolloutCity: "Kolhapur, Maharashtra",
   updatedDate: "December 2026",
   releaseDate: "2026-12-27",
 
   apkDownloadUrl: "https://github.com/TanmayP18/Spare-Driver/releases/download/v2.5.0/SpareDriver-V2.5-Release.apk",
-  sha256: "08ea2a4001f63218f7d4a9be3f70a5d06fe3d852293829dd8eae8022849fd6b5",
+  sha256: "f58eb207863946226aee3f323a54b9d500a1ee393283b132d5ba8993c129946a",
 
   highlights: [
     "₹210 confirmation deposit: ₹200 driver advance + ₹10 platform fee, 0% driver commission",

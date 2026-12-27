@@ -33,7 +33,8 @@ const toCappedDataUri = async (
 };
 
 const reportPickerError = (err: any, t: TFn): null => {
-  appAlert(t('error'), err?.message || t('couldNotOpenPhotoPicker'), undefined, { variant: 'danger' });
+  console.warn('Photo picker failed to open:', err?.message);
+  appAlert(t('error'), t('couldNotOpenPhotoPicker'), undefined, { variant: 'danger' });
   return null;
 };
 

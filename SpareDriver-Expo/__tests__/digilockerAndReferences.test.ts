@@ -82,5 +82,16 @@ describe('FEATURE 4 — Customer Reviews & Previous Customer References', () => 
       expect(formatMonthYear('2026-10-23T10:00:00.000Z')).toBe('October 2026');
       expect(formatMonthYear('2026-05-15')).toBe('May 2026');
     });
+
+    it('reads the app\'s own "27 Dec 2026" dates without the engine date parser (Hermes returns Invalid Date)', () => {
+      const RealDate = Date;
+      const parse = jest.spyOn(global, 'Date').mockImplementation(((...args: any[]) =>
+        typeof args[0] === 'string' ? new RealDate(NaN) : new (RealDate as any)(...args)) as any);
+      const label = formatMonthYear('27 Dec 2026');
+      const unreadable = formatMonthYear('someday');
+      parse.mockRestore();
+      expect(label).toBe('December 2026');
+      expect(unreadable).toBe('Recent Trip');
+    });
   });
 });

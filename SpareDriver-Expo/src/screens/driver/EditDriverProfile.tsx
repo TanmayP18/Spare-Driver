@@ -88,7 +88,8 @@ export const EditDriverProfile = ({ route, navigation }: any) => {
         }
       }
     } catch (err: any) {
-      appAlert(t('error'), err.message || t('couldNotPickImage'), undefined, { variant: 'danger' });
+      console.warn('Photo picker failed to open:', err?.message);
+      appAlert(t('error'), t('couldNotOpenPhotoPicker'), undefined, { variant: 'danger' });
     }
   };
 

@@ -1,5 +1,6 @@
 import { getFirestore, collection, doc, setDoc, getDocs, getDoc, query, where, updateDoc } from '@react-native-firebase/firestore';
 import { CustomerReference, ReferenceContactRequest } from '../types';
+import { parseBookingCalendarDate } from '../utils/bookingLifecycleUtils';
 
 /**
  * Creates privacy-safe customer name: "Rahul Sharma" -> "Rahul S.", "Priya" -> "Priya"
@@ -14,11 +15,13 @@ export function formatPrivacySafeName(fullName: string): string {
 }
 
 /**
- * Formats ISO date into Month Year: "2026-10-23" -> "October 2026"
+ * Formats a trip date into Month Year: "2026-10-23" or "23 Oct 2026" -> "October 2026".
+ * The phone's JS engine cannot read "23 Oct 2026" with `new Date()`, so it is parsed explicitly.
  */
 export function formatMonthYear(dateStr?: string): string {
   try {
-    const d = dateStr ? new Date(dateStr) : new Date();
+    const d = dateStr ? parseBookingCalendarDate(dateStr) : new Date();
+    if (!d) return 'Recent Trip';
     return d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
   } catch {
     return 'Recent Trip';

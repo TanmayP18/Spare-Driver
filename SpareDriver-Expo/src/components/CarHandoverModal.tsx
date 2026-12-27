@@ -75,7 +75,8 @@ const launchPicker = async (source: 'camera' | 'gallery', t: TFn): Promise<strin
     });
     return !result.canceled && result.assets?.length ? result.assets[0].uri : null;
   } catch (err: any) {
-    appAlert(t('error'), err?.message || t('couldNotOpenPhotoPicker'), undefined, { variant: 'danger' });
+    console.warn('Photo picker failed to open:', err?.message);
+    appAlert(t('error'), t('couldNotOpenPhotoPicker'), undefined, { variant: 'danger' });
     return null;
   }
 };

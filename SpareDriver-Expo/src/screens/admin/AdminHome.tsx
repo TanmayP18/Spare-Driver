@@ -125,6 +125,7 @@ export const AdminHome = ({ navigation }: any) => {
                   waiting
                     ? { backgroundColor: colors.danger, color: colors.textOnDanger }
                     : { backgroundColor: colors.surfaceSunken, color: colors.textSecondary },
+                  count === null && styles.countFailed,
                 ]}
                 testID={`review-${key}-count`}
               >
@@ -203,6 +204,8 @@ const styles = StyleSheet.create({
   queueCard: { marginTop: theme.spacing.sm },
   row: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm + 4 },
   queueLabel: { ...theme.typography.subheading, flex: 1 },
+  // Words, not a number: kept narrow so the queue name beside it does not split.
+  countFailed: { ...theme.typography.small, maxWidth: 64, borderRadius: theme.radii.md },
   count: {
     ...theme.typography.label,
     ...theme.tabularNums,

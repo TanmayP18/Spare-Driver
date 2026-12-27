@@ -14,7 +14,8 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
   SafeAreaView: 'SafeAreaView',
 }));
-jest.mock('@react-navigation/native', () => ({ useFocusEffect: jest.fn() }));
+jest.mock('@react-navigation/native', () => ({ useFocusEffect: jest.fn(), useIsFocused: () => true }));
+let mockReviewed = false;
 jest.mock('@react-native-firebase/auth', () => ({
   getAuth: () => ({ currentUser: { uid: 'cust-1', displayName: 'Asha' } }),
 }));
@@ -87,6 +88,8 @@ jest.mock('../src/services/twoWayReviewService', () => ({
   TwoWayReviewService: {
     getCustomerReputationSummary: async () => null,
     getCustomerAvoidedByDriverIds: async () => ['d2'],
+    getCustomerReviewForBooking: async () => mockReviewed,
+    getDriverReviewForBooking: async () => null,
   },
 }));
 jest.mock('../src/services/customerService', () => ({
@@ -244,5 +247,17 @@ describe('BookingDetails by trip stage', () => {
     await open({ status: 'awaiting_confirmation_payment', paymentDeadlineAt: '2030-01-01T00:00:00.000Z' });
     expect(text()).toMatch(/200/);
     expect(text()).toMatch(/210/);
+  });
+
+  it('offers a review once, and only for a trip long enough to qualify', async () => {
+    const trip = { status: 'completed', tripStartedAt: '2030-01-01T04:00:00.000Z' };
+    await open({ ...trip, completedAt: '2030-01-01T09:00:00.000Z' });
+    expect(text()).toMatch(/Write a Review/);
+    await open({ ...trip, completedAt: '2030-01-01T04:30:00.000Z' });
+    expect(text()).not.toMatch(/Write a Review/);
+    mockReviewed = true;
+    await open({ ...trip, completedAt: '2030-01-01T09:00:00.000Z' });
+    mockReviewed = false;
+    expect(text()).not.toMatch(/Write a Review/);
   });
 });

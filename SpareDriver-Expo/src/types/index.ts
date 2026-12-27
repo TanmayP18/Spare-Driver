@@ -654,6 +654,7 @@ export interface Report {
   description?: string;
   status: ReportStatus;
   date: string;
+  createdAt?: string;
   bookingId?: string;
   safetyEscalation?: boolean;
   /** SOS panic reports only. */

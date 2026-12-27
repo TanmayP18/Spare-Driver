@@ -47,6 +47,7 @@ import { formatCurrency } from '../../utils/pricingUtils';
 import { getAdminMinRates } from '../../utils/rateCardUtils';
 import { getTodayIST } from '../../utils/tripDateGateUtils';
 import { getEffectiveBookingPricing } from '../../utils/tripExtensionUtils';
+import { driverVerificationLabelKey } from '../../utils/verificationRules';
 
 const TRIP_TITLES: Record<string, string> = {
   in_progress: 'tripInProgressTitle',
@@ -203,7 +204,7 @@ export const DriverHome = ({ navigation }: any) => {
           <View style={styles.pillRow}>
             {isVerified
               ? pill(colors.successSoft, colors.successSoftText, t('verified'), ShieldCheck)
-              : pill(colors.warningSoft, colors.warningSoftText, t('pendingVerification'), Clock)}
+              : pill(colors.warningSoft, colors.warningSoftText, t(driverVerificationLabelKey(profile?.verificationStatus)), Clock)}
             {pill(colors.accentSoft, colors.accentSoftText, getRatingLabel(profile, t('ratingNewLabel')), Star)}
           </View>
         </View>

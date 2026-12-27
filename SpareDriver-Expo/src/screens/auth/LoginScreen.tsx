@@ -14,9 +14,6 @@ import {
   Lock,
   Eye,
   EyeOff,
-  MapPin,
-  IndianRupee,
-  BadgeCheck,
   AlertCircle,
   LucideIcon,
 } from 'lucide-react-native';
@@ -24,7 +21,6 @@ import { theme, makeShadow } from '../../theme';
 import { StatusBar } from 'expo-status-bar';
 import { useIsFocused } from '@react-navigation/native';
 import { GradientSurface } from '../../components/GradientSurface';
-import { PLATFORM_FEE, formatCurrency } from '../../utils/pricingUtils';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { Logo } from '../../components/Logo';
 import { AuthService, mapEmailAuthError, mapGoogleSignInError } from '../../services/authService';
@@ -250,7 +246,7 @@ const authStyles = StyleSheet.create({
   dividerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginVertical: theme.spacing.lg - 4,
+    marginVertical: theme.spacing.md,
   },
   dividerLine: {
     flex: 1,
@@ -315,12 +311,6 @@ export const LoginScreen = ({ navigation }: any) => {
     }
   };
 
-  const trustChips = [
-    { icon: BadgeCheck, label: t('authTrustDl') },
-    { icon: MapPin, label: t('authTrustGps') },
-    { icon: IndianRupee, label: t('authTrustFee', { fee: formatCurrency(PLATFORM_FEE) }) },
-  ];
-
   return (
     <KeyboardAvoidingContainer
       style={[styles.container, { backgroundColor: colors.background }]}
@@ -336,19 +326,8 @@ export const LoginScreen = ({ navigation }: any) => {
           <View style={styles.heroTopRow}>
             <LanguageSelector compact />
           </View>
-          <Logo size="large" vertical />
+          <Logo />
           <Text style={[styles.tagline, { color: colors.textOnHeroMuted }]}>{t('authTagline')}</Text>
-          <View style={styles.chipRow}>
-            {trustChips.map(({ icon: ChipIcon, label }) => (
-              <View
-                key={label}
-                style={[styles.chip, { backgroundColor: colors.gradientChip, borderColor: colors.gradientChipBorder }]}
-              >
-                <ChipIcon size={13} color={colors.gradients.goldPartner[0]} />
-                <Text style={[styles.chipText, { color: colors.textOnHero }]}>{label}</Text>
-              </View>
-            ))}
-          </View>
         </GradientSurface>
 
         {/* Elevated sign-in card */}
@@ -439,7 +418,7 @@ const styles = StyleSheet.create({
   },
   hero: {
     paddingHorizontal: theme.spacing.md,
-    paddingBottom: theme.spacing.xxl + theme.spacing.lg,
+    paddingBottom: theme.spacing.xxl + theme.spacing.md,
     borderRadius: theme.radii.sheet + 8,
     borderTopLeftRadius: 0,
     borderTopRightRadius: 0,
@@ -456,41 +435,21 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: theme.spacing.xs,
   },
-  chipRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    gap: theme.spacing.xs + 2,
-    marginTop: theme.spacing.md,
-  },
-  chip: {
-    borderWidth: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.spacing.xs + 2,
-    paddingHorizontal: theme.spacing.sm + 2,
-    paddingVertical: theme.spacing.xs,
-    borderRadius: theme.radii.pill,
-  },
-  chipText: {
-    ...theme.typography.small,
-    fontWeight: '600',
-  },
   card: {
-    marginTop: -(theme.spacing.xxl),
-    marginHorizontal: theme.spacing.md + 4,
+    marginTop: -theme.spacing.xl,
+    marginHorizontal: theme.spacing.md,
     borderRadius: theme.radii.xl,
     borderWidth: 1,
-    padding: theme.spacing.lg,
+    padding: theme.spacing.md + 4,
   },
   title: {
-    ...theme.typography.title,
-    marginBottom: theme.spacing.md + 4,
+    ...theme.typography.heading,
+    marginBottom: theme.spacing.md,
   },
   forgotBtn: {
     alignSelf: 'flex-end',
     marginTop: -theme.spacing.xs,
-    marginBottom: theme.spacing.lg - 4,
+    marginBottom: theme.spacing.sm + 4,
     paddingVertical: theme.spacing.xs,
   },
   linkText: {

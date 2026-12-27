@@ -15,7 +15,6 @@ import {
   Briefcase,
   CheckCircle2,
   FileCheck2,
-  Lock,
   MapPin,
   MessageSquareQuote,
   Route,
@@ -58,7 +57,11 @@ import { getAuth } from '@react-native-firebase/auth';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 
+/** The newest few are enough to decide; the rest are one tap away. */
+const REVIEWS_SHOWN_FIRST = 3;
+
 export const DriverProfile = ({ route, navigation }: any) => {
+  const [showAllReviews, setShowAllReviews] = useState(false);
   const { driverId, searchParams } = route.params;
   const [driver, setDriver] = useState<DriverSummary | null>(null);
   const [reviews, setReviews] = useState<Review[]>([]);
@@ -195,6 +198,7 @@ export const DriverProfile = ({ route, navigation }: any) => {
   ];
 
   const showBeFirst = driver.reviewCount === 0 && reviews.length === 0;
+  const visibleReviews = showAllReviews ? reviews : reviews.slice(0, REVIEWS_SHOWN_FIRST);
   const isGemini = reviewSummary?.source === 'gemini';
 
   return (
@@ -206,6 +210,27 @@ export const DriverProfile = ({ route, navigation }: any) => {
       >
         {/* HERO */}
         <AppCard variant="elevated" padding="lg" style={styles.heroCard}>
+          <View style={styles.heartCorner}>
+            <PreferredDriverHeart
+              compact
+              saved={isPreferred}
+              disabled={prefBusy}
+              testID="driver-profile-heart"
+              onPress={async () => {
+                const uid = getAuth().currentUser?.uid;
+                if (!uid || prefBusy) return;
+                setPrefBusy(true);
+                try {
+                  const res = await PreferredDriversService.togglePreferredDriver(uid, driverId);
+                  setIsPreferred(res.saved);
+                } catch (err: any) {
+                  appAlert(t('error'), err?.message || t('prefDriverSaveFailed'), undefined, { variant: 'warning' });
+                } finally {
+                  setPrefBusy(false);
+                }
+              }}
+            />
+          </View>
           <View style={styles.avatarWrap}>
             <View
               style={[
@@ -246,44 +271,6 @@ export const DriverProfile = ({ route, navigation }: any) => {
             {aiRec.isAiRecommended && <AiRecommendedPill />}
             <TrustPassportChip driverId={driver.id} driverName={driver.name} />
           </View>
-          <View style={{ marginTop: theme.spacing.sm, width: '100%' }}>
-            <DriverSkillBadgesRow
-              skillProfile={driver.skillProfile}
-              endorsedBadges={driver.endorsedBadges}
-              nonSmokerSuspended={isNonSmokerBadgeSuspended(reviews, driver.nonSmokerAdminClearedAt).suspended}
-              carContext={
-                searchParams
-                  ? {
-                      carModel: searchParams.carModel,
-                      transmission: searchParams.transmission,
-                      vehicleType: searchParams.vehicleType,
-                    }
-                  : undefined
-              }
-              showMismatchBanner={Boolean(searchParams)}
-              maxVisible={8}
-            />
-          </View>
-          <View style={{ marginTop: theme.spacing.sm }}>
-            <PreferredDriverHeart
-              saved={isPreferred}
-              disabled={prefBusy}
-              testID="driver-profile-heart"
-              onPress={async () => {
-                const uid = getAuth().currentUser?.uid;
-                if (!uid || prefBusy) return;
-                setPrefBusy(true);
-                try {
-                  const res = await PreferredDriversService.togglePreferredDriver(uid, driverId);
-                  setIsPreferred(res.saved);
-                } catch (err: any) {
-                  appAlert(t('error'), err?.message || t('prefDriverSaveFailed'), undefined, { variant: 'warning' });
-                } finally {
-                  setPrefBusy(false);
-                }
-              }}
-            />
-          </View>
           {aiReason ? (
             <Text style={[styles.aiReason, { color: colors.textSecondary }]}>
               {aiReason}
@@ -299,28 +286,6 @@ export const DriverProfile = ({ route, navigation }: any) => {
             </View>
           ) : null}
 
-          {vehicleClasses.length > 0 && (
-            <View style={styles.chipWrap}>
-              {vehicleClasses.map((cls) => (
-                <View
-                  key={cls}
-                  style={[
-                    styles.chip,
-                    { backgroundColor: colors.surfaceSunken, borderColor: colors.borderSubtle },
-                  ]}
-                >
-                  <Text style={[styles.chipText, { color: colors.textPrimary }]}>{cls}</Text>
-                </View>
-              ))}
-            </View>
-          )}
-
-          <View style={[styles.heroDivider, { backgroundColor: colors.borderSubtle }]} />
-
-          <Text style={[styles.bioLabel, { color: colors.textSecondary }]}>{t('aboutSection')}</Text>
-          <Text style={[styles.bioText, { color: colors.textPrimary }]}>
-            {driver.about || t('defaultDriverBio')}
-          </Text>
         </AppCard>
 
         {/* KPI TILES */}
@@ -359,47 +324,6 @@ export const DriverProfile = ({ route, navigation }: any) => {
             </Text>
           </AppCard>
         </View>
-
-        {/* AI REVIEW SUMMARY */}
-        {summaryLoading ? (
-          <AppCard variant="tinted" padding="md" style={[styles.section, { backgroundColor: colors.primarySoft }]}>
-            <View style={styles.inlineRow}>
-              <ActivityIndicator size="small" color={colors.primarySoftText} />
-              <Text style={[styles.summaryMeta, { color: colors.primarySoftText }]}>
-                {t('loadingReviewSummary')}
-              </Text>
-            </View>
-          </AppCard>
-        ) : reviewSummary ? (
-          <AppCard variant="tinted" padding="md" style={[styles.section, { backgroundColor: colors.primarySoft }]}>
-            <View style={styles.inlineRow}>
-              {isGemini ? (
-                <Sparkles size={18} color={colors.primarySoftText} />
-              ) : (
-                <BarChart3 size={18} color={colors.primarySoftText} />
-              )}
-              <Text style={[styles.summaryTitle, { color: colors.primarySoftText }]}>
-                {isGemini ? t('aiReviewSummaryTitle') : t('verifiedReviewHighlightsTitle')}
-              </Text>
-            </View>
-            <Text style={[styles.summaryBody, { color: colors.primarySoftText }]}>
-              {reviewSummary.summary}
-            </Text>
-            <View style={[styles.summaryFooter, { borderTopColor: colors.borderSubtle }]}>
-              <CheckCircle2 size={14} color={colors.primarySoftText} />
-              <Text style={[styles.summaryMeta, theme.tabularNums, { color: colors.primarySoftText }]}>
-                {t('basedOnVerifiedTrips', { count: reviewSummary.reviewCount })}
-              </Text>
-            </View>
-          </AppCard>
-        ) : reviews.length > 0 && reviews.length < MIN_REVIEWS_FOR_SUMMARY ? (
-          <View style={[styles.section, styles.inlineRow]}>
-            <Sparkles size={14} color={colors.textSecondary} />
-            <Text style={[styles.summaryMeta, { color: colors.textSecondary }]}>
-              {t('summaryUnlocksAfterReviews', { min: MIN_REVIEWS_FOR_SUMMARY })}
-            </Text>
-          </View>
-        ) : null}
 
         {/* RATE CARD */}
         <SectionHeader title={t('rateCardAndTerms')} style={styles.sectionHeader} />
@@ -449,27 +373,53 @@ export const DriverProfile = ({ route, navigation }: any) => {
           </Text>
         </AppCard>
 
-        {/* TRUST STRIP */}
+        {/* ABOUT AND SKILLS */}
+        <SectionHeader title={t('dpAboutSkills')} style={styles.sectionHeader} />
         <AppCard variant="outlined" padding="md" style={styles.section}>
-          <View style={styles.trustRow}>
-            <View style={styles.trustItem}>
-              <IconBadge icon={Lock} tone="success" size="sm" />
-              <Text style={[styles.trustText, { color: colors.textPrimary }]}>
-                {t('drv4_zeroAadhaar')}
-              </Text>
+          <Text style={[styles.bioText, { color: colors.textPrimary }]}>{driver.about || t('defaultDriverBio')}</Text>
+          <View style={styles.skillsWrap}>
+            <DriverSkillBadgesRow
+              skillProfile={driver.skillProfile}
+              endorsedBadges={driver.endorsedBadges}
+              nonSmokerSuspended={isNonSmokerBadgeSuspended(reviews, driver.nonSmokerAdminClearedAt).suspended}
+              carContext={
+                searchParams
+                  ? {
+                      carModel: searchParams.carModel,
+                      transmission: searchParams.transmission,
+                      vehicleType: searchParams.vehicleType,
+                    }
+                  : undefined
+              }
+              showMismatchBanner={Boolean(searchParams)}
+              maxVisible={8}
+            />
+          </View>
+          {vehicleClasses.length > 0 && (
+            <View style={styles.chipWrap}>
+              {vehicleClasses.map((cls) => (
+                <View
+                  key={cls}
+                  style={[
+                    styles.chip,
+                    { backgroundColor: colors.surfaceSunken, borderColor: colors.borderSubtle },
+                  ]}
+                >
+                  <Text style={[styles.chipText, { color: colors.textPrimary }]}>{cls}</Text>
+                </View>
+              ))}
             </View>
-            <View style={[styles.trustDivider, { backgroundColor: colors.borderSubtle }]} />
-            <View style={styles.trustItem}>
-              <IconBadge icon={FileCheck2} tone={isVerified ? 'success' : 'neutral'} size="sm" />
-              <Text style={[styles.trustText, { color: colors.textPrimary }]}>
-                {isVerified ? t('drv4_dlVerified') : t('drv4_dlPending')}
-              </Text>
-            </View>
+          )}
+          <View style={styles.dlRow}>
+            <FileCheck2 size={16} color={isVerified ? colors.success : colors.textSecondary} />
+            <Text style={[styles.dlText, { color: colors.textSecondary }]}>
+              {isVerified ? t('drv4_dlVerified') : t('drv4_dlPending')}
+            </Text>
           </View>
         </AppCard>
 
         {/* REFERENCES (or a welcome card for a verified driver nobody has reviewed yet) */}
-        {references.length > 0 || isUnreviewedVerifiedDriver ? (
+        {references.length > 0 ? (
           <SectionHeader
             title={t('previousCustomerReferences')}
             subtitle={t('maxTwoRefs')}
@@ -543,22 +493,72 @@ export const DriverProfile = ({ route, navigation }: any) => {
           </AppCard>
         ) : null}
 
-        {/* REVIEWS */}
-        <SectionHeader
-          title={`${t('customerReviews')} (${reviews.length})`}
-          style={styles.sectionHeader}
-        />
-        {reviews.length > 0 ? (
-          reviews.map((r) => <DriverReviewCard key={r.id} review={r} />)
-        ) : (
-          <AppCard variant="outlined" padding="md" style={styles.section}>
-            <View style={styles.emptyRow}>
-              <IconBadge icon={Star} tone="warning" size="md" />
-              <Text style={[styles.emptyDesc, styles.emptyText, { color: colors.textSecondary }]}>
-                {showBeFirst ? t('drv4_beFirstReview') : t('noReviewsYet')}
-              </Text>
-            </View>
-          </AppCard>
+        {/* REVIEWS (the welcome card above already covers a driver nobody has reviewed yet) */}
+        {isUnreviewedVerifiedDriver ? null : (
+          <>
+            <SectionHeader title={`${t('customerReviews')} (${reviews.length})`} style={styles.sectionHeader} />
+            {summaryLoading ? (
+              <AppCard variant="tinted" padding="md" style={[styles.section, { backgroundColor: colors.primarySoft }]}>
+                <View style={styles.inlineRow}>
+                  <ActivityIndicator size="small" color={colors.primarySoftText} />
+                  <Text style={[styles.summaryMeta, { color: colors.primarySoftText }]}>
+                    {t('loadingReviewSummary')}
+                  </Text>
+                </View>
+              </AppCard>
+            ) : reviewSummary ? (
+              <AppCard variant="tinted" padding="md" style={[styles.section, { backgroundColor: colors.primarySoft }]}>
+                <View style={styles.inlineRow}>
+                  {isGemini ? (
+                    <Sparkles size={18} color={colors.primarySoftText} />
+                  ) : (
+                    <BarChart3 size={18} color={colors.primarySoftText} />
+                  )}
+                  <Text style={[styles.summaryTitle, { color: colors.primarySoftText }]}>
+                    {isGemini ? t('aiReviewSummaryTitle') : t('verifiedReviewHighlightsTitle')}
+                  </Text>
+                </View>
+                <Text style={[styles.summaryBody, { color: colors.primarySoftText }]}>
+                  {reviewSummary.summary}
+                </Text>
+                <View style={[styles.summaryFooter, { borderTopColor: colors.borderSubtle }]}>
+                  <CheckCircle2 size={14} color={colors.primarySoftText} />
+                  <Text style={[styles.summaryMeta, theme.tabularNums, { color: colors.primarySoftText }]}>
+                    {t('basedOnVerifiedTrips', { count: reviewSummary.reviewCount })}
+                  </Text>
+                </View>
+              </AppCard>
+            ) : reviews.length > 0 && reviews.length < MIN_REVIEWS_FOR_SUMMARY ? (
+              <View style={[styles.section, styles.inlineRow]}>
+                <Sparkles size={14} color={colors.textSecondary} />
+                <Text style={[styles.summaryMeta, { color: colors.textSecondary }]}>
+                  {t('summaryUnlocksAfterReviews', { min: MIN_REVIEWS_FOR_SUMMARY })}
+                </Text>
+              </View>
+            ) : null}
+            {reviews.length > 0 ? (
+              visibleReviews.map((r) => <DriverReviewCard key={r.id} review={r} />)
+            ) : (
+              <AppCard variant="outlined" padding="md" style={styles.section}>
+                <View style={styles.emptyRow}>
+                  <IconBadge icon={Star} tone="warning" size="md" />
+                  <Text style={[styles.emptyDesc, styles.emptyText, { color: colors.textSecondary }]}>
+                    {showBeFirst ? t('drv4_beFirstReview') : t('noReviewsYet')}
+                  </Text>
+                </View>
+              </AppCard>
+            )}
+            {reviews.length > visibleReviews.length ? (
+              <PrimaryButton
+                title={t('dpShowAllReviews', { count: reviews.length })}
+                variant="outline"
+                size="sm"
+                fullWidth
+                onPress={() => setShowAllReviews(true)}
+                testID="driver-show-all-reviews"
+              />
+            ) : null}
+          </>
         )}
       </ScrollView>
 
@@ -595,6 +595,10 @@ const styles = StyleSheet.create({
   section: { marginBottom: theme.spacing.md },
   sectionHeader: { marginTop: theme.spacing.sm, marginBottom: theme.spacing.sm },
 
+  heartCorner: { position: 'absolute', top: theme.spacing.sm, right: theme.spacing.sm, zIndex: 1 },
+  skillsWrap: { marginTop: theme.spacing.sm },
+  dlRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, marginTop: theme.spacing.md },
+  dlText: { ...theme.typography.small, flex: 1 },
   heroCard: { alignItems: 'center', marginBottom: theme.spacing.md },
   avatarWrap: { marginBottom: theme.spacing.md },
   avatarRing: { borderWidth: 3, borderRadius: 999, padding: 3 },
@@ -651,8 +655,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   chipText: { ...theme.typography.micro },
-  heroDivider: { alignSelf: 'stretch', height: 1, marginVertical: theme.spacing.md },
-  bioLabel: { ...theme.typography.label, alignSelf: 'flex-start', marginBottom: theme.spacing.xs },
   bioText: { ...theme.typography.bodyMd, alignSelf: 'stretch' },
 
   kpiRow: { flexDirection: 'row', gap: theme.spacing.sm, marginBottom: theme.spacing.md },
@@ -695,17 +697,12 @@ const styles = StyleSheet.create({
   termsText: { ...theme.typography.bodyMd, fontStyle: 'italic', flex: 1 },
   disclaimer: { ...theme.typography.small, marginTop: theme.spacing.sm },
 
-  trustRow: { flexDirection: 'row', alignItems: 'center' },
-  trustItem: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm },
-  trustDivider: { width: 1, alignSelf: 'stretch', marginHorizontal: theme.spacing.sm },
-  trustText: { ...theme.typography.small, flex: 1 },
 
   listCard: { marginBottom: theme.spacing.sm },
   cardHeaderRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm },
   cardHeaderText: { flex: 1 },
   cardName: { ...theme.typography.subheading },
   cardMeta: { ...theme.typography.small, marginTop: theme.spacing.xxs },
-  starRow: { flexDirection: 'row', gap: theme.spacing.xxs, flexShrink: 0 },
   quoteText: { ...theme.typography.bodyMd, fontStyle: 'italic', marginTop: theme.spacing.sm },
   contactBtn: {
     flexDirection: 'row',

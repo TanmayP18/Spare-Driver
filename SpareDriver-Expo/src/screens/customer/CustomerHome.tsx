@@ -1,26 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import { View, StyleSheet, ScrollView, StatusBar } from 'react-native';
+import { Pressable, View, StyleSheet, ScrollView, StatusBar } from 'react-native';
 import { AppText as Text } from '../../components/AppText';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import {
-  ArrowRight,
-  BadgeCheck,
-  Bell,
-  CarFront,
-  ChevronRight,
-  IndianRupee,
-  Route,
-  Star,
-  Users,
-} from 'lucide-react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { ArrowRight, BadgeCheck, Bell } from 'lucide-react-native';
 import { getAuth } from '@react-native-firebase/auth';
 import { makeShadow, theme } from '../../theme';
 import { GradientSurface } from '../../components/GradientSurface';
-import { AppCard } from '../../components/AppCard';
 import { Avatar } from '../../components/Avatar';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { SectionHeader } from '../../components/SectionHeader';
-import { IconBadge } from '../../components/IconBadge';
 import { BookingCard } from '../../components/BookingCard';
 import { CustomerService } from '../../services/customerService';
 import { BookingService } from '../../services/bookingService';
@@ -28,23 +16,19 @@ import { CustomerRetention, CustomerRetentionService } from '../../services/cust
 import { LoyaltyProgressNote } from '../../components/LoyaltyProgressNote';
 import { ProtectedBookingStrip } from '../../components/ProtectedBookingStrip';
 import { RebookDriverCard } from '../../components/RebookDriverCard';
-import { filterVisibleDriversExcludingAvoided } from '../../utils/preferredDriversUtils';
-import { getRatingLabel } from '../../utils/driverReviewRatings';
 import { Booking } from '../../types';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 
-/** Space reserved below the content so the last card clears the floating tab bar. */
-const TAB_BAR_CLEARANCE = 96;
+/** Home stays short: the rest of the active trips are one tap away in Trips. */
+const MAX_ACTIVE_ON_HOME = 2;
 
 export const CustomerHome = ({ navigation }: any) => {
   const [name, setName] = useState('');
-  const [myDrivers, setMyDrivers] = useState<any[]>([]);
   const [activeBookings, setActiveBookings] = useState<Booking[]>([]);
   const [retention, setRetention] = useState<CustomerRetention | null>(null);
   const { colors, isDark } = useAppTheme();
   const { t } = useLanguage();
-  const insets = useSafeAreaInsets();
 
   useEffect(() => {
     const fetchProfileAndData = async () => {
@@ -57,9 +41,6 @@ export const CustomerHome = ({ navigation }: any) => {
         const profile = await CustomerService.getCustomerProfile(uid);
         if (profile) setName(profile.name);
 
-        const drivers = await BookingService.getMyDrivers(uid);
-        setMyDrivers(drivers);
-
         const active = await BookingService.getActiveCustomerBookings(uid);
         setActiveBookings(active);
       }
@@ -70,24 +51,14 @@ export const CustomerHome = ({ navigation }: any) => {
   }, [navigation]);
 
   const rebook = retention?.rebook ?? null;
-  const visibleDrivers = filterVisibleDriversExcludingAvoided(myDrivers, retention?.avoidedDriverIds);
 
   const firstName = name.trim().split(/\s+/)[0] || t('customerLabel');
-
-  const trustPills = [
-    { key: 'verified', icon: BadgeCheck, label: t('home3_trustVerified') },
-    { key: 'rates', icon: IndianRupee, label: t('home3_trustRates') },
-    { key: 'multi', icon: Route, label: t('home3_trustMultiStop') },
-  ];
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={['left', 'right']}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
       <ScrollView
-        contentContainerStyle={[
-          styles.scrollContent,
-          { paddingTop: insets.top + theme.spacing.md, paddingBottom: insets.bottom + TAB_BAR_CLEARANCE },
-        ]}
+        contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
         {/* GREETING */}
@@ -98,35 +69,20 @@ export const CustomerHome = ({ navigation }: any) => {
             </Text>
             <Text style={[styles.subtitle, { color: colors.textSecondary }]}>{t('whatDoYouNeed')}</Text>
           </View>
-          <Avatar name={name} size={44} />
+          <Pressable
+            onPress={() => navigation.navigate('Profile')}
+            hitSlop={theme.hitSlop}
+            accessibilityRole="button"
+            accessibilityLabel={t('navProfile')}
+          >
+            <Avatar name={name} size={44} />
+          </Pressable>
         </View>
 
         {/* HERO */}
         <GradientSurface preset="hero" style={[styles.hero, makeShadow(2, colors.shadow)]}>
-          <View style={styles.heroTop}>
-            <View style={[styles.heroIcon, { backgroundColor: colors.gradientChip }]}>
-              <CarFront size={22} color={colors.textOnHero} strokeWidth={2} />
-            </View>
-            <View style={styles.heroTexts}>
-              <Text style={[styles.heroTitle, { color: colors.textOnHero }]}>{t('bookASpareDriver')}</Text>
-              <Text style={[styles.heroBody, { color: colors.textOnHeroMuted }]}>{t('hireVerifiedProfessional')}</Text>
-            </View>
-          </View>
-
-          <View style={styles.pillRow}>
-            {trustPills.map(p => {
-              const Icon = p.icon;
-              return (
-                <View key={p.key} style={[styles.pill, { backgroundColor: colors.gradientChip, borderColor: colors.gradientChipBorder }]}>
-                  <Icon size={13} color={colors.gradients.goldPartner[0]} strokeWidth={2.2} />
-                  <Text style={[styles.pillText, { color: colors.textOnHero }]}>
-                    {p.label}
-                  </Text>
-                </View>
-              );
-            })}
-          </View>
-
+          <Text style={[styles.heroTitle, { color: colors.textOnHero }]}>{t('bookASpareDriver')}</Text>
+          <Text style={[styles.heroBody, { color: colors.textOnHeroMuted }]}>{t('hireVerifiedProfessional')}</Text>
           <PrimaryButton
             title={t('findADriver')}
             onPress={() => navigation.navigate('TripRequirements')}
@@ -134,34 +90,19 @@ export const CustomerHome = ({ navigation }: any) => {
             variant="gold"
             size="lg"
             fullWidth
+            testID="home-book-driver"
           />
         </GradientSurface>
 
-        {retention ? <LoyaltyProgressNote loyalty={retention.loyalty} style={styles.loyalty} /> : null}
-
-        {/* REBOOK MY DRIVER */}
-        {rebook ? (
-          <View style={styles.section}>
-            <SectionHeader title={t('rebookTitle')} />
-            <RebookDriverCard
-              offer={rebook}
-              onRebook={dateIso =>
-                navigation.navigate('TripRequirements', { preselectedDriver: rebook.driver, rebook: { dateIso } })
-              }
-            />
-          </View>
-        ) : null}
-
         {/* ACTIVE TRIPS */}
-        <View style={styles.section}>
-          <SectionHeader title={t('activeBookings')} />
-          {activeBookings.length === 0 ? (
-            <AppCard variant="outlined" padding="lg" style={styles.emptyCard}>
-              <IconBadge icon={CarFront} tone="neutral" size="lg" />
-              <Text style={[styles.emptyText, { color: colors.textSecondary }]}>{t('noActiveBookings')}</Text>
-            </AppCard>
-          ) : (
-            activeBookings.map(b => (
+        {activeBookings.length > 0 ? (
+          <View style={styles.section}>
+            <SectionHeader
+              title={t('activeBookings')}
+              actionLabel={activeBookings.length > MAX_ACTIVE_ON_HOME ? t('uxSeeAll') : undefined}
+              onAction={() => navigation.navigate('Bookings')}
+            />
+            {activeBookings.slice(0, MAX_ACTIVE_ON_HOME).map(b => (
               <View key={b.id} style={styles.bookingItem}>
                 {b.status === 'accepted' && b.startConfirmation?.status === 'pending' && (
                   <View style={[styles.banner, { backgroundColor: colors.infoSoft, borderColor: colors.info }]}>
@@ -184,63 +125,24 @@ export const CustomerHome = ({ navigation }: any) => {
                   onPress={() => navigation.navigate('BookingDetails', { bookingId: b.id })}
                 />
               </View>
-            ))
-          )}
-        </View>
+            ))}
+          </View>
+        ) : null}
 
-        {/* MY DRIVERS */}
-        <View style={styles.section}>
-          <SectionHeader title={t('myDrivers')} />
-          {visibleDrivers.length === 0 ? (
-            <AppCard variant="outlined" padding="lg" style={styles.emptyCard}>
-              <IconBadge icon={Users} tone="neutral" size="lg" />
-              <Text style={[styles.emptyText, { color: colors.textSecondary }]}>{t('noDriversYet')}</Text>
-            </AppCard>
-          ) : (
-            visibleDrivers.map((driver: any) => (
-              <AppCard
-                key={driver.id}
-                padding="md"
-                style={styles.driverCard}
-                onPress={() => navigation.navigate('DriverProfile', { driverId: driver.id, searchParams: undefined })}
-                accessibilityLabel={driver.name}
-              >
-                <View style={styles.driverRow}>
-                  <Avatar
-                    name={driver.name}
-                    initials={driver.initials}
-                    photoUrl={driver.photoUrl}
-                    size={48}
-                    style={styles.driverAvatar}
-                  />
-                  <View style={styles.driverTexts}>
-                    <Text style={[styles.driverName, { color: colors.textPrimary }]} numberOfLines={1}>
-                      {driver.name}
-                    </Text>
-                    <View style={styles.statsRow}>
-                      <Star size={14} color={colors.starActive} fill={colors.starActive} strokeWidth={2} />
-                      <Text style={[styles.driverStats, theme.tabularNums, { color: colors.textPrimary }]}>
-                        {getRatingLabel(driver, t('ratingNewLabel'))}
-                      </Text>
-                      <Text style={[styles.driverStats, { color: colors.textSecondary }]}>{'  ·  '}</Text>
-                      <Text style={[styles.driverStats, { color: colors.textSecondary }]}>
-                        {t('tripsWithMeCount', { count: driver.tripsWithMe })}
-                      </Text>
-                    </View>
-                  </View>
-                  <ChevronRight size={20} color={colors.textSecondary} strokeWidth={2} />
-                </View>
-                <PrimaryButton
-                  title={t('bookAgain')}
-                  variant="outline"
-                  size="sm"
-                  onPress={() => navigation.navigate('TripRequirements', { preselectedDriver: driver })}
-                  style={styles.bookAgainBtn}
-                />
-              </AppCard>
-            ))
-          )}
-        </View>
+        {/* REBOOK MY DRIVER */}
+        {rebook ? (
+          <View style={styles.section}>
+            <SectionHeader title={t('rebookTitle')} />
+            <RebookDriverCard
+              offer={rebook}
+              onRebook={dateIso =>
+                navigation.navigate('TripRequirements', { preselectedDriver: rebook.driver, rebook: { dateIso } })
+              }
+            />
+          </View>
+        ) : null}
+
+        {retention ? <LoyaltyProgressNote loyalty={retention.loyalty} style={styles.loyalty} /> : null}
 
         <ProtectedBookingStrip />
       </ScrollView>
@@ -253,7 +155,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    paddingHorizontal: theme.spacing.md,
+    padding: theme.spacing.md,
+    paddingBottom: theme.spacing.xl,
   },
   header: {
     flexDirection: 'row',
@@ -276,63 +179,19 @@ const styles = StyleSheet.create({
     padding: theme.spacing.md + 4,
     marginBottom: theme.spacing.lg,
   },
-  heroTop: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    marginBottom: theme.spacing.md,
-  },
-  heroIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: theme.radii.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 12,
-  },
-  heroTexts: {
-    flex: 1,
-  },
   heroTitle: {
     ...theme.typography.heading,
   },
   heroBody: {
     ...theme.typography.bodyMd,
     marginTop: 2,
-  },
-  pillRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
     marginBottom: theme.spacing.md,
-    marginHorizontal: -3,
-  },
-  pill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: theme.radii.pill,
-    borderWidth: 1,
-    paddingVertical: 5,
-    paddingHorizontal: 10,
-    margin: 3,
-    maxWidth: '100%',
-  },
-  pillText: {
-    ...theme.typography.small,
-    marginLeft: 5,
-    flexShrink: 1,
   },
   loyalty: {
-    marginBottom: theme.spacing.lg,
+    marginBottom: theme.spacing.md,
   },
   section: {
     marginBottom: theme.spacing.lg,
-  },
-  emptyCard: {
-    alignItems: 'center',
-  },
-  emptyText: {
-    ...theme.typography.bodyMd,
-    textAlign: 'center',
-    marginTop: theme.spacing.sm,
   },
   bookingItem: {
     marginBottom: theme.spacing.sm + 4,
@@ -350,35 +209,5 @@ const styles = StyleSheet.create({
     ...theme.typography.label,
     flex: 1,
     marginLeft: 8,
-  },
-  driverCard: {
-    marginBottom: theme.spacing.sm + 4,
-  },
-  driverRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  driverAvatar: {
-    marginRight: 12,
-  },
-  driverTexts: {
-    flex: 1,
-    marginRight: 8,
-  },
-  driverName: {
-    ...theme.typography.subheading,
-  },
-  statsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 3,
-  },
-  driverStats: {
-    ...theme.typography.small,
-    marginLeft: 4,
-    flexShrink: 1,
-  },
-  bookAgainBtn: {
-    marginTop: theme.spacing.sm + 4,
   },
 });

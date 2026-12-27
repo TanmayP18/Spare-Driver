@@ -11,11 +11,18 @@ import { BookingHistory } from '../screens/customer/BookingHistory';
 import { Notifications } from '../screens/customer/Notifications';
 import { CustomerProfile } from '../screens/customer/CustomerProfile';
 import { EditCustomerProfile } from '../screens/customer/EditCustomerProfile';
+import { MyDrivers } from '../screens/customer/MyDrivers';
+import {
+  CustomerAppearance,
+  CustomerGarage,
+  CustomerSafety,
+  CustomerVerification,
+} from '../screens/customer/CustomerSettings';
 import { BookingDetails } from '../screens/customer/BookingDetails';
 import { ReplacementDriverDiscovery } from '../screens/customer/ReplacementDriverDiscovery';
 import { WriteReview } from '../screens/customer/WriteReview';
 import { ReportUser } from '../screens/customer/ReportUser';
-import { ClipboardList, House, User } from 'lucide-react-native';
+import { ClipboardList, House, User, Users } from 'lucide-react-native';
 import { NotificationBellButton } from '../components/NotificationBellButton';
 import { renderTabIcon, renderTabLabel, useStackScreenOptions, useTabScreenOptions } from './tabBarTheme';
 import { useLanguage } from '../context/LanguageContext';
@@ -49,9 +56,18 @@ const MainTabs = () => {
         name="Bookings"
         component={BookingHistory}
         options={{
-          tabBarLabel: renderTabLabel(t('navBookings')),
-          headerTitle: t('navBookings'),
+          tabBarLabel: renderTabLabel(t('navTrips')),
+          headerTitle: t('navTrips'),
           tabBarIcon: renderTabIcon(ClipboardList),
+        }}
+      />
+      <Tab.Screen
+        name="MyDrivers"
+        component={MyDrivers}
+        options={{
+          tabBarLabel: renderTabLabel(t('navDriversTab')),
+          headerTitle: t('myDrivers'),
+          tabBarIcon: renderTabIcon(Users),
         }}
       />
       <Tab.Screen
@@ -85,6 +101,10 @@ export const CustomerNavigator = () => {
       <Stack.Screen name="ReportUser" component={ReportUser} options={{ title: t('titleReportUser'), presentation: 'modal' }} />
       <Stack.Screen name="Notifications" component={Notifications} options={{ title: t('notifications') }} />
       <Stack.Screen name="EditCustomerProfile" component={EditCustomerProfile} options={{ title: t('titleEditProfile') }} />
+      <Stack.Screen name="CustomerGarage" component={CustomerGarage} options={{ title: t('garageTitle') }} />
+      <Stack.Screen name="CustomerVerification" component={CustomerVerification} options={{ title: t('phVerification') }} />
+      <Stack.Screen name="CustomerSafety" component={CustomerSafety} options={{ title: t('phSafetyRow') }} />
+      <Stack.Screen name="CustomerAppearance" component={CustomerAppearance} options={{ title: t('phAppearance') }} />
     </Stack.Navigator>
   );
 };

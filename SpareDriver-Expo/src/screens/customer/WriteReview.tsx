@@ -9,9 +9,10 @@ import { AppText as Text, AppTextInput as TextInput } from '../../components/App
 import { appAlert } from '../../utils/appDialog';
 import { KeyboardAvoidingContainer, KeyboardAwareScrollView } from '../../components/KeyboardAwareScrollView';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Star, CheckSquare, Square, MessageSquareHeart } from 'lucide-react-native';
+import { Star, CheckSquare, ListPlus, Square, MessageSquareHeart } from 'lucide-react-native';
 import { theme } from '../../theme';
 import { PrimaryButton } from '../../components/PrimaryButton';
+import { CollapsibleCard } from '../../components/CollapsibleCard';
 import { AppCard } from '../../components/AppCard';
 import { IconBadge } from '../../components/IconBadge';
 import { ReviewService } from '../../services/reviewService';
@@ -211,8 +212,8 @@ export const WriteReview = ({ route, navigation }: any) => {
           accessibilityLabel={t('qfOneLine')}
         />
 
-        {/* V2 SPRINT 5: OPTIONAL SKILL & CABIN ETIQUETTE FEEDBACK */}
-        <AppCard variant="outlined" padding="md" style={{ marginTop: theme.spacing.md }}>
+        {/* OPTIONAL: skill endorsements, cabin etiquette and reference consent */}
+        <CollapsibleCard title={t('wrMore')} icon={ListPlus} style={styles.moreCard} testID="review-more-feedback">
           <Text style={[styles.fieldLabel, { color: colors.textPrimary, marginTop: 0 }]}>
             {t('reviewSkillEndorseTitle')}
           </Text>
@@ -259,33 +260,33 @@ export const WriteReview = ({ route, navigation }: any) => {
               {t('revFlagSmokingObserved')}
             </Text>
           </Pressable>
-        </AppCard>
 
-        {/* PREVIOUS CUSTOMER REFERENCE CONSENT CARD */}
-        <AppCard
-          variant="outlined"
-          padding="md"
-          selected={agreeToReference}
-          onPress={() => setAgreeToReference(!agreeToReference)}
-          style={styles.consentCard}
-          accessibilityLabel={t('agreeToReferenceTitle')}
-        >
-          <View style={styles.consentRow}>
-            <ConsentIcon
-              size={22}
-              color={agreeToReference ? colors.primary : colors.textSecondary}
-              strokeWidth={2}
-            />
-            <View style={styles.consentTextWrap}>
-              <Text style={[styles.consentTitle, { color: colors.textPrimary }]}>
-                {t('agreeToReferenceTitle') || 'Act as a Previous Customer Reference'}
-              </Text>
-              <Text style={[styles.consentDescription, { color: colors.textSecondary }]}>
-                {t('agreeToReferenceDesc') || 'Allow this driver to showcase your rating and testimonial on their profile. Prospective customers can send in-app contact requests. Your phone number is NEVER shared.'}
-              </Text>
+          {/* PREVIOUS CUSTOMER REFERENCE CONSENT CARD */}
+          <AppCard
+            variant="outlined"
+            padding="md"
+            selected={agreeToReference}
+            onPress={() => setAgreeToReference(!agreeToReference)}
+            style={styles.consentCard}
+            accessibilityLabel={t('agreeToReferenceTitle')}
+          >
+            <View style={styles.consentRow}>
+              <ConsentIcon
+                size={22}
+                color={agreeToReference ? colors.primary : colors.textSecondary}
+                strokeWidth={2}
+              />
+              <View style={styles.consentTextWrap}>
+                <Text style={[styles.consentTitle, { color: colors.textPrimary }]}>
+                  {t('agreeToReferenceTitle') || 'Act as a Previous Customer Reference'}
+                </Text>
+                <Text style={[styles.consentDescription, { color: colors.textSecondary }]}>
+                  {t('agreeToReferenceDesc') || 'Allow this driver to showcase your rating and testimonial on their profile. Prospective customers can send in-app contact requests. Your phone number is NEVER shared.'}
+                </Text>
+              </View>
             </View>
-          </View>
-        </AppCard>
+          </AppCard>
+        </CollapsibleCard>
       </KeyboardAwareScrollView>
 
       <View
@@ -334,6 +335,7 @@ const styles = StyleSheet.create({
     borderRadius: theme.radii.md,
     padding: theme.spacing.md,
   },
+  moreCard: { marginTop: theme.spacing.md },
   consentCard: { marginTop: theme.spacing.lg },
   consentRow: { flexDirection: 'row', alignItems: 'flex-start', gap: theme.spacing.sm },
   consentTextWrap: { flex: 1 },

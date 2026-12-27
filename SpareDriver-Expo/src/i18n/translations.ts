@@ -1187,9 +1187,9 @@ export const translations: Translations = {
     hi: 'स्थानीय गंतव्य / सेवा क्षेत्र',
   },
   optionalTripDetails: {
-    en: 'Optional Trip Details (Click to Expand)',
-    mr: 'पर्यायी सहल तपशील (उघडण्यासाठी क्लिक करा)',
-    hi: 'वैकल्पिक यात्रा विवरण (विस्तार के लिए क्लिक करें)',
+    en: 'Optional trip details',
+    mr: 'पर्यायी सहल तपशील',
+    hi: 'वैकल्पिक यात्रा विवरण',
   },
   distanceKmOptional: {
     en: 'Estimated Distance (km, optional)',
@@ -2174,9 +2174,9 @@ export const translations: Translations = {
     hi: 'नए सत्यापित चालक',
   },
   newDriverWelcomeDesc: {
-    en: 'This driver is fully verified with driving licence and background checks. Be their first customer review!',
-    mr: 'हा चालक परवाना आणि पार्श्वभूमी तपासणीसह पूर्णपणे पडताळलेला आहे. पहिले ग्राहक पुनरावलोकन द्या!',
-    hi: 'यह चालक ड्राइविंग लाइसेंस और पृष्ठभूमि सत्यापन के साथ पूरी तरह सत्यापित है। पहले ग्राहक समीक्षा दें!',
+    en: 'Commercial DL & ID Verified by our admin team. Be the first to review this driver!',
+    mr: 'व्यावसायिक परवाना आणि ओळखपत्र आमच्या अ‍ॅडमिन टीमने पडताळले आहे. पहिले पुनरावलोकन तुम्ही द्या!',
+    hi: 'कमर्शियल लाइसेंस और पहचान पत्र हमारी एडमिन टीम ने सत्यापित किए हैं। पहली समीक्षा आप दें!',
   },
   customerReviews: {
     en: 'Customer Reviews',
@@ -11423,6 +11423,242 @@ export const translations: Translations = {
     en: 'Active cars',
     mr: 'सक्रिय कार',
     hi: 'सक्रिय कारें',
+  },
+  // UX pass 1: simplified auth and customer flows
+  navTrips: {
+    en: 'Trips',
+    mr: 'सहली',
+    hi: 'यात्राएं',
+  },
+  navDriversTab: {
+    en: 'Drivers',
+    mr: 'चालक',
+    hi: 'चालक',
+  },
+  uxContinue: {
+    en: 'Continue',
+    mr: 'पुढे जा',
+    hi: 'आगे बढ़ें',
+  },
+  uxChange: {
+    en: 'Change',
+    mr: 'बदला',
+    hi: 'बदलें',
+  },
+  uxSeeAll: {
+    en: 'See all',
+    mr: 'सर्व पहा',
+    hi: 'सभी देखें',
+  },
+  regStepOf: {
+    en: 'Step {current} of {total}',
+    mr: 'पायरी {current} / {total}',
+    hi: 'चरण {current} / {total}',
+  },
+  regStepContact: {
+    en: 'Your name and mobile',
+    mr: 'तुमचे नाव आणि मोबाइल',
+    hi: 'आपका नाम और मोबाइल',
+  },
+  regStepDriver: {
+    en: 'Your driving experience',
+    mr: 'तुमचा वाहन चालवण्याचा अनुभव',
+    hi: 'आपका ड्राइविंग अनुभव',
+  },
+  regStepCompany: {
+    en: 'Your company',
+    mr: 'तुमची कंपनी',
+    hi: 'आपकी कंपनी',
+  },
+  regStepLogin: {
+    en: 'Email and password',
+    mr: 'ईमेल आणि पासवर्ड',
+    hi: 'ईमेल और पासवर्ड',
+  },
+  trStepCar: {
+    en: 'Your car',
+    mr: 'तुमची कार',
+    hi: 'आपकी कार',
+  },
+  trStepRoute: {
+    en: 'Pickup and drop',
+    mr: 'पिकअप आणि ड्रॉप',
+    hi: 'पिकअप और ड्रॉप',
+  },
+  trStepWhen: {
+    en: 'Date and time',
+    mr: 'तारीख आणि वेळ',
+    hi: 'तारीख और समय',
+  },
+  trMoreOptions: {
+    en: 'More options',
+    mr: 'अधिक पर्याय',
+    hi: 'और विकल्प',
+  },
+  trOtherCarBtn: {
+    en: 'Use a different car',
+    mr: 'दुसरी कार वापरा',
+    hi: 'दूसरी कार चुनें',
+  },
+  trMissing: {
+    en: 'Please complete the fields marked in red above.',
+    mr: 'कृपया वर लाल रंगात दाखवलेली माहिती पूर्ण करा.',
+    hi: 'कृपया ऊपर लाल रंग में दिखाई गई जानकारी पूरी करें।',
+  },
+  trFoodShort: {
+    en: 'Food {amount}/day',
+    mr: 'जेवण {amount}/दिवस',
+    hi: 'भोजन {amount}/दिन',
+  },
+  trFoodProvidedShort: {
+    en: 'You provide meals',
+    mr: 'जेवण तुमच्याकडून',
+    hi: 'भोजन आपकी ओर से',
+  },
+  trGuardianShort: {
+    en: 'Someone else is riding',
+    mr: 'दुसरी व्यक्ती प्रवास करणार',
+    hi: 'कोई और यात्रा करेगा',
+  },
+  trCarDropShort: {
+    en: 'Car drop only',
+    mr: 'फक्त कार पोहोचवणे',
+    hi: 'सिर्फ़ कार पहुंचाना',
+  },
+  dcDetails: {
+    en: 'Fare and skills',
+    mr: 'भाडे आणि कौशल्ये',
+    hi: 'किराया और कौशल',
+  },
+  dpAboutSkills: {
+    en: 'About and skills',
+    mr: 'माहिती आणि कौशल्ये',
+    hi: 'परिचय और कौशल',
+  },
+  dpShowAllReviews: {
+    en: 'Show all {count} reviews',
+    mr: 'सर्व {count} पुनरावलोकने पहा',
+    hi: 'सभी {count} समीक्षाएं देखें',
+  },
+  brPassenger: {
+    en: 'Passenger',
+    mr: 'प्रवासी',
+    hi: 'यात्री',
+  },
+  bdTripDetails: {
+    en: 'Trip details',
+    mr: 'सहलीचा तपशील',
+    hi: 'यात्रा विवरण',
+  },
+  bdFarePayment: {
+    en: 'Fare and payment',
+    mr: 'भाडे आणि पेमेंट',
+    hi: 'किराया और भुगतान',
+  },
+  bdHandoverProof: {
+    en: 'Driver and handover proof',
+    mr: 'चालक आणि कार हस्तांतरण पुरावा',
+    hi: 'चालक और कार हैंडओवर प्रमाण',
+  },
+  bdHelp: {
+    en: 'Cancel or get help',
+    mr: 'रद्द करा किंवा मदत घ्या',
+    hi: 'रद्द करें या मदद लें',
+  },
+  bdHelpOnly: {
+    en: 'Get help',
+    mr: 'मदत घ्या',
+    hi: 'मदद लें',
+  },
+  wrMore: {
+    en: 'Add more feedback (optional)',
+    mr: 'अधिक अभिप्राय द्या (पर्यायी)',
+    hi: 'और फ़ीडबैक दें (वैकल्पिक)',
+  },
+  mdPastTitle: {
+    en: 'Booked before',
+    mr: 'यापूर्वी बुक केलेले',
+    hi: 'पहले बुक किए गए',
+  },
+  mdEmptyTitle: {
+    en: 'No drivers here yet',
+    mr: 'अजून कोणतेही चालक नाहीत',
+    hi: 'अभी कोई चालक नहीं',
+  },
+  mdEmptyBody: {
+    en: 'Drivers you book or save with the heart appear here, ready to book again.',
+    mr: 'तुम्ही बुक केलेले किंवा हार्टने सेव्ह केलेले चालक येथे दिसतील, पुन्हा बुक करण्यासाठी तयार.',
+    hi: 'आपके बुक किए या हार्ट से सेव किए गए चालक यहां दिखेंगे, दोबारा बुक करने के लिए तैयार।',
+  },
+  mdTrustedHint: {
+    en: 'Tap the heart on a driver to save them here.',
+    mr: 'चालकाला येथे सेव्ह करण्यासाठी हार्टवर टॅप करा.',
+    hi: 'चालक को यहां सेव करने के लिए हार्ट पर टैप करें।',
+  },
+  phBookingGroup: {
+    en: 'For booking',
+    mr: 'बुकिंगसाठी',
+    hi: 'बुकिंग के लिए',
+  },
+  phSafetyGroup: {
+    en: 'Trust and safety',
+    mr: 'विश्वास आणि सुरक्षा',
+    hi: 'भरोसा और सुरक्षा',
+  },
+  phAppGroup: {
+    en: 'App',
+    mr: 'अ‍ॅप',
+    hi: 'ऐप',
+  },
+  phGarageOne: {
+    en: '1 car',
+    mr: '1 कार',
+    hi: '1 कार',
+  },
+  phGarageCount: {
+    en: '{count} cars',
+    mr: '{count} कार',
+    hi: '{count} कारें',
+  },
+  phAdd: {
+    en: 'Add',
+    mr: 'जोडा',
+    hi: 'जोड़ें',
+  },
+  phSaved: {
+    en: 'Saved',
+    mr: 'सेव्ह केले',
+    hi: 'सेव है',
+  },
+  phSavedCount: {
+    en: '{count} saved',
+    mr: '{count} सेव्ह',
+    hi: '{count} सेव',
+  },
+  phVerification: {
+    en: 'Verification and badges',
+    mr: 'पडताळणी आणि बॅज',
+    hi: 'सत्यापन और बैज',
+  },
+  phSafetyRow: {
+    en: 'Emergency contacts',
+    mr: 'आपत्कालीन संपर्क',
+    hi: 'आपातकालीन संपर्क',
+  },
+  phAppearance: {
+    en: 'App appearance',
+    mr: 'अ‍ॅपचे स्वरूप',
+    hi: 'ऐप का रूप',
+  },
+  phLoadFailed: {
+    en: 'Could not load this. Check your connection and try again.',
+    mr: 'माहिती लोड झाली नाही. कनेक्शन तपासून पुन्हा प्रयत्न करा.',
+    hi: 'जानकारी लोड नहीं हुई। कनेक्शन जांचकर फिर कोशिश करें।',
+  },
+  uxRetry: {
+    en: 'Try again',
+    mr: 'पुन्हा प्रयत्न करा',
+    hi: 'फिर कोशिश करें',
   },
 };
 

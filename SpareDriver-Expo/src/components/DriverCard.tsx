@@ -3,12 +3,10 @@ import { View, StyleSheet, Pressable } from 'react-native';
 import { AppText as Text } from './AppText';
 import {
   BadgeCheck,
-  Briefcase,
   ChevronDown,
   ChevronUp,
   MapPin,
   ShieldCheck,
-  Sparkles,
   Star,
 } from 'lucide-react-native';
 import { theme } from '../theme';
@@ -24,11 +22,10 @@ import { getAdminMinRates, resolveDriverRateCard } from '../utils/rateCardUtils'
 import { useAppTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
 import { TripEstimate, estimateSubLabel } from '../utils/tripEstimate';
-import { TierPill, AiRecommendedPill } from './ReputationCard';
+import { AiRecommendedPill } from './ReputationCard';
 import { DriverSkillBadgesRow } from './DriverSkillBadgesRow';
 import { TrustPassportChip } from './DriverTrustPassportModal';
 import { OutstationClearedBadge } from './OutstationClearedBadge';
-import { buildReputationInput, computeReputation } from '../utils/reputationEngine';
 import { TransmissionType, VehicleType } from '../types';
 
 interface DriverCardProps {
@@ -73,12 +70,14 @@ export const DriverCard: React.FC<DriverCardProps> = ({
   const priceUnit = subLabel ? t(subLabel.key as any, subLabel.params) : t('perDay');
   const area = driver.baseLocation?.area || driver.serviceArea || '';
 
-  const reasonChips: string[] = driver.recommendationReasonDescriptors?.length
-    ? driver.recommendationReasonDescriptors.slice(0, 3).map(d => t(d.key as any, d.params))
-    : (driver.recommendationReasons || []).slice(0, 3);
-
   const selectAction = onSelect ?? onPress;
-  const reputationTier = computeReputation(buildReputationInput(driver)).tier;
+  const reviewCount = driver.reviewCount || 0;
+  const ratingText = `${getRatingLabel(driver, t('ratingNewLabel'))}${reviewCount > 0 ? ` (${reviewCount})` : ''}`;
+  const metaText = [
+    ratingText,
+    t('drv4_yearsValue', { years: driver.experienceYears || 0 }),
+    ...(driver.distanceKm !== undefined ? [t('drv4_kmValue', { km: driver.distanceKm })] : []),
+  ].join(' · ');
   const aiReason = driver.isAiRecommended && driver.aiReasonKey
     ? t(driver.aiReasonKey as any, driver.aiReasonParams)
     : '';
@@ -116,23 +115,9 @@ export const DriverCard: React.FC<DriverCardProps> = ({
           >
             {driver.name}
           </Text>
-          <View style={styles.pillRow}>
-            {isVerified && (
-              <View style={[styles.smallPill, { backgroundColor: colors.successSoft }]}>
-                <ShieldCheck size={12} color={colors.successSoftText} />
-                <Text style={[styles.smallPillText, { color: colors.successSoftText }]}>
-                  {t('verified')}
-                </Text>
-              </View>
-            )}
-            <TierPill tier={reputationTier} />
-            {driver.outstationCleared ? <OutstationClearedBadge /> : null}
-            <View style={[styles.smallPill, { backgroundColor: colors.surfaceSunken }]}>
-              <View style={[styles.availDot, { backgroundColor: colors.success }]} />
-              <Text style={[styles.smallPillText, { color: colors.textSecondary }]}>
-                {t('availableStatus')}
-              </Text>
-            </View>
+          <View style={styles.metaRow}>
+            <Star size={14} color={colors.starActive} fill={colors.starActive} />
+            <Text style={[styles.metaText, theme.tabularNums, { color: colors.textSecondary }]}>{metaText}</Text>
           </View>
         </View>
 
@@ -146,96 +131,21 @@ export const DriverCard: React.FC<DriverCardProps> = ({
         </View>
       </View>
 
-      {/* AI recommendation (max 2 per list) */}
-      {driver.isAiRecommended ? (
-        <View style={styles.aiRow}>
-          <AiRecommendedPill />
-          {aiReason ? (
-            <Text style={[styles.aiReason, { color: colors.textSecondary }]}>
-              {aiReason}
-            </Text>
-          ) : null}
-        </View>
-      ) : null}
-
-      {/* Match reasons */}
-      {reasonChips.length > 0 && (
-        <View style={styles.reasonsRow}>
-          <View style={[styles.reasonChip, { backgroundColor: colors.primarySoft }]}>
-            <Sparkles size={12} color={colors.primarySoftText} />
+      {/* Trust badges */}
+      <View style={styles.pillRow}>
+        {isVerified && (
+          <View style={[styles.smallPill, { backgroundColor: colors.successSoft }]}>
+            <ShieldCheck size={12} color={colors.successSoftText} />
+            <Text style={[styles.smallPillText, { color: colors.successSoftText }]}>{t('verified')}</Text>
           </View>
-          {reasonChips.map((reason, idx) => (
-            <View
-              key={`${driver.id}-reason-${idx}`}
-              style={[styles.reasonChip, { backgroundColor: colors.primarySoft }]}
-            >
-              <Text
-                style={[styles.reasonChipText, { color: colors.primarySoftText }]}
-              >
-                {reason}
-              </Text>
-            </View>
-          ))}
-        </View>
-      )}
-
-      {/* Metric tiles */}
-      <DriverSkillBadgesRow
-        skillProfile={driver.skillProfile}
-        endorsedBadges={driver.endorsedBadges}
-        carContext={carContext}
-        maxVisible={4}
-      />
-      <TrustPassportChip driverId={driver.id} driverName={driver.name} style={styles.passport} />
-      <View style={styles.metricsRow}>
-        <View style={[styles.metricTile, { backgroundColor: colors.surfaceSunken }]}>
-          <MapPin size={16} color={colors.primary} />
-          <Text style={[styles.metricValue, theme.tabularNums, { color: colors.textPrimary }]}>
-            {driver.distanceKm !== undefined
-              ? t('drv4_kmValue', { km: driver.distanceKm })
-              : t('drv4_notAvailableShort')}
-          </Text>
-          <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>
-            {t('drv4_distance')}
-          </Text>
-        </View>
-        <View style={[styles.metricTile, { backgroundColor: colors.surfaceSunken }]}>
-          <Star size={16} color={colors.starActive} fill={colors.starActive} />
-          <Text style={[styles.metricValue, theme.tabularNums, { color: colors.textPrimary }]}>
-            {getRatingLabel(driver, t('ratingNewLabel'))}
-            {(driver.reviewCount || 0) > 0 && (
-              <Text style={[styles.metricSub, { color: colors.textSecondary }]}>
-                {` (${driver.reviewCount})`}
-              </Text>
-            )}
-          </Text>
-          <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>
-            {(driver.reviewCount || 0) > 0 ? t('rating') : t('noReviewsYet')}
-          </Text>
-        </View>
-        <View style={[styles.metricTile, { backgroundColor: colors.surfaceSunken }]}>
-          <Briefcase size={16} color={colors.primary} />
-          <Text style={[styles.metricValue, theme.tabularNums, { color: colors.textPrimary }]}>
-            {t('drv4_yearsValue', { years: driver.experienceYears || 0 })}
-          </Text>
-          <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>
-            {t('drv4_experience')}
-          </Text>
-        </View>
+        )}
+        {driver.outstationCleared ? <OutstationClearedBadge /> : null}
+        {driver.isAiRecommended ? <AiRecommendedPill /> : null}
+        <TrustPassportChip driverId={driver.id} driverName={driver.name} />
       </View>
+      {aiReason ? <Text style={[styles.aiReason, { color: colors.textSecondary }]}>{aiReason}</Text> : null}
 
-      {area ? (
-        <View style={styles.areaRow}>
-          <MapPin size={12} color={colors.textSecondary} />
-          <Text style={[styles.areaText, { color: colors.textSecondary }]}>
-            {driver.distanceKm !== undefined
-              ? `${t('approxStraightLineDist', { km: driver.distanceKm })} · ${area}`
-              : area}
-          </Text>
-        </View>
-      ) : null}
-
-      {/* Fare accordion */}
+      {/* Fare, skills and area */}
       <Pressable
         onPress={() => setFareOpen(o => !o)}
         hitSlop={theme.hitSlop}
@@ -244,7 +154,7 @@ export const DriverCard: React.FC<DriverCardProps> = ({
         style={[styles.accordionHeader, { borderTopColor: colors.borderSubtle }]}
       >
         <Text style={[styles.accordionTitle, { color: colors.textPrimary }]}>
-          {t('fareBreakdownTitle')}
+          {t('dcDetails')}
         </Text>
         {fareOpen ? (
           <ChevronUp size={18} color={colors.textSecondary} />
@@ -278,6 +188,18 @@ export const DriverCard: React.FC<DriverCardProps> = ({
           <Text style={[styles.fareNote, { color: colors.textSecondary }]}>
             {t('drv4_fareEstimateNote')}
           </Text>
+          <DriverSkillBadgesRow
+            skillProfile={driver.skillProfile}
+            endorsedBadges={driver.endorsedBadges}
+            carContext={carContext}
+            maxVisible={6}
+          />
+          {area ? (
+            <View style={styles.areaRow}>
+              <MapPin size={12} color={colors.textSecondary} />
+              <Text style={[styles.areaText, { color: colors.textSecondary }]}>{area}</Text>
+            </View>
+          ) : null}
         </View>
       )}
 
@@ -346,8 +268,9 @@ const styles = StyleSheet.create({
   pillRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
+    alignItems: 'center',
     gap: theme.spacing.xs,
-    marginTop: theme.spacing.xs,
+    marginTop: theme.spacing.sm + 4,
   },
   smallPill: {
     flexDirection: 'row',
@@ -359,11 +282,6 @@ const styles = StyleSheet.create({
   },
   smallPillText: {
     ...theme.typography.micro,
-  },
-  availDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
   },
   pricePill: {
     flexShrink: 1,
@@ -381,60 +299,19 @@ const styles = StyleSheet.create({
     ...theme.typography.micro,
     textAlign: 'right',
   },
-  aiRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.spacing.sm,
-    marginTop: theme.spacing.md,
-  },
   aiReason: {
     ...theme.typography.small,
-    flex: 1,
-    minWidth: 0,
+    marginTop: theme.spacing.xs,
   },
-  reasonsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: theme.spacing.xs,
-    marginTop: theme.spacing.md,
-  },
-  reasonChip: {
+  metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    borderRadius: theme.radii.pill,
-    paddingHorizontal: theme.spacing.sm,
-    paddingVertical: 4,
-    maxWidth: '100%',
-  },
-  reasonChipText: {
-    ...theme.typography.micro,
-  },
-  passport: {
-    marginTop: theme.spacing.sm,
-  },
-  metricsRow: {
-    flexDirection: 'row',
-    gap: theme.spacing.sm,
-    marginTop: theme.spacing.md,
-  },
-  metricTile: {
-    flex: 1,
-    borderRadius: theme.radii.md,
-    paddingVertical: theme.spacing.sm,
-    paddingHorizontal: theme.spacing.sm,
-    gap: 2,
-  },
-  metricValue: {
-    ...theme.typography.label,
     marginTop: 2,
   },
-  metricSub: {
+  metaText: {
     ...theme.typography.small,
-  },
-  metricLabel: {
-    ...theme.typography.micro,
-    fontWeight: '500',
+    flex: 1,
   },
   areaRow: {
     flexDirection: 'row',

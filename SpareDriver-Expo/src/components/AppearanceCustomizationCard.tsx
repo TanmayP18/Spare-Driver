@@ -11,7 +11,7 @@ import { IconBadge } from './IconBadge';
 import { LanguageSelector } from './LanguageSelector';
 import { ThemeSelector } from './ThemeSelector';
 
-const FONT_LABELS: Record<FontPreset, string> = {
+export const FONT_LABELS: Record<FontPreset, string> = {
   modern: 'fontModern',
   editorial: 'fontEditorial',
   technical: 'fontTechnical',

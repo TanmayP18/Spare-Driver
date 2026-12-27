@@ -21,6 +21,7 @@ interface DriverSkillBadgesRowProps {
     transmission?: TransmissionType | null;
     vehicleType?: VehicleType | string | null;
   };
+  /** 0 hides the pills and leaves only the mismatch banner. */
   maxVisible?: number;
   showMismatchBanner?: boolean;
 }
@@ -39,13 +40,15 @@ export const DriverSkillBadgesRow: React.FC<DriverSkillBadgesRowProps> = ({
   const visibleIds = getVisibleDriverBadgeIds(skillProfile, { nonSmokerSuspended });
   const match = carContext ? evaluateCarDriverMatch(carContext, skillProfile) : null;
 
-  if (visibleIds.length === 0 && !(showMismatchBanner && match?.matchLevel === 'mismatch_warning')) {
+  const showPills = visibleIds.length > 0 && maxVisible > 0;
+
+  if (!showPills && !(showMismatchBanner && match?.matchLevel === 'mismatch_warning')) {
     return null;
   }
 
   return (
     <View style={styles.container}>
-      {visibleIds.length > 0 && (
+      {showPills && (
         <View style={styles.row}>
           {visibleIds.slice(0, maxVisible).map((id) => {
             const isEndorsed = endorsedBadges.includes(id);

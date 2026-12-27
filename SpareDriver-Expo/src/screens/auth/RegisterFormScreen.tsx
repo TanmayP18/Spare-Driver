@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { View, StyleSheet, Pressable } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { BackHandler, ScrollView, View, StyleSheet, Pressable } from 'react-native';
 import { AppText as Text, AppTextInput as TextInput } from '../../components/AppText';
 import { KeyboardAvoidingContainer, KeyboardAwareScrollView } from '../../components/KeyboardAwareScrollView';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -26,8 +26,6 @@ import {
 import { theme } from '../../theme';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { AuthService, mapEmailAuthError } from '../../services/authService';
-import { GradientSurface } from '../../components/GradientSurface';
-import { Logo } from '../../components/Logo';
 import { LanguageSelector } from '../../components/LanguageSelector';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAppTheme } from '../../context/ThemeContext';
@@ -39,6 +37,7 @@ import {
   MAX_COMPANY_FIELD_LENGTH,
   validateTravelCompanyOnboarding,
 } from '../../utils/travelCompanyUtils';
+import { useFocusEffect } from '@react-navigation/native';
 import { AuthInput, AuthErrorBanner } from './LoginScreen';
 import {
   OTP_LENGTH,
@@ -55,6 +54,15 @@ const ROLE_LABEL_KEYS: Record<string, string> = {
   travel_company: 'travelCompanyLabel',
 };
 
+type RegisterStep = 'contact' | 'driver' | 'company' | 'login';
+
+const STEP_TITLE_KEYS: Record<RegisterStep, string> = {
+  contact: 'regStepContact',
+  driver: 'regStepDriver',
+  company: 'regStepCompany',
+  login: 'regStepLogin',
+};
+
 export const RegisterFormScreen = ({ route, navigation, pendingGoogleUser }: any) => {
   const { role } = route.params;
   const googleUser = route.params?.googleUser || pendingGoogleUser || null;
@@ -63,6 +71,18 @@ export const RegisterFormScreen = ({ route, navigation, pendingGoogleUser }: any
     googleUser?.authProvider === 'google' || (!googleUser?.authProvider && Boolean(route.params?.googleUser));
   const isDriver = role === 'driver';
   const isCompany = role === 'travel_company';
+
+  // One short step at a time. Google sign-ups already have an email, so they skip the login step.
+  const steps: RegisterStep[] = [
+    'contact',
+    ...(isDriver ? (['driver'] as const) : []),
+    ...(isCompany ? (['company'] as const) : []),
+    ...(isProfileCompletion ? [] : (['login'] as const)),
+  ];
+  const [stepIndex, setStepIndex] = useState(0);
+  const step = steps[Math.min(stepIndex, steps.length - 1)];
+  const isLastStep = stepIndex >= steps.length - 1;
+  const scrollRef = useRef<ScrollView>(null);
 
   const [fullName, setFullName] = useState(googleUser?.displayName || '');
   const [email, setEmail] = useState(googleUser?.email || '');
@@ -167,6 +187,65 @@ export const RegisterFormScreen = ({ route, navigation, pendingGoogleUser }: any
       return;
     }
     setOtpErrorText(t(result.errorKey, { attempts: result.attemptsLeft ?? 0 }));
+  };
+
+  const goToStep = (index: number) => {
+    setError('');
+    setStepIndex(index);
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  };
+
+  const goBack = () => (stepIndex > 0 ? goToStep(stepIndex - 1) : navigation.goBack());
+
+  // The Android back button returns to the previous step instead of dropping the whole form.
+  useFocusEffect(
+    useCallback(() => {
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        if (stepIndex === 0) return false;
+        setError('');
+        setStepIndex(stepIndex - 1);
+        return true;
+      });
+      return () => sub.remove();
+    }, [stepIndex]),
+  );
+
+  /** Error for the fields on screen, or null. handleRegister checks everything again on submit. */
+  const getStepErrorKey = (): string | null => {
+    if (step === 'contact') {
+      if (!fullName.trim() || !phone) return 'fillAllRequired';
+      if (!/[a-zA-Z\u00C0-\u017F]/.test(fullName)) return 'nameAlphaReq';
+      if (!phoneVerified) return 'otpVerifyPhoneFirst';
+    }
+    if (step === 'driver') {
+      const years = Number.parseInt(experience.trim(), 10);
+      if (!Number.isFinite(years) || years < 0 || years > 60) return 'fillAllRequired';
+    }
+    if (step === 'company') {
+      const check = validateTravelCompanyOnboarding({
+        companyName,
+        contactPersonName: fullName.trim(),
+        cityArea,
+        fleetSize: Number(fleetSize),
+        docType,
+        docPhotoUri,
+      });
+      if (!check.valid) return check.errorKey;
+    }
+    return null;
+  };
+
+  const handlePrimary = () => {
+    if (isLastStep) {
+      handleRegister();
+      return;
+    }
+    const errorKey = getStepErrorKey();
+    if (errorKey) {
+      setError(t(errorKey));
+      return;
+    }
+    goToStep(stepIndex + 1);
   };
 
   const handleRegister = async () => {
@@ -291,7 +370,7 @@ export const RegisterFormScreen = ({ route, navigation, pendingGoogleUser }: any
       >
         <View style={styles.header}>
           <Pressable
-            onPress={() => navigation.goBack()}
+            onPress={goBack}
             hitSlop={theme.hitSlop}
             accessibilityRole="button"
             accessibilityLabel={t('back')}
@@ -303,14 +382,11 @@ export const RegisterFormScreen = ({ route, navigation, pendingGoogleUser }: any
         </View>
 
         <KeyboardAwareScrollView
+          ref={scrollRef}
           contentContainerStyle={styles.scroll}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <GradientSurface preset="hero" style={styles.brand}>
-            <Logo />
-            <Text style={[styles.brandTagline, { color: colors.textOnHeroMuted }]}>{t('authTagline')}</Text>
-          </GradientSurface>
           <View style={[styles.rolePill, { backgroundColor: pillBg }]}>
             <RoleIcon size={16} color={pillFg} />
             <Text style={[styles.rolePillText, { color: pillFg }]}>
@@ -326,7 +402,26 @@ export const RegisterFormScreen = ({ route, navigation, pendingGoogleUser }: any
               : t('createCustomerAccount')}
           </Text>
 
-          {isProfileCompletion && (
+          {steps.length > 1 ? (
+            <View style={styles.progress} testID="register-progress">
+              <View style={styles.progressBars}>
+                {steps.map((key, i) => (
+                  <View
+                    key={key}
+                    style={[
+                      styles.progressBar,
+                      { backgroundColor: i <= stepIndex ? colors.primary : colors.borderSubtle },
+                    ]}
+                  />
+                ))}
+              </View>
+              <Text style={[styles.progressText, { color: colors.textSecondary }]}>
+                {`${t('regStepOf', { current: stepIndex + 1, total: steps.length })} · ${t(STEP_TITLE_KEYS[step])}`}
+              </Text>
+            </View>
+          ) : null}
+
+          {isProfileCompletion && step === 'contact' && (
             <View style={[styles.infoCard, { backgroundColor: colors.surfaceTinted, borderColor: colors.borderSubtle }]}>
               <BadgeCheck size={20} color={colors.success} />
               <View style={styles.infoTextWrap}>
@@ -336,159 +431,143 @@ export const RegisterFormScreen = ({ route, navigation, pendingGoogleUser }: any
                 <Text style={[styles.infoBody, { color: colors.textSecondary }]}>
                   {isGoogleConnected ? t('completeGoogleProfileDesc') : t('completeAccountProfileDesc')}
                 </Text>
+                {email ? <Text style={[styles.infoBody, { color: colors.textPrimary }]}>{email}</Text> : null}
               </View>
             </View>
           )}
 
           <AuthErrorBanner message={error} />
 
-          {isCompany ? (
-            <AuthInput
-              label={t('tcCompanyName')}
-              icon={Building2}
-              placeholder={t('tcCompanyPlaceholder')}
-              value={companyName}
-              onChangeText={setCompanyName}
-              maxLength={MAX_COMPANY_FIELD_LENGTH}
-              testID="register-company-name"
-            />
-          ) : null}
-          <AuthInput
-            label={isCompany ? t('tcContactName') : t('fullName')}
-            icon={User}
-            placeholder={t('exampleNamePlaceholder')}
-            value={fullName}
-            onChangeText={setFullName}
-            autoComplete="name"
-            textContentType="name"
-          />
-          <AuthInput
-            label={t('email')}
-            icon={Mail}
-            placeholder={t('exampleEmailPlaceholder')}
-            value={email}
-            onChangeText={setEmail}
-            keyboardType="email-address"
-            autoCapitalize="none"
-            editable={!isProfileCompletion}
-          />
-          <AuthInput
-            label={t('mobileNumber')}
-            icon={Phone}
-            prefixText="+91"
-            placeholder="9876543210"
-            value={phone.replace(/^\+91/, '')}
-            onChangeText={handlePhoneChange}
-            keyboardType="phone-pad"
-            maxLength={10}
-            testID="register-phone-input"
-          />
+          {step === 'contact' ? (
+            <>
+              <AuthInput
+                label={isCompany ? t('tcContactName') : t('fullName')}
+                icon={User}
+                placeholder={t('exampleNamePlaceholder')}
+                value={fullName}
+                onChangeText={setFullName}
+                autoComplete="name"
+                textContentType="name"
+              />
+              <AuthInput
+                label={t('mobileNumber')}
+                icon={Phone}
+                prefixText="+91"
+                placeholder="9876543210"
+                value={phone.replace(/^\+91/, '')}
+                onChangeText={handlePhoneChange}
+                keyboardType="phone-pad"
+                maxLength={10}
+                testID="register-phone-input"
+              />
 
-          <View
-            testID="register-otp-section"
-            style={[styles.otpCard, { backgroundColor: colors.surfaceSunken, borderColor: colors.borderSubtle }]}
-          >
-            {phoneVerified ? (
               <View
-                testID="register-phone-verified-pill"
-                style={[styles.verifiedPill, { backgroundColor: colors.successSoft }]}
+                testID="register-otp-section"
+                style={[styles.otpCard, { backgroundColor: colors.surfaceSunken, borderColor: colors.borderSubtle }]}
               >
-                <CheckCircle2 size={16} color={colors.successSoftText} />
-                <Text style={[styles.verifiedPillText, { color: colors.successSoftText }]}>
-                  {t('otpVerifiedPill')}
-                </Text>
-              </View>
-            ) : (
-              <>
-                <View style={styles.otpHeader}>
-                  <ShieldCheck size={18} color={colors.primarySoftText} />
-                  <Text style={[styles.otpTitle, { color: colors.textPrimary }]}>{t('otpSectionTitle')}</Text>
-                </View>
-                <Text style={[styles.otpSub, { color: colors.textSecondary }]}>{t('otpSectionSub')}</Text>
-
-                <PrimaryButton
-                  title={
-                    !otpSent
-                      ? t('otpSendCta')
-                      : resendSecondsLeft > 0
-                        ? t('otpResendIn', { seconds: resendSecondsLeft })
-                        : t('otpResendCta')
-                  }
-                  onPress={handleSendOtp}
-                  loading={otpSending}
-                  disabled={otpSending || !phoneIsValid || resendSecondsLeft > 0}
-                  variant="outline"
-                  size="md"
-                  icon={Send}
-                  fullWidth
-                  testID="register-send-otp"
-                />
-
-                {otpSent && otpDeliveredVia === 'notification' ? (
-                  <View style={[styles.otpNotice, { backgroundColor: colors.infoSoft }]}>
-                    <Bell size={16} color={colors.infoSoftText} />
-                    <Text style={[styles.otpNoticeText, { color: colors.infoSoftText }]}>{t('otpHintNotification')}</Text>
-                  </View>
-                ) : null}
-
-                {otpSent && otpDeliveredVia === 'fallback' && otpFallbackCode ? (
-                  <View testID="register-otp-fallback" style={[styles.otpNotice, { backgroundColor: colors.warningSoft }]}>
-                    <Info size={16} color={colors.warningSoftText} />
-                    <Text style={[styles.otpNoticeText, { color: colors.warningSoftText }]}>
-                      {t('otpFallbackNotice', { code: otpFallbackCode })}
+                {phoneVerified ? (
+                  <View
+                    testID="register-phone-verified-pill"
+                    style={[styles.verifiedPill, { backgroundColor: colors.successSoft }]}
+                  >
+                    <CheckCircle2 size={16} color={colors.successSoftText} />
+                    <Text style={[styles.verifiedPillText, { color: colors.successSoftText }]}>
+                      {t('otpVerifiedPill')}
                     </Text>
                   </View>
-                ) : null}
-
-                {otpSent ? (
+                ) : (
                   <>
-                    <Text style={[styles.otpLabel, { color: colors.textSecondary }]}>{t('otpCodeLabel')}</Text>
-                    <View
-                      style={[
-                        styles.otpInputRow,
-                        { backgroundColor: colors.inputBackground, borderColor: colors.borderSubtle },
-                      ]}
-                    >
-                      <KeyRound size={20} color={colors.textSecondary} />
-                      <TextInput
-                        testID="register-otp-input"
-                        value={otpCode}
-                        onChangeText={text => setOtpCode(text.replace(/[^0-9]/g, '').slice(0, OTP_LENGTH))}
-                        keyboardType="number-pad"
-                        maxLength={OTP_LENGTH}
-                        placeholder={t('otpCodePlaceholder')}
-                        placeholderTextColor={colors.inputPlaceholder}
-                        accessibilityLabel={t('otpCodeLabel')}
-                        textContentType="oneTimeCode"
-                        autoComplete="sms-otp"
-                        returnKeyType="done"
-                        onSubmitEditing={handleVerifyOtp}
-                        style={[styles.otpInput, theme.tabularNums, { color: colors.inputText }]}
-                      />
+                    <View style={styles.otpHeader}>
+                      <ShieldCheck size={18} color={colors.primarySoftText} />
+                      <Text style={[styles.otpTitle, { color: colors.textPrimary }]}>{t('otpSectionTitle')}</Text>
                     </View>
+                    <Text style={[styles.otpSub, { color: colors.textSecondary }]}>{t('otpSectionSub')}</Text>
+
                     <PrimaryButton
-                      title={t('otpVerifyCta')}
-                      onPress={handleVerifyOtp}
-                      disabled={otpCode.length !== OTP_LENGTH}
+                      title={
+                        !otpSent
+                          ? t('otpSendCta')
+                          : resendSecondsLeft > 0
+                            ? t('otpResendIn', { seconds: resendSecondsLeft })
+                            : t('otpResendCta')
+                      }
+                      onPress={handleSendOtp}
+                      loading={otpSending}
+                      disabled={otpSending || !phoneIsValid || resendSecondsLeft > 0}
+                      variant="outline"
                       size="md"
-                      icon={CheckCircle2}
+                      icon={Send}
                       fullWidth
-                      testID="register-verify-otp"
+                      testID="register-send-otp"
                     />
+
+                    {otpSent && otpDeliveredVia === 'notification' ? (
+                      <View style={[styles.otpNotice, { backgroundColor: colors.infoSoft }]}>
+                        <Bell size={16} color={colors.infoSoftText} />
+                        <Text style={[styles.otpNoticeText, { color: colors.infoSoftText }]}>{t('otpHintNotification')}</Text>
+                      </View>
+                    ) : null}
+
+                    {otpSent && otpDeliveredVia === 'fallback' && otpFallbackCode ? (
+                      <View testID="register-otp-fallback" style={[styles.otpNotice, { backgroundColor: colors.warningSoft }]}>
+                        <Info size={16} color={colors.warningSoftText} />
+                        <Text style={[styles.otpNoticeText, { color: colors.warningSoftText }]}>
+                          {t('otpFallbackNotice', { code: otpFallbackCode })}
+                        </Text>
+                      </View>
+                    ) : null}
+
+                    {otpSent ? (
+                      <>
+                        <Text style={[styles.otpLabel, { color: colors.textSecondary }]}>{t('otpCodeLabel')}</Text>
+                        <View
+                          style={[
+                            styles.otpInputRow,
+                            { backgroundColor: colors.inputBackground, borderColor: colors.borderSubtle },
+                          ]}
+                        >
+                          <KeyRound size={20} color={colors.textSecondary} />
+                          <TextInput
+                            testID="register-otp-input"
+                            value={otpCode}
+                            onChangeText={text => setOtpCode(text.replace(/[^0-9]/g, '').slice(0, OTP_LENGTH))}
+                            keyboardType="number-pad"
+                            maxLength={OTP_LENGTH}
+                            placeholder={t('otpCodePlaceholder')}
+                            placeholderTextColor={colors.inputPlaceholder}
+                            accessibilityLabel={t('otpCodeLabel')}
+                            textContentType="oneTimeCode"
+                            autoComplete="sms-otp"
+                            returnKeyType="done"
+                            onSubmitEditing={handleVerifyOtp}
+                            style={[styles.otpInput, theme.tabularNums, { color: colors.inputText }]}
+                          />
+                        </View>
+                        <PrimaryButton
+                          title={t('otpVerifyCta')}
+                          onPress={handleVerifyOtp}
+                          disabled={otpCode.length !== OTP_LENGTH}
+                          size="md"
+                          icon={CheckCircle2}
+                          fullWidth
+                          testID="register-verify-otp"
+                        />
+                      </>
+                    ) : null}
+
+                    {otpErrorText ? (
+                      <View style={styles.otpErrorRow}>
+                        <AlertCircle size={16} color={colors.danger} />
+                        <Text style={[styles.otpErrorText, { color: colors.danger }]}>{otpErrorText}</Text>
+                      </View>
+                    ) : null}
                   </>
-                ) : null}
+                )}
+              </View>
+            </>
+          ) : null}
 
-                {otpErrorText ? (
-                  <View style={styles.otpErrorRow}>
-                    <AlertCircle size={16} color={colors.danger} />
-                    <Text style={[styles.otpErrorText, { color: colors.danger }]}>{otpErrorText}</Text>
-                  </View>
-                ) : null}
-              </>
-            )}
-          </View>
-
-          {isDriver && (
+          {step === 'driver' && (
             <>
               <AuthInput
                 label={t('yearsOfExp')}
@@ -520,8 +599,17 @@ export const RegisterFormScreen = ({ route, navigation, pendingGoogleUser }: any
             </>
           )}
 
-          {isCompany && (
+          {step === 'company' && (
             <>
+                <AuthInput
+                label={t('tcCompanyName')}
+                icon={Building2}
+                placeholder={t('tcCompanyPlaceholder')}
+                value={companyName}
+                onChangeText={setCompanyName}
+                maxLength={MAX_COMPANY_FIELD_LENGTH}
+                testID="register-company-name"
+              />
               <AuthInput
                 label={t('tcCity')}
                 icon={MapPin}
@@ -550,8 +638,19 @@ export const RegisterFormScreen = ({ route, navigation, pendingGoogleUser }: any
             </>
           )}
 
-          {!isProfileCompletion && (
+          {step === 'login' && (
             <>
+              <AuthInput
+                label={t('email')}
+                icon={Mail}
+                placeholder={t('exampleEmailPlaceholder')}
+                value={email}
+                onChangeText={setEmail}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoComplete="email"
+                textContentType="emailAddress"
+              />
               <AuthInput
                 label={t('password')}
                 icon={Lock}
@@ -574,18 +673,24 @@ export const RegisterFormScreen = ({ route, navigation, pendingGoogleUser }: any
           )}
 
           <PrimaryButton
-            title={loading ? t('loading') : isProfileCompletion ? t('finishSetup') : t('signUp')}
-            onPress={handleRegister}
+            title={
+              loading
+                ? t('loading')
+                : !isLastStep
+                ? t('uxContinue')
+                : isProfileCompletion
+                ? t('finishSetup')
+                : t('signUp')
+            }
+            onPress={handlePrimary}
             loading={loading}
             disabled={loading || !phoneVerified}
             size="lg"
             fullWidth
             style={styles.btn}
+            testID="register-primary"
           />
 
-          <Pressable onPress={() => navigation.goBack()} hitSlop={theme.hitSlop} accessibilityRole="link" style={styles.backLink}>
-            <Text style={[styles.linkText, { color: colors.primarySoftText }]}>{t('backToLogin')}</Text>
-          </Pressable>
         </KeyboardAwareScrollView>
       </KeyboardAvoidingContainer>
     </SafeAreaView>
@@ -593,9 +698,11 @@ export const RegisterFormScreen = ({ route, navigation, pendingGoogleUser }: any
 };
 
 const styles = StyleSheet.create({
-  brand: { alignItems: 'center', padding: theme.spacing.md, marginBottom: theme.spacing.lg },
-  brandTagline: { ...theme.typography.small, textAlign: 'center', marginTop: theme.spacing.sm },
   container: { flex: 1 },
+  progress: { marginBottom: theme.spacing.md },
+  progressBars: { flexDirection: 'row', gap: theme.spacing.xs, marginBottom: theme.spacing.sm },
+  progressBar: { flex: 1, height: 4, borderRadius: theme.radii.pill },
+  progressText: { ...theme.typography.label },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -678,6 +785,4 @@ const styles = StyleSheet.create({
     borderRadius: theme.radii.pill,
   },
   verifiedPillText: { ...theme.typography.label },
-  backLink: { alignSelf: 'center', marginTop: theme.spacing.lg, paddingVertical: theme.spacing.xs },
-  linkText: { ...theme.typography.label },
 });

@@ -11,8 +11,10 @@ import {
   Clock,
   FileText,
   Info,
+  LucideIcon,
   MapPin,
   RefreshCw,
+  Route,
   ShieldCheck,
   Star,
 } from 'lucide-react-native';
@@ -29,7 +31,7 @@ import {
   calculateHybridBookingBreakdown,
   formatCurrency,
 } from '../../utils/pricingUtils';
-import { buildDriverRateCardSnapshot, resolveDriverRateCard, getAdminMinRates } from '../../utils/rateCardUtils';
+import { buildDriverRateCardSnapshot, } from '../../utils/rateCardUtils';
 import { RateCardService } from '../../services/rateCardService';
 import { StandardRateCard, TransmissionType, TripDirection, TripLocation, VehicleType } from '../../types';
 import { FareBreakdownRows, UpfrontPaymentBreakdown, getVehicleLabelKey } from '../../components/FareBreakdownRows';
@@ -147,16 +149,7 @@ export const BookingReview = ({ route, navigation }: any) => {
 
   const carRegistrationNumber: string | undefined = searchParams.carRegistrationNumber || undefined;
 
-  const resolvedDriverRates = resolveDriverRateCard(driver, getAdminMinRates(rateCard));
   const driverRateSnapshot = buildDriverRateCardSnapshot(driver, rateCard);
-
-  let applicableDailyRate = isOutstation
-    ? resolvedDriverRates.outstation
-    : resolvedDriverRates.local;
-
-  if (daysCount > 1) {
-    applicableDailyRate = resolvedDriverRates.multiDay;
-  }
 
   const breakdown = calculateHybridBookingBreakdown({
     tripType: searchParams.tripType || 'local',
@@ -369,28 +362,35 @@ export const BookingReview = ({ route, navigation }: any) => {
   const destinationText =
     destinationPlace?.address || searchParams.destination || (isOutstation ? t('outstation') : t('localWithinCity'));
 
-  const summaryRows: { label: string; value: string }[] = [
-    { label: t('tripType'), value: isOutstation ? t('outstation') : t('localWithinCity') },
-    { label: t('tripDirectionLabel'), value: tripDirection === 'one_way' ? t('oneWayOption') : t('roundTripOption') },
+  const transmissionText = transmission === 'automatic' ? t('autoTransmission') : t('manualTransmission');
+  const summaryRows: { label: string; value: string; icon?: LucideIcon }[] = [
+    {
+      label: t('tripType'),
+      value: `${isOutstation ? t('outstation') : t('localWithinCity')} · ${
+        tripDirection === 'one_way' ? t('oneWayOption') : t('roundTripOption')
+      }`,
+      icon: Route,
+    },
     {
       label: t('vehicleTypeLabel'),
-      value: carModel
-        ? `${carModel} · ${transmission === 'automatic' ? t('autoTransmission') : t('manualTransmission')}`
-        : `${t(getVehicleLabelKey(vehicleType))} (${transmission === 'automatic' ? t('autoTransmission') : t('manualTransmission')})`,
+      value: `${carModel || t(getVehicleLabelKey(vehicleType))} · ${transmissionText}`,
+      icon: Car,
     },
     ...(carRegistrationNumber ? [{ label: t('carNumberLabel'), value: carRegistrationNumber }] : []),
-    { label: t('schedule'), value: scheduleText },
-    { label: t('startTime'), value: searchParams.time || '09:00 AM' },
+    { label: t('schedule'), value: `${scheduleText} · ${searchParams.time || '09:00 AM'}`, icon: CalendarDays },
   ];
   if (searchParams.estimatedReturnTime) {
-    summaryRows.push({ label: t('estimatedReturnTime'), value: searchParams.estimatedReturnTime });
+    summaryRows.push({ label: t('estimatedReturnTime'), value: searchParams.estimatedReturnTime, icon: Clock });
   }
   if (resolvedDistanceKm !== undefined) {
     summaryRows.push({ label: t('roadDistanceLabel'), value: t('approxKm', { km: resolvedDistanceKm }) });
   }
 
-  if (isFleetBooking && bookingMode === 'guardian' && guardianDetails) {
-    summaryRows.push({ label: t('fdEndClient'), value: guardianDetails.passengerName });
+  if (bookingMode === 'guardian' && guardianDetails) {
+    summaryRows.push({
+      label: t(isFleetBooking ? 'fdEndClient' : 'brPassenger'),
+      value: guardianDetails.passengerName,
+    });
   }
 
   const ctaTitle =
@@ -431,33 +431,24 @@ export const BookingReview = ({ route, navigation }: any) => {
               </View>
             </View>
           </View>
-          <View style={[styles.rateStrip, { backgroundColor: colors.primarySoft }]}>
-            <Text style={[styles.rateLabel, { color: colors.primarySoftText }]}>
-              {t('basicRatePerDay')} ({isOutstation ? t('outstation') : t('localWithinCity')})
-            </Text>
-            <Text style={[styles.rateValue, { color: colors.primarySoftText }]}>
-              {formatCurrency(applicableDailyRate)}/{t('day') || 'day'}
-            </Text>
-          </View>
           {driver.customTerms ? (
             <View style={styles.termsRow}>
               <FileText size={14} color={colors.textSecondary} />
               <Text style={[styles.termsText, { color: colors.textSecondary }]}>{driver.customTerms}</Text>
             </View>
           ) : null}
-          <View style={{ marginTop: theme.spacing.sm }}>
-            <DriverSkillBadgesRow
-              skillProfile={driver.skillProfile}
-              endorsedBadges={driver.endorsedBadges}
-              carContext={{ carModel, transmission, vehicleType }}
-              showMismatchBanner
-              maxVisible={6}
-            />
-          </View>
+          {/* Only the warning when this driver does not match the car; the badges are on the profile. */}
+          <DriverSkillBadgesRow
+            skillProfile={driver.skillProfile}
+            endorsedBadges={driver.endorsedBadges}
+            carContext={{ carModel, transmission, vehicleType }}
+            showMismatchBanner
+            maxVisible={0}
+          />
         </AppCard>
 
-        {/* Route card */}
-        <SectionHeader title={t('bk5_routeTitle')} />
+        {/* Trip: route, car and time in one card */}
+        <SectionHeader title={t('tripSummary')} />
         <AppCard variant="elevated" padding="md" style={styles.cardGap}>
           <View style={styles.routeItem}>
             <View style={styles.routeIconCol}>
@@ -501,35 +492,26 @@ export const BookingReview = ({ route, navigation }: any) => {
             </View>
           </View>
 
-        </AppCard>
-
-        {/* Trip summary */}
-        <SectionHeader title={t('tripSummary')} />
-        <AppCard variant="outlined" padding="md" style={styles.cardGap}>
-          {summaryRows.map((row, idx) => (
-            <View
-              key={row.label}
-              style={[
-                styles.summaryRow,
-                idx < summaryRows.length - 1 && {
-                  borderBottomColor: colors.borderSubtle,
-                  borderBottomWidth: StyleSheet.hairlineWidth,
-                },
-              ]}
-            >
-              <View style={styles.summaryLabelWrap}>
-                {idx === 2 ? (
-                  <Car size={14} color={colors.textSecondary} />
-                ) : idx === 3 ? (
-                  <CalendarDays size={14} color={colors.textSecondary} />
-                ) : idx === 4 ? (
-                  <Clock size={14} color={colors.textSecondary} />
-                ) : null}
-                <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>{row.label}</Text>
+          <View style={[styles.summaryBlock, { borderTopColor: colors.borderSubtle }]}>
+            {summaryRows.map((row, idx) => (
+              <View
+                key={row.label}
+                style={[
+                  styles.summaryRow,
+                  idx < summaryRows.length - 1 && {
+                    borderBottomColor: colors.borderSubtle,
+                    borderBottomWidth: StyleSheet.hairlineWidth,
+                  },
+                ]}
+              >
+                <View style={styles.summaryLabelWrap}>
+                  {row.icon ? <row.icon size={14} color={colors.textSecondary} /> : null}
+                  <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>{row.label}</Text>
+                </View>
+                <Text style={[styles.summaryValue, { color: colors.textPrimary }]}>{row.value}</Text>
               </View>
-              <Text style={[styles.summaryValue, { color: colors.textPrimary }]}>{row.value}</Text>
-            </View>
-          ))}
+            ))}
+          </View>
         </AppCard>
 
         {/* Feature 7: Upfront Outstation & Halt Agreement */}
@@ -544,7 +526,7 @@ export const BookingReview = ({ route, navigation }: any) => {
         )}
 
         {/* Fare */}
-        <SectionHeader title={t('estimatedIndicativeAmount')} />
+        <SectionHeader title={t('fareBreakdownTitle')} />
         <AppCard variant="elevated" padding="md" style={styles.cardGap}>
           <FareBreakdownRows
             t={t}
@@ -571,10 +553,6 @@ export const BookingReview = ({ route, navigation }: any) => {
             <Text style={[styles.totalLabel, { color: colors.textPrimary }]}>{t('estimatedIndicativeAmount')}</Text>
             <Text style={[styles.totalValue, { color: colors.primary }]}>{formatCurrency(estimatedCost)}</Text>
           </View>
-          <Text style={[styles.totalSplit, { color: colors.textSecondary }]}>
-            {`${t('baseDriverWageLabel')}: ${formatCurrency(breakdown.baseDriverWage)}${breakdown.fixedAddonsTotal > 0 ? ` + ${t('fixedAllowancesTotalLabel')}: ${formatCurrency(breakdown.fixedAddonsTotal)}` : ''}`}
-          </Text>
-
           <UpfrontPaymentBreakdown
             t={t}
             audience="customer"
@@ -604,15 +582,15 @@ export const BookingReview = ({ route, navigation }: any) => {
           </View>
         </View>
 
-        <View style={[styles.banner, { backgroundColor: colors.successSoft }]} testID="priority-backup-note">
-          <RefreshCw size={18} color={colors.successSoftText} />
-          <View style={styles.flex}>
-            <Text style={[styles.bannerTitle, { color: colors.successSoftText }]}>{t('backupTitle')}</Text>
-            <Text style={[styles.bannerBody, { color: colors.successSoftText }]}>{t('backupAssurance')}</Text>
+        <ProtectedBookingStrip style={styles.cardGap}>
+          <View style={styles.backupRow} testID="priority-backup-note">
+            <RefreshCw size={16} color={colors.successSoftText} />
+            <View style={styles.flex}>
+              <Text style={[styles.bannerTitle, { color: colors.successSoftText }]}>{t('backupTitle')}</Text>
+              <Text style={[styles.bannerBody, { color: colors.successSoftText }]}>{t('backupAssurance')}</Text>
+            </View>
           </View>
-        </View>
-
-        <ProtectedBookingStrip style={styles.cardGap} />
+        </ProtectedBookingStrip>
 
         <View style={styles.disclaimerRow}>
           <Info size={14} color={colors.textSecondary} />
@@ -676,19 +654,26 @@ export const BookingReview = ({ route, navigation }: any) => {
           makeShadow(2, colors.shadow),
         ]}
       >
-        <View style={styles.footerTotal}>
-          <Text style={[styles.footerLabel, { color: colors.textSecondary }]}>
-            {t('estimatedIndicativeAmount')}
+        {termsAccepted ? null : (
+          <Text style={[styles.footerHint, { color: colors.textSecondary }]} testID="consent-hint">
+            {t('termsConsentRequiredBody')}
           </Text>
-          <Text style={[styles.footerValue, { color: colors.textPrimary }]}>{formatCurrency(estimatedCost)}</Text>
+        )}
+        <View style={styles.footerRow}>
+          <View style={styles.footerTotal}>
+            <Text style={[styles.footerLabel, { color: colors.textSecondary }]}>
+              {t('estimatedIndicativeAmount')}
+            </Text>
+            <Text style={[styles.footerValue, { color: colors.textPrimary }]}>{formatCurrency(estimatedCost)}</Text>
+          </View>
+          <PrimaryButton
+            title={ctaTitle}
+            onPress={handleRequest}
+            disabled={submitting || completedTrips === undefined || !termsAccepted || (isCarDrop && (!carDropDocsChecked || !carDropNonBaileeChecked))}
+            loading={submitting}
+            style={styles.footerBtn}
+          />
         </View>
-        <PrimaryButton
-          title={ctaTitle}
-          onPress={handleRequest}
-          disabled={submitting || completedTrips === undefined || !termsAccepted || (isCarDrop && (!carDropDocsChecked || !carDropNonBaileeChecked))}
-          loading={submitting}
-          style={styles.footerBtn}
-        />
       </View>
     </View>
   );
@@ -696,6 +681,9 @@ export const BookingReview = ({ route, navigation }: any) => {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  summaryBlock: { borderTopWidth: StyleSheet.hairlineWidth, marginTop: theme.spacing.sm, paddingTop: theme.spacing.xs },
+  backupRow: { flexDirection: 'row', gap: theme.spacing.sm },
+  footerHint: { ...theme.typography.small, marginBottom: theme.spacing.sm },
   flex: { flex: 1 },
   content: { padding: theme.spacing.md, paddingBottom: theme.spacing.xl },
   cardGap: { marginBottom: theme.spacing.lg },
@@ -713,17 +701,6 @@ const styles = StyleSheet.create({
     borderRadius: theme.radii.pill,
   },
   verifiedText: { ...theme.typography.micro },
-  rateStrip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.spacing.sm,
-    marginTop: theme.spacing.md,
-    paddingHorizontal: theme.spacing.md,
-    paddingVertical: theme.spacing.sm,
-    borderRadius: theme.radii.md,
-  },
-  rateLabel: { ...theme.typography.small, flex: 1 },
-  rateValue: { ...theme.typography.label, ...theme.tabularNums, flexShrink: 0 },
   termsRow: { flexDirection: 'row', gap: theme.spacing.sm, marginTop: theme.spacing.md, alignItems: 'flex-start' },
   termsText: { ...theme.typography.small, flex: 1, fontStyle: 'italic' },
   routeItem: { flexDirection: 'row', alignItems: 'flex-start' },
@@ -742,17 +719,6 @@ const styles = StyleSheet.create({
   routeTextColLast: { flex: 1 },
   routeLabel: { ...theme.typography.micro, textTransform: 'uppercase', marginBottom: theme.spacing.xxs },
   routeAddress: { ...theme.typography.bodyMd },
-  distanceRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.spacing.sm,
-    marginTop: theme.spacing.md,
-    padding: theme.spacing.sm,
-    borderRadius: theme.radii.md,
-  },
-  distanceLabel: { ...theme.typography.small },
-  distanceNote: { ...theme.typography.micro, marginTop: theme.spacing.xxs },
-  distanceValue: { ...theme.typography.label, ...theme.tabularNums, flexShrink: 0 },
   summaryRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -779,7 +745,6 @@ const styles = StyleSheet.create({
   },
   totalLabel: { ...theme.typography.label, flex: 1 },
   totalValue: { ...theme.typography.heading, ...theme.tabularNums, flexShrink: 0 },
-  totalSplit: { ...theme.typography.micro, marginTop: theme.spacing.xs },
   loyalty: { marginTop: theme.spacing.sm },
   escrowNote: { ...theme.typography.micro, marginTop: theme.spacing.sm },
   banner: {
@@ -793,10 +758,8 @@ const styles = StyleSheet.create({
   bannerBody: { ...theme.typography.small },
   disclaimerRow: { flexDirection: 'row', gap: theme.spacing.sm, alignItems: 'flex-start' },
   disclaimer: { ...theme.typography.micro, flex: 1 },
+  footerRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md },
   footer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.spacing.md,
     paddingHorizontal: theme.spacing.md,
     paddingTop: theme.spacing.sm,
     borderTopWidth: StyleSheet.hairlineWidth,

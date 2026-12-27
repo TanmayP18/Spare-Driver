@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getAuth } from '@react-native-firebase/auth';
 import {
   AlertTriangle,
+  BadgeCheck,
   Building2,
   CalendarDays,
   Car,
@@ -15,6 +16,7 @@ import {
   Flag,
   Hourglass,
   KeyRound,
+  LifeBuoy,
   Lock,
   MapPin,
   MessageCircle,
@@ -41,9 +43,9 @@ import { EmergencyShareCard } from '../../components/EmergencyShareCard';
 import { PreTripHandoverGateCard } from '../../components/PreTripHandoverGateCard';
 import { SafeArrivalCard } from '../../components/SafeArrivalCard';
 import { resolveTripStartedAt } from '../../utils/liveTripMeterUtils';
+import { CollapsibleCard } from '../../components/CollapsibleCard';
 import { AppCard } from '../../components/AppCard';
 import { IconBadge } from '../../components/IconBadge';
-import { SectionHeader } from '../../components/SectionHeader';
 import { BottomSheetModal } from '../../components/BottomSheetModal';
 import { SheetScrollView } from '../../components/KeyboardAwareScrollView';
 import { StatusBadge } from '../../components/StatusBadge';
@@ -96,7 +98,6 @@ import { getPriorityRequestState } from '../../utils/preferredDriversUtils';
 import { isBlindReviewRevealed, isTripEligibleForReviewAndReputation } from '../../utils/twoWayReviewUtils';
 import { isHaltAgreementLocked } from '../../utils/haltAgreementUtils';
 import { buildWhatsAppDeepLink, buildWhatsAppShareText } from '../../utils/bookingModeUtils';
-import { buildLiveTrackingUrl } from '../../utils/liveTrackingUtils';
 import { TRAVEL_VOLUME_WAIVER_REASON } from '../../utils/travelCompanyUtils';
 import { CalendarPlus } from 'lucide-react-native';
 
@@ -752,13 +753,9 @@ export const BookingDetails = ({ route, navigation }: any) => {
     }
   };
 
-  const openSafety = () => {
-    if (booking.status === 'in_progress') {
-      setMidTripCancelMode('safety');
-      setShowMidTripCancelModal(true);
-    } else {
-      handleReport();
-    }
+  const openSafetyEscalation = () => {
+    setMidTripCancelMode('safety');
+    setShowMidTripCancelModal(true);
   };
 
   // Escrow terms (used by the awaiting-payment card and the status hero countdown)
@@ -789,6 +786,10 @@ export const BookingDetails = ({ route, navigation }: any) => {
   const extHistory = Array.isArray(booking.extensionHistory) ? booking.extensionHistory : [];
   const isTripActive = booking.status === 'in_progress';
   const showStartVerification = isStartPending || isTripActive;
+  // The selfie and handover stay open until the customer has confirmed them, then become proof.
+  const showVerificationNow =
+    isStartPending || (isTripActive && Boolean(booking.preTripHandover) && !booking.preTripCustomerConfirmation?.confirmed);
+  const isNegotiationStage = ['requested', 'negotiating'].includes(booking.status) || isOfferPending;
   const handoverBlocksStart = Boolean(booking.preTripHandover) && !handoverChecked;
   const carSummary =
     formatCarModelWithTransmission(
@@ -870,48 +871,20 @@ export const BookingDetails = ({ route, navigation }: any) => {
 
           <InfoRow icon={CalendarDays} label={t('schedule')} value={dateSpanDisplay} />
           <InfoRow icon={Clock} label={t('startTime')} value={booking.estimatedPickupTime || booking.startTime} />
-          {booking.estimatedReturnTime ? (
-            <InfoRow icon={Hourglass} label={t('estimatedReturnTime')} value={booking.estimatedReturnTime} />
-          ) : null}
-          {booking.tripDirection ? (
-            <InfoRow
-              icon={RefreshCw}
-              label={t('tripDirectionLabel')}
-              value={booking.tripDirection === 'one_way' ? t('oneWayOption') : t('roundTripOption')}
-            />
-          ) : null}
-          {booking.vehicleType ? (
-            <InfoRow
-              icon={Car}
-              label={t('vehicleTypeLabel')}
-              value={
-                formatCarModelWithTransmission(booking.carModel, booking.transmission ? (booking.transmission === 'automatic' ? t('autoTransmission') : t('manualTransmission')) : '') ??
-                `${t(getVehicleLabelKey(booking.vehicleType))}${
-                  booking.transmission
-                    ? ` (${booking.transmission ==='automatic' ? t('autoTransmission') : t('manualTransmission')})`
-                    : ''
-                }`
-              }
-            />
-          ) : null}
-          {booking.carRegistrationNumber ? (
-            <InfoRow icon={Car} label={t('carNumberLabel')} value={booking.carRegistrationNumber} />
-          ) : null}
-          {booking.distanceKm ? (
-            <InfoRow icon={MapPin} label={t('roadDistanceLabel')} value={`${booking.distanceKm} km`} />
-          ) : null}
-          {booking.foodArrangement === 'provided_by_customer' ? (
-            <InfoRow icon={CheckCircle2} label={t('foodArrangement')} value={t('foodIncludedZero')} valueColor={colors.success} />
-          ) : (booking.foodAllowanceAmount ?? 0) > 0 ? (
-            <InfoRow
-              icon={Wallet}
-              label={t('foodAllowance')}
-              value={`₹${booking.foodAllowanceAmount}${
-                (booking.daysCount ?? 1) > 1 ? ` ${t('daysBracket', { count: booking.daysCount ?? 1 })}` : ''
-              }`}
-            />
-          ) : null}
+          <InfoRow
+            icon={MapPin}
+            label={t('bk5_routeTitle')}
+            value={`${booking.pickupArea || resolvedPickup.area || booking.pickupLocation} → ${
+              booking.destinationArea || resolvedDestination?.area || booking.destination || t('asDirected')
+            }`}
+          />
         </AppCard>
+
+        {booking.status === 'cancelled_by_customer' && booking.cancellationPenaltyFrozen && (
+          <AppCard variant="outlined" padding="md" style={[styles.cardGap, { backgroundColor: colors.warningSoft, borderColor: colors.warning }]}>
+            <Text style={[styles.actionBody, { color: colors.textPrimary }]}>{t('penaltyFrozenNotice')}</Text>
+          </AppCard>
+        )}
 
         {/* DRIVER CANCELLED: PRIORITY BACKUP DRIVER */}
         {backupSearchParams && (
@@ -933,91 +906,37 @@ export const BookingDetails = ({ route, navigation }: any) => {
           </AppCard>
         )}
 
-        {/* IN-APP PROTECTION REMINDER & BACKUP ASSURANCE */}
-        {isActiveBooking(booking) && (
-          <View style={styles.cardGap}>
-            <InAppProtectionNote />
-            {booking.status === 'accepted' ? (
-              <Text style={[styles.otpNote, { color: colors.textSecondary }]}>{t('backupAssurance')}</Text>
-            ) : null}
-          </View>
+        {/* PRIORITY PREFERRED REQUEST BANNER & ONE-TAP FALLBACK */}
+        {booking.isPriorityPreferredRequest && (
+          <PriorityRequestFallbackCard
+            booking={booking}
+            onSwitchDrivers={async () => {
+              if (booking.status === 'requested' || booking.status === 'negotiating') {
+                try {
+                  await BookingService.updateStatus(booking.id, 'cancelled_by_customer');
+                } catch {}
+              }
+              const searchParams = buildSearchParamsFromBooking(booking, privateTrip);
+              if (searchParams) navigation.navigate('AvailableDrivers', { searchParams });
+              else navigation.navigate('TripRequirements');
+            }}
+          />
         )}
 
-        {/* START-TRIP HANDOVER PIN (customer only, never shown to the driver) */}
-        {shouldShowCustomerStartOtp(booking) && (
-          <AppCard variant="elevated" padding="md" style={styles.cardGap} testID="customer-start-otp-card">
+        {isStartSafety && (
+          <AppCard variant="outlined" padding="md" style={[styles.cardGap, { backgroundColor: colors.dangerSoft, borderColor: colors.danger }]}>
             <View style={styles.actionHeader}>
-              <IconBadge icon={KeyRound} tone="primary" size="md" />
+              <AlertTriangle size={22} color={colors.danger} />
               <View style={styles.flex1}>
-                <Text style={[styles.actionTitle, { color: colors.textPrimary }]}>{t('handover_otpTitle')}</Text>
-                <Text style={[styles.actionBody, { color: colors.textSecondary }]}>{t('handover_otpGuidance')}</Text>
+                <Text style={[styles.actionTitle, { color: colors.danger }]}>{t('safetyConcernReportedTitle')}</Text>
+                <Text style={[styles.actionBody, { color: colors.textPrimary }]}>
+                  {booking.safetyConcernDetails ||
+                    booking.startConfirmation?.safetyConcernDetails ||
+                    t('safetyConcernReportedMessage')}
+                </Text>
               </View>
             </View>
-            <View style={styles.otpRow} accessible accessibilityLabel={`${t('handover_otpTitle')}: ${startOtp.split('').join(' ')}`}>
-              {startOtp.split('').map((digit, i) => (
-                <View key={i} style={[styles.otpTile, { backgroundColor: colors.primarySoft }]}>
-                  <Text style={[styles.otpDigit, { color: colors.primarySoftText }]}>{digit}</Text>
-                </View>
-              ))}
-            </View>
-            <Text style={[styles.otpNote, { color: colors.textSecondary }]}>{t('handover_otpNeverShare')}</Text>
           </AppCard>
-        )}
-
-        {/* EMERGENCY CONTACT: ONE-TAP TRIP SHARE */}
-        {isTripActive && emergencyContact !== undefined && (
-          <EmergencyShareCard
-            contact={emergencyContact}
-            bookingId={booking.id}
-            ownerUid={getAuth().currentUser?.uid}
-            customerName={booking.customerName}
-            driverName={booking.driverSummary?.name || t('driverLabel')}
-            carSummary={carSummary}
-            carRegistrationNumber={booking.carRegistrationNumber}
-            tripStartedAt={resolveTripStartedAt(booking)}
-            pickup={resolvedPickup?.address || booking.pickupLocation}
-            destination={resolvedDestination?.address || booking.destination}
-            onAddContact={() => navigation.navigate('MainTabs', { screen: 'Profile' })}
-            style={styles.cardGap}
-          />
-        )}
-
-        {/* DRIVER SAFE-ARRIVAL CHECK-IN */}
-        <SafeArrivalCard booking={booking} style={styles.cardGap} />
-
-        {/* DRIVER IDENTITY & PRE-TRIP HANDOVER (absent on bookings started before V2.5) */}
-        {showStartVerification && booking.driverStartSelfie && (
-          <DriverIdentityVerifyCard
-            driverName={booking.driverSummary?.name || t('driverLabel')}
-            profilePhotoUrl={booking.driverSummary?.photoUrl}
-            isVerified={booking.driverSummary?.verificationStatus === 'verified'}
-            selfie={booking.driverStartSelfie}
-            style={styles.cardGap}
-          />
-        )}
-        {showStartVerification && booking.preTripHandover && (
-          <PreTripHandoverGateCard
-            handover={booking.preTripHandover}
-            confirmation={booking.preTripCustomerConfirmation}
-            tripStarted={isTripActive}
-            checked={handoverChecked}
-            onToggleChecked={() => setHandoverChecked(v => !v)}
-            onConfirm={handleLockHandover}
-            loading={actionLoading}
-            style={styles.cardGap}
-          />
-        )}
-
-        {/* LATE-NIGHT / OVERTIME SAFETY CHECK-IN */}
-        {booking.status === 'in_progress' && (
-          <View style={styles.cardGap}>
-            <SafetyCheckInBanner
-              bookingId={booking.id}
-              status={booking.status}
-              expectedEndTime={getExpectedTripEndTime(booking)}
-              onOpenSos={() => setShowSos(true)}
-            />
-          </View>
         )}
 
         {/* PRIMARY ACTION: PAY ESCROW */}
@@ -1083,6 +1002,50 @@ export const BookingDetails = ({ route, navigation }: any) => {
           </AppCard>
         )}
 
+        {/* START-TRIP HANDOVER PIN (customer only, never shown to the driver) */}
+        {shouldShowCustomerStartOtp(booking) && (
+          <AppCard variant="elevated" padding="md" style={styles.cardGap} testID="customer-start-otp-card">
+            <View style={styles.actionHeader}>
+              <IconBadge icon={KeyRound} tone="primary" size="md" />
+              <View style={styles.flex1}>
+                <Text style={[styles.actionTitle, { color: colors.textPrimary }]}>{t('handover_otpTitle')}</Text>
+                <Text style={[styles.actionBody, { color: colors.textSecondary }]}>{t('handover_otpGuidance')}</Text>
+              </View>
+            </View>
+            <View style={styles.otpRow} accessible accessibilityLabel={`${t('handover_otpTitle')}: ${startOtp.split('').join(' ')}`}>
+              {startOtp.split('').map((digit, i) => (
+                <View key={i} style={[styles.otpTile, { backgroundColor: colors.primarySoft }]}>
+                  <Text style={[styles.otpDigit, { color: colors.primarySoftText }]}>{digit}</Text>
+                </View>
+              ))}
+            </View>
+            <Text style={[styles.otpNote, { color: colors.textSecondary }]}>{t('handover_otpNeverShare')}</Text>
+          </AppCard>
+        )}
+
+        {/* DRIVER IDENTITY & PRE-TRIP HANDOVER: open while the customer still has to check them */}
+        {showVerificationNow && booking.driverStartSelfie && (
+          <DriverIdentityVerifyCard
+            driverName={booking.driverSummary?.name || t('driverLabel')}
+            profilePhotoUrl={booking.driverSummary?.photoUrl}
+            isVerified={booking.driverSummary?.verificationStatus === 'verified'}
+            selfie={booking.driverStartSelfie}
+            style={styles.cardGap}
+          />
+        )}
+        {showVerificationNow && booking.preTripHandover && (
+          <PreTripHandoverGateCard
+            handover={booking.preTripHandover}
+            confirmation={booking.preTripCustomerConfirmation}
+            tripStarted={isTripActive}
+            checked={handoverChecked}
+            onToggleChecked={() => setHandoverChecked(v => !v)}
+            onConfirm={handleLockHandover}
+            loading={actionLoading}
+            style={styles.cardGap}
+          />
+        )}
+
         {/* PRIMARY ACTION: CONFIRM TRIP START */}
         {isStartPending && (
           <AppCard variant="tinted" padding="md" style={styles.cardGap}>
@@ -1124,20 +1087,32 @@ export const BookingDetails = ({ route, navigation }: any) => {
           </AppCard>
         )}
 
-        {isStartSafety && (
-          <AppCard variant="outlined" padding="md" style={[styles.cardGap, { backgroundColor: colors.dangerSoft, borderColor: colors.danger }]}>
+        {/* EARLY END BANNER */}
+        {booking.status === 'in_progress' && booking.midTripCancelRequest?.status === 'pending' && (
+          <AppCard variant="outlined" padding="md" style={[styles.cardGap, { backgroundColor: colors.warningSoft, borderColor: colors.warning }]}>
             <View style={styles.actionHeader}>
-              <AlertTriangle size={22} color={colors.danger} />
+              <AlertTriangle size={20} color={colors.warning} />
               <View style={styles.flex1}>
-                <Text style={[styles.actionTitle, { color: colors.danger }]}>{t('safetyConcernReportedTitle')}</Text>
-                <Text style={[styles.actionBody, { color: colors.textPrimary }]}>
-                  {booking.safetyConcernDetails ||
-                    booking.startConfirmation?.safetyConcernDetails ||
-                    t('safetyConcernReportedMessage')}
-                </Text>
+                <Text style={[styles.actionTitle, { color: colors.textPrimary }]}>{t('earlyEndRequestedBannerTitle')}</Text>
+                <Text style={[styles.actionBody, { color: colors.textPrimary }]}>{t('earlyEndRequestedCustomerDesc')}</Text>
+                {booking.midTripCancelRequest?.reason ? (
+                  <Text style={[styles.noteText, { color: colors.textSecondary }]}>"{booking.midTripCancelRequest.reason}"</Text>
+                ) : null}
               </View>
             </View>
           </AppCard>
+        )}
+
+        {/* LATE-NIGHT / OVERTIME SAFETY CHECK-IN */}
+        {booking.status === 'in_progress' && (
+          <View style={styles.cardGap}>
+            <SafetyCheckInBanner
+              bookingId={booking.id}
+              status={booking.status}
+              expectedEndTime={getExpectedTripEndTime(booking)}
+              onOpenSos={() => setShowSos(true)}
+            />
+          </View>
         )}
 
         {/* Feature 6: Two-Sided Post-Trip Car Handover Sign-Off (when submitted by driver) */}
@@ -1228,189 +1203,145 @@ export const BookingDetails = ({ route, navigation }: any) => {
           </AppCard>
         )}
 
-        {/* EARLY END BANNER */}
-        {booking.status === 'in_progress' && booking.midTripCancelRequest?.status === 'pending' && (
-          <AppCard variant="outlined" padding="md" style={[styles.cardGap, { backgroundColor: colors.warningSoft, borderColor: colors.warning }]}>
-            <View style={styles.actionHeader}>
-              <AlertTriangle size={20} color={colors.warning} />
-              <View style={styles.flex1}>
-                <Text style={[styles.actionTitle, { color: colors.textPrimary }]}>{t('earlyEndRequestedBannerTitle')}</Text>
-                <Text style={[styles.actionBody, { color: colors.textPrimary }]}>{t('earlyEndRequestedCustomerDesc')}</Text>
-                {booking.midTripCancelRequest?.reason ? (
-                  <Text style={[styles.noteText, { color: colors.textSecondary }]}>"{booking.midTripCancelRequest.reason}"</Text>
-                ) : null}
-              </View>
+        {/* NEGOTIATION: the offer on the table and the chat to answer it */}
+        {isNegotiationStage && (
+          <AppCard variant="elevated" padding="md" style={styles.cardGap}>
+            <View style={styles.priceHeader}>
+              <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
+                {booking.agreedPrice ? t('agreedPrice') : t('indicativePrice')}
+              </Text>
+              <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>{formatCurrency(displayTotal)}</Text>
             </View>
+            {isOfferPending && currentOffer && (
+              <View style={[styles.offerBox, { backgroundColor: colors.infoSoft }]}>
+                <Text style={[styles.offerTitle, { color: colors.infoSoftText }]}>
+                  {getBookingFixedAddonsTotal(booking) > 0
+                    ? `${t('pendingWageOffer')}: ${formatCurrency(currentOffer.amount)} (${t('estimatedTotalWithAllowances', {
+                        total: formatCurrency(computeNegotiatedBookingTotal(booking, currentOffer.amount)),
+                      })})`
+                    : `${t('pendingOffer')}: ${formatCurrency(currentOffer.amount)}`}
+                </Text>
+                <Text style={[styles.offerSub, { color: colors.infoSoftText }]}>
+                  {t('pendingOfferBy', { name: currentOffer.proposedBy === 'customer' ? t('you') : t('driverLabel') })}
+                  {currentOffer.note ? ` • "${currentOffer.note}"` : ''}
+                </Text>
+              </View>
+            )}
+
+            <PrimaryButton
+              title={isOfferPending ? t('respondToOffer') : t(getChatEntryLabelKey(chatStatus))}
+              icon={chatMode === 'negotiate' ? MessageSquare : MessageCircle}
+              variant="secondary"
+              onPress={() => setShowChat(true)}
+              fullWidth
+              style={styles.secondaryBtn}
+            />
           </AppCard>
         )}
 
-        {/* QUICK TILES */}
-        <View style={[styles.tilesRow, styles.cardGap]}>
-          <QuickTile icon={MessageCircle} label={t(chatMode === 'coordinate' ? 'chatTripChat' : 'bk5_tileChat')} onPress={() => setShowChat(true)} />
-          {isContactUnlocked && <QuickTile icon={Phone} label={t('bk5_tileCall')} onPress={callDriver} />}
-          {hasMapsTarget && <QuickTile icon={Navigation} label={t('bk5_tileMaps')} onPress={openMaps} />}
-          {canShareLiveTrip && (
-            <QuickTile icon={Share2} label={t('safety_shareLiveTrip')} onPress={() => setShowShareTrip(true)} />
-          )}
-          {canShareLiveTrip && (
-            <QuickTile icon={ShieldAlert} label={t('sos_tile')} onPress={() => setShowSos(true)} tone="danger" />
-          )}
-          <QuickTile icon={ShieldAlert} label={t('bk5_tileSafety')} onPress={openSafety} tone="danger" />
-        </View>
-
-        {/* ROUTE */}
-        <AppCard variant="elevated" padding="md" style={styles.cardGap}>
-          <SectionHeader title={t('bk5_routeTitle')} />
-          <View style={styles.routeRow}>
-            <View style={[styles.routeDot, { backgroundColor: colors.success }]} />
-            <View style={styles.flex1}>
-              <Text style={[styles.routeLabel, { color: colors.textSecondary }]}>{t('pickupLocation')}</Text>
-              <Text style={[styles.routeValue, { color: colors.textPrimary }]}>
-                {resolvedPickup?.address || resolvedPickup?.area || booking.pickupLocation}
-              </Text>
-            </View>
-          </View>
-          {resolvedStops.map((stop, idx) => (
-            <View key={`stop-${idx}`} style={styles.routeRow}>
-              <View style={[styles.routeDot, { backgroundColor: colors.warning }]} />
-              <View style={styles.flex1}>
-                <Text style={[styles.routeLabel, { color: colors.textSecondary }]}>
-                  {t('intermediateStopLabel', { index: idx + 1 })}
-                </Text>
-                <Text style={[styles.routeValue, { color: colors.textPrimary }]}>{stop.address || stop.area}</Text>
-              </View>
-            </View>
-          ))}
-          <View style={styles.routeRow}>
-            <View style={[styles.routeDot, { backgroundColor: colors.danger }]} />
-            <View style={styles.flex1}>
-              <Text style={[styles.routeLabel, { color: colors.textSecondary }]}>{t('destinationLocation')}</Text>
-              <Text style={[styles.routeValue, { color: colors.textPrimary }]}>
-                {resolvedDestination?.address || t('asDirected')}
-              </Text>
-            </View>
-          </View>
-
-          {hasAnyCoords && (
-            <View style={[styles.mapWrap, { borderColor: colors.border }]}>
-              <TripMapView
-                pickupLocation={resolvedPickup}
-                stops={resolvedStops}
-                destinationLocation={resolvedDestination}
-                showRadiusCircle={false}
-                height={210}
-              />
-            </View>
-          )}
-
-          {hasMapsTarget && (
-            <TouchableOpacity
-              style={[styles.mapsLink, { backgroundColor: colors.surfaceSunken }]}
-              onPress={openMaps}
-              activeOpacity={0.8}
-              accessibilityRole="link"
-            >
-              <Navigation size={16} color={colors.primary} />
-              <Text style={[styles.mapsLinkText, { color: colors.primary }]}>{t('openInGoogleMaps')}</Text>
-              <Text style={[styles.mapsLinkSub, { color: colors.textSecondary }]}>
-                {t('pickupLocation')}
-              </Text>
-            </TouchableOpacity>
-          )}
-
-          {isContactUnlocked && (
-            <View style={[styles.contactRow, { borderColor: colors.border }]}>
-              <Phone size={16} color={colors.textSecondary} />
-              <Text style={[styles.infoLabel, { color: colors.textSecondary }]}>{t('driverContact')}</Text>
-              <Text style={[styles.contactValue, { color: colors.textPrimary }]}>{booking.driverSummary?.phone}</Text>
-            </View>
-          )}
-          {showContactExpiryNote && (
-            <Text style={[styles.privacyNote, { color: colors.textSecondary }]}>
-              {t('contactPrivacy_expiresIn', { hours: contactPrivacy.hoursRemaining ?? 0 })}
-            </Text>
-          )}
-          {showContactHiddenPill && (
-            <View style={[styles.contactRow, { borderColor: colors.border }]}>
-              <View style={[styles.smallPill, styles.privacyPill, { backgroundColor: colors.surfaceSunken }]}>
-                <Lock size={12} color={colors.textSecondary} />
-                <Text style={[styles.smallPillText, { color: colors.textSecondary }]}>{t('contactPrivacy_hidden')}</Text>
-              </View>
-            </View>
-          )}
-        </AppCard>
-
-        {canUseCarHandover && (
-          <CarHandoverRow record={handoverRecord} onPress={() => setShowHandover(true)} style={styles.cardGap} />
+        {/* COMPLETED: locked receipt, then the review */}
+        {booking.status === 'completed' && (
+          <LiveTripMeterCard booking={booking} role="customer" style={styles.cardGap} />
         )}
 
-        {/* PRICE / FARE */}
-        <AppCard variant="elevated" padding="md" style={styles.cardGap}>
-          <View style={styles.priceHeader}>
-            <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>{t('agreedPrice')}</Text>
-            <View style={[styles.smallPill, { backgroundColor: booking.agreedPrice ? colors.successSoft : colors.surfaceSunken }]}>
-              <Text style={[styles.smallPillText, { color: booking.agreedPrice ? colors.successSoftText : colors.textSecondary }]}>
-                {booking.agreedPrice ? t('agreedPrice') : t('indicativePrice')}
-              </Text>
-            </View>
+        {/* COMPLETED: REVIEW, PREFERRED HEART & BLIND REVEAL */}
+        {booking.status === 'completed' && (
+          <View style={[styles.cardGap, { gap: theme.spacing.sm }]}>
+            {booking.driverId ? (
+              <BookingDetailsPreferredRow driverId={booking.driverId} />
+            ) : null}
+            <BookingDetailsBlindPill booking={booking} role="customer" />
+            {isTripEligibleForReviewAndReputation(booking) ? (
+              <PrimaryButton
+                title={t('writeReview')}
+                icon={Star}
+                onPress={handleWriteReview}
+                fullWidth
+              />
+            ) : null}
           </View>
-          <Text style={[styles.priceAmount, { color: colors.textPrimary }]}>{formatCurrency(displayTotal)}</Text>
-          <Text style={[styles.actionBody, { color: colors.textSecondary }]}>
-            {booking.agreedPrice ? t('agreedPriceSummaryDesc') : t('indicativePriceSummaryDesc')}
-          </Text>
+        )}
 
-          <View style={[styles.divider, { backgroundColor: colors.border }]} />
-
-          <FareBreakdownRows
-            t={t}
-            colors={{
-              textPrimary: colors.textPrimary,
-              textSecondary: colors.textSecondary,
-              primary: colors.primary,
-              border: colors.border,
-            }}
-            baseDriverWage={booking.baseDriverWage}
-            agreedDriverWage={booking.agreedDriverWage}
-            vehicleType={booking.vehicleType}
-            vehicleMultiplier={booking.vehicleType ? getVehicleMultiplier(booking.vehicleType, booking.rateCardSnapshot) : undefined}
-            overtimeHours={booking.overtimeHours}
-            overtimeAmount={booking.overtimeAmount}
-            extraHourRate={booking.rateCardSnapshot?.extraHourRate}
-            nightCount={booking.nightCount}
-            nightAllowanceAmount={booking.nightAllowanceAmount}
-            returnTransitAmount={booking.returnTransitAmount}
-            distanceSurchargeAmount={booking.distanceSurchargeAmount}
-            foodArrangement={booking.foodArrangement}
-            foodAllowanceAmount={booking.foodAllowanceAmount}
-            extensionExtraAmount={effectivePricing.extensionExtraTotal}
-            extensionAddedDays={effectivePricing.extensionAddedDays}
-          />
-
-          {isOfferPending && currentOffer && (
-            <View style={[styles.offerBox, { backgroundColor: colors.infoSoft }]}>
-              <Text style={[styles.offerTitle, { color: colors.infoSoftText }]}>
-                {getBookingFixedAddonsTotal(booking) > 0
-                  ? `${t('pendingWageOffer')}: ${formatCurrency(currentOffer.amount)} (${t('estimatedTotalWithAllowances', {
-                      total: formatCurrency(computeNegotiatedBookingTotal(booking, currentOffer.amount)),
-                    })})`
-                  : `${t('pendingOffer')}: ${formatCurrency(currentOffer.amount)}`}
-              </Text>
-              <Text style={[styles.offerSub, { color: colors.infoSoftText }]}>
-                {t('pendingOfferBy', { name: currentOffer.proposedBy === 'customer' ? t('you') : t('driverLabel') })}
-                {currentOffer.note ? ` • "${currentOffer.note}"` : ''}
-              </Text>
+        {/* MUTUAL TRIP EXTENSION */}
+        <View
+          onLayout={(e) => {
+            extensionY.current = e.nativeEvent.layout.y;
+          }}
+        />
+        {hasPendingExt && booking.pendingExtension && (
+          <AppCard variant="outlined" padding="md" style={[styles.cardGap, { borderColor: colors.warning, backgroundColor: colors.warningSoft }]}>
+            <View style={styles.actionHeader}>
+              <IconBadge icon={CalendarPlus} tone="warning" size="sm" />
+              <View style={styles.flex1}>
+                <Text style={[styles.actionTitle, { color: colors.warningSoftText }]}>{t('extPendingCustomerTitle')}</Text>
+                <Text style={[styles.actionBody, { color: colors.warningSoftText }]}>
+                  {t('extPendingCustomerDesc', {
+                    date: formatIsoToDisplay(booking.pendingExtension.newEndDate),
+                    days: booking.pendingExtension.addedDays,
+                    amount: formatCurrency(booking.pendingExtension.proposedExtraAmount),
+                  })}
+                </Text>
+                {booking.completionConfirmation?.status === 'pending' && (
+                  <Text style={[styles.actionBody, { color: colors.warningSoftText, fontWeight: '600', marginTop: 4 }]}>
+                    {t('extCancelsCompletionBanner', { date: formatIsoToDisplay(booking.pendingExtension.newEndDate) })}
+                  </Text>
+                )}
+              </View>
             </View>
-          )}
+            <MoneyRow label={t('extNewTotalLabel')} value={formatCurrency(booking.pendingExtension.proposedTotalAmount)} strong />
+            <MoneyRow label={t('extNewBalanceLabel')} value={formatCurrency(booking.pendingExtension.newBalanceDue)} />
+            <PrimaryButton
+              title={t('extWithdrawBtn')}
+              variant="outline"
+              onPress={handleWithdrawExtension}
+              disabled={actionLoading}
+              fullWidth
+              style={styles.secondaryBtn}
+            />
+          </AppCard>
+        )}
 
-          <PrimaryButton
-            title={isOfferPending ? t('respondToOffer') : t(getChatEntryLabelKey(chatStatus))}
-            icon={chatMode === 'negotiate' ? MessageSquare : MessageCircle}
-            variant="secondary"
-            onPress={() => setShowChat(true)}
-            fullWidth
-            style={styles.secondaryBtn}
+        {/* ACTION TILES (while negotiating, the chat card above is the only action) */}
+        {!isNegotiationStage && (
+          <View style={[styles.tilesRow, styles.cardGap]}>
+            <QuickTile icon={MessageCircle} label={t(chatMode === 'coordinate' ? 'chatTripChat' : 'bk5_tileChat')} onPress={() => setShowChat(true)} />
+            {isContactUnlocked && <QuickTile icon={Phone} label={t('bk5_tileCall')} onPress={callDriver} />}
+            {hasMapsTarget && <QuickTile icon={Navigation} label={t('bk5_tileMaps')} onPress={openMaps} />}
+            {canShareLiveTrip && (
+              <QuickTile icon={Share2} label={t('safety_shareLiveTrip')} onPress={() => setShowShareTrip(true)} />
+            )}
+            {canExtend && (
+              <QuickTile icon={CalendarPlus} label={t('extOpenBtn')} onPress={() => setShowExtensionModal(true)} />
+            )}
+            {canShareLiveTrip && (
+              <QuickTile icon={ShieldAlert} label={t('sos_tile')} onPress={() => setShowSos(true)} tone="danger" />
+            )}
+          </View>
+        )}
+
+        {/* IN PROGRESS: share, arrival check-in and the live meter */}
+        {isTripActive && emergencyContact !== undefined && (
+          <EmergencyShareCard
+            contact={emergencyContact}
+            bookingId={booking.id}
+            ownerUid={getAuth().currentUser?.uid}
+            customerName={booking.customerName}
+            driverName={booking.driverSummary?.name || t('driverLabel')}
+            carSummary={carSummary}
+            carRegistrationNumber={booking.carRegistrationNumber}
+            tripStartedAt={resolveTripStartedAt(booking)}
+            pickup={resolvedPickup?.address || booking.pickupLocation}
+            destination={resolvedDestination?.address || booking.destination}
+            onAddContact={() => navigation.navigate('CustomerSafety')}
+            style={styles.cardGap}
           />
-        </AppCard>
+        )}
+        {booking.status === 'in_progress' && (
+          <LiveTripMeterCard booking={booking} role="customer" style={styles.cardGap} />
+        )}
+
+        {/* DRIVER SAFE-ARRIVAL CHECK-IN */}
+        <SafeArrivalCard booking={booking} style={styles.cardGap} />
 
         {/* Feature 4: Guardian Mode & Unaccompanied Car Drop Booker Panel (with Drop-Off OTP & WhatsApp sharing) */}
         {booking.bookingMode && booking.bookingMode !== 'self' && (
@@ -1488,204 +1419,310 @@ export const BookingDetails = ({ route, navigation }: any) => {
           </AppCard>
         )}
 
-        {/* Feature 7: Upfront Outstation & Halt Agreement (read-only) */}
-        {booking.haltAgreement && (
-          <OutstationHaltCard
-            mode="readonly"
-            agreement={booking.haltAgreement}
-            isMultiDay={Boolean(booking.isMultiDay || (booking.daysCount ?? 1) > 1)}
-            locked={isHaltAgreementLocked(booking)}
-            foodAllowancePerDay={booking.rateCardSnapshot?.foodAllowancePerDay}
-            style={styles.cardGap}
-          />
+        {canUseCarHandover && booking.status !== 'completed' && (
+          <CarHandoverRow record={handoverRecord} onPress={() => setShowHandover(true)} style={styles.cardGap} />
         )}
 
-        {/* Feature 3: Live Shared Trip Meter / Locked Final Settlement Receipt */}
-        {(booking.status === 'in_progress' || booking.status === 'completed') && (
-          <LiveTripMeterCard booking={booking} role="customer" style={styles.cardGap} />
-        )}
-
-        {/* ESCROW / SETTLEMENT */}
-        {booking.escrowStatus && !isAwaitingPayment && (booking.confirmationDepositAmount ?? 0) > 0 && (
-          <AppCard variant="outlined" padding="md" style={styles.cardGap}>
-            <View style={styles.actionHeader}>
-              <IconBadge icon={Shield} tone="success" size="sm" />
-              <Text style={[styles.sectionTitle, styles.flex1, { color: colors.textPrimary }]}>{t('escrowSummaryTitle')}</Text>
-            </View>
-            <MoneyRow label={t('escrowStatusLabel')} value={booking.escrowStatus.replace(/_/g, ' ').toUpperCase()} />
-            <MoneyRow label={t('driverSettlementAdvanceLabel')} value={formatCurrency(driverShare)} />
-            <MoneyRow label={t('platformConvenienceFeeLabel')} value={formatCurrency(feeAmt)} />
-            <MoneyRow label={t('totalPaidUpfrontLabel')} value={formatCurrency(depositAmt)} strong />
-            {booking.refundAmount !== undefined && booking.refundAmount !== null ? (
-              <Text style={[styles.actionBody, { color: colors.textSecondary }]}>
-                {t('escrowRefundAmountLine', { amount: booking.refundAmount })}
-              </Text>
-            ) : null}
-            {booking.creditCarryoverEligible && booking.status === 'cancelled_by_driver' ? (
-              <Text style={[styles.actionBody, { color: colors.successSoftText, backgroundColor: colors.successSoft }, styles.notePill]}>
-                {t('escrowCarryoverEligibleNote', { amount: depositAmt })}
-              </Text>
-            ) : null}
-          </AppCard>
-        )}
-
-        {/* MUTUAL TRIP EXTENSION */}
-        <View
-          onLayout={(e) => {
-            extensionY.current = e.nativeEvent.layout.y;
-          }}
-        />
-        {hasPendingExt && booking.pendingExtension && (
-          <AppCard variant="outlined" padding="md" style={[styles.cardGap, { borderColor: colors.warning, backgroundColor: colors.warningSoft }]}>
-            <View style={styles.actionHeader}>
-              <IconBadge icon={CalendarPlus} tone="warning" size="sm" />
-              <View style={styles.flex1}>
-                <Text style={[styles.actionTitle, { color: colors.warningSoftText }]}>{t('extPendingCustomerTitle')}</Text>
-                <Text style={[styles.actionBody, { color: colors.warningSoftText }]}>
-                  {t('extPendingCustomerDesc', {
-                    date: formatIsoToDisplay(booking.pendingExtension.newEndDate),
-                    days: booking.pendingExtension.addedDays,
-                    amount: formatCurrency(booking.pendingExtension.proposedExtraAmount),
-                  })}
-                </Text>
-                {booking.completionConfirmation?.status === 'pending' && (
-                  <Text style={[styles.actionBody, { color: colors.warningSoftText, fontWeight: '600', marginTop: 4 }]}>
-                    {t('extCancelsCompletionBanner', { date: formatIsoToDisplay(booking.pendingExtension.newEndDate) })}
-                  </Text>
-                )}
-              </View>
-            </View>
-            <MoneyRow label={t('extNewTotalLabel')} value={formatCurrency(booking.pendingExtension.proposedTotalAmount)} strong />
-            <MoneyRow label={t('extNewBalanceLabel')} value={formatCurrency(booking.pendingExtension.newBalanceDue)} />
-            <PrimaryButton
-              title={t('extWithdrawBtn')}
-              variant="outline"
-              onPress={handleWithdrawExtension}
-              disabled={actionLoading}
-              fullWidth
-              style={styles.secondaryBtn}
-            />
-          </AppCard>
-        )}
-
-        {canExtend && (
-          <AppCard variant="elevated" padding="md" style={styles.cardGap}>
-            <View style={styles.actionHeader}>
-              <IconBadge icon={CalendarPlus} tone="primary" size="sm" />
-              <View style={styles.flex1}>
-                <Text style={[styles.actionTitle, { color: colors.textPrimary }]}>{t('extCardTitle')}</Text>
-                <Text style={[styles.actionBody, { color: colors.textSecondary }]}>
-                  {t('extCardSub', { date: formatIsoToDisplay(resolveBookingStartEndIso(booking).endIso || booking.date) })}
-                </Text>
-              </View>
-            </View>
-            <PrimaryButton
-              title={t('extOpenBtn')}
-              icon={CalendarPlus}
-              variant="secondary"
-              onPress={() => setShowExtensionModal(true)}
-              disabled={actionLoading}
-              fullWidth
-            />
-          </AppCard>
-        )}
-
-        {extHistory.length > 0 && (
-          <AppCard variant="outlined" padding="md" style={styles.cardGap}>
-            <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>{t('extHistoryTitle')}</Text>
-            {extHistory.map((h, idx) => (
-              <MoneyRow
-                key={`ext-hist-${idx}`}
-                label={t('extHistoryRow', {
-                  from: formatIsoToDisplay(h.previousEndDate),
-                  to: formatIsoToDisplay(h.newEndDate),
-                  days: h.addedDays,
-                })}
-                value={`+${formatCurrency(h.addedAmount)}`}
+        {/* Once confirmed, the same selfie and handover photos stay available as proof */}
+        {showStartVerification && !showVerificationNow && (booking.driverStartSelfie || booking.preTripHandover) && (
+          <CollapsibleCard title={t('bdHandoverProof')} icon={BadgeCheck} tone="success" style={styles.cardGap} testID="details-handover-proof">
+            {booking.driverStartSelfie && (
+              <DriverIdentityVerifyCard
+                driverName={booking.driverSummary?.name || t('driverLabel')}
+                profilePhotoUrl={booking.driverSummary?.photoUrl}
+                isVerified={booking.driverSummary?.verificationStatus === 'verified'}
+                selfie={booking.driverStartSelfie}
+                style={styles.cardGap}
               />
-            ))}
-          </AppCard>
+            )}
+            {booking.preTripHandover && (
+              <PreTripHandoverGateCard
+                handover={booking.preTripHandover}
+                confirmation={booking.preTripCustomerConfirmation}
+                tripStarted={isTripActive}
+                checked={handoverChecked}
+                onToggleChecked={() => setHandoverChecked(v => !v)}
+                onConfirm={handleLockHandover}
+                loading={actionLoading}
+                style={styles.cardGap}
+              />
+            )}
+          </CollapsibleCard>
         )}
 
-        {/* COMPLETED: REVIEW, PREFERRED HEART & BLIND REVEAL */}
-        {booking.status === 'completed' && (
-          <View style={[styles.cardGap, { gap: theme.spacing.sm }]}>
-            {booking.driverId ? (
-              <BookingDetailsPreferredRow driverId={booking.driverId} />
-            ) : null}
-            <BookingDetailsBlindPill booking={booking} role="customer" />
-            {isTripEligibleForReviewAndReputation(booking) ? (
-              <PrimaryButton
-                title={t('writeReview')}
-                icon={Star}
-                onPress={handleWriteReview}
-                fullWidth
-              />
-            ) : null}
+        {/* TRIP DETAILS */}
+        <CollapsibleCard
+          title={t('bdTripDetails')}
+          summary={[booking.carRegistrationNumber, carSummary].filter(Boolean).join(' · ') || undefined}
+          icon={MapPin}
+          style={styles.cardGap}
+          testID="details-trip"
+        >
+          <View style={styles.routeRow}>
+            <View style={[styles.routeDot, { backgroundColor: colors.success }]} />
+            <View style={styles.flex1}>
+              <Text style={[styles.routeLabel, { color: colors.textSecondary }]}>{t('pickupLocation')}</Text>
+              <Text style={[styles.routeValue, { color: colors.textPrimary }]}>
+                {resolvedPickup?.address || resolvedPickup?.area || booking.pickupLocation}
+              </Text>
+            </View>
           </View>
-        )}
+          {resolvedStops.map((stop, idx) => (
+            <View key={`stop-${idx}`} style={styles.routeRow}>
+              <View style={[styles.routeDot, { backgroundColor: colors.warning }]} />
+              <View style={styles.flex1}>
+                <Text style={[styles.routeLabel, { color: colors.textSecondary }]}>
+                  {t('intermediateStopLabel', { index: idx + 1 })}
+                </Text>
+                <Text style={[styles.routeValue, { color: colors.textPrimary }]}>{stop.address || stop.area}</Text>
+              </View>
+            </View>
+          ))}
+          <View style={styles.routeRow}>
+            <View style={[styles.routeDot, { backgroundColor: colors.danger }]} />
+            <View style={styles.flex1}>
+              <Text style={[styles.routeLabel, { color: colors.textSecondary }]}>{t('destinationLocation')}</Text>
+              <Text style={[styles.routeValue, { color: colors.textPrimary }]}>
+                {resolvedDestination?.address || t('asDirected')}
+              </Text>
+            </View>
+          </View>
 
-        {/* PRIORITY PREFERRED REQUEST BANNER & ONE-TAP FALLBACK */}
-        {booking.isPriorityPreferredRequest && (
-          <PriorityRequestFallbackCard
-            booking={booking}
-            onSwitchDrivers={async () => {
-              if (booking.status === 'requested' || booking.status === 'negotiating') {
-                try {
-                  await BookingService.updateStatus(booking.id, 'cancelled_by_customer');
-                } catch {}
+          {hasAnyCoords && (
+            <View style={[styles.mapWrap, { borderColor: colors.border }]}>
+              <TripMapView
+                pickupLocation={resolvedPickup}
+                stops={resolvedStops}
+                destinationLocation={resolvedDestination}
+                showRadiusCircle={false}
+                height={210}
+              />
+            </View>
+          )}
+
+          {hasMapsTarget && (
+            <TouchableOpacity
+              style={[styles.mapsLink, { backgroundColor: colors.surfaceSunken }]}
+              onPress={openMaps}
+              activeOpacity={0.8}
+              accessibilityRole="link"
+            >
+              <Navigation size={16} color={colors.primary} />
+              <Text style={[styles.mapsLinkText, { color: colors.primary }]}>{t('openInGoogleMaps')}</Text>
+              <Text style={[styles.mapsLinkSub, { color: colors.textSecondary }]}>
+                {t('pickupLocation')}
+              </Text>
+            </TouchableOpacity>
+          )}
+
+          {isContactUnlocked && (
+            <View style={[styles.contactRow, { borderColor: colors.border }]}>
+              <Phone size={16} color={colors.textSecondary} />
+              <Text style={[styles.infoLabel, { color: colors.textSecondary }]}>{t('driverContact')}</Text>
+              <Text style={[styles.contactValue, { color: colors.textPrimary }]}>{booking.driverSummary?.phone}</Text>
+            </View>
+          )}
+          {showContactExpiryNote && (
+            <Text style={[styles.privacyNote, { color: colors.textSecondary }]}>
+              {t('contactPrivacy_expiresIn', { hours: contactPrivacy.hoursRemaining ?? 0 })}
+            </Text>
+          )}
+          {showContactHiddenPill && (
+            <View style={[styles.contactRow, { borderColor: colors.border }]}>
+              <View style={[styles.smallPill, styles.privacyPill, { backgroundColor: colors.surfaceSunken }]}>
+                <Lock size={12} color={colors.textSecondary} />
+                <Text style={[styles.smallPillText, { color: colors.textSecondary }]}>{t('contactPrivacy_hidden')}</Text>
+              </View>
+            </View>
+          )}
+          {booking.estimatedReturnTime ? (
+            <InfoRow icon={Hourglass} label={t('estimatedReturnTime')} value={booking.estimatedReturnTime} />
+          ) : null}
+          {booking.tripDirection ? (
+            <InfoRow
+              icon={RefreshCw}
+              label={t('tripDirectionLabel')}
+              value={booking.tripDirection === 'one_way' ? t('oneWayOption') : t('roundTripOption')}
+            />
+          ) : null}
+          {booking.vehicleType ? (
+            <InfoRow
+              icon={Car}
+              label={t('vehicleTypeLabel')}
+              value={
+                formatCarModelWithTransmission(booking.carModel, booking.transmission ? (booking.transmission === 'automatic' ? t('autoTransmission') : t('manualTransmission')) : '') ??
+                `${t(getVehicleLabelKey(booking.vehicleType))}${
+                  booking.transmission
+                    ? ` (${booking.transmission ==='automatic' ? t('autoTransmission') : t('manualTransmission')})`
+                    : ''
+                }`
               }
-              const searchParams = buildSearchParamsFromBooking(booking, privateTrip);
-              if (searchParams) navigation.navigate('AvailableDrivers', { searchParams });
-              else navigation.navigate('TripRequirements');
+            />
+          ) : null}
+          {booking.carRegistrationNumber ? (
+            <InfoRow icon={Car} label={t('carNumberLabel')} value={booking.carRegistrationNumber} />
+          ) : null}
+          {booking.distanceKm ? (
+            <InfoRow icon={MapPin} label={t('roadDistanceLabel')} value={`${booking.distanceKm} km`} />
+          ) : null}
+          {booking.foodArrangement === 'provided_by_customer' ? (
+            <InfoRow icon={CheckCircle2} label={t('foodArrangement')} value={t('foodIncludedZero')} valueColor={colors.success} />
+          ) : (booking.foodAllowanceAmount ?? 0) > 0 ? (
+            <InfoRow
+              icon={Wallet}
+              label={t('foodAllowance')}
+              value={`₹${booking.foodAllowanceAmount}${
+                (booking.daysCount ?? 1) > 1 ? ` ${t('daysBracket', { count: booking.daysCount ?? 1 })}` : ''
+              }`}
+            />
+          ) : null}
+          {booking.haltAgreement && (
+            <OutstationHaltCard
+              mode="readonly"
+              agreement={booking.haltAgreement}
+              isMultiDay={Boolean(booking.isMultiDay || (booking.daysCount ?? 1) > 1)}
+              locked={isHaltAgreementLocked(booking)}
+              foodAllowancePerDay={booking.rateCardSnapshot?.foodAllowancePerDay}
+              style={styles.nestedCard}
+            />
+          )}
+          {booking.status === 'completed' && (
+            <CarHandoverRow record={handoverRecord} onPress={() => setShowHandover(true)} style={styles.nestedCard} />
+          )}
+        </CollapsibleCard>
+
+        {/* FARE AND PAYMENT */}
+        <CollapsibleCard
+          title={t('bdFarePayment')}
+          summary={booking.agreedPrice ? t('agreedPrice') : t('indicativePrice')}
+          value={formatCurrency(displayTotal)}
+          icon={Wallet}
+          style={styles.cardGap}
+          testID="details-fare"
+        >
+          <Text style={[styles.actionBody, { color: colors.textSecondary }]}>
+            {booking.agreedPrice ? t('agreedPriceSummaryDesc') : t('indicativePriceSummaryDesc')}
+          </Text>
+          <View style={[styles.divider, { backgroundColor: colors.border }]} />
+          <FareBreakdownRows
+            t={t}
+            colors={{
+              textPrimary: colors.textPrimary,
+              textSecondary: colors.textSecondary,
+              primary: colors.primary,
+              border: colors.border,
             }}
+            baseDriverWage={booking.baseDriverWage}
+            agreedDriverWage={booking.agreedDriverWage}
+            vehicleType={booking.vehicleType}
+            vehicleMultiplier={booking.vehicleType ? getVehicleMultiplier(booking.vehicleType, booking.rateCardSnapshot) : undefined}
+            overtimeHours={booking.overtimeHours}
+            overtimeAmount={booking.overtimeAmount}
+            extraHourRate={booking.rateCardSnapshot?.extraHourRate}
+            nightCount={booking.nightCount}
+            nightAllowanceAmount={booking.nightAllowanceAmount}
+            returnTransitAmount={booking.returnTransitAmount}
+            distanceSurchargeAmount={booking.distanceSurchargeAmount}
+            foodArrangement={booking.foodArrangement}
+            foodAllowanceAmount={booking.foodAllowanceAmount}
+            extensionExtraAmount={effectivePricing.extensionExtraTotal}
+            extensionAddedDays={effectivePricing.extensionAddedDays}
           />
-        )}
+          {booking.escrowStatus && !isAwaitingPayment && (booking.confirmationDepositAmount ?? 0) > 0 && (
+            <AppCard variant="outlined" padding="md" style={styles.nestedCard}>
+              <View style={styles.actionHeader}>
+                <IconBadge icon={Shield} tone="success" size="sm" />
+                <Text style={[styles.sectionTitle, styles.flex1, { color: colors.textPrimary }]}>{t('escrowSummaryTitle')}</Text>
+              </View>
+              <MoneyRow label={t('escrowStatusLabel')} value={booking.escrowStatus.replace(/_/g, ' ').toUpperCase()} />
+              <MoneyRow label={t('driverSettlementAdvanceLabel')} value={formatCurrency(driverShare)} />
+              <MoneyRow label={t('platformConvenienceFeeLabel')} value={formatCurrency(feeAmt)} />
+              <MoneyRow label={t('totalPaidUpfrontLabel')} value={formatCurrency(depositAmt)} strong />
+              {booking.refundAmount !== undefined && booking.refundAmount !== null ? (
+                <Text style={[styles.actionBody, { color: colors.textSecondary }]}>
+                  {t('escrowRefundAmountLine', { amount: booking.refundAmount })}
+                </Text>
+              ) : null}
+              {booking.creditCarryoverEligible && booking.status === 'cancelled_by_driver' ? (
+                <Text style={[styles.actionBody, { color: colors.successSoftText, backgroundColor: colors.successSoft }, styles.notePill]}>
+                  {t('escrowCarryoverEligibleNote', { amount: depositAmt })}
+                </Text>
+              ) : null}
+            </AppCard>
+          )}
+          {extHistory.length > 0 && (
+            <AppCard variant="outlined" padding="md" style={styles.nestedCard}>
+              <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>{t('extHistoryTitle')}</Text>
+              {extHistory.map((h, idx) => (
+                <MoneyRow
+                  key={`ext-hist-${idx}`}
+                  label={t('extHistoryRow', {
+                    from: formatIsoToDisplay(h.previousEndDate),
+                    to: formatIsoToDisplay(h.newEndDate),
+                    days: h.addedDays,
+                  })}
+                  value={`+${formatCurrency(h.addedAmount)}`}
+                />
+              ))}
+            </AppCard>
+          )}
+        </CollapsibleCard>
 
-        {/* CANCEL BOOKING */}
-        {isCustomerCancellable && (
-          <AppCard variant="outlined" padding="md" style={styles.cardGap}>
-            <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>{t('cancelBooking')}</Text>
-            <Text style={[styles.actionBody, { color: colors.textSecondary }]}>{t('cancelBookingHint')}</Text>
-            <PrimaryButton
-              title={t('cancelBooking')}
-              icon={XCircle}
-              variant="danger"
-              onPress={handleCustomerCancel}
-              disabled={actionLoading}
-              fullWidth
-              style={styles.secondaryBtn}
-            />
-          </AppCard>
-        )}
+        {/* CANCEL, END EARLY OR REPORT */}
+        <CollapsibleCard
+          title={t(isCustomerCancellable || isTripActive ? 'bdHelp' : 'bdHelpOnly')}
+          icon={LifeBuoy}
+          tone="neutral"
+          style={styles.cardGap}
+          testID="details-help"
+        >
+          {booking.status === 'accepted' ? (
+            <Text style={[styles.noteText, { color: colors.textSecondary }]}>{t('backupAssurance')}</Text>
+          ) : null}
+          {isCustomerCancellable && (
+            <>
+              <Text style={[styles.actionBody, { color: colors.textSecondary }]}>{t('cancelBookingHint')}</Text>
+              <PrimaryButton
+                title={t('cancelBooking')}
+                icon={XCircle}
+                variant="danger"
+                onPress={handleCustomerCancel}
+                disabled={actionLoading}
+                fullWidth
+                style={styles.secondaryBtn}
+              />
+            </>
+          )}
+          {isTripActive && (
+            <>
+              <Text style={[styles.actionBody, { color: colors.textSecondary }]}>{t('midTripCancelSubtitle')}</Text>
+              <PrimaryButton
+                title={t('cancelEndTripEarlyBtn')}
+                icon={AlertTriangle}
+                variant="outline"
+                onPress={() => {
+                  setMidTripCancelMode(booking.midTripCancelRequest?.status === 'pending' ? 'safety' : 'routine');
+                  setShowMidTripCancelModal(true);
+                }}
+                disabled={actionLoading}
+                fullWidth
+                style={styles.secondaryBtn}
+              />
+              <PrimaryButton
+                title={t('safetyEscalationOption')}
+                icon={ShieldAlert}
+                variant="danger"
+                onPress={openSafetyEscalation}
+                disabled={actionLoading}
+                fullWidth
+                style={styles.secondaryBtn}
+              />
+            </>
+          )}
+          <PrimaryButton title={t('reportUser')} icon={UserX} variant="ghost" onPress={handleReport} fullWidth />
+        </CollapsibleCard>
 
-        {/* IN PROGRESS: END EARLY */}
-        {booking.status === 'in_progress' && (
-          <AppCard variant="outlined" padding="md" style={styles.cardGap}>
-            <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>{t('cancelEndTripEarlyBtn')}</Text>
-            <Text style={[styles.actionBody, { color: colors.textSecondary }]}>{t('midTripCancelSubtitle')}</Text>
-            <PrimaryButton
-              title={t('cancelEndTripEarlyBtn')}
-              icon={AlertTriangle}
-              variant="outline"
-              onPress={() => {
-                setMidTripCancelMode(booking.midTripCancelRequest?.status === 'pending' ? 'safety' : 'routine');
-                setShowMidTripCancelModal(true);
-              }}
-              disabled={actionLoading}
-              fullWidth
-              style={styles.secondaryBtn}
-            />
-          </AppCard>
-        )}
-
-        {booking.status === 'cancelled_by_customer' && booking.cancellationPenaltyFrozen && (
-          <AppCard variant="outlined" padding="md" style={[styles.cardGap, { backgroundColor: colors.warningSoft, borderColor: colors.warning }]}>
-            <Text style={[styles.actionBody, { color: colors.textPrimary }]}>{t('penaltyFrozenNotice')}</Text>
-          </AppCard>
-        )}
-
-        <PrimaryButton title={t('reportUser')} icon={UserX} variant="ghost" onPress={handleReport} fullWidth />
+        {isActiveBooking(booking) && <InAppProtectionNote compact style={styles.cardGap} />}
       </ScrollView>
 
       <BookingChatModal
@@ -1856,6 +1893,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
 };
 
 const styles = StyleSheet.create({
+  nestedCard: { marginTop: theme.spacing.md },
   container: { flex: 1 },
   content: { padding: theme.spacing.md },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: theme.spacing.lg },
@@ -1976,7 +2014,6 @@ const styles = StyleSheet.create({
   smallPillText: { ...theme.typography.micro },
   privacyPill: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs },
   privacyNote: { ...theme.typography.small, marginTop: theme.spacing.xs },
-  priceAmount: { ...theme.typography.h1, ...theme.tabularNums, marginTop: theme.spacing.xs },
   offerBox: { marginTop: theme.spacing.md, padding: theme.spacing.md, borderRadius: theme.radii.md },
   offerTitle: { ...theme.typography.label, ...theme.tabularNums },
   offerSub: { ...theme.typography.small, marginTop: theme.spacing.xxs },

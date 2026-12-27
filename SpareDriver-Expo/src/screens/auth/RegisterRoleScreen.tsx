@@ -6,8 +6,6 @@ import { ArrowLeft, Building2, CarFront, CheckCircle2, ChevronRight, UserRound, 
 import { theme } from '../../theme';
 import { AppCard } from '../../components/AppCard';
 import { IconBadge } from '../../components/IconBadge';
-import { GradientSurface } from '../../components/GradientSurface';
-import { Logo } from '../../components/Logo';
 import { LanguageSelector } from '../../components/LanguageSelector';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAppTheme } from '../../context/ThemeContext';
@@ -75,12 +73,12 @@ export const RegisterRoleScreen = ({ navigation, route, pendingGoogleUser }: any
     icon: LucideIcon,
     tone: 'primary' | 'accent',
     title: string,
-    benefits: string[],
+    benefit: string,
     highlight?: string,
   ) => (
     <AppCard
       variant="elevated"
-      padding="lg"
+      padding="md"
       selected={selectedRole === role}
       onPress={() => handleSelectRole(role)}
       disabled={googleLoading}
@@ -91,6 +89,7 @@ export const RegisterRoleScreen = ({ navigation, route, pendingGoogleUser }: any
         <IconBadge icon={icon} tone={tone} size="lg" shape="rounded" />
         <View style={styles.roleTitleWrap}>
           <Text style={[styles.roleTitle, { color: colors.textPrimary }]}>{title}</Text>
+          <Text style={[styles.benefitText, { color: colors.textSecondary }]}>{benefit}</Text>
           {highlight ? (
             <View style={[styles.highlightPill, { backgroundColor: colors.accentSoft }]}>
               <Text style={[styles.highlightText, { color: colors.accentSoftText }]}>{highlight}</Text>
@@ -98,14 +97,6 @@ export const RegisterRoleScreen = ({ navigation, route, pendingGoogleUser }: any
           ) : null}
         </View>
         <ChevronRight size={22} color={colors.textSecondary} />
-      </View>
-      <View style={styles.benefits}>
-        {benefits.map(b => (
-          <View key={b} style={styles.benefitRow}>
-            <CheckCircle2 size={18} color={colors.success} />
-            <Text style={[styles.benefitText, { color: colors.textSecondary }]}>{b}</Text>
-          </View>
-        ))}
       </View>
     </AppCard>
   );
@@ -126,10 +117,6 @@ export const RegisterRoleScreen = ({ navigation, route, pendingGoogleUser }: any
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        <GradientSurface preset="hero" style={styles.brand}>
-          <Logo />
-          <Text style={[styles.brandTagline, { color: colors.textOnHeroMuted }]}>{t('authTagline')}</Text>
-        </GradientSurface>
         <Text style={[styles.title, { color: colors.textPrimary }]}>{t('joinSpareDriver')}</Text>
         <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
           {activePendingProfile
@@ -157,26 +144,16 @@ export const RegisterRoleScreen = ({ navigation, route, pendingGoogleUser }: any
 
         <AuthErrorBanner message={error} />
 
-        {renderRoleCard('customer', UserRound, 'primary', t('iNeedDriver'), [
-          t('authV2_customerBenefit1'),
-          t('authV2_customerBenefit2'),
-          t('authV2_customerBenefit3'),
-        ])}
-
+        {renderRoleCard('customer', UserRound, 'primary', t('iNeedDriver'), t('authV2_customerBenefit1'))}
         {renderRoleCard(
           'driver',
           CarFront,
           'accent',
           t('iAmDriver'),
-          [t('authV2_driverBenefit1'), t('authV2_driverBenefit2'), t('authV2_driverBenefit3')],
+          t('authV2_driverBenefit1'),
           t('authV2_zeroOnboardingFee'),
         )}
-
-        {renderRoleCard('travel_company', Building2, 'primary', t('iAmTravelCompany'), [
-          t('tcBenefit1'),
-          t('tcBenefit2'),
-          t('tcBenefit3'),
-        ])}
+        {renderRoleCard('travel_company', Building2, 'primary', t('iAmTravelCompany'), t('tcBenefit1'))}
 
         {!activePendingProfile && (
           <>
@@ -199,8 +176,6 @@ export const RegisterRoleScreen = ({ navigation, route, pendingGoogleUser }: any
 };
 
 const styles = StyleSheet.create({
-  brand: { alignItems: 'center', padding: theme.spacing.md, marginBottom: theme.spacing.lg },
-  brandTagline: { ...theme.typography.small, textAlign: 'center', marginTop: theme.spacing.sm },
   container: { flex: 1 },
   header: {
     flexDirection: 'row',
@@ -236,10 +211,10 @@ const styles = StyleSheet.create({
   connectedTextWrap: { flex: 1 },
   connectedName: { ...theme.typography.label },
   connectedEmail: { ...theme.typography.small, marginTop: theme.spacing.xxs },
-  roleCard: { marginBottom: theme.spacing.md },
+  roleCard: { marginBottom: theme.spacing.sm + 4 },
   roleHeader: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md },
   roleTitleWrap: { flex: 1, alignItems: 'flex-start' },
-  roleTitle: { ...theme.typography.heading },
+  roleTitle: { ...theme.typography.subheading },
   highlightPill: {
     marginTop: theme.spacing.xs,
     paddingHorizontal: theme.spacing.sm,
@@ -247,9 +222,7 @@ const styles = StyleSheet.create({
     borderRadius: theme.radii.pill,
   },
   highlightText: { ...theme.typography.micro },
-  benefits: { marginTop: theme.spacing.md, gap: theme.spacing.sm },
-  benefitRow: { flexDirection: 'row', alignItems: 'flex-start', gap: theme.spacing.sm },
-  benefitText: { ...theme.typography.bodyMd, flex: 1 },
+  benefitText: { ...theme.typography.small, marginTop: theme.spacing.xxs },
   backLink: { alignSelf: 'center', marginTop: theme.spacing.lg, paddingVertical: theme.spacing.xs },
   linkText: { ...theme.typography.label },
 });

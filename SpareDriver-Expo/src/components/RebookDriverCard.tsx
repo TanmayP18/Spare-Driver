@@ -12,7 +12,6 @@ import { formatIsoToDisplay } from '../utils/scheduleUtils';
 import { AppCard } from './AppCard';
 import { Avatar } from './Avatar';
 import { GradientSurface } from './GradientSurface';
-import { InAppProtectionNote } from './InAppProtectionNote';
 import { PrimaryButton } from './PrimaryButton';
 
 interface RebookDriverCardProps {
@@ -72,7 +71,6 @@ export const RebookDriverCard: React.FC<RebookDriverCardProps> = ({ offer, onReb
           style={styles.gap}
           testID="rebook-cta"
         />
-        <InAppProtectionNote compact style={styles.gap} />
       </View>
     </AppCard>
   );

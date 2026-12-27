@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { View, FlatList, StyleSheet, ActivityIndicator, Pressable, RefreshControl } from 'react-native';
 import { AppText as Text } from '../../components/AppText';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ClipboardList, History } from 'lucide-react-native';
 import { theme } from '../../theme';
 import { BookingService } from '../../services/bookingService';
@@ -9,6 +8,7 @@ import { PreferredDriversService } from '../../services/preferredDriversService'
 import { PreferredDriverHeart } from '../../components/PreferredDriverHeart';
 import { Booking } from '../../types';
 import { BookingCard } from '../../components/BookingCard';
+import { PrimaryButton } from '../../components/PrimaryButton';
 import { IconBadge } from '../../components/IconBadge';
 import { sortBookingsAscending, sortBookingsDescending } from '../../utils/scheduleUtils';
 import { getAuth } from '@react-native-firebase/auth';
@@ -16,7 +16,6 @@ import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { isActiveBooking } from '../../utils/bookingLifecycleUtils';
 
-const TAB_BAR_CLEARANCE = 96;
 
 export const BookingHistory = ({ navigation }: any) => {
   const [bookings, setBookings] = useState<Booking[]>([]);
@@ -27,7 +26,6 @@ export const BookingHistory = ({ navigation }: any) => {
 
   const { colors } = useAppTheme();
   const { t } = useLanguage();
-  const insets = useSafeAreaInsets();
 
   const loadBookings = async () => {
     const uid = getAuth().currentUser?.uid;
@@ -105,8 +103,7 @@ export const BookingHistory = ({ navigation }: any) => {
           keyExtractor={(item) => item.id}
           contentContainerStyle={[
             styles.list,
-            { paddingBottom: insets.bottom + TAB_BAR_CLEARANCE },
-            displayedBookings.length === 0 && styles.listEmpty,
+                        displayedBookings.length === 0 && styles.listEmpty,
           ]}
           refreshControl={
             <RefreshControl
@@ -153,6 +150,13 @@ export const BookingHistory = ({ navigation }: any) => {
               <Text style={[styles.emptyHint, { color: colors.textSecondary }]}>
                 {t('c5b_bookingsEmptyHint')}
               </Text>
+              {activeTab === 'active' ? (
+                <PrimaryButton
+                  title={t('findADriver')}
+                  onPress={() => navigation.navigate('TripRequirements')}
+                  style={styles.emptyCta}
+                />
+              ) : null}
             </View>
           }
         />
@@ -179,7 +183,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   pillText: { ...theme.typography.label, textAlign: 'center' },
-  list: { paddingHorizontal: theme.spacing.md, paddingTop: theme.spacing.sm },
+  list: { paddingHorizontal: theme.spacing.md, paddingTop: theme.spacing.sm, paddingBottom: theme.spacing.xl },
   listEmpty: { flexGrow: 1 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   loadingText: { ...theme.typography.bodyMd, marginTop: theme.spacing.sm },
@@ -190,6 +194,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.spacing.xl,
     paddingVertical: theme.spacing.xxl,
   },
+  emptyCta: { marginTop: theme.spacing.md },
   emptyTitle: { ...theme.typography.subheading, marginTop: theme.spacing.md, textAlign: 'center' },
   emptyHint: { ...theme.typography.bodyMd, marginTop: theme.spacing.xs, textAlign: 'center' },
 });

@@ -204,15 +204,10 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
     });
 
     setFilteredDrivers(result);
-    setAppliedFilterCount(countFilters(minR, verif, budgetStr, minE));
+    setAppliedFilterCount(countFilters(minR, verif, budgetStr, minE) + (sort !== 'recommended' ? 1 : 0));
     if (selectedDriver && !result.some(d => d.id === selectedDriver.id)) {
       setSelectedDriver(null);
     }
-  };
-
-  const handleQuickSort = (nextSort: SortKey) => {
-    setSortBy(nextSort);
-    applyFiltersAndSort(drivers, nextSort, minRating, verifOnly, maxBudgetInput, minExp);
   };
 
   const togglePool = () => {
@@ -343,26 +338,14 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
             {metaParts.join(' · ')}
           </Text>
         </View>
-        <Text style={[styles.tripMeta, { color: colors.textSecondary }]}>
-          {hasCoords
-            ? t('drv4_radiusInfo', { area: pickupLabel })
-            : t('drv4_gpsNeededInfo')}
-        </Text>
+        {hasCoords ? null : (
+          <Text style={[styles.tripMeta, { color: colors.textSecondary }]}>{t('drv4_gpsNeededInfo')}</Text>
+        )}
       </View>
 
-      {/* SORT PILL STRIP */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.sortStrip}
-      >
-        {company?.travelCompanyVerified
-          ? renderChip('travel-pool', t('fdPoolToggle'), poolOnly, togglePool)
-          : null}
-        {sortPills.map(pill =>
-          renderChip(pill.id, pill.label, sortBy === pill.id, () => handleQuickSort(pill.id)),
-        )}
-      </ScrollView>
+      {company?.travelCompanyVerified ? (
+        <View style={styles.poolRow}>{renderChip('travel-pool', t('fdPoolToggle'), poolOnly, togglePool)}</View>
+      ) : null}
 
       {/* LIST | MAP SEGMENTED + FILTER BUTTON */}
       <View style={styles.controlsRow}>
@@ -762,7 +745,7 @@ const styles = StyleSheet.create({
   stopsBadgeText: { ...theme.typography.micro },
   tripMetaRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs },
   tripMeta: { ...theme.typography.small, flexShrink: 1 },
-  sortStrip: { gap: theme.spacing.sm, paddingVertical: theme.spacing.xxs },
+  poolRow: { flexDirection: 'row' },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',

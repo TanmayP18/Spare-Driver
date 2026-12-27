@@ -13,6 +13,7 @@ import { BookingReview } from '../screens/customer/BookingReview';
 import { BookingRequestSent } from '../screens/customer/BookingRequestSent';
 import { BookingDetails } from '../screens/customer/BookingDetails';
 import { ReplacementDriverDiscovery } from '../screens/customer/ReplacementDriverDiscovery';
+import { CustomerSafety } from '../screens/customer/CustomerSettings';
 import { WriteReview } from '../screens/customer/WriteReview';
 import { ReportUser } from '../screens/customer/ReportUser';
 import { Notifications } from '../screens/customer/Notifications';
@@ -84,6 +85,7 @@ export const TravelCompanyNavigator = () => {
         options={{ title: t('titleReportUser'), presentation: 'modal' }}
       />
       <Stack.Screen name="Notifications" component={Notifications} options={{ title: t('notifications') }} />
+      <Stack.Screen name="CustomerSafety" component={CustomerSafety} options={{ title: t('phSafetyRow') }} />
     </Stack.Navigator>
   );
 };

@@ -10,9 +10,6 @@ import {
   ArrowDown,
   ArrowRight,
   ArrowUp,
-  ChevronDown,
-  ChevronUp,
-  Car,
   Check,
   CircleDot,
   Clock,
@@ -30,6 +27,7 @@ import { LocationPicker } from '../../components/LocationPicker';
 import { AppCard } from '../../components/AppCard';
 import { IconBadge } from '../../components/IconBadge';
 import { Booking, StandardRateCard, TransmissionType, TripDirection, TripLocation, VehicleType, BookingMode, GuardianDetails, CarDropDetails } from '../../types';
+import { CollapsibleCard } from '../../components/CollapsibleCard';
 import { BookingModeSelector } from '../../components/BookingModeSelector';
 import { validateCarDropDetails, validateGuardianDetails } from '../../utils/bookingModeUtils';
 import { PrimaryButton } from '../../components/PrimaryButton';
@@ -82,7 +80,7 @@ const formatTimeDisplay = (d: Date) => {
 const START_SOON_THRESHOLD_MS = 30 * 60 * 1000;
 const DEFAULT_DUTY_HOURS = 8;
 const ROAD_DISTANCE_DEBOUNCE_MS = 600;
-const CAR_CHIPS_WHEN_IDLE = 12;
+const CAR_CHIPS_WHEN_IDLE = 6;
 
 export const TripRequirements = ({ route, navigation }: any) => {
   // Trip details from a convoy broadcast, when a company dispatches to an interested driver.
@@ -103,6 +101,8 @@ export const TripRequirements = ({ route, navigation }: any) => {
     const [y, m, d] = String(route.params?.rebook?.dateIso ?? '').split('-').map(Number);
     return y && m && d ? new Date(y, m - 1, d) : prefillStart;
   });
+  // The default garage car is picked once. After that the customer's own choice always wins.
+  const defaultCarPending = useRef(!route.params?.rebook);
   const rebookDefaultsPending = useRef(Boolean(route.params?.rebook));
   const [endDate, setEndDate] = useState<Date | null>(prefillEnd);
 
@@ -124,7 +124,6 @@ export const TripRequirements = ({ route, navigation }: any) => {
   const [vehicleType, setVehicleType] = useState<VehicleType>('sedan');
   const [transmission, setTransmission] = useState<TransmissionType>('manual');
   const [dutyHours, setDutyHours] = useState<number>(DEFAULT_DUTY_HOURS);
-  const dutyHoursCustomized = dutyHours !== DEFAULT_DUTY_HOURS;
   const [foodArrangement, setFoodArrangement] = useState<'allowance' | 'provided_by_customer'>('allowance');
   const [bookingMode, setBookingMode] = useState<BookingMode>('self');
   const [guardianDetails, setGuardianDetails] = useState<GuardianDetails>({
@@ -186,9 +185,13 @@ export const TripRequirements = ({ route, navigation }: any) => {
       if (!saved) return;
       setGarage(saved.savedCars);
       setDefaultPickupArea(saved.defaultPickupArea);
+      const [car] = saved.savedCars;
+      if (defaultCarPending.current && car) {
+        defaultCarPending.current = false;
+        applyGarageCar(car);
+      }
       if (!rebookDefaultsPending.current) return;
       // The default car is listed first. Its pickup is applied below, never over a chosen one.
-      const [car] = saved.savedCars;
       if (car) selectGarageCar(car);
       rebookDefaultsPending.current = false;
       const area = car?.defaultPickupArea || saved.defaultPickupArea;
@@ -203,6 +206,7 @@ export const TripRequirements = ({ route, navigation }: any) => {
 
   const [showReturnTimePicker, setShowReturnTimePicker] = useState(false);
   const [showOptionalFields, setShowOptionalFields] = useState(false);
+  const [showOtherCars, setShowOtherCars] = useState(false);
 
   const [errors, setErrors] = useState<any>({});
   const [bottomBarHeight, setBottomBarHeight] = useState(120);
@@ -300,16 +304,22 @@ export const TripRequirements = ({ route, navigation }: any) => {
     setPickupPrefillCount((n) => n + 1);
     setErrors((prev: any) => ({ ...prev, pickupLocation: null }));
   };
-  const selectGarageCar = (car: SavedGarageCar) => {
+  const applyGarageCar = (car: SavedGarageCar) => {
     setGarageCarId(car.id);
     setSelectedCarId(null);
     setIsOtherCar(false);
     setVehicleType(garageVehicleTypeToBooking(car.vehicleType));
     setTransmission(car.transmission);
+  };
+  const selectGarageCar = (car: SavedGarageCar) => {
+    defaultCarPending.current = false;
+    applyGarageCar(car);
+    setShowOtherCars(false);
     // Never replace a pickup the customer already chose.
     if (car.defaultPickupArea && !pickup && !rebookDefaultsPending.current) prefillPickup(car.defaultPickupArea);
   };
   const selectCarModel = (id: string) => {
+    defaultCarPending.current = false;
     const car = findCarModelById(id);
     if (!car) return;
     setGarageCarId(null);
@@ -318,6 +328,7 @@ export const TripRequirements = ({ route, navigation }: any) => {
     setVehicleType(carTierToVehicleType(car.tier));
   };
   const selectOtherCar = () => {
+    defaultCarPending.current = false;
     setGarageCarId(null);
     setSelectedCarId(null);
     setIsOtherCar(true);
@@ -327,13 +338,6 @@ export const TripRequirements = ({ route, navigation }: any) => {
     if (!opt) return;
     setCustomCarSize(opt.key);
     setVehicleType(carTierToVehicleType(opt.tier));
-  };
-  const selectVehicleTypeManually = (veh: VehicleType) => {
-    setVehicleType(veh);
-    // A manual category change no longer matches a picked model.
-    if (garageCar && garageVehicleTypeToBooking(garageCar.vehicleType) !== veh) setGarageCarId(null);
-    if (selectedCar && carTierToVehicleType(selectedCar.tier) !== veh) setSelectedCarId(null);
-    if (isOtherCar) setCustomCarSize(null);
   };
   const resolvedCarModel = garageCar
     ? garageCar.carModel
@@ -451,6 +455,7 @@ export const TripRequirements = ({ route, navigation }: any) => {
     if (bookingMode === 'guardian') {
       const gCheck = validateGuardianDetails(guardianDetails);
       if (!gCheck.valid && gCheck.errorKey) {
+        setShowOptionalFields(true);
         appAlert(t('modeGuardianLabel'), t(gCheck.errorKey), undefined, { variant: 'warning' });
         return;
       }
@@ -462,6 +467,7 @@ export const TripRequirements = ({ route, navigation }: any) => {
         nonBaileeAcknowledged: true,
       });
       if (!cCheck.valid && cCheck.errorKey) {
+        setShowOptionalFields(true);
         appAlert(t('modeCarDropLabel'), t(cCheck.errorKey), undefined, { variant: 'warning' });
         return;
       }
@@ -550,6 +556,16 @@ export const TripRequirements = ({ route, navigation }: any) => {
   ];
   const selectedVehicleLabel = vehicleOptions.find((v) => v.key === vehicleType)?.label ?? '';
   const selectedTransmissionLabel = transmissionOptions.find((o) => o.key === transmission)?.label ?? '';
+  const optionsSummary = [
+    t(bookingMode === 'guardian' ? 'trGuardianShort' : bookingMode === 'car_drop' ? 'trCarDropShort' : 'modeSelfLabel'),
+    foodArrangement === 'allowance'
+      ? t('trFoodShort', { amount: formatCurrency(foodAllowancePerDay) })
+      : t('trFoodProvidedShort'),
+    ...(isMultiDay ? [] : [t('hoursShort', { hours: dutyHours })]),
+  ].join(' · ');
+  const hasErrors = Object.values(errors).some(Boolean);
+  // With a saved car the model list stays out of the way until it is asked for.
+  const showCarSearch = garage.length === 0 || showOtherCars || !garageCar;
   const stopsFull = stops.length >= MAX_INTERMEDIATE_STOPS;
 
   // Selectable pill: primary + textOnPrimary when selected, sunken surface otherwise.
@@ -609,6 +625,15 @@ export const TripRequirements = ({ route, navigation }: any) => {
     </TouchableOpacity>
   );
 
+  const renderStepTitle = (step: number, title: string) => (
+    <View style={styles.stepTitleRow} accessibilityRole="header">
+      <View style={[styles.stepBadge, { backgroundColor: colors.primary }]}>
+        <Text style={[styles.stepBadgeText, { color: colors.textOnPrimary }]}>{step}</Text>
+      </View>
+      <Text style={[styles.stepTitle, { color: colors.textPrimary }]}>{title}</Text>
+    </View>
+  );
+
   const renderRail = (marker: React.ReactNode, showLine: boolean) => (
     <View style={styles.railCol}>
       <View style={styles.railMarker}>{marker}</View>
@@ -647,6 +672,22 @@ export const TripRequirements = ({ route, navigation }: any) => {
     </View>
   );
 
+  const directionPicker = (
+    <>
+      <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>{t('tripDirectionLabel')}</Text>
+      <View style={styles.pillPair}>
+        {[
+          { key: 'round_trip' as TripDirection, label: t('roundTripOption') },
+          { key: 'one_way' as TripDirection, label: t('oneWayOption') },
+        ].map((dirOpt) => (
+          <View key={dirOpt.key} style={styles.pairCol}>
+            {renderPill(dirOpt.key, dirOpt.label, tripDirection === dirOpt.key, () => setTripDirection(dirOpt.key))}
+          </View>
+        ))}
+      </View>
+    </>
+  );
+
   if (company && !company.travelCompanyVerified) {
     return (
       <View style={[styles.container, styles.lockedWrap, { backgroundColor: colors.background }]} testID="dispatch-locked">
@@ -665,12 +706,130 @@ export const TripRequirements = ({ route, navigation }: any) => {
         contentContainerStyle={[styles.content, { paddingBottom: bottomBarHeight + theme.spacing.md }]}
         keyboardShouldPersistTaps="handled"
       >
-        <Text style={[styles.title, { color: colors.textPrimary }]}>{t('whereTo')}</Text>
-        <Text style={[styles.subtitle, { color: colors.textSecondary }]}>{t('tripBookingSubtitle')}</Text>
+        {/* CAR MODEL PICKER */}
+        <AppCard variant="elevated" padding="md" style={styles.cardGap}>
+          {renderStepTitle(1, t(company ? 'fdSelectCarTitle' : 'trStepCar'))}
+          {garage.length > 0 ? (
+            <View style={styles.garageBlock} testID="garage-car-chips">
+              <View style={styles.chipWrap}>
+                {garage.map((car) => {
+                  const busy = isFleetCarBusy(car.id);
+                  const label = `${car.carModel} · ${car.registrationNumber}`;
+                  return renderChip(
+                    car.id,
+                    busy ? `${label} · ${t('fdBusyTag')}` : label,
+                    garageCarId === car.id && !busy,
+                    () =>
+                      busy
+                        ? appAlert(t('fdCarBusy'), t('fdCarBusyMessage'), undefined, { variant: 'warning' })
+                        : selectGarageCar(car),
+                  );
+                })}
+              </View>
+            </View>
+          ) : null}
+          {company ? (
+            garage.length === 0 ? (
+              <View style={styles.garageBlock}>
+                <Text style={[styles.hintText, { color: colors.textSecondary }]}>{t('fgEmpty')}</Text>
+                <PrimaryButton
+                  title={t('fgAddBtn')}
+                  variant="outline"
+                  size="sm"
+                  icon={Plus}
+                  onPress={() => navigation.navigate('MainTabs', { screen: 'FleetGarage' })}
+                  style={styles.fleetAddBtn}
+                />
+              </View>
+            ) : null
+          ) : showCarSearch ? (
+          <>
+          <View
+            style={[styles.searchBox, { backgroundColor: colors.surfaceSunken, borderColor: colors.borderSubtle }]}
+          >
+            <Search size={16} color={colors.textSecondary} />
+            <TextInput
+              value={carQuery}
+              onChangeText={setCarQuery}
+              placeholder={t('searchCarModel')}
+              placeholderTextColor={colors.inputPlaceholder}
+              style={[styles.searchInput, { color: colors.inputText }]}
+              autoCorrect={false}
+              returnKeyType="search"
+            />
+            {carQuery ? (
+              <TouchableOpacity
+                onPress={() => setCarQuery('')}
+                hitSlop={theme.hitSlop}
+                accessibilityRole="button"
+                accessibilityLabel={t('cancel')}
+              >
+                <X size={16} color={colors.textSecondary} />
+              </TouchableOpacity>
+            ) : null}
+          </View>
+          <View style={styles.chipWrap}>
+            {carMatches.map((car) => renderChip(car.id, car.label, selectedCarId === car.id, () => selectCarModel(car.id)))}
+            {renderChip('other', t('otherCar'), isOtherCar, selectOtherCar)}
+          </View>
+          {carMatches.length === 0 ? (
+            <Text style={[styles.hintText, { color: colors.textSecondary }]}>{t('noCarModelMatch')}</Text>
+          ) : null}
+
+          {isOtherCar ? (
+            <View style={styles.otherCarBlock}>
+              <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>{t('enterYourCarModel')}</Text>
+              <TextInput
+                value={customCarModel}
+                onChangeText={setCustomCarModel}
+                placeholder={t('enterYourCarModel')}
+                placeholderTextColor={colors.inputPlaceholder}
+                maxLength={MAX_CUSTOM_CAR_MODEL_LENGTH}
+                autoCapitalize="words"
+                style={[
+                  styles.customCarInput,
+                  { color: colors.inputText, backgroundColor: colors.surfaceSunken, borderColor: colors.borderStrong },
+                ]}
+              />
+              <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>{t('carSizeLabel')}</Text>
+              <View style={styles.chipWrap}>
+                {CAR_SIZE_OPTIONS.map((opt) =>
+                  renderChip(opt.key, t(opt.labelKey), customCarSize === opt.key, () => selectCustomCarSize(opt.key)),
+                )}
+              </View>
+              {keyboardVisible ? <View style={{ height: keyboardHeight / 2 }} /> : null}
+            </View>
+          ) : null}
+
+          {garageCar ? null : (
+            <View style={styles.transmissionBlock}>
+              <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>{t('transmissionLabel')}</Text>
+              <View style={styles.pillPair}>
+                {transmissionOptions.map((trOpt) => (
+                  <View key={trOpt.key} style={styles.pairCol}>
+                    {renderPill(trOpt.key, trOpt.label, transmission === trOpt.key, () => setTransmission(trOpt.key))}
+                  </View>
+                ))}
+              </View>
+            </View>
+          )}
+          </>
+          ) : (
+            <PrimaryButton
+              title={t('trOtherCarBtn')}
+              variant="ghost"
+              size="sm"
+              icon={Plus}
+              onPress={() => setShowOtherCars(true)}
+              style={styles.fleetAddBtn}
+              testID="use-other-car"
+            />
+          )}
+        </AppCard>
 
         {/* ROUTE CARD: pickup -> stops -> destination */}
         <AppCard variant="elevated" padding="md" style={styles.cardGap}>
-          <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>{t('trip3_routeTitle')}</Text>
+          {renderStepTitle(2, t('trStepRoute'))}
 
           <View style={styles.routeRow}>
             {renderRail(<CircleDot size={18} color={colors.primary} />, true)}
@@ -787,187 +946,43 @@ export const TripRequirements = ({ route, navigation }: any) => {
               icon={Plus}
             />
             <Text style={[styles.hintText, { color: colors.textSecondary }]}>
-              {stopsFull ? t('maxStopsReachedHint', { count: stops.length }) : t('intermediateStopsHint')}
+              {stopsFull ? t('maxStopsReachedHint', { count: stops.length }) : ''}
             </Text>
           </View>
-        </AppCard>
 
-        {/* TRIP TYPE + DIRECTION */}
-        <View style={styles.pairRow}>
-          <View style={styles.pairCol}>
-            <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>{t('tripType')}</Text>
-            <View style={styles.pillStack}>
+          <Text style={[styles.fieldLabel, styles.tripTypeLabel, { color: colors.textSecondary }]}>{t('tripType')}</Text>
+          <View style={styles.pillPair}>
+            <View style={styles.pairCol}>
               {renderPill('local', t('localWithinCity'), tripType === 'local', () => setTripType('local'), localLocked)}
+            </View>
+            <View style={styles.pairCol}>
               {renderPill('outstation', t('outstation'), tripType === 'outstation', () => setTripType('outstation'))}
             </View>
           </View>
-          <View style={styles.pairCol}>
-            <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>{t('tripDirectionLabel')}</Text>
-            <View style={styles.pillStack}>
-              {[
-                { key: 'round_trip' as TripDirection, label: t('roundTripOption') },
-                { key: 'one_way' as TripDirection, label: t('oneWayOption') },
-              ].map((dirOpt) =>
-                renderPill(dirOpt.key, dirOpt.label, tripDirection === dirOpt.key, () => setTripDirection(dirOpt.key)),
-              )}
-            </View>
-          </View>
-        </View>
-
-        {roadLoading || roadDistance ? (
-          <Text style={[styles.roadDistanceText, { color: colors.textSecondary }]}>
-            {roadLoading
-              ? t('calculatingRoadDistance')
-              : t('roadDistanceValue', { km: Math.round(roadDistance!.distanceKm).toString() })}
-          </Text>
-        ) : null}
-
-        {localLocked ? (
-          <View
-            style={[styles.infoBanner, { backgroundColor: colors.warningSoft, borderColor: colors.borderSubtle }]}
-            accessibilityRole="alert"
-          >
-            <Lock size={16} color={colors.warningSoftText} />
-            <Text style={[styles.warningText, { color: colors.warningSoftText }]}>{t('autoOutstationBanner')}</Text>
-          </View>
-        ) : null}
-
-        {/* CAR MODEL PICKER */}
-        <AppCard variant="elevated" padding="md" style={styles.cardGap}>
-          <View style={styles.carHeaderRow}>
-            <Car size={18} color={colors.primary} />
-            <Text style={[styles.cardTitle, styles.cardTitleInline, { color: colors.textPrimary }]}>
-              {t(company ? 'fdSelectCarTitle' : 'selectYourCar')}
+          {tripType === 'outstation' ? directionPicker : null}
+          {roadLoading || roadDistance ? (
+            <Text style={[styles.roadDistanceText, { color: colors.textSecondary }]}>
+              {roadLoading
+                ? t('calculatingRoadDistance')
+                : t('roadDistanceValue', { km: Math.round(roadDistance!.distanceKm).toString() })}
             </Text>
-          </View>
-          {garage.length > 0 ? (
-            <View style={styles.garageBlock} testID="garage-car-chips">
-              <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
-                {t(company ? 'fgTitle' : 'garageFromTitle')}
-              </Text>
-              <View style={styles.chipWrap}>
-                {garage.map((car) => {
-                  const busy = isFleetCarBusy(car.id);
-                  const label = `${car.carModel} · ${car.registrationNumber}`;
-                  return renderChip(
-                    car.id,
-                    busy ? `${label} · ${t('fdBusyTag')}` : label,
-                    garageCarId === car.id && !busy,
-                    () =>
-                      busy
-                        ? appAlert(t('fdCarBusy'), t('fdCarBusyMessage'), undefined, { variant: 'warning' })
-                        : selectGarageCar(car),
-                  );
-                })}
-              </View>
-            </View>
-          ) : null}
-          {company ? (
-            garage.length === 0 ? (
-              <View style={styles.garageBlock}>
-                <Text style={[styles.hintText, { color: colors.textSecondary }]}>{t('fgEmpty')}</Text>
-                <PrimaryButton
-                  title={t('fgAddBtn')}
-                  variant="outline"
-                  size="sm"
-                  icon={Plus}
-                  onPress={() => navigation.navigate('MainTabs', { screen: 'FleetGarage' })}
-                  style={styles.fleetAddBtn}
-                />
-              </View>
-            ) : null
-          ) : (
-          <>
-          <View
-            style={[styles.searchBox, { backgroundColor: colors.surfaceSunken, borderColor: colors.borderSubtle }]}
-          >
-            <Search size={16} color={colors.textSecondary} />
-            <TextInput
-              value={carQuery}
-              onChangeText={setCarQuery}
-              placeholder={t('searchCarModel')}
-              placeholderTextColor={colors.inputPlaceholder}
-              style={[styles.searchInput, { color: colors.inputText }]}
-              autoCorrect={false}
-              returnKeyType="search"
-            />
-            {carQuery ? (
-              <TouchableOpacity
-                onPress={() => setCarQuery('')}
-                hitSlop={theme.hitSlop}
-                accessibilityRole="button"
-                accessibilityLabel={t('cancel')}
-              >
-                <X size={16} color={colors.textSecondary} />
-              </TouchableOpacity>
-            ) : null}
-          </View>
-          <View style={styles.chipWrap}>
-            {carMatches.map((car) => renderChip(car.id, car.label, selectedCarId === car.id, () => selectCarModel(car.id)))}
-            {renderChip('other', t('otherCar'), isOtherCar, selectOtherCar)}
-          </View>
-          {carMatches.length === 0 ? (
-            <Text style={[styles.hintText, { color: colors.textSecondary }]}>{t('noCarModelMatch')}</Text>
           ) : null}
 
-          {isOtherCar ? (
-            <View style={styles.otherCarBlock}>
-              <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>{t('enterYourCarModel')}</Text>
-              <TextInput
-                value={customCarModel}
-                onChangeText={setCustomCarModel}
-                placeholder={t('enterYourCarModel')}
-                placeholderTextColor={colors.inputPlaceholder}
-                maxLength={MAX_CUSTOM_CAR_MODEL_LENGTH}
-                autoCapitalize="words"
-                style={[
-                  styles.customCarInput,
-                  { color: colors.inputText, backgroundColor: colors.surfaceSunken, borderColor: colors.borderStrong },
-                ]}
-              />
-              <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>{t('carSizeLabel')}</Text>
-              <View style={styles.chipWrap}>
-                {CAR_SIZE_OPTIONS.map((opt) =>
-                  renderChip(opt.key, t(opt.labelKey), customCarSize === opt.key, () => selectCustomCarSize(opt.key)),
-                )}
-              </View>
-              {keyboardVisible ? <View style={{ height: keyboardHeight / 2 }} /> : null}
+          {localLocked ? (
+            <View
+              style={[styles.infoBanner, { backgroundColor: colors.warningSoft, borderColor: colors.borderSubtle }]}
+              accessibilityRole="alert"
+            >
+              <Lock size={16} color={colors.warningSoftText} />
+              <Text style={[styles.warningText, { color: colors.warningSoftText }]}>{t('autoOutstationBanner')}</Text>
             </View>
           ) : null}
-          </>
-          )}
         </AppCard>
-
-        {/* VEHICLE + TRANSMISSION (a fleet car already carries both) */}
-        {company ? null : (
-        <View style={styles.vehicleBlock}>
-          <View>
-            <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>{t('vehicleTypeLabel')}</Text>
-            <View style={styles.pillGrid}>
-              {vehicleOptions.map((veh) => (
-                <View key={veh.key} style={styles.pillGridCell}>
-                  {renderPill(veh.key, veh.label, vehicleType === veh.key, () => selectVehicleTypeManually(veh.key))}
-                </View>
-              ))}
-            </View>
-          </View>
-          <View>
-            <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>{t('transmissionLabel')}</Text>
-            <View style={styles.pillGrid}>
-              {transmissionOptions.map((trOpt) => (
-                <View key={trOpt.key} style={styles.pillGridCell}>
-                  {renderPill(trOpt.key, trOpt.label, transmission === trOpt.key, () => setTransmission(trOpt.key))}
-                </View>
-              ))}
-            </View>
-          </View>
-        </View>
-        )}
 
         {/* SCHEDULE CARD */}
         <AppCard variant="elevated" padding="md" style={styles.cardGap}>
+          {renderStepTitle(3, t('trStepWhen'))}
           <View style={styles.cardHeaderRow}>
-            <Text style={[styles.cardTitle, styles.cardTitleInline, { color: colors.textPrimary }]}>{t('schedule')}</Text>
             <View style={[styles.segment, { backgroundColor: colors.surfaceSunken }]}>
               {[
                 { key: 'single', label: t('singleDay'), active: !isMultiDay, onPress: () => setIsMultiDay(false) },
@@ -1020,99 +1035,79 @@ export const TripRequirements = ({ route, navigation }: any) => {
           ) : null}
         </AppCard>
 
-        {/* FOOD ARRANGEMENT */}
-        {/* Booking Mode Selector (V2 Sprint 5: Self / Guardian / Unaccompanied Car Drop) */}
+        {/* A company always sends its end-client's details, so they are never tucked away. */}
         {company ? (
-          <Text style={[styles.sectionHeading, { color: colors.textPrimary }]}>{t('fdEndClientHint')}</Text>
+          <>
+            <Text style={[styles.sectionHeading, { color: colors.textPrimary }]}>{t('fdEndClientHint')}</Text>
+            <BookingModeSelector
+              mode={bookingMode}
+              onModeChange={setBookingMode}
+              guardianDetails={guardianDetails}
+              onGuardianChange={setGuardianDetails}
+              carDropDetails={carDropDetails}
+              onCarDropChange={setCarDropDetails}
+            />
+          </>
         ) : null}
-        <BookingModeSelector
-          mode={bookingMode}
-          onModeChange={setBookingMode}
-          guardianDetails={guardianDetails}
-          onGuardianChange={setGuardianDetails}
-          carDropDetails={carDropDetails}
-          onCarDropChange={setCarDropDetails}
-        />
 
-        <Text style={[styles.sectionHeading, { color: colors.textPrimary }]}>{t('foodArrangementPolicy')}</Text>
-        <View style={styles.foodRow}>
-          {[
-            {
-              key: 'allowance' as const,
-              label: t('foodAllowanceChoice', { rate: foodAllowancePerDay }),
-              amount: `${formatCurrency(foodAllowancePerDay)}${t('perDay')}`,
-            },
-            { key: 'provided_by_customer' as const, label: t('foodProvidedChoice'), amount: formatCurrency(0) },
-          ].map((opt) => {
-            const selected = foodArrangement === opt.key;
-            return (
-              <AppCard
-                key={opt.key}
-                variant="outlined"
-                padding="md"
-                selected={selected}
-                onPress={() => setFoodArrangement(opt.key)}
-                accessibilityLabel={opt.label}
-                style={styles.foodCard}
-              >
-                <IconBadge icon={Utensils} tone={opt.key === 'allowance' ? 'success' : 'info'} size="sm" />
-                <Text style={[styles.foodLabel, { color: colors.textPrimary }]}>
-                  {opt.label}
-                </Text>
-                <Text style={[styles.foodAmount, { color: selected ? colors.primary : colors.textSecondary }]}>
-                  {opt.amount}
-                </Text>
-              </AppCard>
-            );
-          })}
-        </View>
-        <Text style={[styles.foodNote, { color: colors.textSecondary }]}>
-          {foodArrangement === 'provided_by_customer'
-            ? t('foodProvidedNote')
-            : `${t('foodAllowanceNote', { rate: foodAllowancePerDay })} ${t('total')}: ${formatCurrency(foodTotal)}`}
-        </Text>
-
-        {/* COLLAPSIBLE OPTIONAL DETAILS */}
-        <AppCard variant="outlined" padding="md" style={styles.cardGap}>
-          <TouchableOpacity
-            style={styles.optionalHeader}
-            onPress={() => setShowOptionalFields(!showOptionalFields)}
-            activeOpacity={0.7}
-            accessibilityRole="button"
-            accessibilityLabel={t('optionalTripDetails')}
-            accessibilityState={{ expanded: showOptionalFields }}
-          >
-            <IconBadge icon={SlidersHorizontal} tone="primary" size="sm" />
-            <Text style={[styles.optionalTitle, { color: colors.textPrimary }]}>
-              {t('optionalTripDetails')}
-            </Text>
-            {!isMultiDay && !showOptionalFields ? (
-              <View
-                style={[
-                  styles.summaryPill,
-                  { backgroundColor: dutyHoursCustomized ? colors.primarySoft : colors.surfaceSunken },
-                ]}
-              >
-                <Clock size={12} color={dutyHoursCustomized ? colors.primarySoftText : colors.textSecondary} />
-                <Text
-                  style={[
-                    styles.summaryPillText,
-                    { color: dutyHoursCustomized ? colors.primarySoftText : colors.textSecondary },
-                  ]}
+        {/* OPTIONAL: who rides, driver meals, hours, stay and notes. The summary shows what applies now. */}
+        <CollapsibleCard
+          title={t('trMoreOptions')}
+          summary={optionsSummary}
+          icon={SlidersHorizontal}
+          open={showOptionalFields}
+          onToggle={setShowOptionalFields}
+          style={styles.cardGap}
+          testID="trip-more-options"
+        >
+          {company ? null : (
+            <BookingModeSelector
+              mode={bookingMode}
+              onModeChange={setBookingMode}
+              guardianDetails={guardianDetails}
+              onGuardianChange={setGuardianDetails}
+              carDropDetails={carDropDetails}
+              onCarDropChange={setCarDropDetails}
+            />
+          )}
+          {tripType === 'outstation' ? null : directionPicker}
+          <Text style={[styles.sectionHeading, { color: colors.textPrimary }]}>{t('foodArrangementPolicy')}</Text>
+          <View style={styles.foodRow}>
+            {[
+              {
+                key: 'allowance' as const,
+                label: t('foodAllowanceChoice', { rate: foodAllowancePerDay }),
+                amount: `${formatCurrency(foodAllowancePerDay)}${t('perDay')}`,
+              },
+              { key: 'provided_by_customer' as const, label: t('foodProvidedChoice'), amount: formatCurrency(0) },
+            ].map((opt) => {
+              const selected = foodArrangement === opt.key;
+              return (
+                <AppCard
+                  key={opt.key}
+                  variant="outlined"
+                  padding="md"
+                  selected={selected}
+                  onPress={() => setFoodArrangement(opt.key)}
+                  accessibilityLabel={opt.label}
+                  style={styles.foodCard}
                 >
-                  {t('hoursShort', { hours: dutyHours })}
-                </Text>
-              </View>
-            ) : null}
-            {showOptionalFields ? (
-              <ChevronUp size={18} color={colors.textSecondary} />
-            ) : (
-              <ChevronDown size={18} color={colors.textSecondary} />
-            )}
-          </TouchableOpacity>
-
-          {showOptionalFields && (
-            <View style={[styles.optionalBody, { borderTopColor: colors.borderSubtle }]}>
+                  <IconBadge icon={Utensils} tone={opt.key === 'allowance' ? 'success' : 'info'} size="sm" />
+                  <Text style={[styles.foodLabel, { color: colors.textPrimary }]}>
+                    {opt.label}
+                  </Text>
+                  <Text style={[styles.foodAmount, { color: selected ? colors.primary : colors.textSecondary }]}>
+                    {opt.amount}
+                  </Text>
+                </AppCard>
+              );
+            })}
+          </View>
+          <Text style={[styles.foodNote, { color: colors.textSecondary }]}>
+            {foodArrangement === 'provided_by_customer'
+              ? t('foodProvidedNote')
+              : `${t('foodAllowanceNote', { rate: foodAllowancePerDay })} ${t('total')}: ${formatCurrency(foodTotal)}`}
+          </Text>
               {!isMultiDay && (
                 <>
                   <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>{t('dutyHoursLabel')}</Text>
@@ -1168,9 +1163,7 @@ export const TripRequirements = ({ route, navigation }: any) => {
                 multiline
                 style={{ height: 60, textAlignVertical: 'top' }}
               />
-            </View>
-          )}
-        </AppCard>
+        </CollapsibleCard>
       </KeyboardAwareScrollView>
 
       {/* PINNED BOTTOM CTA */}
@@ -1185,20 +1178,34 @@ export const TripRequirements = ({ route, navigation }: any) => {
           },
         ]}
       >
-        <Text style={[styles.bottomSummary, { color: colors.textSecondary }]}>
-          {computedDays} {computedDays === 1 ? (t('day') || 'Day') : (t('days') || 'Days')}
-          {'  ·  '}
-          {resolvedCarModel || selectedVehicleLabel}
-          {'  ·  '}
-          {selectedTransmissionLabel}
-        </Text>
+        {hasErrors ? (
+          <Text
+            style={[styles.bottomSummary, { color: colors.danger }]}
+            accessibilityLiveRegion="polite"
+            testID="trip-errors-hint"
+          >
+            {t('trMissing')}
+          </Text>
+        ) : (
+          <Text style={[styles.bottomSummary, { color: colors.textSecondary }]}>
+            {[
+              `${computedDays} ${t(computedDays === 1 ? 'day' : 'days')}`,
+              resolvedCarModel,
+              selectedVehicleLabel,
+              selectedTransmissionLabel,
+            ]
+              .filter(Boolean)
+              .join('  ·  ')}
+          </Text>
+        )}
         <PrimaryButton
-          title={t('findAvailableDrivers')}
+          title={t(route.params?.preselectedDriver ? 'uxContinue' : 'findAvailableDrivers')}
           onPress={handleSearch}
           disabled={company === undefined}
           size="lg"
           fullWidth
           icon={ArrowRight}
+          testID="trip-continue"
         />
       </View>
       </KeyboardAvoidingContainer>
@@ -1216,8 +1223,6 @@ const styles = StyleSheet.create({
   title: { ...theme.typography.title },
   subtitle: { ...theme.typography.bodyMd, marginBottom: theme.spacing.md },
   cardGap: { marginBottom: theme.spacing.md },
-  cardTitle: { ...theme.typography.subheading, marginBottom: theme.spacing.sm },
-  cardTitleInline: { marginBottom: 0, flexShrink: 1, marginRight: theme.spacing.sm },
   cardHeaderRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -1266,16 +1271,17 @@ const styles = StyleSheet.create({
     marginTop: theme.spacing.xs,
     gap: theme.spacing.sm,
   },
+  tripTypeLabel: { marginTop: theme.spacing.sm },
+  pillPair: { flexDirection: 'row', gap: theme.spacing.sm, marginBottom: theme.spacing.sm },
+  stepTitleRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, marginBottom: theme.spacing.md },
+  stepBadge: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  stepBadgeText: { ...theme.typography.small, ...theme.tabularNums, fontWeight: '800' },
+  stepTitle: { ...theme.typography.heading, flex: 1 },
+  transmissionBlock: { marginTop: theme.spacing.md },
   hintText: { ...theme.typography.small, flex: 1 },
 
   // Paired selectors
-  pairRow: { flexDirection: 'row', gap: theme.spacing.sm, marginBottom: theme.spacing.md },
   pairCol: { flex: 1 },
-  // Full width, so class names never split mid-word at larger system font sizes.
-  vehicleBlock: { gap: theme.spacing.xs, marginBottom: theme.spacing.md },
-  pillStack: { gap: theme.spacing.xs },
-  pillGrid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -2 },
-  pillGridCell: { width: '50%', paddingHorizontal: 2, paddingBottom: theme.spacing.xs },
   pill: {
     minHeight: 40,
     paddingHorizontal: 10,
@@ -1289,7 +1295,7 @@ const styles = StyleSheet.create({
   pillLocked: { flexDirection: 'row', gap: 6, opacity: 0.6 },
 
   // Road distance + outstation lock
-  roadDistanceText: { ...theme.typography.small, ...theme.tabularNums, marginTop: -theme.spacing.sm, marginBottom: theme.spacing.sm },
+  roadDistanceText: { ...theme.typography.small, ...theme.tabularNums, marginBottom: theme.spacing.sm },
   infoBanner: {
     flexDirection: 'row',
     alignItems: 'flex-start',
@@ -1301,7 +1307,6 @@ const styles = StyleSheet.create({
   },
 
   // Car picker
-  carHeaderRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, marginBottom: theme.spacing.sm },
   searchBox: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1371,23 +1376,6 @@ const styles = StyleSheet.create({
   foodAmount: { ...theme.typography.subheading, ...theme.tabularNums },
   foodNote: { ...theme.typography.small, marginBottom: theme.spacing.md },
 
-  // Optional
-  optionalHeader: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, minHeight: 40 },
-  optionalTitle: { ...theme.typography.label, flex: 1 },
-  summaryPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: theme.radii.pill,
-  },
-  summaryPillText: { ...theme.typography.small, ...theme.tabularNums, fontWeight: '600' },
-  optionalBody: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    marginTop: theme.spacing.sm,
-    paddingTop: theme.spacing.md,
-  },
 
   // Bottom bar
   bottomBar: {

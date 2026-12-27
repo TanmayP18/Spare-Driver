@@ -3,6 +3,7 @@ import { DriverSummary, DriverVerificationDocument, ScheduleBlock, TripLocation,
 import { createTimeInterval, hasIntervalOverlap, blockToInterval } from '../utils/scheduleUtils';
 import { approximateDistanceKm, isWithinRadiusKm, isValidCoordinate, roundDistanceKm } from '../utils/locationUtils';
 import { DEFAULT_RATES } from '../utils/pricingUtils';
+import { stripUndefined } from '../utils/bookingRequest';
 import { DailyRateCard } from '../types';
 import { rankAndRecommendDrivers } from '../utils/recommendationUtils';
 import { withLiveRatings } from './driverRatingService';
@@ -211,7 +212,8 @@ export const DriverService = {
   updateProfile: async (id: string, updates: Partial<DriverSummary>): Promise<DriverSummary> => {
     try {
       const db = getFirestore();
-      await updateDoc(doc(db, 'users', id), updates);
+      // Firestore refuses the whole save when an optional field, such as a cleared area, is undefined.
+      await updateDoc(doc(db, 'users', id), stripUndefined(updates));
       const updated = await DriverService.getDriverById(id);
       return updated!;
     } catch (e) {

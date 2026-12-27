@@ -887,71 +887,69 @@ export const BookingService = {
         await BookingService.freeDriverScheduleBlocks(b.driverId, b.id);
       }
 
-      import('./notificationService').then(({ NotificationService }) => {
-        let title = 'Booking Update';
-        let message = `Your booking on ${updatedBooking.date} is now ${updatedBooking.status}.`;
-        let titleKey = 'notif_booking_update_title';
-        let messageKey = 'notif_booking_update_body';
-        let params: Record<string, string | number> = { date: updatedBooking.date, status: updatedBooking.status };
-        let recipientUid = updatedBooking.customerId;
+      let title = 'Booking Update';
+      let message = `Your booking on ${updatedBooking.date} is now ${updatedBooking.status}.`;
+      let titleKey = 'notif_booking_update_title';
+      let messageKey = 'notif_booking_update_body';
+      let params: Record<string, string | number> = { date: updatedBooking.date, status: updatedBooking.status };
+      let recipientUid = updatedBooking.customerId;
 
-        if (updatedBooking.status === 'awaiting_confirmation_payment') {
-          const dep = resolveBookingDepositBreakdown(updatedBooking).totalDeposit;
-          title = 'Driver Accepted — Pay Deposit';
-          message = `Driver accepted your trip on ${updatedBooking.date}. Pay ₹${dep} confirmation deposit within 30 mins to confirm.`;
-          titleKey = 'notif_booking_payment_pending_title';
-          messageKey = 'notif_booking_payment_pending_body';
-          params = { date: updatedBooking.date, amount: dep };
-        } else if (updatedBooking.status === 'accepted') {
-          title = 'Booking Accepted';
-          message = `Driver has accepted your booking for ${updatedBooking.date}.`;
-          titleKey = 'notif_booking_accepted_title';
-          messageKey = 'notif_booking_accepted_body';
-          params = { date: updatedBooking.date };
-        } else if (status === 'rejected') {
-          title = 'Booking Rejected';
-          message = `Driver is unavailable for your request on ${updatedBooking.date}.`;
-          titleKey = 'notif_booking_rejected_title';
-          messageKey = 'notif_booking_rejected_body';
-          params = { date: updatedBooking.date };
-        } else if (status === 'cancelled_by_customer') {
-          title = 'Booking Cancelled';
-          message = `Customer cancelled the booking for ${updatedBooking.date}.`;
-          titleKey = 'notif_booking_cancelled_title';
-          messageKey = 'notif_booking_cancelled_cust_body';
-          params = { date: updatedBooking.date };
-          recipientUid = updatedBooking.driverId;
-        } else if (status === 'cancelled_by_driver') {
-          title = 'Booking Cancelled by Driver';
-          message = `Driver cancelled the booking for ${updatedBooking.date}.`;
-          titleKey = 'notif_booking_cancelled_by_driver_title';
-          messageKey = 'notif_booking_cancelled_driver_body';
-          params = { date: updatedBooking.date };
-          recipientUid = updatedBooking.customerId;
-        } else if (status === 'in_progress') {
-          title = 'Trip Started';
-          message = `Your trip on ${updatedBooking.date} has started.`;
-          titleKey = 'notif_trip_started_title';
-          messageKey = 'notif_trip_started_body';
-          params = { date: updatedBooking.date };
-        } else if (status === 'completed') {
-          title = 'Trip Completed';
-          message = `Your trip on ${updatedBooking.date} has been completed.`;
-          titleKey = 'notif_trip_completed_title';
-          messageKey = 'notif_trip_completed_body';
-          params = { date: updatedBooking.date };
-        }
+      if (updatedBooking.status === 'awaiting_confirmation_payment') {
+        const dep = resolveBookingDepositBreakdown(updatedBooking).totalDeposit;
+        title = 'Driver Accepted — Pay Deposit';
+        message = `Driver accepted your trip on ${updatedBooking.date}. Pay ₹${dep} confirmation deposit within 30 mins to confirm.`;
+        titleKey = 'notif_booking_payment_pending_title';
+        messageKey = 'notif_booking_payment_pending_body';
+        params = { date: updatedBooking.date, amount: dep };
+      } else if (updatedBooking.status === 'accepted') {
+        title = 'Booking Accepted';
+        message = `Driver has accepted your booking for ${updatedBooking.date}.`;
+        titleKey = 'notif_booking_accepted_title';
+        messageKey = 'notif_booking_accepted_body';
+        params = { date: updatedBooking.date };
+      } else if (status === 'rejected') {
+        title = 'Booking Rejected';
+        message = `Driver is unavailable for your request on ${updatedBooking.date}.`;
+        titleKey = 'notif_booking_rejected_title';
+        messageKey = 'notif_booking_rejected_body';
+        params = { date: updatedBooking.date };
+      } else if (status === 'cancelled_by_customer') {
+        title = 'Booking Cancelled';
+        message = `Customer cancelled the booking for ${updatedBooking.date}.`;
+        titleKey = 'notif_booking_cancelled_title';
+        messageKey = 'notif_booking_cancelled_cust_body';
+        params = { date: updatedBooking.date };
+        recipientUid = updatedBooking.driverId;
+      } else if (status === 'cancelled_by_driver') {
+        title = 'Booking Cancelled by Driver';
+        message = `Driver cancelled the booking for ${updatedBooking.date}.`;
+        titleKey = 'notif_booking_cancelled_by_driver_title';
+        messageKey = 'notif_booking_cancelled_driver_body';
+        params = { date: updatedBooking.date };
+        recipientUid = updatedBooking.customerId;
+      } else if (status === 'in_progress') {
+        title = 'Trip Started';
+        message = `Your trip on ${updatedBooking.date} has started.`;
+        titleKey = 'notif_trip_started_title';
+        messageKey = 'notif_trip_started_body';
+        params = { date: updatedBooking.date };
+      } else if (status === 'completed') {
+        title = 'Trip Completed';
+        message = `Your trip on ${updatedBooking.date} has been completed.`;
+        titleKey = 'notif_trip_completed_title';
+        messageKey = 'notif_trip_completed_body';
+        params = { date: updatedBooking.date };
+      }
 
-        NotificationService.createNotification({
-          recipientUid,
-          type: 'status_change',
-          title,
-          message,
-          titleKey,
-          messageKey,
-          params,
-          relatedBookingId: updatedBooking.id
-        });
+      NotificationService.createNotification({
+        recipientUid,
+        type: 'status_change',
+        title,
+        message,
+        titleKey,
+        messageKey,
+        params,
+        relatedBookingId: updatedBooking.id
       });
 
       return updatedBooking;
@@ -1097,8 +1095,10 @@ export const BookingService = {
 
     await BookingService.assertNoScheduleConflict(preBooking);
 
+    const creditUnavailable = () =>
+      new BookingRuleError('credit_unavailable', 'This credit is used or does not cover the deposit. Pay the deposit instead.');
     let confirmedBooking!: Booking;
-    await runTransaction(db, async (tx) => {
+    const payment = runTransaction(db, async (tx) => {
       const snap = await tx.get(bookingRef);
       if (!snap.exists()) throw new BookingRuleError('not_found', 'Booking not found.');
       const fresh = { ...snap.data(), id: snap.id } as Booking;
@@ -1115,8 +1115,9 @@ export const BookingService = {
         const sourceId = options.carriedOverFromBookingId;
         const sourceRef = sourceId ? doc(db, 'bookings', sourceId) : null;
         const source = sourceRef ? ((await tx.get(sourceRef)).data() as Booking | undefined) : undefined;
-        if (!sourceRef || source?.customerId !== uid || source.creditCarryoverEligible !== true) {
-          throw new BookingRuleError('credit_unavailable', 'This credit is already used. Pay the deposit instead.');
+        const coversDeposit = (source?.refundAmount ?? 0) >= (update.confirmationDepositAmount ?? 0);
+        if (!sourceRef || source?.customerId !== uid || source.creditCarryoverEligible !== true || !coversDeposit) {
+          throw creditUnavailable();
         }
         update.carriedOverFromBookingId = sourceId;
         tx.update(sourceRef, { creditCarryoverEligible: false, creditUsedByBookingId: bookingId, updatedAt: nowIso });
@@ -1124,6 +1125,11 @@ export const BookingService = {
 
       tx.update(bookingRef, update);
       confirmedBooking = { ...fresh, ...update };
+    });
+    await payment.catch((e: any) => {
+      // The credit was spent on another booking while this payment was being saved.
+      const lostRace = options.paymentMode === 'replacement_credit_carryover' && /permission-denied/.test(String(e?.code));
+      throw lostRace ? creditUnavailable() : e;
     });
 
     try {
@@ -1254,6 +1260,7 @@ export const BookingService = {
     let updatedBooking!: Booking;
 
     // Anti-fraud overlapping active trip guard: driver cannot hold two simultaneous in_progress trips.
+    // Customers can only list their own bookings; requestTripStart checks all of the driver's trips.
     try {
       const preSnap = await getDoc(bookingRef);
       if (preSnap.exists()) {
@@ -1261,6 +1268,7 @@ export const BookingService = {
         const activeSnap = await getDocs(
           query(
             collection(db, 'bookings'),
+            where('customerId', '==', uid),
             where('driverId', '==', pre.driverId),
             where('status', '==', 'in_progress')
           )

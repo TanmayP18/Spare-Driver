@@ -64,7 +64,7 @@ service cloud.firestore {
         && d.get('isVerified', false) == false
         && d.get('reviewCount', 0) == 0
         && !d.keys().hasAny(adminOnlyUserFields())
-        && !d.keys().hasAny(['avgRating', 'completionRate', 'cancelledTrips', 'endorsedBadges',
+        && !d.keys().hasAny(['upiId', 'avgRating', 'completionRate', 'cancelledTrips', 'endorsedBadges',
                              'nonSmokerAdminClearedAt', 'verifiedAt', 'aiReviewSummary'])
         && !d.keys().hasAny(privateOnlyUserFields())
         && !d.keys().hasAny(['emergencyContact', 'savedCars', 'defaultPickupArea']);
@@ -156,6 +156,13 @@ service cloud.firestore {
       let d = request.resource.data;
       return !changed().hasAny(privateOnlyUserFields()) || !d.keys().hasAny(privateOnlyUserFields());
     }
+    // Payout details unlock only after Admin has verified the driver (mirrors isDriverVerifiedForPayouts).
+    function payoutUpiOnlyWhenVerified() {
+      return !changed().hasAny(['upiId'])
+        || !('upiId' in request.resource.data)
+        || resource.data.get('verificationStatus', 'unverified') == 'verified'
+        || resource.data.get('isVerified', false) == true;
+    }
     function validPrivateGarage() {
       let d = request.resource.data;
       return d.keys().hasOnly(['savedCars', 'defaultPickupArea', 'updatedAt'])
@@ -202,7 +209,8 @@ service cloud.firestore {
           && validDriverRateCardUpdate()
           && legacyEmergencyContactOnlyCleared()
           && legacyGarageOnlyCleared()
-          && privateFieldsOnlyCleared())
+          && privateFieldsOnlyCleared()
+          && payoutUpiOnlyWhenVerified())
         || (me() == userId && ownerVerificationSubmission())
         // Spark-mode client transaction allowance; tighten once Cloud Functions are deployed:
         // Allow the reviewing counter-party to atomically update driver rating aggregates during ReviewService.submitReview.
@@ -708,7 +716,7 @@ service cloud.firestore {
         && after.paidAt is string && after.paidAt.size() > 0
         && (after.paymentMode == 'razorpay_test_demo'
             || (after.paymentMode == 'replacement_credit_carryover'
-                && validCarryoverCredit(get(bookingPath(after.carriedOverFromBookingId)).data)
+                && validCarryoverCredit(get(bookingPath(after.carriedOverFromBookingId)).data, after.confirmationDepositAmount)
                 && getAfter(bookingPath(after.carriedOverFromBookingId)).data.creditUsedByBookingId == resource.id));
     }
     // The credit is used up by the payment that relies on it, so it can never pay twice.
@@ -718,8 +726,10 @@ service cloud.firestore {
         && after.creditCarryoverEligible == false
         && after.creditUsedByBookingId is string;
     }
-    function validCarryoverCredit(source) {
+    // A credit is worth what was refunded, so a small deposit cannot turn into a full one.
+    function validCarryoverCredit(source, deposit) {
       return source.customerId == me()
+        && source.get('refundAmount', 0) >= deposit
         && source.status == 'cancelled_by_driver'
         && source.get('creditCarryoverEligible', false) == true;
     }
@@ -774,12 +784,15 @@ service cloud.firestore {
     function customerConfirmsStart(before, after, ch) {
       return after.status == 'in_progress'
         && ch.hasOnly(['status', 'startConfirmation', 'tripStartedAt', 'startOdometerKm',
-                       'preTripCustomerConfirmation', 'updatedAt'])
+                       'preTripCustomerConfirmation', 'dropoffOtp', 'updatedAt'])
         && 'startConfirmation' in before && before.startConfirmation.status == 'pending'
         && after.startConfirmation.status == 'confirmed'
         && (!('startOdometerKm' in after) || (after.startOdometerKm is number && after.startOdometerKm >= 0
             && (!('preTripHandover' in before) || after.startOdometerKm == before.preTripHandover.startOdometerKm)))
-        && (!ch.hasAny(['preTripCustomerConfirmation']) || validPreTripCustomerConfirmation(before, after));
+        && (!ch.hasAny(['preTripCustomerConfirmation']) || validPreTripCustomerConfirmation(before, after))
+        // Car Drop bookings from older app versions get their drop-off OTP here, once.
+        && (!ch.hasAny(['dropoffOtp']) || (!('dropoffOtp' in before) && before.get('bookingMode', 'self') == 'car_drop'
+            && after.dropoffOtp is string && after.dropoffOtp.matches('^[0-9]{4}$')));
     }
     // customer reports a safety concern; the trip does not start
     function customerHaltsStart(after, ch) {

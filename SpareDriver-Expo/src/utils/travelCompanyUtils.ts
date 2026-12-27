@@ -266,7 +266,8 @@ export function computeMonthlySettlementLedger(
 ): { rows: LedgerRow[]; totals: LedgerTotals } {
   const rows = completedInMonth(bookings, companyUid, monthKey).map((b): LedgerRow => {
     const deposit = resolveBookingDepositBreakdown(b);
-    const tripFare = getEffectiveBookingPricing(b).effectiveTotal;
+    // The final settlement also holds overtime; trips completed before it existed use the agreed fare.
+    const tripFare = b.finalSettlement?.grossTotal ?? getEffectiveBookingPricing(b).effectiveTotal;
     const start = normalizeBookingDateToIso(b.startDate) ?? normalizeBookingDateToIso(b.date);
     const end = normalizeBookingDateToIso(b.endDate);
     const startLabel = start ? formatIsoToDisplay(start) : b.date ?? '';

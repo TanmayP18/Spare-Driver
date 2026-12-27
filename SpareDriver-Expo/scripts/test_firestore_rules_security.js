@@ -412,6 +412,10 @@ async function privilegeEscalation() {
   await deny('driver replaces a document after verification', commit(DRV, set(`driverVerifications/${DRV}/documents/driving_licence_front`, { type: 'driving_licence_front' })));
   await deny('driver writes own schedule lock', commit(DRV, set(`drivers/${DRV}/schedule_locks/2026-12-30`, { a: 1 })));
   await deny('admin verifies own account', commit(ADMIN, update(`users/${ADMIN}`, { verificationStatus: 'verified' })));
+  await deny('unverified driver sets a payout UPI ID', commit(DRV_NEW, update(`users/${DRV_NEW}`, { upiId: 'new@okaxis' })));
+  await deny('sign up with a payout UPI ID', signup('s9', 'driver', { verificationStatus: 'unverified', upiId: 'new@okaxis' }));
+  await allow('verified driver sets a payout UPI ID', commit(DRV, update(`users/${DRV}`, { upiId: 'ok@okaxis' })));
+  await allow('driver removes the payout UPI ID', commit(DRV, update(`users/${DRV}`, { upiId: DELETE })));
 
   await allow('customer signs up', signup('n1', 'customer', { phoneVerified: true }));
   await allow('driver signs up', signup('n2', 'driver', { phoneVerified: true, experienceYears: 3, indicativeRate: 100, dailyRateLocal: 800, dailyRateOutstation: 1000, verificationStatus: 'unverified' }));
@@ -731,8 +735,14 @@ async function financial() {
   await allow('customer pays with real carry-over credit', payWithCredit(true));
   await deny('customer pays with the same credit again', payWithCredit(true));
   await deny('customer makes the used credit valid again', commit(CUST, update('bookings/bCancelled', { creditCarryoverEligible: true, updatedAt: NOW })));
+  await seed({ 'bookings/bCancelled': accepted('bCancelled', { ...cancelByDriver(), refundAmount: 209 }) });
+  await deny('customer pays with a credit one rupee short', payWithCredit(true));
   await allow('driver arrives with selfie and handover', tamper(accepted, {}, DRV, startUpdate()));
   await allow('customer confirms the start', tamper(arrived, {}, CUST, startConfirm));
+  await allow('old Car Drop booking gets its OTP at the start', tamper(arrived, { bookingMode: 'car_drop' }, CUST, { ...startConfirm, dropoffOtp: '4821' }));
+  await deny('start confirmation adds a malformed OTP', tamper(arrived, { bookingMode: 'car_drop' }, CUST, { ...startConfirm, dropoffOtp: 'any' }));
+  await deny('start confirmation replaces the OTP', tamper(arrived, { bookingMode: 'car_drop', dropoffOtp: '1111' }, CUST, { ...startConfirm, dropoffOtp: '4821' }));
+  await deny('start confirmation adds an OTP to another trip type', tamper(arrived, {}, CUST, { ...startConfirm, dropoffOtp: '4821' }));
   await allow('customer halts the start', tamper(arrived, {}, CUST, { startConfirmation: { status: 'safety_concern' }, safetyConcernReported: true, safetyConcernDetails: 'x', safetyReportedAt: NOW, updatedAt: NOW }));
   await allow('driver checks in safely', tamper(inProgress, {}, DRV, { driverSafeArrivalCheckIn: { checkedInAt: NOW, checkedInBy: DRV }, updatedAt: NOW }));
   await allow('driver requests completion', tamper(inProgress, {}, DRV, completionRequest));

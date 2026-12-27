@@ -163,8 +163,12 @@ export function calculateMonthlyEarningsSummary(
 
     // Food allowance: strictly honor customer opt-out ('provided_by_customer'),
     // legacy 'driver_self', or explicit 0 stored on the booking.
+    // A stored final settlement wins: it includes approved extensions and overtime.
+    const settlement = b.finalSettlement;
     let foodAllowance = 0;
-    if (
+    if (settlement) {
+      foodAllowance = settlement.foodAllowanceAmount;
+    } else if (
       b.foodArrangement === 'provided_by_customer' ||
       b.foodArrangement === 'driver_self' ||
       b.foodAllowanceAmount === 0
@@ -189,7 +193,9 @@ export function calculateMonthlyEarningsSummary(
     const hasPhase4ABreakdown =
       b.agreedDriverWage !== undefined || b.baseDriverWage !== undefined;
     let baseFare: number;
-    if (hasPhase4ABreakdown) {
+    if (settlement) {
+      baseFare = Math.max(0, settlement.grossTotal - foodAllowance);
+    } else if (hasPhase4ABreakdown) {
       const wage = b.agreedDriverWage ?? b.baseDriverWage ?? 0;
       const dutyAllowances =
         (b.overtimeAmount || 0) +

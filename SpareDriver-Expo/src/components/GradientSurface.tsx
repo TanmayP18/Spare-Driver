@@ -1,5 +1,5 @@
-import React from 'react';
-import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
+import React, { useState } from 'react';
+import { LayoutChangeEvent, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useAppTheme } from '../context/ThemeContext';
 import { theme, GradientPreset } from '../theme';
@@ -16,14 +16,24 @@ interface GradientBackdropProps {
 export const GradientBackdrop: React.FC<GradientBackdropProps> = ({ preset, style, sheen = false }) => {
   const { colors } = useAppTheme();
   const stops = colors.gradients[preset];
+  // A percentage-sized Svg is not redrawn on Android when its parent grows (badges loading in, for
+  // example), which left a flat strip below the gradient. Measured sizes redraw it.
+  const [size, setSize] = useState<{ width: number; height: number } | null>(null);
+  const onLayout = (e: LayoutChangeEvent) => {
+    const { width, height } = e.nativeEvent.layout;
+    setSize((prev) => (prev && prev.width === width && prev.height === height ? prev : { width, height }));
+  };
+  const width = size?.width ?? '100%';
+  const height = size?.height ?? '100%';
   return (
     <View
+      onLayout={onLayout}
       pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       style={[StyleSheet.absoluteFill, styles.clip, { backgroundColor: stops[1] }, style]}
     >
-      <Svg width="100%" height="100%">
+      <Svg key={`${width}x${height}`} width={width} height={height}>
         <Defs>
           <LinearGradient id={preset} x1="0" y1="0" x2="1" y2="1">
             {stops.map((color, i) => (
@@ -31,7 +41,7 @@ export const GradientBackdrop: React.FC<GradientBackdropProps> = ({ preset, styl
             ))}
           </LinearGradient>
         </Defs>
-        <Rect width="100%" height="100%" fill={`url(#${preset})`} />
+        <Rect width={width} height={height} fill={`url(#${preset})`} />
         {sheen ? (
           <>
             <Circle cx="100%" cy="0" r="120" fill={colors.textOnHero} fillOpacity={0.05} />

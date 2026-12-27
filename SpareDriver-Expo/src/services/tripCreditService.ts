@@ -28,6 +28,12 @@ export interface TripCreditTotals {
 
 const IN_QUERY_LIMIT = 30;
 
+/**
+ * Last sync per user. Home screens start several at once, and credits are write-once in
+ * firestore.rules, so overlapping syncs would try to publish the same credit twice and be denied.
+ */
+const syncQueue = new Map<string, Promise<void>>();
+
 /** Chooses which completed bookings still need a credit. Pure; exported for tests. */
 export function selectCreditsToPublish(
   uid: string,
@@ -58,6 +64,24 @@ export function selectCreditsToPublish(
   return open.slice(0, 1).map((b) => ({ bookingId: b.id, countsAsLocal: false }));
 }
 
+/** Reads the user's published credits and writes the missing ones. Never throws. */
+async function publishMissing(uid: string, role: TripCredit['role'], bookings: Booking[]): Promise<void> {
+  try {
+    if (!bookings.some((b) => b.status === 'completed')) return;
+    const db = getFirestore();
+    const snap = await getDocs(query(collection(db, 'trip_credits'), where('uid', '==', uid)));
+    const missing = selectCreditsToPublish(uid, role, bookings, snap.docs.map((d) => d.data() as TripCredit));
+    await Promise.all(
+      missing.map(({ bookingId, countsAsLocal }) => {
+        const credit: TripCredit = { uid, bookingId, role, countsAsLocal, createdAt: new Date().toISOString() };
+        return setDoc(doc(db, 'trip_credits', `${bookingId}_${uid}`), credit);
+      })
+    );
+  } catch (e) {
+    console.warn('Trip credits not synced:', e);
+  }
+}
+
 export const TripCreditService = {
   /** Credit totals per user. Users without credits are absent from the map. */
   getTotals: async (uids: string[]): Promise<Map<string, TripCreditTotals>> => {
@@ -81,20 +105,9 @@ export const TripCreditService = {
   },
 
   /** Publishes missing credits for the signed-in user's own completed bookings. Never throws. */
-  syncOwn: async (uid: string, role: TripCredit['role'], bookings: Booking[]): Promise<void> => {
-    try {
-      if (!bookings.some((b) => b.status === 'completed')) return;
-      const db = getFirestore();
-      const snap = await getDocs(query(collection(db, 'trip_credits'), where('uid', '==', uid)));
-      const missing = selectCreditsToPublish(uid, role, bookings, snap.docs.map((d) => d.data() as TripCredit));
-      await Promise.all(
-        missing.map(({ bookingId, countsAsLocal }) => {
-          const credit: TripCredit = { uid, bookingId, role, countsAsLocal, createdAt: new Date().toISOString() };
-          return setDoc(doc(db, 'trip_credits', `${bookingId}_${uid}`), credit);
-        })
-      );
-    } catch (e) {
-      console.warn('Trip credits not synced:', e);
-    }
+  syncOwn: (uid: string, role: TripCredit['role'], bookings: Booking[]): Promise<void> => {
+    const next = (syncQueue.get(uid) ?? Promise.resolve()).then(() => publishMissing(uid, role, bookings));
+    syncQueue.set(uid, next);
+    return next;
   },
 };

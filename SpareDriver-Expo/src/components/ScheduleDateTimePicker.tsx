@@ -52,7 +52,14 @@ export const ScheduleChip: React.FC<ScheduleChipProps> = ({ label, sub, selected
       ]}
     >
       {selected ? <GradientBackdrop preset="primaryCta" style={styles.chipFill} /> : null}
-      <Text style={[styles.chipText, { color: fg }]}>{label}</Text>
+      <Text
+        style={[styles.chipText, { color: fg }]}
+        numberOfLines={1}
+        adjustsFontSizeToFit={grow}
+        minimumFontScale={0.75}
+      >
+        {label}
+      </Text>
       {sub ? (
         <Text style={[styles.chipSub, { color: selected ? colors.textOnPrimary : colors.textSecondary }]}>{sub}</Text>
       ) : null}
@@ -292,7 +299,7 @@ export const ScheduleDateTimePicker: React.FC<ScheduleDateTimePickerProps> = ({
 const CARD_RADIUS = theme.radii.lg;
 
 const styles = StyleSheet.create({
-  grow: { flex: 1 },
+  grow: { flex: 1, paddingHorizontal: theme.spacing.xs },
   chip: {
     minHeight: 44,
     alignItems: 'center',

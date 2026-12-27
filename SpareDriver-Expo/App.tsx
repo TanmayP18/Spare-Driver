@@ -25,6 +25,7 @@ import { AppDialogHost } from './src/components/AppDialogHost';
 import { OfflineBanner } from './src/components/OfflineBanner';
 import { PhotoCompressorHost } from './src/components/PhotoCompressorHost';
 import { detachLiveTrackingOnAuthChange } from './src/utils/liveTrackingManager';
+import { onBeforeSignOut } from './src/utils/signOutSignal';
 import { navigationRef } from './src/navigation/navigationRef';
 import { useNativeNotifications } from './src/hooks/useNativeNotifications';
 import { darkColors } from './src/theme';
@@ -122,8 +123,18 @@ function MainNavigation(): React.JSX.Element {
       }
     });
 
+    // Show the guest screens first, so every signed-in listener is closed before the token goes away.
+    const stopSignOutWatch = onBeforeSignOut(() => {
+      userDocUnsubscribe?.();
+      userDocUnsubscribe = undefined;
+      setUser(null);
+      setRole(null);
+      setPendingProfile(null);
+    });
+
     return () => {
       subscriber();
+      stopSignOutWatch();
       if (userDocUnsubscribe) {
         userDocUnsubscribe();
       }

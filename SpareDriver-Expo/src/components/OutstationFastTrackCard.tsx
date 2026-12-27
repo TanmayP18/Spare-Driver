@@ -69,7 +69,7 @@ export const OutstationFastTrackCard: React.FC<{ driverId: string }> = ({ driver
           onValueChange={confirmToggle}
           disabled={saving || !eligibility}
           trackColor={{ false: colors.borderStrong, true: colors.success }}
-          thumbColor={colors.surface}
+          thumbColor={colors.textOnHero}
           accessibilityLabel={t('ogAdminTitle')}
           testID="outstation-fast-track-switch"
         />

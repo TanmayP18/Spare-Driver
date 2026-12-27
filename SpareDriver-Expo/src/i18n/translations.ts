@@ -377,9 +377,9 @@ export const translations: Translations = {
 
   // Customer Home
   welcomeGreeting: {
-    en: 'Welcome, {name} 👋',
-    mr: 'स्वागत आहे, {name} 👋',
-    hi: 'स्वागत है, {name} 👋',
+    en: 'Welcome, {name}',
+    mr: 'स्वागत आहे, {name}',
+    hi: 'स्वागत है, {name}',
   },
   whatDoYouNeed: {
     en: 'What do you need today?',
@@ -1516,9 +1516,9 @@ export const translations: Translations = {
     hi: 'आपके दस्तावेज़ों की व्यवस्थापक टीम द्वारा समीक्षा की जा रही है। कृपया 24 घंटे तक प्रतीक्षा करें।',
   },
   photoRequiredTitle: {
-    en: 'Profile Photo Required 📷',
-    mr: 'प्रोफाइल फोटो आवश्यक आहे 📷',
-    hi: 'प्रोफ़ाइल फ़ोटो आवश्यक है 📷',
+    en: 'Profile Photo Required',
+    mr: 'प्रोफाइल फोटो आवश्यक आहे',
+    hi: 'प्रोफ़ाइल फ़ोटो आवश्यक है',
   },
   photoRequiredDesc: {
     en: 'A clear driver profile photo selected from your device is strictly mandatory before submitting your verification request. Please upload your photo to proceed.',
@@ -1727,9 +1727,9 @@ export const translations: Translations = {
     hi: 'पता खोजें',
   },
   searchAddressPlaceholder: {
-    en: 'Enter landmark, street or area...',
-    mr: 'जवळची खूण, रस्ता किंवा परिसर प्रविष्ट करा...',
-    hi: 'पास का लैंडमार्क, सड़क या इलाका दर्ज करें...',
+    en: 'Landmark, street or area',
+    mr: 'खूण, रस्ता किंवा परिसर',
+    hi: 'लैंडमार्क, सड़क या इलाका',
   },
   changeLocation: {
     en: 'Change Location',
@@ -1928,14 +1928,14 @@ export const translations: Translations = {
     hi: 'आपका ड्राइवर पिकअप स्थान पर पहुंच गया है और यात्रा शुरू करने का अनुरोध किया है। क्या आप वाहन में हैं और जाने के लिए तैयार हैं?',
   },
   confirmAndStartTrip: {
-    en: '✓ Confirm & Start Trip',
-    mr: '✓ पुष्टी करा आणि सहल सुरू करा',
-    hi: '✓ पुष्टि करें और यात्रा शुरू करें',
+    en: 'Confirm & Start Trip',
+    mr: 'पुष्टी करा आणि सहल सुरू करा',
+    hi: 'पुष्टि करें और यात्रा शुरू करें',
   },
   reportSafetyConcernBtn: {
-    en: '⚠️ I have a safety concern / Not with driver',
-    mr: '⚠️ मला सुरक्षिततेची चिंता आहे / चालकासोबत नाही',
-    hi: '⚠️ मुझे सुरक्षा संबंधी चिंता है / ड्राइवर के साथ नहीं',
+    en: 'I have a safety concern / Not with driver',
+    mr: 'मला सुरक्षिततेची चिंता आहे / चालकासोबत नाही',
+    hi: 'मुझे सुरक्षा संबंधी चिंता है / ड्राइवर के साथ नहीं',
   },
   safetyConcernTitle: {
     en: 'Customer Reported a Safety Concern',
@@ -1958,14 +1958,14 @@ export const translations: Translations = {
     hi: 'आपका ड्राइवर गंतव्य स्थान पर पहुंच गया है और यात्रा पूरी करने का अनुरोध किया है। कृपया पुष्टि करें कि आप सुरक्षित पहुंच गए हैं।',
   },
   confirmTripCompleted: {
-    en: '✓ Confirm Safe Arrival & Complete Trip',
-    mr: '✓ सुरक्षित आगमन पुष्टी करा आणि सहल पूर्ण करा',
-    hi: '✓ सुरक्षित आगमन पुष्टि करें और यात्रा पूरी करें',
+    en: 'Confirm Safe Arrival & Complete Trip',
+    mr: 'सुरक्षित आगमन पुष्टी करा आणि सहल पूर्ण करा',
+    hi: 'सुरक्षित आगमन पुष्टि करें और यात्रा पूरी करें',
   },
   driverArrivedStart: {
-    en: '🚗 Driver Arrived / Request Start',
-    mr: '🚗 चालक पोहोचला / सहल सुरू करण्याची विनंती करा',
-    hi: '🚗 ड्राइवर पहुंच गया / शुरू करने का अनुरोध करें',
+    en: 'Driver Arrived / Request Start',
+    mr: 'चालक पोहोचला / सहल सुरू करण्याची विनंती करा',
+    hi: 'ड्राइवर पहुंच गया / शुरू करने का अनुरोध करें',
   },
   requestCompleteTrip: {
     en: 'Request Trip Completion',
@@ -1994,14 +1994,14 @@ export const translations: Translations = {
     hi: 'महीना और वर्ष चुनें',
   },
   saveOrSharePdf: {
-    en: '📄 Save / Share PDF',
-    mr: '📄 पीडीएफ जतन / शेअर करा',
-    hi: '📄 पीडीएफ सहेजें / शेयर करें',
+    en: 'Save / Share PDF',
+    mr: 'पीडीएफ जतन / शेअर करा',
+    hi: 'पीडीएफ सहेजें / शेयर करें',
   },
   printReport: {
-    en: '🖨️ Print Report',
-    mr: '🖨️ अहवाल मुद्रित करा',
-    hi: '🖨️ रिपोर्ट प्रिंट करें',
+    en: 'Print Report',
+    mr: 'अहवाल मुद्रित करा',
+    hi: 'रिपोर्ट प्रिंट करें',
   },
   totalMonthlyRevenue: {
     en: 'Total Monthly Revenue',
@@ -2254,14 +2254,14 @@ export const translations: Translations = {
     hi: 'आगमन की पुष्टि करें',
   },
   status_driver_arrived: {
-    en: '🚖 Driver Arrived',
-    mr: '🚖 चालक पोहचले आहेत',
-    hi: '🚖 चालक पहुंच गए हैं',
+    en: 'Driver Arrived',
+    mr: 'चालक पोहचले आहेत',
+    hi: 'चालक पहुंच गए हैं',
   },
   status_safety_paused: {
-    en: '⚠️ Safety Paused',
-    mr: '⚠️ सुरक्षा तपासणीसाठी थांबवले',
-    hi: '⚠️ सुरक्षा के लिए रोका गया',
+    en: 'Safety Paused',
+    mr: 'सुरक्षा तपासणीसाठी थांबवले',
+    hi: 'सुरक्षा के लिए रोका गया',
   },
   platformStandardRatesApply: {
     en: 'Minimum Daily Rates',
@@ -2714,9 +2714,9 @@ export const translations: Translations = {
     hi: 'चालक प्रतीक्षारत...',
   },
   approxStraightLineDist: {
-    en: '📍 ~{km} km (straight-line)',
-    mr: '📍 ~{km} किमी (सरळ रेषा अंतर)',
-    hi: '📍 ~{km} किमी (सीधी दूरी)',
+    en: '~{km} km (straight-line)',
+    mr: '~{km} किमी (सरळ रेषा अंतर)',
+    hi: '~{km} किमी (सीधी दूरी)',
   },
   locationPermissionNotGranted: {
     en: 'Location permission was not granted. Please search or enter manually.',
@@ -2769,9 +2769,9 @@ export const translations: Translations = {
     hi: 'प्रोफ़ाइल देखने के लिए टैप करें →',
   },
   mapRadiusBadgeCount: {
-    en: '🎯 10 km straight-line radius • {count} available',
-    mr: '🎯 १० किमी सरळ रेषा परिघ • {count} उपलब्ध',
-    hi: '🎯 10 किमी सीधी दूरी दायरा • {count} उपलब्ध',
+    en: '10 km straight-line radius • {count} available',
+    mr: '१० किमी सरळ रेषा परिघ • {count} उपलब्ध',
+    hi: '10 किमी सीधी दूरी दायरा • {count} उपलब्ध',
   },
   reviewsCountLabel: {
     en: '{count} reviews',
@@ -2794,9 +2794,9 @@ export const translations: Translations = {
     hi: 'रीसेट ईमेल भेजा नहीं जा सका।',
   },
   driverArrivedBannerHome: {
-    en: '🚗 Driver has arrived! Tap to confirm and start trip.',
-    mr: '🚗 चालक पोहचले आहेत! प्रवास सुरू करण्यासाठी पुष्टी करा.',
-    hi: '🚗 चालक पहुंच गए हैं! यात्रा शुरू करने के लिए पुष्टि करें।',
+    en: 'Driver has arrived! Tap to confirm and start trip.',
+    mr: 'चालक पोहचले आहेत! प्रवास सुरू करण्यासाठी पुष्टी करा.',
+    hi: 'चालक पहुंच गए हैं! यात्रा शुरू करने के लिए पुष्टि करें।',
   },
   completionReqBannerHome: {
     en: 'Driver requested completion! Tap to confirm arrival.',
@@ -2889,14 +2889,14 @@ export const translations: Translations = {
     hi: 'यात्रा पूर्ण: {month}',
   },
   requestSentCheck: {
-    en: '✓ Request Sent',
-    mr: '✓ विनंती पाठवली',
-    hi: '✓ अनुरोध भेजा गया',
+    en: 'Request Sent',
+    mr: 'विनंती पाठवली',
+    hi: 'अनुरोध भेजा गया',
   },
   requestInAppContact: {
-    en: '💬 Request In-App Contact',
-    mr: '💬 इन-अॅप संपर्क विनंती करा',
-    hi: '💬 इन-ऐप संपर्क अनुरोध करें',
+    en: 'Request In-App Contact',
+    mr: 'इन-अॅप संपर्क विनंती करा',
+    hi: 'इन-ऐप संपर्क अनुरोध करें',
   },
   bookThisDriver: {
     en: 'Book This Driver',
@@ -2934,9 +2934,9 @@ export const translations: Translations = {
     hi: 'कृपया अपनी यात्रा की तिथि या समय बदलकर देखें।',
   },
   sortNearestDistance: {
-    en: '📍 Nearest (~km straight-line)',
-    mr: '📍 सर्वात जवळचा (~किमी अंतर)',
-    hi: '📍 सबसे नज़दीकी (~किमी दूरी)',
+    en: 'Nearest (~km straight-line)',
+    mr: 'सर्वात जवळचा (~किमी अंतर)',
+    hi: 'सबसे नज़दीकी (~किमी दूरी)',
   },
   fullDayLabel: {
     en: 'Full Day',
@@ -3019,9 +3019,9 @@ export const translations: Translations = {
     hi: 'चालक आय, {food}/दिन भोजन, टोल और PDF निर्यात',
   },
   viewTripActionsBtn: {
-    en: '🚗 View Trip Actions',
-    mr: '🚗 प्रवास नियंत्रण पहा',
-    hi: '🚗 यात्रा नियंत्रण देखें',
+    en: 'View Trip Actions',
+    mr: 'प्रवास नियंत्रण पहा',
+    hi: 'यात्रा नियंत्रण देखें',
   },
   completeTripBtn: {
     en: 'Complete Trip',
@@ -3099,9 +3099,9 @@ export const translations: Translations = {
     hi: 'यह यात्रा अनुरोध स्वीकार करने के बाद सटीक पिकअप पता और नेविगेशन अनलॉक होगा।',
   },
   tripConfirmedAcceptedTitle: {
-    en: '🚗 Trip Confirmed & Accepted',
-    mr: '🚗 प्रवास निश्चित व स्वीकारला',
-    hi: '🚗 यात्रा पक्की व स्वीकृत',
+    en: 'Trip Confirmed & Accepted',
+    mr: 'प्रवास निश्चित व स्वीकारला',
+    hi: 'यात्रा पक्की व स्वीकृत',
   },
   tripInProgressTitle: {
     en: 'Trip In Progress',
@@ -3124,9 +3124,9 @@ export const translations: Translations = {
     hi: 'यात्रा अभी जारी है। यात्रा पूरी करने के लिए नियंत्रण खोलें।',
   },
   openFullTripControlsBtn: {
-    en: '🚗 Open Full Trip Controls & Actions',
-    mr: '🚗 संपूर्ण प्रवास नियंत्रणे उघडा',
-    hi: '🚗 पूर्ण यात्रा नियंत्रण खोलें',
+    en: 'Open Full Trip Controls & Actions',
+    mr: 'संपूर्ण प्रवास नियंत्रणे उघडा',
+    hi: 'पूर्ण यात्रा नियंत्रण खोलें',
   },
   serviceRegionLabel: {
     en: 'Maharashtra Service Region',
@@ -3211,19 +3211,19 @@ export const translations: Translations = {
     hi: 'ग्राहक प्रतिपूर्ति',
   },
   tollsAndParkingLabel: {
-    en: '🛣️ Tolls & Parking:',
-    mr: '🛣️ टोल व पार्किंग:',
-    hi: '🛣️ टोल व पार्किंग:',
+    en: 'Tolls & Parking:',
+    mr: 'टोल व पार्किंग:',
+    hi: 'टोल व पार्किंग:',
   },
   printSavePdfBtn: {
-    en: '🖨️ Print / Save PDF',
-    mr: '🖨️ प्रिंट / PDF जतन करा',
-    hi: '🖨️ प्रिंट / PDF सहेजें',
+    en: 'Print / Save PDF',
+    mr: 'प्रिंट / PDF जतन करा',
+    hi: 'प्रिंट / PDF सहेजें',
   },
   sharePdfBtn: {
-    en: '📤 Share PDF',
-    mr: '📤 PDF शेअर करा',
-    hi: '📤 PDF साझा करें',
+    en: 'Share PDF',
+    mr: 'PDF शेअर करा',
+    hi: 'PDF साझा करें',
   },
   completedBookingsCount: {
     en: 'Completed Bookings ({count})',
@@ -3246,9 +3246,9 @@ export const translations: Translations = {
     hi: 'आप फिर भी शून्य गतिविधि का आधिकारिक विवरण जनरेट या साझा कर सकते हैं।',
   },
   settledCheck: {
-    en: '✓ Settled',
-    mr: '✓ जमा',
-    hi: '✓ निपटान',
+    en: 'Settled',
+    mr: 'जमा',
+    hi: 'निपटान',
   },
   baseFareLabel: {
     en: 'Base Fare',
@@ -3271,9 +3271,9 @@ export const translations: Translations = {
     hi: 'दिन',
   },
   operatingBasePrefix: {
-    en: '📍 Operating Base:',
-    mr: '📍 कार्यक्षेत्र केंद्र:',
-    hi: '📍 कार्य क्षेत्र केंद्र:',
+    en: 'Operating Base:',
+    mr: 'कार्यक्षेत्र केंद्र:',
+    hi: 'कार्य क्षेत्र केंद्र:',
   },
   gpsActiveParen: {
     en: '(GPS active)',
@@ -3336,14 +3336,14 @@ export const translations: Translations = {
     hi: 'अपने डिवाइस से फ़ोटो चुनें या कैमरे से नई फ़ोटो लें।',
   },
   takePhotoBtn: {
-    en: '📷 Take Photo',
-    mr: '📷 फोटो काढा',
-    hi: '📷 फ़ोटो लें',
+    en: 'Take Photo',
+    mr: 'फोटो काढा',
+    hi: 'फ़ोटो लें',
   },
   chooseFromDeviceBtn: {
-    en: '🖼️ Choose from Device',
-    mr: '🖼️ डिव्हाइसमधून निवडा',
-    hi: '🖼️ डिवाइस से चुनें',
+    en: 'Choose from Device',
+    mr: 'डिव्हाइसमधून निवडा',
+    hi: 'डिवाइस से चुनें',
   },
   nameCannotBeEmpty: {
     en: 'Name cannot be empty.',
@@ -3386,9 +3386,9 @@ export const translations: Translations = {
     hi: 'ये एडमिन की न्यूनतम दरें हैं। आप इनके बराबर या इनसे अधिक अपनी दैनिक दरें तय कर सकते हैं।',
   },
   platformRateCardVersion: {
-    en: '🏛️ Platform Rate Card v{version}',
-    mr: '🏛️ प्लॅटफॉर्म दरपत्रक आवृत्ती {version}',
-    hi: '🏛️ प्लेटफ़ॉर्म दर कार्ड v{version}',
+    en: 'Platform Rate Card v{version}',
+    mr: 'प्लॅटफॉर्म दरपत्रक आवृत्ती {version}',
+    hi: 'प्लेटफ़ॉर्म दर कार्ड v{version}',
   },
   centralizedBadge: {
     en: 'CENTRALIZED',
@@ -3421,9 +3421,9 @@ export const translations: Translations = {
     hi: '/ घंटा',
   },
   negotiateCustomPerBookingNote: {
-    en: '💡 You and your customers can still propose and negotiate custom prices per booking via the in-trip chat.',
-    mr: '💡 तुम्ही आणि ग्राहक अजूनही इन-ट्रिप चॅटद्वारे प्रति बुकिंग स्वतंत्र दर सुचवून चर्चा करू शकता.',
-    hi: '💡 आप और आपके ग्राहक अभी भी इन-ट्रिप चैट के माध्यम से प्रति बुकिंग कस्टम कीमत तय कर सकते हैं।',
+    en: 'You and your customers can still propose and negotiate custom prices per booking via the in-trip chat.',
+    mr: 'तुम्ही आणि ग्राहक अजूनही इन-ट्रिप चॅटद्वारे प्रति बुकिंग स्वतंत्र दर सुचवून चर्चा करू शकता.',
+    hi: 'आप और आपके ग्राहक अभी भी इन-ट्रिप चैट के माध्यम से प्रति बुकिंग कस्टम कीमत तय कर सकते हैं।',
   },
   personalWorkReason: {
     en: 'Personal work',
@@ -3511,9 +3511,9 @@ export const translations: Translations = {
     hi: 'डिवाइस गैलरी से छवि चुनें या कैमरे से नई फ़ोटो लें।',
   },
   chooseFromGalleryBtn: {
-    en: '🖼️ Choose from Gallery',
-    mr: '🖼️ गॅलरीतून निवडा',
-    hi: '🖼️ गैलरी से चुनें',
+    en: 'Choose from Gallery',
+    mr: 'गॅलरीतून निवडा',
+    hi: 'गैलरी से चुनें',
   },
   couldNotOpenPhotoPicker: {
     en: 'Could not open device photo picker.',
@@ -3581,9 +3581,9 @@ export const translations: Translations = {
     hi: 'सत्यापन शुरू नहीं हुआ है। कृपया पोर्ट्रेट फ़ोटो, वाणिज्यिक ड्राइविंग लाइसेंस और सरकारी पहचान पत्र अपलोड करें।',
   },
   adminRejectionNotice: {
-    en: '⚠️ Admin Rejection Notice',
-    mr: '⚠️ प्रशासक नकार सूचना',
-    hi: '⚠️ व्यवस्थापक अस्वीकृति सूचना',
+    en: 'Admin Rejection Notice',
+    mr: 'प्रशासक नकार सूचना',
+    hi: 'व्यवस्थापक अस्वीकृति सूचना',
   },
   reasonPrefix: {
     en: 'Reason: {reason}',
@@ -3651,9 +3651,9 @@ export const translations: Translations = {
     hi: 'DigiLocker के माध्यम से अपना वाणिज्यिक ड्राइविंग लाइसेंस और सरकारी पहचान पत्र तुरंत सत्यापित करें।',
   },
   digiLockerPrivacyGuarantee: {
-    en: '🔒 Privacy Guarantee: No Aadhaar data is collected. Only Driving Licence and PAN are verified.',
-    mr: '🔒 गोपनीयता हमी: कोणताही आधार डेटा घेतला जात नाही. फक्त ड्रायव्हिंग लायसन्स व पॅन पडताळले जातात.',
-    hi: '🔒 गोपनीयता गारंटी: कोई आधार डेटा एकत्र नहीं किया जाता। केवल ड्राइविंग लाइसेंस और पैन सत्यापित किए जाते हैं।',
+    en: 'Privacy Guarantee: No Aadhaar data is collected. Only Driving Licence and PAN are verified.',
+    mr: 'गोपनीयता हमी: कोणताही आधार डेटा घेतला जात नाही. फक्त ड्रायव्हिंग लायसन्स व पॅन पडताळले जातात.',
+    hi: 'गोपनीयता गारंटी: कोई आधार डेटा एकत्र नहीं किया जाता। केवल ड्राइविंग लाइसेंस और पैन सत्यापित किए जाते हैं।',
   },
   integrationScaffoldingActive: {
     en: 'Integration Scaffolding Active',
@@ -3676,14 +3676,14 @@ export const translations: Translations = {
     hi: 'सत्र समाप्त हो गया। आप DigiLocker पुनः आज़मा सकते हैं या मैन्युअल रूप से दस्तावेज़ अपलोड कर सकते हैं।',
   },
   retryDigiLockerBtn: {
-    en: '🔄 Retry DigiLocker Verification',
-    mr: '🔄 DigiLocker पडताळणी पुन्हा करा',
-    hi: '🔄 DigiLocker सत्यापन पुनः करें',
+    en: 'Retry DigiLocker Verification',
+    mr: 'DigiLocker पडताळणी पुन्हा करा',
+    hi: 'DigiLocker सत्यापन पुनः करें',
   },
   verifyWithDigiLockerBtn: {
-    en: '⚡ Verify with DigiLocker',
-    mr: '⚡ DigiLocker सह पडताळणी करा',
-    hi: '⚡ DigiLocker से सत्यापित करें',
+    en: 'Verify with DigiLocker',
+    mr: 'DigiLocker सह पडताळणी करा',
+    hi: 'DigiLocker से सत्यापित करें',
   },
   sectionPortraitTitle: {
     en: '1. Driver Portrait Photo',
@@ -3711,14 +3711,14 @@ export const translations: Translations = {
     hi: 'स्पष्ट सामने की फ़ोटो (अधिकतम 5MB)',
   },
   replacePortraitBtn: {
-    en: '📷 Replace Portrait Photo',
-    mr: '📷 पोर्ट्रेट फोटो बदला',
-    hi: '📷 पोर्ट्रेट फ़ोटो बदलें',
+    en: 'Replace Portrait Photo',
+    mr: 'पोर्ट्रेट फोटो बदला',
+    hi: 'पोर्ट्रेट फ़ोटो बदलें',
   },
   uploadPortraitBtn: {
-    en: '📤 Upload Portrait Photo *',
-    mr: '📤 पोर्ट्रेट फोटो अपलोड करा *',
-    hi: '📤 पोर्ट्रेट फ़ोटो अपलोड करें *',
+    en: 'Upload Portrait Photo *',
+    mr: 'पोर्ट्रेट फोटो अपलोड करा *',
+    hi: 'पोर्ट्रेट फ़ोटो अपलोड करें *',
   },
   driverPortraitLabel: {
     en: 'Driver Portrait',
@@ -3726,9 +3726,9 @@ export const translations: Translations = {
     hi: 'चालक पोर्ट्रेट',
   },
   portraitRequirementNote: {
-    en: '✓ Clear front-facing portrait of the driver without sunglasses or masks.\n✓ Shown to customers on booking profiles and driver cards.',
-    mr: '✓ चष्मा किंवा मास्कशिवाय चालकाचा स्पष्ट चेहऱ्याचा फोटो.\n✓ बुकिंग प्रोफाइल आणि चालक कार्डवर ग्राहकांना दाखवला जातो.',
-    hi: '✓ धूप के चश्मे या मास्क के बिना चालक की स्पष्ट सामने की फ़ोटो।\n✓ बुकिंग प्रोफ़ाइल और चालक कार्ड पर ग्राहकों को दिखाई जाती है।',
+    en: '• Clear front-facing portrait of the driver without sunglasses or masks.\n• Shown to customers on booking profiles and driver cards.',
+    mr: '• चष्मा किंवा मास्कशिवाय चालकाचा स्पष्ट चेहऱ्याचा फोटो.\n• बुकिंग प्रोफाइल आणि चालक कार्डवर ग्राहकांना दाखवला जातो.',
+    hi: '• धूप के चश्मे या मास्क के बिना चालक की स्पष्ट सामने की फ़ोटो।\n• बुकिंग प्रोफ़ाइल और चालक कार्ड पर ग्राहकों को दिखाई जाती है।',
   },
   sectionCommercialDlTitle: {
     en: '2. Commercial Driving Licence',
@@ -3746,14 +3746,14 @@ export const translations: Translations = {
     hi: 'दस्तावेज़ फ़ोटो नहीं',
   },
   replaceDlPhotoBtn: {
-    en: '🔄 Replace DL Photo',
-    mr: '🔄 DL फोटो बदला',
-    hi: '🔄 DL फ़ोटो बदलें',
+    en: 'Replace DL Photo',
+    mr: 'DL फोटो बदला',
+    hi: 'DL फ़ोटो बदलें',
   },
   uploadDlPhotoBtn: {
-    en: '📤 Upload DL Photo *',
-    mr: '📤 DL फोटो अपलोड करा *',
-    hi: '📤 DL फ़ोटो अपलोड करें *',
+    en: 'Upload DL Photo *',
+    mr: 'DL फोटो अपलोड करा *',
+    hi: 'DL फ़ोटो अपलोड करें *',
   },
   dlPhotoLabel: {
     en: 'Driving Licence Photo',
@@ -3786,14 +3786,14 @@ export const translations: Translations = {
     hi: 'सरकारी पहचान पत्र फ़ोटो',
   },
   replaceIdPhotoBtn: {
-    en: '🔄 Replace ID Photo',
-    mr: '🔄 ओळखपत्र फोटो बदला',
-    hi: '🔄 पहचान पत्र फ़ोटो बदलें',
+    en: 'Replace ID Photo',
+    mr: 'ओळखपत्र फोटो बदला',
+    hi: 'पहचान पत्र फ़ोटो बदलें',
   },
   uploadIdPhotoBtn: {
-    en: '📤 Upload ID Photo *',
-    mr: '📤 ओळखपत्र फोटो अपलोड करा *',
-    hi: '📤 पहचान पत्र फ़ोटो अपलोड करें *',
+    en: 'Upload ID Photo *',
+    mr: 'ओळखपत्र फोटो अपलोड करा *',
+    hi: 'पहचान पत्र फ़ोटो अपलोड करें *',
   },
   aadhaarExcludedNote: {
     en: 'Note: Aadhaar cards are strictly excluded from document collection.',
@@ -3801,9 +3801,9 @@ export const translations: Translations = {
     hi: 'नोट: दस्तावेज़ संग्रहण से आधार कार्ड सख्त वर्जित है।',
   },
   resubmitVerificationBtn: {
-    en: '🔄 Resubmit Verification Request',
-    mr: '🔄 पडताळणी विनंती पुन्हा पाठवा',
-    hi: '🔄 सत्यापन अनुरोध पुनः सबमिट करें',
+    en: 'Resubmit Verification Request',
+    mr: 'पडताळणी विनंती पुन्हा पाठवा',
+    hi: 'सत्यापन अनुरोध पुनः सबमिट करें',
   },
   digiLockerConsentTitle: {
     en: 'DigiLocker Consent',
@@ -3831,9 +3831,9 @@ export const translations: Translations = {
     hi: '• सरकारी फोटो पहचान पत्र (पैन - PAN)',
   },
   noAadhaarStrictPrivacy: {
-    en: '✓ Strict Data Privacy: No Aadhaar data is collected or stored.',
-    mr: '✓ कठोर डेटा गोपनीयता: कोणताही आधार डेटा घेतला किंवा साठवला जात नाही.',
-    hi: '✓ सख्त डेटा गोपनीयता: कोई आधार डेटा एकत्र या संग्रहीत नहीं किया जाता।',
+    en: 'Strict Data Privacy: No Aadhaar data is collected or stored.',
+    mr: 'कठोर डेटा गोपनीयता: कोणताही आधार डेटा घेतला किंवा साठवला जात नाही.',
+    hi: 'सख्त डेटा गोपनीयता: कोई आधार डेटा एकत्र या संग्रहीत नहीं किया जाता।',
   },
   digiLockerConsentNotice: {
     en: 'Data is transferred via 256-bit encrypted channels directly from DigiLocker. An authorized admin will review verified records before activation.',
@@ -3891,9 +3891,9 @@ export const translations: Translations = {
     hi: 'मानक दर कार्ड v{version}',
   },
   editRatesLink: {
-    en: 'Edit Rates →',
-    mr: 'दर बदला →',
-    hi: 'दरें संपादित करें →',
+    en: 'Edit Rates',
+    mr: 'दर बदला',
+    hi: 'दरें संपादित करें',
   },
   localShort: {
     en: 'Local:',
@@ -4326,9 +4326,9 @@ export const translations: Translations = {
     hi: 'क्या आप वाकई {name} को स्वीकृत करना चाहते हैं? इससे उन्हें वाणिज्यिक बुकिंग की अनुमति मिलेगी।',
   },
   approveActionBtn: {
-    en: '✓ Approve',
-    mr: '✓ मंजूर करा',
-    hi: '✓ स्वीकृत करें',
+    en: 'Approve',
+    mr: 'मंजूर करा',
+    hi: 'स्वीकृत करें',
   },
   reasonRequiredTitle: {
     en: 'Reason Required',
@@ -4366,14 +4366,14 @@ export const translations: Translations = {
     hi: '{years} वर्ष वाणिज्यिक अनुभव • UID: {uid}',
   },
   clearPortraitAvailable: {
-    en: '✓ Clear Portrait Photo Available',
-    mr: '✓ स्पष्ट पोर्ट्रेट फोटो उपलब्ध',
-    hi: '✓ स्पष्ट पोर्ट्रेट फ़ोटो उपलब्ध',
+    en: 'Clear Portrait Photo Available',
+    mr: 'स्पष्ट पोर्ट्रेट फोटो उपलब्ध',
+    hi: 'स्पष्ट पोर्ट्रेट फ़ोटो उपलब्ध',
   },
   noProfilePhotoUploaded: {
-    en: '⚠️ No profile photo uploaded by driver.',
-    mr: '⚠️ चालकाने प्रोफाइल फोटो अपलोड केलेला नाही.',
-    hi: '⚠️ चालक द्वारा कोई प्रोफ़ाइल फ़ोटो अपलोड नहीं की गई।',
+    en: 'No profile photo uploaded by driver.',
+    mr: 'चालकाने प्रोफाइल फोटो अपलोड केलेला नाही.',
+    hi: 'चालक द्वारा कोई प्रोफ़ाइल फ़ोटो अपलोड नहीं की गई।',
   },
   portraitMandatoryForVerif: {
     en: 'A clear portrait is strictly mandatory for verification.',
@@ -4426,14 +4426,14 @@ export const translations: Translations = {
     hi: 'दस्तावेज़ फ़ोटो (सामने का दृश्य):',
   },
   docImageUploaded: {
-    en: '✓ Document Image Uploaded ({type})',
-    mr: '✓ दस्तऐवज फोटो अपलोड झाला ({type})',
-    hi: '✓ दस्तावेज़ छवि अपलोड हुई ({type})',
+    en: 'Document Image Uploaded ({type})',
+    mr: 'दस्तऐवज फोटो अपलोड झाला ({type})',
+    hi: 'दस्तावेज़ छवि अपलोड हुई ({type})',
   },
   dlPhotoMissingWarning: {
-    en: '⚠️ Driving Licence document photo not yet uploaded.',
-    mr: '⚠️ ड्रायव्हिंग लायसन्स दस्तऐवज फोटो अद्याप अपलोड झालेला नाही.',
-    hi: '⚠️ ड्राइविंग लाइसेंस दस्तावेज़ फ़ोटो अभी तक अपलोड नहीं हुई।',
+    en: 'Driving Licence document photo not yet uploaded.',
+    mr: 'ड्रायव्हिंग लायसन्स दस्तऐवज फोटो अद्याप अपलोड झालेला नाही.',
+    hi: 'ड्राइविंग लाइसेंस दस्तावेज़ फ़ोटो अभी तक अपलोड नहीं हुई।',
   },
   govtPhotoIdHeader: {
     en: '3. Govt Photo ID ({type})',
@@ -4451,14 +4451,14 @@ export const translations: Translations = {
     hi: 'दस्तावेज़ संख्या:',
   },
   govIdPhotoMissingWarning: {
-    en: '⚠️ Government ID document photo not yet uploaded.',
-    mr: '⚠️ सरकारी ओळखपत्र फोटो अद्याप अपलोड झालेला नाही.',
-    hi: '⚠️ सरकारी पहचान पत्र फ़ोटो अभी तक अपलोड नहीं हुई।',
+    en: 'Government ID document photo not yet uploaded.',
+    mr: 'सरकारी ओळखपत्र फोटो अद्याप अपलोड झालेला नाही.',
+    hi: 'सरकारी पहचान पत्र फ़ोटो अभी तक अपलोड नहीं हुई।',
   },
   adminAuditDisclaimer: {
-    en: 'ℹ️ Platform onboarding check only. Aadhaar collection is strictly forbidden.',
-    mr: 'ℹ️ केवळ प्लॅटफॉर्म ऑनबोर्डिंग तपासणी. आधार संकलनास सक्त मनाई आहे.',
-    hi: 'ℹ️ केवल प्लेटफ़ॉर्म ऑनबोर्डिंग जांच। आधार संग्रह सख्त वर्जित है।',
+    en: 'Platform onboarding check only. Aadhaar collection is strictly forbidden.',
+    mr: 'केवळ प्लॅटफॉर्म ऑनबोर्डिंग तपासणी. आधार संकलनास सक्त मनाई आहे.',
+    hi: 'केवल प्लेटफ़ॉर्म ऑनबोर्डिंग जांच। आधार संग्रह सख्त वर्जित है।',
   },
   digiLockerAuditHeader: {
     en: '4. DigiLocker Gateway Audit',
@@ -4481,9 +4481,9 @@ export const translations: Translations = {
     hi: 'चालक ने मानक मैन्युअल दस्तावेज़ अपलोड का उपयोग किया',
   },
   humanReviewPolicyTitle: {
-    en: '🛡️ Human Review Policy',
-    mr: '🛡️ मानवी पुनरावलोकन धोरण',
-    hi: '🛡️ मानव समीक्षा नीति',
+    en: 'Human Review Policy',
+    mr: 'मानवी पुनरावलोकन धोरण',
+    hi: 'मानव समीक्षा नीति',
   },
   humanReviewPolicyDesc: {
     en: 'Even with automated DigiLocker verification, final commercial driving privileges require human admin sign-off. Ensure portrait photo and DL match.',
@@ -5049,9 +5049,9 @@ export const translations: Translations = {
     hi: 'ग्राहक ने इस सक्रिय यात्रा को समय से पहले समाप्त करने का अनुरोध किया है। वाहन सौंपने के बाद नीचे पुष्टि करें।',
   },
   confirmEarlyTripEndBtn: {
-    en: '✓ Confirm Early Trip End',
-    mr: '✓ लवकर प्रवास समाप्तीस पुष्टी द्या',
-    hi: '✓ समयपूर्व यात्रा समाप्ति की पुष्टि करें',
+    en: 'Confirm Early Trip End',
+    mr: 'लवकर प्रवास समाप्तीस पुष्टी द्या',
+    hi: 'समयपूर्व यात्रा समाप्ति की पुष्टि करें',
   },
   earlyEndConfirmedSuccess: {
     en: 'Early trip termination confirmed.',
@@ -5130,9 +5130,9 @@ export const translations: Translations = {
     hi: '{km} किमी दूर',
   },
   reasonRatingSummary: {
-    en: '{rating}★ ({count} reviews)',
-    mr: '{rating}★ ({count} पुनरावलोकने)',
-    hi: '{rating}★ ({count} समीक्षाएं)',
+    en: '{rating}/5 ({count} reviews)',
+    mr: '{rating}/5 ({count} पुनरावलोकने)',
+    hi: '{rating}/5 ({count} समीक्षाएं)',
   },
   reasonNewDriver: {
     en: 'New Driver',
@@ -5155,14 +5155,14 @@ export const translations: Translations = {
     hi: 'बजट के भीतर',
   },
   aiReviewSummaryTitle: {
-    en: '✨ AI Review Summary',
-    mr: '✨ AI पुनरावलोकन सारांश',
-    hi: '✨ AI समीक्षा सारांश',
+    en: 'AI Review Summary',
+    mr: 'AI पुनरावलोकन सारांश',
+    hi: 'AI समीक्षा सारांश',
   },
   verifiedReviewHighlightsTitle: {
-    en: '📊 Verified Review Highlights',
-    mr: '📊 सत्यापित पुनरावलोकन ठळक मुद्दे',
-    hi: '📊 सत्यापित समीक्षा मुख्य बातें',
+    en: 'Verified Review Highlights',
+    mr: 'सत्यापित पुनरावलोकन ठळक मुद्दे',
+    hi: 'सत्यापित समीक्षा मुख्य बातें',
   },
   basedOnVerifiedTrips: {
     en: 'Based on {count} verified trips',
@@ -5510,9 +5510,9 @@ export const translations: Translations = {
     hi: 'DigiLocker सैंडबॉक्स डेमो चलाया नहीं जा सका। कृपया पुनः प्रयास करें।',
   },
   notif_booking_confirmed_paid_title: {
-    en: 'Booking Confirmed (Deposit Paid) ✅',
-    mr: 'बुकिंग निश्चित झाली (ठेव भरली) ✅',
-    hi: 'बुकिंग पक्की हुई (जमा भुगतान पूर्ण) ✅',
+    en: 'Booking Confirmed (Deposit Paid)',
+    mr: 'बुकिंग निश्चित झाली (ठेव भरली)',
+    hi: 'बुकिंग पक्की हुई (जमा भुगतान पूर्ण)',
   },
   notif_booking_confirmed_paid_body: {
     en: 'Customer completed the confirmation deposit for {date}. Pickup details are now unlocked.',
@@ -9825,9 +9825,9 @@ export const translations: Translations = {
     hi: '{count} और ग्राहक रिव्यू',
   },
   ogNeedRating: {
-    en: 'an average rating of {rating}★ or higher',
-    mr: 'किमान {rating}★ सरासरी रेटिंग',
-    hi: 'कम से कम {rating}★ औसत रेटिंग',
+    en: 'an average rating of {rating} or higher',
+    mr: 'किमान {rating} सरासरी रेटिंग',
+    hi: 'कम से कम {rating} औसत रेटिंग',
   },
   ogShortTripNote: {
     en: 'Trips under 4 hours do not count.',
@@ -10030,9 +10030,9 @@ export const translations: Translations = {
     hi: 'कार नंबर (वैकल्पिक)',
   },
   ctRegularBody: {
-    en: '{trips}/{minTrips} completed trips · Driver rating {rating} (needs {minRating}★)',
-    mr: '{trips}/{minTrips} पूर्ण ट्रिप · चालकांचे रेटिंग {rating} ({minRating}★ हवे)',
-    hi: '{trips}/{minTrips} पूरी ट्रिप · ड्राइवर रेटिंग {rating} ({minRating}★ चाहिए)',
+    en: '{trips}/{minTrips} completed trips · Driver rating {rating} (needs {minRating})',
+    mr: '{trips}/{minTrips} पूर्ण ट्रिप · चालकांचे रेटिंग {rating} ({minRating} हवे)',
+    hi: '{trips}/{minTrips} पूरी ट्रिप · ड्राइवर रेटिंग {rating} ({minRating} चाहिए)',
   },
   ctRegularEarned: {
     en: 'Earned through your completed trips and driver ratings.',
@@ -10620,9 +10620,9 @@ export const translations: Translations = {
     hi: 'एडमिन सत्यापन',
   },
   bdGapRating: {
-    en: 'customer rating of {rating}★ or higher',
-    mr: '{rating}★ किंवा अधिक ग्राहक रेटिंग',
-    hi: '{rating}★ या अधिक ग्राहक रेटिंग',
+    en: 'customer rating of {rating} or higher',
+    mr: '{rating} किंवा अधिक ग्राहक रेटिंग',
+    hi: '{rating} या अधिक ग्राहक रेटिंग',
   },
   bdGapCustomers: {
     en: 'a completed trip with your first customer',

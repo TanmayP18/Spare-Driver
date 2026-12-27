@@ -204,7 +204,7 @@ export function buildRecommendationReasons(
 
   if ((driver.reviewCount || 0) >= 1 && reasons.length < 3) {
     const ratingStr = (driver.avgRating || 0).toFixed(1);
-    reasons.push(`${ratingStr}★ (${driver.reviewCount} reviews)`);
+    reasons.push(`${ratingStr}/5 (${driver.reviewCount} reviews)`);
     descriptors.push({
       key: 'reasonRatingSummary',
       params: { rating: ratingStr, count: driver.reviewCount },

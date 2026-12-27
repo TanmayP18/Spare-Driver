@@ -113,7 +113,7 @@ export const AccountTrustCard: React.FC<AccountTrustCardProps> = ({ profile, rep
       : t('ctRegularBody', {
           trips: Math.min(reputation?.provenTripsCount ?? 0, TRUSTED_REGULAR_MIN_TRIPS),
           minTrips: TRUSTED_REGULAR_MIN_TRIPS,
-          rating: reputation?.averageRating ? `${reputation.averageRating.toFixed(1)}★` : '-',
+          rating: reputation?.averageRating ? `${reputation.averageRating.toFixed(1)}/5` : '-',
           minRating: TRUSTED_REGULAR_MIN_RATING.toFixed(1),
         }),
   };

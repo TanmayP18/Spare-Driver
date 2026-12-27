@@ -160,6 +160,7 @@ export const DriverProfile = ({ route, navigation }: any) => {
   }
 
   const isVerified = driver.verificationStatus === 'verified';
+  const isUnreviewedVerifiedDriver = isVerified && references.length === 0 && reviews.length === 0;
   const reputationTier = computeReputation(buildReputationInput(driver)).tier;
   const aiRec = computeDriverRecommendation(driver, { radiusKm: 10 });
   const aiReason = aiRec.isAiRecommended ? t(aiRec.reasonKey as any, aiRec.reasonParams) : '';
@@ -467,12 +468,14 @@ export const DriverProfile = ({ route, navigation }: any) => {
           </View>
         </AppCard>
 
-        {/* REFERENCES */}
-        <SectionHeader
-          title={t('previousCustomerReferences')}
-          subtitle={t('maxTwoRefs')}
-          style={styles.sectionHeader}
-        />
+        {/* REFERENCES (or a welcome card for a verified driver nobody has reviewed yet) */}
+        {references.length > 0 || isUnreviewedVerifiedDriver ? (
+          <SectionHeader
+            title={t('previousCustomerReferences')}
+            subtitle={t('maxTwoRefs')}
+            style={styles.sectionHeader}
+          />
+        ) : null}
         {references.length > 0 ? (
           references.map((ref) => {
             const requested = !!contactRequested[ref.id];
@@ -524,7 +527,7 @@ export const DriverProfile = ({ route, navigation }: any) => {
               </AppCard>
             );
           })
-        ) : (
+        ) : isUnreviewedVerifiedDriver ? (
           <AppCard variant="tinted" padding="md" style={[styles.section, { backgroundColor: colors.successSoft }]}>
             <View style={styles.emptyRow}>
               <IconBadge icon={ShieldCheck} tone="success" size="md" />
@@ -538,7 +541,7 @@ export const DriverProfile = ({ route, navigation }: any) => {
               </View>
             </View>
           </AppCard>
-        )}
+        ) : null}
 
         {/* REVIEWS */}
         <SectionHeader

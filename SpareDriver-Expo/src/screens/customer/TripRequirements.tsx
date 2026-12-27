@@ -940,8 +940,8 @@ export const TripRequirements = ({ route, navigation }: any) => {
 
         {/* VEHICLE + TRANSMISSION (a fleet car already carries both) */}
         {company ? null : (
-        <View style={styles.pairRow}>
-          <View style={styles.pairCol}>
+        <View style={styles.vehicleBlock}>
+          <View>
             <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>{t('vehicleTypeLabel')}</Text>
             <View style={styles.pillGrid}>
               {vehicleOptions.map((veh) => (
@@ -951,12 +951,14 @@ export const TripRequirements = ({ route, navigation }: any) => {
               ))}
             </View>
           </View>
-          <View style={styles.pairCol}>
+          <View>
             <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>{t('transmissionLabel')}</Text>
-            <View style={styles.pillStack}>
-              {transmissionOptions.map((trOpt) =>
-                renderPill(trOpt.key, trOpt.label, transmission === trOpt.key, () => setTransmission(trOpt.key)),
-              )}
+            <View style={styles.pillGrid}>
+              {transmissionOptions.map((trOpt) => (
+                <View key={trOpt.key} style={styles.pillGridCell}>
+                  {renderPill(trOpt.key, trOpt.label, transmission === trOpt.key, () => setTransmission(trOpt.key))}
+                </View>
+              ))}
             </View>
           </View>
         </View>
@@ -1269,6 +1271,8 @@ const styles = StyleSheet.create({
   // Paired selectors
   pairRow: { flexDirection: 'row', gap: theme.spacing.sm, marginBottom: theme.spacing.md },
   pairCol: { flex: 1 },
+  // Full width, so class names never split mid-word at larger system font sizes.
+  vehicleBlock: { gap: theme.spacing.xs, marginBottom: theme.spacing.md },
   pillStack: { gap: theme.spacing.xs },
   pillGrid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -2 },
   pillGridCell: { width: '50%', paddingHorizontal: 2, paddingBottom: theme.spacing.xs },

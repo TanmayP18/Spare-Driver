@@ -322,9 +322,9 @@ describe('Stage 3: Language Switching & Translation Engine', () => {
     const mrGreeting = translate('mr', 'welcomeGreeting', { name: 'तन्मय' });
     const hiGreeting = translate('hi', 'welcomeGreeting', { name: 'तन्मय' });
 
-    expect(enGreeting).toBe('Welcome, Tanmay 👋');
-    expect(mrGreeting).toBe('स्वागत आहे, तन्मय 👋');
-    expect(hiGreeting).toBe('स्वागत है, तन्मय 👋');
+    expect(enGreeting).toBe('Welcome, Tanmay');
+    expect(mrGreeting).toBe('स्वागत आहे, तन्मय');
+    expect(hiGreeting).toBe('स्वागत है, तन्मय');
   });
 
   test('handles missing keys gracefully by returning key name', () => {

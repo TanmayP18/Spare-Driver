@@ -87,7 +87,7 @@ export function buildDeterministicReviewHighlights(reviews: Review[]): string {
     .map(([label]) => label);
 
   const parts: string[] = [
-    `Across ${count} verified customer reviews, this driver holds a ${avg.toFixed(1)}★ average (${positiveCount} positive${watchOutCount > 0 ? `, ${watchOutCount} critical` : ''}).`,
+    `Across ${count} verified customer reviews, this driver holds a ${avg.toFixed(1)}/5 average (${positiveCount} positive${watchOutCount > 0 ? `, ${watchOutCount} critical` : ''}).`,
   ];
 
   if (topThemes.length > 0) {
@@ -132,7 +132,7 @@ export async function generateGeminiReviewSummary(
 
   const snippets = reviews
     .slice(0, 20)
-    .map((r, i) => `Review ${i + 1} (${r.rating}★): ${(r.reviewText || 'No text provided').trim()}`)
+    .map((r, i) => `Review ${i + 1} (${r.rating}/5): ${(r.reviewText || 'No text provided').trim()}`)
     .join('\n');
 
   const prompt = [

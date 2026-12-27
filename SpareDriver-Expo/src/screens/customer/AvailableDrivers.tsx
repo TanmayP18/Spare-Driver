@@ -24,6 +24,7 @@ import {
 } from 'lucide-react-native';
 import { theme } from '../../theme';
 import { DriverCard } from '../../components/DriverCard';
+import { getVehicleLabelKey } from '../../components/FareBreakdownRows';
 import { useLiveRateCard } from '../../hooks/useLiveRateCard';
 import { estimateSubLabel, estimateTripFromSearchParams } from '../../utils/tripEstimate';
 import { TripMapView } from '../../components/TripMapView';
@@ -278,7 +279,8 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
     searchParams.isMultiDay && formattedEndDate && formattedEndDate !== formattedStartDate
       ? `${formattedStartDate} – ${formattedEndDate}`
       : formattedStartDate;
-  const metaParts = [dateLabel, searchParams.time, searchParams.vehicleType].filter(Boolean);
+  const vehicleLabel = searchParams.vehicleType ? t(getVehicleLabelKey(searchParams.vehicleType)) : '';
+  const metaParts = [dateLabel, searchParams.time, vehicleLabel].filter(Boolean);
 
   const renderChip = (
     key: string,

@@ -2,7 +2,7 @@ import React, { useRef, useEffect } from 'react';
 import { View, StyleSheet, StyleProp, ViewStyle, Platform } from 'react-native';
 import { AppText as Text } from './AppText';
 import MapView, { Marker, Circle, Callout, Polyline, PROVIDER_GOOGLE, Region } from 'react-native-maps';
-import { MapPin, Navigation, Clock, Route, Users } from 'lucide-react-native';
+import { MapPin, Navigation, Clock, Route, Star, Users } from 'lucide-react-native';
 import { theme, makeShadow } from '../theme';
 import { TripLocation, DriverSummary } from '../types';
 import { getRatingLabel } from '../utils/driverReviewRatings';
@@ -343,16 +343,19 @@ export const TripMapView: React.FC<TripMapViewProps> = ({
               key={driver.id}
               coordinate={{ latitude: base.lat as number, longitude: base.lng as number }}
               title={driver.name}
-              description={`★ ${getRatingLabel(driver, t('ratingNewLabel'))} • ₹${driverDaily}${t('perDay')} • ~${driver.distanceKm || 0} km`}
+              description={`${getRatingLabel(driver, t('ratingNewLabel'))} • ₹${driverDaily}${t('perDay')} • ~${driver.distanceKm || 0} km`}
               pinColor={isSelected ? 'yellow' : 'blue'}
               onPress={() => onSelectDriver && onSelectDriver(driver)}
             >
               <Callout onPress={() => onSelectDriver && onSelectDriver(driver)}>
                 <View style={[styles.calloutBox, calloutBoxColors]}>
                   <Text style={[styles.calloutTitle, { color: colors.textPrimary }]}>{driver.name}</Text>
-                  <Text style={[styles.calloutSub, { color: colors.textSecondary }]}>
-                    ★ {getRatingLabel(driver, t('ratingNewLabel'))} ({t('reviewsCountLabel', { count: driver.reviewCount })}) • {t('yrsExpShort', { years: driver.experienceYears })}
-                  </Text>
+                  <View style={styles.calloutRatingRow}>
+                    <Star size={12} color={colors.starActive} fill={colors.starActive} />
+                    <Text style={[styles.calloutSub, styles.calloutRatingText, { color: colors.textSecondary }]}>
+                      {getRatingLabel(driver, t('ratingNewLabel'))} ({t('reviewsCountLabel', { count: driver.reviewCount })}) • {t('yrsExpShort', { years: driver.experienceYears })}
+                    </Text>
+                  </View>
                   {driver.distanceKm !== undefined && (
                     <Text style={[styles.calloutDistance, { color: colors.success }]}>
                       {t('approxStraightLineDist', { km: driver.distanceKm })}
@@ -502,6 +505,16 @@ const styles = StyleSheet.create({
     fontSize: 10,
     marginTop: 4,
     fontWeight: '500',
+  },
+  calloutRatingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: 2,
+  },
+  calloutRatingText: {
+    flexShrink: 1,
+    marginTop: 0,
   },
   calloutSub: {
     fontSize: 11,

@@ -1,35 +1,39 @@
 export const RELEASE_CONFIG = {
   appName: "Spare Driver",
-  version: "v2.0.0 Beta",
-  fileSize: "61.24 MB",
+  version: "v2.5.0",
+  fileName: "SpareDriver-V2.5-Release.apk",
+  fileSize: "61.61 MB",
+  sizeMb: 61.61,
+  sizeBytes: 64598321,
   minAndroid: "Android 8.0+",
   rolloutCity: "Kolhapur, Maharashtra",
   updatedDate: "December 2026",
+  releaseDate: "2026-12-27",
 
-  // Replace with your GitHub Releases direct APK link
-  apkDownloadUrl: "https://github.com/TanmayP18/Spare-Driver/releases/download/v2.0.0/SpareDriver-V2-Friends-Beta.apk",
-  // Replace with your real SHA-256 checksum (keep blank to hide the checksum box until ready)
-  sha256: "7ca89969fa5a9c20d73f5467b975fc5e72d2fd1e9ef4b78f57354304bd7fb7df",
+  apkDownloadUrl: "https://github.com/TanmayP18/Spare-Driver/releases/download/v2.5.0/SpareDriver-V2.5-Release.apk",
+  sha256: "08ea2a4001f63218f7d4a9be3f70a5d06fe3d852293829dd8eae8022849fd6b5",
 
   highlights: [
-    "Driver-editable daily base rates with Admin minimum floors",
-    "Flat Outstation daily rate (no extra-km surcharge) & 30 km OSRM auto-lock",
-    "Single-role registration lock (Driver or Customer per mobile number)",
-    "Strict IST start/end date gates & mutual trip extension approval",
-    "Outstation halt agreement, live shared trip meter & post-trip handover sign-off",
-    "Two-way blind reviews (4h minimum trip gate) & anti-fraud reputation scoring",
-    "Preferred Drivers list with priority requests & silent avoid filtering",
-    "Driver skill, drivetrain & route badges with smart booking match highlights",
-    "Guardian Mode (book for family) & Admin-verified Unaccompanied Car Drop with dual-end OTP",
+    "₹210 confirmation deposit: ₹200 driver advance + ₹10 platform fee, 0% driver commission",
+    "₹10 fee waived on every 5th customer trip and for travel companies after 10 trips in a month",
+    "Chat negotiation closes once terms are accepted; the confirmed terms stay pinned in Trip Chat",
+    "Live start selfie, dashboard and fuel photo, and a two-sided pre/post-trip car handover",
+    "Private emergency contact with one-tap WhatsApp trip sharing, and driver safe-arrival check-in",
+    "Outstation unlocks after 5 local trips, a 4.3 rating and 3 reviews, or Admin fast-track",
+    "Three customer trust levels, My Garage and one-tap rebooking",
+    "Driver Trust Passport and live progress towards better-paid work",
+    "Travel Company role with fleet garage, multi-car dispatch, broadcasts and a monthly ledger",
+    "Redesigned interface with dark mode, three font styles and English, Marathi and Hindi",
+    "No Aadhaar is collected or stored",
   ],
 
   // Contact & Beta Feedback (use country code without '+' for WhatsApp, e.g. 9198XXXXXXXX)
   feedback: {
     whatsappNumber: "917666397030",
     whatsappPrefillText:
-      "Hi Spare Driver Team! I'm testing v2.0.0 Beta in Kolhapur. Here is my feedback/bug report: ",
+      "Hi Spare Driver Team! I'm testing v2.5.0 in Kolhapur. Here is my feedback/bug report: ",
     email: "pawartt18@gmail.com",
-    emailSubject: "Spare Driver v2.0.0 Beta Feedback",
+    emailSubject: "Spare Driver v2.5.0 Feedback",
   },
 
   // Finalized Standardized Rates (INR)

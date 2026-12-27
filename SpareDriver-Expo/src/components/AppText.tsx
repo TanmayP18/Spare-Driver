@@ -23,7 +23,8 @@ export const AppText = ({ style, ...rest }: TextProps & { ref?: React.Ref<RNText
 export const AppTextInput = ({ style, ...rest }: TextInputProps & { ref?: React.Ref<RNTextInput> }) => {
   const { fontPreset, textScale } = useAppTheme();
   const overrides = getTypographyOverrides(StyleSheet.flatten(style), fontPreset, textScale, Platform.OS);
-  return <RNTextInput {...rest} style={overrides ? [style, overrides] : style} />;
+  // Android inputs keep the old fontFamily when it is unset again, so a preset change remounts them.
+  return <RNTextInput key={fontPreset} {...rest} style={overrides ? [style, overrides] : style} />;
 };
 
 /** Lets `useRef<TextInput>` keep working where AppTextInput is imported as TextInput. */

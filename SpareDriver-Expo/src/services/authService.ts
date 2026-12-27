@@ -1,3 +1,4 @@
+import { announceSignOut } from '../utils/signOutSignal';
 import {
   getAuth,
   signInWithEmailAndPassword,
@@ -590,6 +591,7 @@ export const AuthService = {
         // Never block sign-out on reminder cleanup.
       }
     }
+    await announceSignOut();
     await signOut(auth);
     try {
       await GoogleSignin.signOut();

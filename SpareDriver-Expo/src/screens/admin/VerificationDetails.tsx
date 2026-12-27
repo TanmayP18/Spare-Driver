@@ -3,7 +3,7 @@ import { View, StyleSheet, ScrollView, ActivityIndicator, Image, Pressable } fro
 import { AppText as Text, AppTextInput as TextInput } from '../../components/AppText';
 import { appAlert } from '../../utils/appDialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Camera, CreditCard, IdCard, ShieldCheck, XCircle, CheckCircle2, Info } from 'lucide-react-native';
+import { Check, Camera, CreditCard, IdCard, ShieldCheck, XCircle, CheckCircle2, Info } from 'lucide-react-native';
 import { theme } from '../../theme';
 import { AdminService } from '../../services/adminService';
 import { DriverService } from '../../services/driverService';
@@ -343,11 +343,15 @@ export const VerificationDetails = ({ route, navigation }: any) => {
                         borderRadius: theme.radii.pill,
                         borderWidth: 1,
                         borderColor: isEnd ? colors.success : colors.border,
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 4,
                         backgroundColor: isEnd ? colors.successSoft : colors.surfaceTinted,
                       }}
                     >
+                      {isEnd ? <Check size={12} color={colors.successSoftText} strokeWidth={3} /> : null}
                       <Text style={{ ...theme.typography.micro, fontWeight: '700', color: isEnd ? colors.successSoftText : colors.textPrimary }}>
-                        {`${t(BADGE_LABEL_KEYS[bid])}${isEnd ? ' ✓' : ''}`}
+                        {t(BADGE_LABEL_KEYS[bid])}
                       </Text>
                     </Pressable>
                   );

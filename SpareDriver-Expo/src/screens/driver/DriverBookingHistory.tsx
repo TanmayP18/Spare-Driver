@@ -27,12 +27,17 @@ export const DriverBookingHistory = ({ navigation }: any) => {
 
   const loadData = async () => {
     const uid = getAuth().currentUser?.uid;
-    if (uid) {
-      const bookings = await BookingService.getDriverBookings(uid);
-      setHistory(bookings.filter((b) => b.status !== 'requested'));
+    try {
+      if (uid) {
+        const bookings = await BookingService.getDriverBookings(uid);
+        setHistory(bookings.filter((b) => b.status !== 'requested'));
+      }
+    } catch (e) {
+      console.warn('Trips not loaded:', e);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
     }
-    setLoading(false);
-    setRefreshing(false);
   };
 
   useEffect(() => {
@@ -41,7 +46,13 @@ export const DriverBookingHistory = ({ navigation }: any) => {
     const unsubscribeFocus = navigation.addListener('focus', loadData);
     const unsubscribeLive = uid
       ? BookingService.subscribeToUserBookings(uid, 'driver', (live) => {
-          setHistory(live.filter((b) => b.status !== 'requested'));
+          // Live rows carry no customer details, so keep the ones already loaded.
+          setHistory((prev) => {
+            const customers = new Map(prev.map((b) => [b.id, b.customerSummary]));
+            return live
+              .filter((b) => b.status !== 'requested')
+              .map((b) => (b.customerSummary ? b : { ...b, customerSummary: customers.get(b.id) }));
+          });
           setLoading(false);
         })
       : () => {};

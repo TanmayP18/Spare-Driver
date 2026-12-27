@@ -155,7 +155,8 @@ export const BookingService = {
   subscribeToUserBookings: (
     uid: string,
     role: 'customer' | 'driver',
-    onBookings: (bookings: Booking[]) => void
+    onBookings: (bookings: Booking[]) => void,
+    onError?: () => void
   ): (() => void) => {
     try {
       const db = getFirestore();
@@ -167,10 +168,14 @@ export const BookingService = {
           if (!snap) return;
           onBookings(snap.docs.map((d: any) => healBookingStatus({ ...d.data(), id: d.id } as Booking)));
         },
-        (e) => console.warn('Error listening to user bookings:', e)
+        (e) => {
+          console.warn('Error listening to user bookings:', e);
+          onError?.();
+        }
       );
     } catch (e) {
       console.warn('Error subscribing to user bookings:', e);
+      onError?.();
       return () => {};
     }
   },

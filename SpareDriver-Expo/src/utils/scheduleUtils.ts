@@ -108,7 +108,7 @@ export function parseTimeToMinutes(timeStr: string): number {
     const mod = ampmMatch[3].toUpperCase();
     if (h === 12) {
       h = mod === 'PM' ? 12 : 0;
-    } else if (mod === 'PM') {
+    } else if (mod === 'PM' && h < 12) {
       h += 12;
     }
     return h * 60 + m;
@@ -144,6 +144,10 @@ export function formatMinutesToTime(totalMins: number, use24Hour: boolean = fals
   if (h12 === 0) h12 = 12;
   return `${h12}:${mm} ${modifier}`;
 }
+
+const HOUR_MS = 60 * 60 * 1000;
+/** Duty hours a driver works on each day of a multi-day trip. */
+const DAILY_DUTY_HOURS = 8;
 
 export interface TimeInterval {
   startMs: number;
@@ -185,6 +189,17 @@ export function createTimeInterval(params: {
   if (params.durationHours !== undefined && params.durationHours > 0) {
     // End time computed from start time + duration
     endMs = startMs + Math.round(params.durationHours * 60) * 60 * 1000;
+    // A multi-day trip stores its total duty hours (5 days = 40h), so start + duration would free
+    // the driver on day 2. It really lasts until the end of duty on the last day. A single duty
+    // that only runs past midnight already reaches its end date and stays as it is.
+    const lastDay = parseDateToParts(params.endDate || '');
+    if (lastDay) {
+      const lastDayStartMs = Date.UTC(lastDay.year, lastDay.month - 1, lastDay.day);
+      const lastsSeveralDays = lastDayStartMs > startMs && (endMs < lastDayStartMs || params.durationHours >= 2 * DAILY_DUTY_HOURS);
+      if (lastsSeveralDays) {
+        endMs = Math.max(endMs, lastDayStartMs + startMins * 60 * 1000 + DAILY_DUTY_HOURS * HOUR_MS);
+      }
+    }
     const endDateObj = new Date(endMs);
     endIsoDate = `${endDateObj.getUTCFullYear()}-${String(endDateObj.getUTCMonth() + 1).padStart(2, '0')}-${String(endDateObj.getUTCDate()).padStart(2, '0')}`;
     const endMinutesFromMidnight = endDateObj.getUTCHours() * 60 + endDateObj.getUTCMinutes();
@@ -194,7 +209,14 @@ export function createTimeInterval(params: {
     const endParts = parseDateToParts(params.endDate) || startParts;
     const endMins = parseTimeToMinutes(params.endTime);
     endMs = Date.UTC(endParts.year, endParts.month - 1, endParts.day, Math.floor(endMins / 60), endMins % 60, 0);
-    endIsoDate = `${endParts.year}-${String(endParts.month).padStart(2, '0')}-${String(endParts.day).padStart(2, '0')}`;
+    // An overnight slot saved with its start day as end day (22:00 to 02:00) ends the next day.
+    // Without this the interval is negative and never conflicts with any booking.
+    if (endMs <= startMs) {
+      const dayMs = 24 * 60 * 60 * 1000;
+      endMs += Math.ceil((startMs - endMs + 1) / dayMs) * dayMs;
+    }
+    const endDateObj = new Date(endMs);
+    endIsoDate = `${endDateObj.getUTCFullYear()}-${String(endDateObj.getUTCMonth() + 1).padStart(2, '0')}-${String(endDateObj.getUTCDate()).padStart(2, '0')}`;
     computedEndTimeStr = params.endTime;
   } else if (params.endTime) {
     // Only endTime given (single day or overnight cross-midnight)

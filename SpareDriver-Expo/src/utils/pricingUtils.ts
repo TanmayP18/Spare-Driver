@@ -355,6 +355,10 @@ export function calculateOutstationFatigueSurcharge(_params: {
   return 0;
 }
 
+/** First value usable as an amount. A missing, negative or malformed rate can never reach a total. */
+const firstAmount = (...values: (number | undefined)[]): number =>
+  values.find((v) => typeof v === 'number' && Number.isFinite(v) && v >= 0) ?? 0;
+
 export interface HybridBookingBreakdownParams {
   tripType: 'local' | 'outstation';
   daysCount: number;
@@ -412,26 +416,20 @@ export interface HybridBookingBreakdown {
 export function calculateHybridBookingBreakdown(
   params: HybridBookingBreakdownParams
 ): HybridBookingBreakdown {
-  const days = Math.max(1, params.daysCount || 1);
+  const days = Math.max(1, firstAmount(params.daysCount));
   const isOutstation = params.tripType === 'outstation';
 
-  const localRate =
-    params.dailyRateLocal !== undefined
-      ? params.dailyRateLocal
-      : (params.rateCard?.dailyRateLocal ?? DEFAULT_RATES.DAILY_LOCAL);
-
-  const outstationRate =
-    params.dailyRateOutstation !== undefined
-      ? params.dailyRateOutstation
-      : (params.rateCard?.dailyRateOutstation ?? DEFAULT_RATES.DAILY_OUTSTATION);
+  const localRate = firstAmount(params.dailyRateLocal, params.rateCard?.dailyRateLocal, DEFAULT_RATES.DAILY_LOCAL);
+  const outstationRate = firstAmount(
+    params.dailyRateOutstation,
+    params.rateCard?.dailyRateOutstation,
+    DEFAULT_RATES.DAILY_OUTSTATION
+  );
 
   let selectedRate = isOutstation ? outstationRate : localRate;
   if (days > 1) {
-    const multiDayRate =
-      params.multiDayDailyRate !== undefined
-        ? params.multiDayDailyRate
-        : params.rateCard?.multiDayDiscountDailyRate;
-    if (multiDayRate && multiDayRate > 0) {
+    const multiDayRate = firstAmount(params.multiDayDailyRate, params.rateCard?.multiDayDiscountDailyRate);
+    if (multiDayRate > 0) {
       selectedRate = multiDayRate;
     }
   }
@@ -450,14 +448,11 @@ export function calculateHybridBookingBreakdown(
     8;
   const overtimeHours =
     params.extraHours !== undefined
-      ? Math.max(0, params.extraHours)
-      : days === 1 && params.durationHours !== undefined
-        ? Math.max(0, params.durationHours - standardDutyHours)
+      ? firstAmount(params.extraHours)
+      : days === 1
+        ? Math.max(0, firstAmount(params.durationHours) - standardDutyHours)
         : 0;
-  const hourlyRate =
-    params.extraHourRate !== undefined
-      ? params.extraHourRate
-      : (params.rateCard?.extraHourRate ?? DEFAULT_RATES.EXTRA_HOUR);
+  const hourlyRate = firstAmount(params.extraHourRate, params.rateCard?.extraHourRate, DEFAULT_RATES.EXTRA_HOUR);
   const overtimeAmount = Math.round(overtimeHours * hourlyRate);
 
   const nightCount =
@@ -487,12 +482,12 @@ export function calculateHybridBookingBreakdown(
         ? Math.round(params.foodAllowanceAmount * days)
         : 0;
   } else {
-    const dailyFood =
-      params.foodAllowancePerDay !== undefined
-        ? params.foodAllowancePerDay
-        : params.foodAllowanceAmount !== undefined && params.foodAllowanceAmount > 0
-          ? params.foodAllowanceAmount
-          : (params.rateCard?.foodAllowancePerDay ?? DEFAULT_STANDARD_RATE_CARD.foodAllowancePerDay);
+    const dailyFood = firstAmount(
+      params.foodAllowancePerDay,
+      params.foodAllowanceAmount || undefined,
+      params.rateCard?.foodAllowancePerDay,
+      DEFAULT_STANDARD_RATE_CARD.foodAllowancePerDay
+    );
     foodAllowanceAmount = Math.round(dailyFood * days);
   }
 
@@ -709,10 +704,11 @@ export function calculateFoodAllowance(
  * Formats a currency amount into Indian Rupee format (e.g. ₹1,000).
  */
 export function formatCurrency(amount: number): string {
-  if (amount === undefined || amount === null || isNaN(amount)) {
+  if (amount === undefined || amount === null || !isFinite(amount)) {
     return '₹0';
   }
-  return `₹${Math.round(amount).toLocaleString('en-IN')}`;
+  // `|| 0` turns the -0 that Math.round(-0.4) returns into 0, so it never prints as "₹-0".
+  return `₹${(Math.round(amount) || 0).toLocaleString('en-IN')}`;
 }
 
 /**

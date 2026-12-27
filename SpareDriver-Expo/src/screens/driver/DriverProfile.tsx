@@ -26,6 +26,7 @@ import { OutstationClearedBadge } from '../../components/OutstationClearedBadge'
 import { ProfileActionList } from '../../components/ProfileActions';
 import { ProfileIdentityHeader } from '../../components/ProfileIdentityHeader';
 import { TierPill } from '../../components/ReputationCard';
+import { LoadState } from '../../components/SettingsPage';
 import { SectionHeader } from '../../components/SectionHeader';
 import { TrustedContactsModal } from '../../components/TrustedContactsModal';
 import { useAppTheme } from '../../context/ThemeContext';
@@ -49,6 +50,8 @@ import { isDriverVerifiedForPayouts, isValidIndianUpiId } from '../../utils/upiU
 /** Profile hub: who I am, then one row per setting with its current value. */
 export const DriverProfile = ({ navigation }: any) => {
   const [profile, setProfile] = useState<DriverSummary | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [outstationCleared, setOutstationCleared] = useState(false);
   const [metrics, setMetrics] = useState({
     completedTrips: 0,
@@ -69,23 +72,32 @@ export const DriverProfile = ({ navigation }: any) => {
     const load = async () => {
       const uid = getAuth().currentUser?.uid;
       if (!uid) return;
+      setFailed(false);
       loadTrustedContacts(uid)
         .then((list) => setContactCount(list.length))
         .catch((e) => console.warn('Trusted contacts not loaded:', e));
-      const [driver, liveMetrics] = await Promise.all([
-        DriverService.getDriverById(uid),
-        BookingService.getDriverLiveMetrics(uid),
-      ]);
-      if (liveMetrics) setMetrics(liveMetrics);
-      if (!driver) return;
-      setProfile(driver);
-      OutstationGateService.getFromBookings(driver)
-        .then((gate) => setOutstationCleared(gate.unlocked))
-        .catch((e) => console.warn('Outstation status not loaded:', e));
+      try {
+        const [driver, liveMetrics] = await Promise.all([
+          DriverService.getDriverById(uid),
+          BookingService.getDriverLiveMetrics(uid),
+        ]);
+        if (liveMetrics) setMetrics(liveMetrics);
+        if (!driver) {
+          setFailed(true);
+          return;
+        }
+        setProfile(driver);
+        OutstationGateService.getFromBookings(driver)
+          .then((gate) => setOutstationCleared(gate.unlocked))
+          .catch((e) => console.warn('Outstation status not loaded:', e));
+      } catch (e) {
+        console.warn('Driver profile not loaded:', e);
+        setFailed(true);
+      }
     };
     load();
     return navigation.addListener('focus', load);
-  }, [navigation]);
+  }, [navigation, loadAttempt]);
 
   const handleLogout = () => {
     appAlert(
@@ -102,8 +114,14 @@ export const DriverProfile = ({ navigation }: any) => {
   if (!profile) {
     return (
       <View style={[styles.loading, { backgroundColor: colors.background }]}>
-        <ActivityIndicator color={colors.primary} />
-        <Text style={[styles.loadingText, { color: colors.textSecondary }]}>{t('loading')}</Text>
+        {failed ? (
+          <LoadState failed onRetry={() => setLoadAttempt((n) => n + 1)} />
+        ) : (
+          <>
+            <ActivityIndicator color={colors.primary} />
+            <Text style={[styles.loadingText, { color: colors.textSecondary }]}>{t('loading')}</Text>
+          </>
+        )}
       </View>
     );
   }

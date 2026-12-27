@@ -19,7 +19,6 @@ import {
 } from '../screens/customer/CustomerSettings';
 import { AppearanceScreen } from '../screens/shared/AppearanceScreen';
 import { BookingDetails } from '../screens/customer/BookingDetails';
-import { ReplacementDriverDiscovery } from '../screens/customer/ReplacementDriverDiscovery';
 import { WriteReview } from '../screens/customer/WriteReview';
 import { ReportUser } from '../screens/customer/ReportUser';
 import { ClipboardList, House, User, Users } from 'lucide-react-native';
@@ -96,7 +95,6 @@ export const CustomerNavigator = () => {
       <Stack.Screen name="BookingReview" component={BookingReview} options={{ title: t('titleReviewBooking') }} />
       <Stack.Screen name="BookingRequestSent" component={BookingRequestSent} options={{ headerShown: false }} />
       <Stack.Screen name="BookingDetails" component={BookingDetails} options={{ title: t('titleBookingDetails') }} />
-      <Stack.Screen name="ReplacementDriverDiscovery" component={ReplacementDriverDiscovery} options={{ title: t('titleFindReplacement') }} />
       <Stack.Screen name="WriteReview" component={WriteReview} options={{ title: t('titleWriteReview') }} />
       <Stack.Screen name="ReportUser" component={ReportUser} options={{ title: t('titleReportUser'), presentation: 'modal' }} />
       <Stack.Screen name="Notifications" component={Notifications} options={{ title: t('notifications') }} />

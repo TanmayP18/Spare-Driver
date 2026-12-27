@@ -24,10 +24,11 @@ import { BottomSheetModal } from '../../components/BottomSheetModal';
 import { getAuth } from '@react-native-firebase/auth';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { formatIsoToDisplay, sortBlocksAscending } from '../../utils/scheduleUtils';
+import { appAlert } from '../../utils/appDialog';
+import { pickerDateToIso } from '../../utils/schedulePickerUtils';
+import { formatIsoToDisplay, formatMinutesToTime, sortBlocksAscending } from '../../utils/scheduleUtils';
 
-const formatDate = (d: Date) => d.toISOString().split('T')[0];
-const formatTime = (d: Date) => d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
+const formatTime = (d: Date) => formatMinutesToTime(d.getHours() * 60 + d.getMinutes(), true);
 
 type BlockFilter = 'ALL' | 'BOOKED' | 'UNAVAILABLE';
 
@@ -36,6 +37,7 @@ export const AvailabilityManager = ({ navigation }: any) => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [showModal, setShowModal] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [filter, setFilter] = useState<BlockFilter>('ALL');
 
   const [date, setDate] = useState<Date>(new Date());
@@ -51,12 +53,17 @@ export const AvailabilityManager = ({ navigation }: any) => {
 
   const loadBlocks = useCallback(async () => {
     const uid = getAuth().currentUser?.uid;
-    if (uid) {
-      const data = await AvailabilityService.getDriverBlocks(uid);
-      setBlocks(sortBlocksAscending(data));
+    try {
+      if (uid) {
+        const data = await AvailabilityService.getDriverBlocks(uid);
+        setBlocks(sortBlocksAscending(data));
+      }
+    } catch (e) {
+      console.warn('Calendar not loaded:', e);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
     }
-    setLoading(false);
-    setRefreshing(false);
   }, []);
 
   useEffect(() => {
@@ -72,25 +79,38 @@ export const AvailabilityManager = ({ navigation }: any) => {
     loadBlocks();
   };
 
+  const showSaveError = () => appAlert(t('error'), t('dhAvailabilityFailed'), undefined, { variant: 'danger' });
+
   const handleAdd = async () => {
     const uid = getAuth().currentUser?.uid;
-    if (!uid) return;
+    if (!uid || saving) return;
 
-    await AvailabilityService.addBlock({
-      driverId: uid,
-      type: 'UNAVAILABLE',
-      date: formatDate(date),
-      startTime: formatTime(start),
-      endTime: formatTime(end),
-      reason: t('personalWorkReason')
-    });
-    setShowModal(false);
-    loadBlocks();
+    setSaving(true);
+    try {
+      await AvailabilityService.addBlock({
+        driverId: uid,
+        type: 'UNAVAILABLE',
+        date: pickerDateToIso(date),
+        startTime: formatTime(start),
+        endTime: formatTime(end),
+        reason: t('personalWorkReason')
+      });
+      setShowModal(false);
+      loadBlocks();
+    } catch {
+      showSaveError();
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleDelete = async (id: string) => {
-    await AvailabilityService.deleteBlock(id);
-    loadBlocks();
+    try {
+      await AvailabilityService.deleteBlock(id);
+      loadBlocks();
+    } catch {
+      showSaveError();
+    }
   };
 
   const visibleBlocks = filter === 'ALL' ? blocks : blocks.filter(b => b.type === filter);
@@ -300,7 +320,7 @@ export const AvailabilityManager = ({ navigation }: any) => {
         onClose={() => setShowModal(false)}
         title={t('setUnavailableSlot')}
       >
-        {renderPickerRow(CalendarDays, t('date'), formatIsoToDisplay(formatDate(date)), () => setShowDate(true))}
+        {renderPickerRow(CalendarDays, t('date'), formatIsoToDisplay(pickerDateToIso(date)), () => setShowDate(true))}
         {showDate && (
           <DateTimePicker
             value={date}
@@ -340,6 +360,7 @@ export const AvailabilityManager = ({ navigation }: any) => {
           <PrimaryButton
             title={t('saveBlock')}
             onPress={handleAdd}
+            disabled={saving}
             style={styles.modalBtn}
           />
         </View>

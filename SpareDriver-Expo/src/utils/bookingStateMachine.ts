@@ -18,6 +18,7 @@ import {
   resolveEscrowTerms,
 } from './pricingUtils';
 import { parseDateToParts, parseTimeToMinutes } from './scheduleUtils';
+import { IST_OFFSET_MS } from './tripDateGateUtils';
 
 /**
  * Pure booking lifecycle and price-integrity rules.
@@ -267,14 +268,16 @@ export interface ProposalInput {
 export function buildProposalUpdate(b: Booking, input: ProposalInput): Partial<Booking> {
   assertNegotiationOpen(b);
   assertTransition(b.status, 'negotiating', input.actor);
-  if (!input.amount || !isFinite(input.amount) || input.amount <= 0) {
+  // Checked after rounding, so an amount such as 0.4 cannot become a zero-rupee offer.
+  const amount = Math.round(input.amount);
+  if (!Number.isFinite(amount) || amount <= 0) {
     throw new BookingRuleError('invalid_amount', 'Offer amount must be a positive number.');
   }
 
   const offer: PriceOffer = {
     id: input.offerId,
     bookingId: b.id,
-    amount: Math.round(input.amount),
+    amount,
     proposedBy: input.actor,
     proposedByName: input.actorName,
     status: 'pending',
@@ -483,10 +486,9 @@ export interface CancellationPolicyEvaluation {
 function parseScheduledStartMs(b: Pick<Booking, 'startDate' | 'date' | 'startTime'>): number | null {
   const parts = parseDateToParts(b.startDate || b.date || '');
   if (!parts) return null;
-  const mins = parseTimeToMinutes(b.startTime || '09:00 AM');
-  const h = Math.floor(mins / 60);
-  const m = mins % 60;
-  return new Date(parts.year, parts.month - 1, parts.day, h, m, 0, 0).getTime();
+  // Trip times are Indian time, whatever timezone the phone is set to.
+  const minutes = parseTimeToMinutes(b.startTime || '09:00 AM');
+  return Date.UTC(parts.year, parts.month - 1, parts.day, 0, minutes) - IST_OFFSET_MS;
 }
 
 /**

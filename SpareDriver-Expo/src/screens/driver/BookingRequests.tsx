@@ -54,38 +54,43 @@ export const BookingRequests = ({ navigation, route }: any) => {
 
   const loadRequests = async () => {
     setLoading(true);
-    const uid = getAuth().currentUser?.uid;
-    if (uid) {
-      const [reqs, avoided, drv] = await Promise.all([
-        BookingService.getDriverRequests(uid),
-        TwoWayReviewService.getDriverAvoidedCustomerIds(uid),
-        DriverService.getDriverById(uid),
-      ]);
-      setAvoidedCustomerIds(avoided);
-      const gate = drv ? await OutstationGateService.getFromBookings(drv).catch(() => null) : null;
-      setBroadcastAccess({
-        driverId: uid,
-        isVerified: drv?.verificationStatus === 'verified',
-        outstationCleared: gate?.unlocked === true,
-      });
-      const visible = filterVisibleRequests(reqs, {
-        driver: drv,
-        avoidedCustomerIds: avoided,
-        outstationUnlocked: gate?.unlocked === true,
-      });
-      setRequests(visible);
-      const uniqueCustIds = Array.from(new Set(visible.map((r) => r.customerId).filter(Boolean)));
-      Promise.all(
-        uniqueCustIds.map(async (cid) => [cid, await TwoWayReviewService.getCustomerReputationSummary(cid)] as const)
-      )
-        .then((pairs) => {
-          const map: Record<string, CustomerReputationSummary> = {};
-          for (const [cid, rep] of pairs) map[cid] = rep;
-          setCustomerReps(map);
-        })
-        .catch(() => {});
+    try {
+      const uid = getAuth().currentUser?.uid;
+      if (uid) {
+        const [reqs, avoided, drv] = await Promise.all([
+          BookingService.getDriverRequests(uid),
+          TwoWayReviewService.getDriverAvoidedCustomerIds(uid),
+          DriverService.getDriverById(uid),
+        ]);
+        setAvoidedCustomerIds(avoided);
+        const gate = drv ? await OutstationGateService.getFromBookings(drv).catch(() => null) : null;
+        setBroadcastAccess({
+          driverId: uid,
+          isVerified: drv?.verificationStatus === 'verified',
+          outstationCleared: gate?.unlocked === true,
+        });
+        const visible = filterVisibleRequests(reqs, {
+          driver: drv,
+          avoidedCustomerIds: avoided,
+          outstationUnlocked: gate?.unlocked === true,
+        });
+        setRequests(visible);
+        const uniqueCustIds = Array.from(new Set(visible.map((r) => r.customerId).filter(Boolean)));
+        Promise.all(
+          uniqueCustIds.map(async (cid) => [cid, await TwoWayReviewService.getCustomerReputationSummary(cid)] as const)
+        )
+          .then((pairs) => {
+            const map: Record<string, CustomerReputationSummary> = {};
+            for (const [cid, rep] of pairs) map[cid] = rep;
+            setCustomerReps(map);
+          })
+          .catch(() => {});
+      }
+    } catch (e) {
+      console.warn('Requests not loaded:', e);
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   useEffect(() => {

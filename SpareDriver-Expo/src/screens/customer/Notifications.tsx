@@ -46,11 +46,16 @@ export const Notifications = ({ navigation }: any) => {
 
   const fetchNotifs = async () => {
     const uid = getAuth().currentUser?.uid;
-    if (uid) {
-      const data = await NotificationService.getUserNotifications(uid);
-      setNotifications(data);
+    try {
+      if (uid) {
+        const data = await NotificationService.getUserNotifications(uid);
+        setNotifications(data);
+      }
+    } catch (e) {
+      console.warn('Notifications not loaded:', e);
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   React.useEffect(() => {

@@ -19,6 +19,7 @@ import { AppCard } from '../../components/AppCard';
 import { CollapsibleCard } from '../../components/CollapsibleCard';
 import { OutstationFastTrackCard } from '../../components/OutstationFastTrackCard';
 import { PrimaryButton } from '../../components/PrimaryButton';
+import { LoadState } from '../../components/SettingsPage';
 import { Avatar } from '../../components/Avatar';
 import { IconBadge, IconBadgeTone, resolveTone } from '../../components/IconBadge';
 import { BottomSheetModal } from '../../components/BottomSheetModal';
@@ -131,8 +132,14 @@ export const VerificationDetails = ({ route, navigation }: any) => {
   if (loading || !driver) {
     return (
       <View style={[styles.center, { backgroundColor: colors.background }]}>
-        <ActivityIndicator size="large" color={colors.primary} />
-        <Text style={[styles.loadingText, { color: colors.textSecondary }]}>{t('loading')}</Text>
+        {!loading ? (
+          <LoadState failed onRetry={fetchDriverData} />
+        ) : (
+          <>
+            <ActivityIndicator size="large" color={colors.primary} />
+            <Text style={[styles.loadingText, { color: colors.textSecondary }]}>{t('loading')}</Text>
+          </>
+        )}
       </View>
     );
   }

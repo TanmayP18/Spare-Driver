@@ -23,6 +23,7 @@ import { AppCard } from '../../components/AppCard';
 import { Avatar } from '../../components/Avatar';
 import { IconBadge } from '../../components/IconBadge';
 import { PrimaryButton } from '../../components/PrimaryButton';
+import { LoadState } from '../../components/SettingsPage';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { resolveBookingDepositBreakdown } from '../../utils/pricingUtils';
@@ -40,12 +41,14 @@ export const ReportDetails = ({ route, navigation }: any) => {
   const [report, setReport] = useState<Report | null>(null);
   const [linkedBooking, setLinkedBooking] = useState<Booking | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   const { colors } = useAppTheme();
   const { t } = useLanguage();
   const insets = useSafeAreaInsets();
 
   const fetchReport = async () => {
+    setFailed(false);
     try {
       const data = await AdminService.getReportById(reportId);
       if (data) {
@@ -60,8 +63,11 @@ export const ReportDetails = ({ route, navigation }: any) => {
         } else {
           setLinkedBooking(null);
         }
+      } else {
+        setFailed(true);
       }
     } catch (e) {
+      setFailed(true);
       console.warn('Error fetching report:', e);
     }
   };
@@ -124,8 +130,14 @@ export const ReportDetails = ({ route, navigation }: any) => {
   if (!report) {
     return (
       <View style={[styles.center, { backgroundColor: colors.background }]}>
-        <ActivityIndicator size="large" color={colors.primary} />
-        <Text style={[styles.loadingText, { color: colors.textSecondary }]}>{t('loading')}</Text>
+        {failed ? (
+          <LoadState failed onRetry={fetchReport} />
+        ) : (
+          <>
+            <ActivityIndicator size="large" color={colors.primary} />
+            <Text style={[styles.loadingText, { color: colors.textSecondary }]}>{t('loading')}</Text>
+          </>
+        )}
       </View>
     );
   }

@@ -64,7 +64,7 @@ export function resolveStartOdometerKm(booking: Partial<Booking> | null | undefi
 }
 
 export function formatElapsedDuration(totalMinutes: number): string {
-  const safe = Math.max(0, Math.floor(totalMinutes));
+  const safe = Number.isFinite(totalMinutes) ? Math.max(0, Math.floor(totalMinutes)) : 0;
   const hrs = Math.floor(safe / 60);
   const mins = safe % 60;
   return `${hrs}h ${String(mins).padStart(2, '0')}m`;

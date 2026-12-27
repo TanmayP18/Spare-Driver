@@ -1,6 +1,7 @@
 import { NativeModules, Platform } from 'react-native';
 import { Booking } from '../types';
-import { parseDateToParts } from './scheduleUtils';
+import { normalizeDateToIso, parseDateToParts } from './scheduleUtils';
+import { getTodayIST } from './tripDateGateUtils';
 import {
   calculateDaysCount,
   formatCurrency,
@@ -52,6 +53,9 @@ export const MONTH_NAMES = [
   'July', 'August', 'September', 'October', 'November', 'December',
 ];
 
+/** The IST calendar day of a timestamp, so a trip finished just after midnight keeps its own day. */
+const istDay = (iso?: string): string => (iso ? getTodayIST(new Date(iso)) : '');
+
 /**
  * Filters completed bookings for a specific year and month (1-12).
  * Deduplicates by booking.id and sorts chronologically.
@@ -76,8 +80,8 @@ export function filterCompletedBookingsForMonth(
     const dateCandidate =
       b.date ||
       b.startDate ||
-      (b.completionConfirmation?.confirmedAt ? b.completionConfirmation.confirmedAt.split('T')[0] : '') ||
-      (b.updatedAt ? b.updatedAt.split('T')[0] : '');
+      istDay(b.completionConfirmation?.confirmedAt) ||
+      istDay(b.updatedAt);
 
     const parts = parseDateToParts(dateCandidate);
     if (!parts) continue;
@@ -90,8 +94,9 @@ export function filterCompletedBookingsForMonth(
 
   // Sort ascending by date
   return filtered.sort((a, b) => {
-    const da = a.date || a.startDate || '';
-    const db = b.date || b.startDate || '';
+    // Dates may be stored as "2 Dec 2026", which does not sort as text.
+    const da = normalizeDateToIso(a.date || a.startDate || '');
+    const db = normalizeDateToIso(b.date || b.startDate || '');
     return da.localeCompare(db);
   });
 }

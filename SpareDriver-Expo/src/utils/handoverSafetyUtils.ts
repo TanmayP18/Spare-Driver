@@ -6,6 +6,8 @@
  * the driver screen only verifies what the customer reads out and never renders the value.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { calculateDaysCount } from './pricingUtils';
+import { normalizeDateToIso } from './scheduleUtils';
 
 export const LATE_NIGHT_START_HOUR = 22;
 export const LATE_NIGHT_END_HOUR = 5;
@@ -121,6 +123,7 @@ export interface TripEndBookingLike {
 }
 
 const DEFAULT_TRIP_HOURS = 4;
+const DAILY_DUTY_HOURS = 8;
 
 /**
  * Real epoch ms at which the trip is expected to end. Prefers the actual confirmed start
@@ -128,14 +131,19 @@ const DEFAULT_TRIP_HOURS = 4;
  */
 export const getExpectedTripEndTime = (booking: TripEndBookingLike | null | undefined): number | null => {
   if (!booking) return null;
-  const hours = booking.durationHours && booking.durationHours > 0 ? booking.durationHours : DEFAULT_TRIP_HOURS;
+  const firstDay = booking.startDate || booking.date;
+  const days = firstDay ? calculateDaysCount(firstDay, booking.endDate) : 1;
+  const dutyHours = booking.durationHours && booking.durationHours > 0 ? booking.durationHours : DEFAULT_TRIP_HOURS;
+  // `durationHours` of a multi-day trip is the total duty over all days; the trip ends after the last day's duty.
+  const lastDayHours = days > 1 ? DAILY_DUTY_HOURS : dutyHours;
+  const hours = (days - 1) * 24 + lastDayHours;
   const confirmedAt = booking.startConfirmation?.confirmedAt;
   if (confirmedAt) {
     const start = Date.parse(confirmedAt);
     if (!Number.isNaN(start)) return start + hours * 3600000;
   }
   const day = booking.endDate || booking.startDate || booking.date;
-  const dateMatch = day ? /^(\d{4})-(\d{2})-(\d{2})/.exec(day) : null;
+  const dateMatch = day ? /^(\d{4})-(\d{2})-(\d{2})/.exec(normalizeDateToIso(day)) : null;
   if (!dateMatch) return null;
   const timeMatch = booking.startTime ? /(\d{1,2}):(\d{2})\s*(AM|PM)?/i.exec(booking.startTime) : null;
   let h = timeMatch ? Number(timeMatch[1]) : 0;
@@ -144,7 +152,7 @@ export const getExpectedTripEndTime = (booking: TripEndBookingLike | null | unde
   if (meridiem === 'PM' && h < 12) h += 12;
   if (meridiem === 'AM' && h === 12) h = 0;
   const start = new Date(Number(dateMatch[1]), Number(dateMatch[2]) - 1, Number(dateMatch[3]), h, m);
-  return start.getTime() + hours * 3600000;
+  return start.getTime() + lastDayHours * 3600000;
 };
 
 // --- Persistence -------------------------------------------------------------------------

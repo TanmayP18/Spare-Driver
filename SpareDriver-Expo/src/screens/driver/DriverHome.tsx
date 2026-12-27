@@ -25,6 +25,7 @@ import { GradientSurface } from '../../components/GradientSurface';
 import { IconBadge } from '../../components/IconBadge';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { ProfileQuickTiles } from '../../components/ProfileActions';
+import { LoadState } from '../../components/SettingsPage';
 import { StatusBadge } from '../../components/StatusBadge';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -55,6 +56,7 @@ const TRIP_TITLES: Record<string, string> = {
 /** What matters right now: am I available, which trip is next, and who is waiting for my reply. */
 export const DriverHome = ({ navigation }: any) => {
   const [profile, setProfile] = useState<DriverSummary | null>(null);
+  const [failed, setFailed] = useState(false);
   const [pending, setPending] = useState<Booking[]>([]);
   const [trip, setTrip] = useState<Booking | null>(null);
   const [metrics, setMetrics] = useState({
@@ -91,28 +93,38 @@ export const DriverHome = ({ navigation }: any) => {
 
   const loadData = async () => {
     if (!uid) return;
+    setFailed(false);
     loadToday();
-    const driver = await DriverService.getDriverById(uid);
-    setProfile(driver || null);
-    if (!driver) return;
+    try {
+      const driver = await DriverService.getDriverById(uid);
+      if (!driver) {
+        // A failed refresh keeps what is already on screen.
+        setFailed(true);
+        return;
+      }
+      setProfile(driver);
 
-    const [requests, bookings, liveMetrics, avoided, gate] = await Promise.all([
-      BookingService.getDriverRequests(driver.id),
-      BookingService.getDriverBookings(driver.id),
-      BookingService.getDriverLiveMetrics(driver.id),
-      TwoWayReviewService.getDriverAvoidedCustomerIds(driver.id),
-      OutstationGateService.getFromBookings(driver).catch(() => null),
-    ]);
-    setOutstationGate(gate);
-    setAvoidedCustomerIds(avoided);
-    setPending(
-      filterVisibleRequests(
-        requests.filter((b) => isPendingRequest(b)),
-        { driver, avoidedCustomerIds: avoided, outstationUnlocked: gate?.unlocked === true },
-      ),
-    );
-    setMetrics(liveMetrics);
-    setTrip(pickCurrentTrip(bookings));
+      const [requests, bookings, liveMetrics, avoided, gate] = await Promise.all([
+        BookingService.getDriverRequests(driver.id),
+        BookingService.getDriverBookings(driver.id),
+        BookingService.getDriverLiveMetrics(driver.id),
+        TwoWayReviewService.getDriverAvoidedCustomerIds(driver.id),
+        OutstationGateService.getFromBookings(driver).catch(() => null),
+      ]);
+      setOutstationGate(gate);
+      setAvoidedCustomerIds(avoided);
+      setPending(
+        filterVisibleRequests(
+          requests.filter((b) => isPendingRequest(b)),
+          { driver, avoidedCustomerIds: avoided, outstationUnlocked: gate?.unlocked === true },
+        ),
+      );
+      setMetrics(liveMetrics);
+      setTrip(pickCurrentTrip(bookings));
+    } catch (e) {
+      console.warn('Driver home not loaded:', e);
+      setFailed(true);
+    }
   };
 
   useEffect(() => {
@@ -151,7 +163,11 @@ export const DriverHome = ({ navigation }: any) => {
   if (!profile) {
     return (
       <View style={[styles.center, { backgroundColor: colors.background }]}>
-        <ActivityIndicator size="large" color={colors.primary} />
+        {failed ? (
+          <LoadState failed onRetry={loadData} />
+        ) : (
+          <ActivityIndicator size="large" color={colors.primary} />
+        )}
       </View>
     );
   }

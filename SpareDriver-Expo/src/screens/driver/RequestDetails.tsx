@@ -97,10 +97,15 @@ export const RequestDetails = ({ route, navigation }: any) => {
     setLoading(true);
     setError(null);
     const db = getFirestore();
+    // Hydration awaits other reads, so only the newest snapshot may reach the screen.
+    let active = true;
+    let latest = 0;
 
     const unsub = onSnapshot(
       doc(db, 'bookings', bookingId),
       async (docSnap) => {
+        const turn = ++latest;
+        const isCurrent = () => active && turn === latest;
         if (!docSnap.exists()) {
           setError(t('bookingNotFound'));
           setLoading(false);
@@ -124,41 +129,50 @@ export const RequestDetails = ({ route, navigation }: any) => {
                 };
               }
               TwoWayReviewService.getCustomerReputationSummary(b.customerId)
-                .then(setCustomerRep)
+                .then((rep) => {
+                  if (active) setCustomerRep(rep);
+                })
                 .catch(() => {});
             } catch (custErr) {
               console.warn('Customer profile hydration skipped:', custErr);
             }
           }
 
+          let priv: PrivateTripDetails | null | undefined = null;
           if (canViewExactTripLocation(b, 'driver')) {
             try {
-              const priv = await BookingService.getPrivateTripDetails(b.id);
-              if (priv) setPrivateTrip(priv);
+              priv = (await BookingService.getPrivateTripDetails(b.id)) || undefined;
             } catch (privErr) {
+              priv = undefined;
               console.warn('Private trip load notice:', privErr);
             }
-          } else {
-            setPrivateTrip(null);
           }
 
+          if (!isCurrent()) return;
+          // Undefined means nothing new was read: keep the details already on screen.
+          if (priv !== undefined) setPrivateTrip(priv);
           setBooking(b);
           setError(null);
         } catch (err) {
           console.error('Error hydrating request:', err);
-          setError(t('bookingNotFound'));
+          if (isCurrent()) setError(t('bookingNotFound'));
         } finally {
-          setLoading(false);
+          if (isCurrent()) setLoading(false);
         }
       },
       (err) => {
         console.warn('Firestore listen error:', err);
+        latest += 1;
+        if (!active) return;
         setError(t('bookingNotFound'));
         setLoading(false);
       }
     );
 
-    return () => unsub();
+    return () => {
+      active = false;
+      unsub();
+    };
   }, [bookingId]);
 
   const handleAction = async (status: 'accepted' | 'rejected') => {

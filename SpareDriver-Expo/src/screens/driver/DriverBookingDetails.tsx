@@ -194,10 +194,15 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
 
     setLoading(true);
     setError(null);
+    // Hydration awaits other reads, so only the newest snapshot may reach the screen.
+    let active = true;
+    let latest = 0;
 
     const unsub = onSnapshot(
       doc(getFirestore(), 'bookings', bookingId),
       async (docSnap: any) => {
+        const turn = ++latest;
+        const isCurrent = () => active && turn === latest;
         if (!docSnap.exists()) {
           setError(t('bookingNotFound'));
           setLoading(false);
@@ -224,33 +229,41 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
             }
           }
 
+          let priv: PrivateTripDetails | null | undefined = null;
           if (canViewExactTripLocation(b, 'driver') && b.hasPrivateTripDetails) {
             try {
-              setPrivateTrip((await BookingService.getPrivateTripDetails(b.id)) || null);
+              priv = (await BookingService.getPrivateTripDetails(b.id)) || null;
             } catch (privErr) {
+              priv = undefined;
               console.warn('Private trip load notice:', privErr);
             }
-          } else {
-            setPrivateTrip(null);
           }
 
+          if (!isCurrent()) return;
+          // Undefined means the read failed: keep the details already on screen.
+          if (priv !== undefined) setPrivateTrip(priv);
           setBooking(b);
           setError(null);
         } catch (err) {
           console.error('Error hydrating booking doc for driver:', err);
-          setError(t('failedProcessBooking'));
+          if (isCurrent()) setError(t('failedProcessBooking'));
         } finally {
-          setLoading(false);
+          if (isCurrent()) setLoading(false);
         }
       },
       (err: any) => {
         console.warn('Firestore onSnapshot error for driver booking:', err);
+        latest += 1;
+        if (!active) return;
         setError(t('unableLoadBookingNetwork'));
         setLoading(false);
       },
     );
 
-    return () => unsub();
+    return () => {
+      active = false;
+      unsub();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bookingId]);
 
@@ -799,10 +812,11 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
     setShowSos(true);
   };
 
-  const callCustomer = () =>
-    Linking.openURL(`tel:${customerPhone}`).catch(() =>
-      appAlert(t('error'), t('failedUpdateBookingStatus'), undefined, { variant: 'warning' }),
-    );
+  /** Without a dialler on this device, shows the number so it can be called from another phone. */
+  const dial = (phone?: string) =>
+    Linking.openURL(`tel:${phone}`).catch(() => appAlert(t('error'), phone ?? '', undefined, { variant: 'warning' }));
+
+  const callCustomer = () => dial(customerPhone);
 
   /** What the platform pays, what the customer pays directly, and that it adds up to the full fare. */
   const renderPaymentSplit = () => {
@@ -1378,7 +1392,7 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
                 </Text>
                 {contactPrivacy.canShowDirectPhone && booking.guardianDetails.passengerPhone ? (
                   <TouchableOpacity
-                    onPress={() => Linking.openURL(`tel:${booking.guardianDetails!.passengerPhone}`)}
+                    onPress={() => dial(booking.guardianDetails!.passengerPhone)}
                   >
                     <Text style={[styles.escrowLabel, { color: colors.primary, fontWeight: '700' }]}>
                       {booking.guardianDetails.passengerPhone}
@@ -1407,7 +1421,7 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
                 contactPrivacy.canShowDirectPhone &&
                 booking.carDropDetails.receiverPhone ? (
                   <TouchableOpacity
-                    onPress={() => Linking.openURL(`tel:${booking.carDropDetails!.receiverPhone}`)}
+                    onPress={() => dial(booking.carDropDetails!.receiverPhone)}
                   >
                     <Text style={[styles.escrowLabel, { color: colors.primary, fontWeight: '700' }]}>
                       {booking.carDropDetails.receiverPhone}

@@ -13,6 +13,7 @@ import { OutstationFastTrackCard } from '../../components/OutstationFastTrackCar
 import { Avatar } from '../../components/Avatar';
 import { IconBadge } from '../../components/IconBadge';
 import { PrimaryButton } from '../../components/PrimaryButton';
+import { LoadState } from '../../components/SettingsPage';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { AdminPill } from './adminBadges';
@@ -21,16 +22,26 @@ export const UserDetails = ({ route, navigation }: any) => {
   const { userId } = route.params;
   const [user, setUser] = useState<UserSummary | null>(null);
   const [activity, setActivity] = useState<UserLiveActivity | null>(null);
+  const [failed, setFailed] = useState(false);
 
   const { colors } = useAppTheme();
   const { t } = useLanguage();
   const insets = useSafeAreaInsets();
 
   const fetchUser = async () => {
-    const data = await AdminService.getUserById(userId);
-    if (!data) return;
-    setUser(data);
-    setActivity(await AdminService.getUserLiveActivity(data));
+    setFailed(false);
+    try {
+      const data = await AdminService.getUserById(userId);
+      if (!data) {
+        setFailed(true);
+        return;
+      }
+      setUser(data);
+      setActivity(await AdminService.getUserLiveActivity(data));
+    } catch (e) {
+      console.warn('Error loading user details:', e);
+      setFailed(true);
+    }
   };
 
   useEffect(() => {
@@ -67,8 +78,14 @@ export const UserDetails = ({ route, navigation }: any) => {
   if (!user) {
     return (
       <View style={[styles.center, { backgroundColor: colors.background }]}>
-        <ActivityIndicator size="large" color={colors.primary} />
-        <Text style={[styles.loadingText, { color: colors.textSecondary }]}>{t('loading')}</Text>
+        {failed ? (
+          <LoadState failed onRetry={fetchUser} />
+        ) : (
+          <>
+            <ActivityIndicator size="large" color={colors.primary} />
+            <Text style={[styles.loadingText, { color: colors.textSecondary }]}>{t('loading')}</Text>
+          </>
+        )}
       </View>
     );
   }

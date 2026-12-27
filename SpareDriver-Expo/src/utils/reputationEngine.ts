@@ -175,7 +175,7 @@ export function applyUniqueCustomerTierFloor(
   if (uniqueCustomerCount === undefined || uniqueCustomerCount === null) {
     return scoreTier;
   }
-  const u = Math.max(0, Math.floor(uniqueCustomerCount));
+  const u = Math.floor(num(uniqueCustomerCount));
   const order: ReputationTier[] = ['rising', 'trusted', 'pro', 'elite'];
   let idx = order.indexOf(scoreTier);
   while (idx > 0 && u < UNIQUE_CUSTOMER_TIER_FLOORS[order[idx]]) {

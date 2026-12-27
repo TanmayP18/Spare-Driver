@@ -1,6 +1,6 @@
 import { Booking, ScheduleBlock, TripExtensionRequest } from '../types';
 import { resolveBookingDepositBreakdown } from './pricingUtils';
-import { DEFAULT_MIN_RATES, FOOD_ALLOWANCE_PER_DAY } from './rateCardUtils';
+import { FOOD_ALLOWANCE_PER_DAY, getAdminMinRates } from './rateCardUtils';
 import {
   addDaysToIsoDate,
   diffCalendarDaysIso,
@@ -130,12 +130,9 @@ export function calculateTripExtensionQuote(
   const newTotalDays = currentTotalDays + addedDays;
 
   const snap = booking.rateCardSnapshot;
-  const dailyRateUsed =
-    booking.tripType === 'outstation'
-      ? Math.round(snap?.outstation ?? snap?.dailyRateOutstation ?? DEFAULT_MIN_RATES.outstation)
-      : newTotalDays > 1
-        ? Math.round(snap?.multiDay ?? snap?.multiDayDiscountDailyRate ?? DEFAULT_MIN_RATES.multiDay)
-        : Math.round(snap?.local ?? snap?.dailyRateLocal ?? DEFAULT_MIN_RATES.local);
+  // Extending always makes the trip multi-day, so the one-day local rate never applies here.
+  const rates = getAdminMinRates(snap);
+  const dailyRateUsed = booking.tripType === 'outstation' ? rates.outstation : rates.multiDay;
 
   const hasFoodAllowance =
     booking.foodArrangement !== 'provided_by_customer' &&

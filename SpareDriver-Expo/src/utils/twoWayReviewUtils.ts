@@ -296,6 +296,7 @@ export function computeCustomerReputationSummary(
   for (const r of customerReviews || []) {
     if (!r || r.customerId !== customerId || !r.driverId) continue;
     if (r.driverId === r.customerId) continue; // self-booking guard
+    if (!Number.isFinite(r.rating)) continue; // a malformed rating would turn the average into NaN
     if (
       typeof r.tripDurationMinutes === 'number' &&
       Number.isFinite(r.tripDurationMinutes) &&

@@ -361,10 +361,15 @@ export const BookingDetails = ({ route, navigation }: any) => {
     setLoading(true);
     setError(null);
     const db = getFirestore();
+    // Hydration awaits other reads, so only the newest snapshot may reach the screen.
+    let active = true;
+    let latest = 0;
 
     const unsub = onSnapshot(
       doc(db, 'bookings', bookingId),
       async (docSnap) => {
+        const turn = ++latest;
+        const isCurrent = () => active && turn === latest;
         if (!docSnap.exists()) {
           setError(t('bookingNotFound') || 'This booking could not be found or has been removed.');
           setLoading(false);
@@ -386,34 +391,41 @@ export const BookingDetails = ({ route, navigation }: any) => {
             }
           }
 
+          let priv: PrivateTripDetails | null | undefined = null;
           if (b.hasPrivateTripDetails) {
             try {
-              const priv = await BookingService.getPrivateTripDetails(b.id);
-              setPrivateTrip(priv || null);
+              priv = (await BookingService.getPrivateTripDetails(b.id)) || null;
             } catch (privErr) {
+              priv = undefined;
               console.warn('Private trip load notice:', privErr);
             }
-          } else {
-            setPrivateTrip(null);
           }
 
+          if (!isCurrent()) return;
+          // Undefined means the read failed: keep the details already on screen.
+          if (priv !== undefined) setPrivateTrip(priv);
           setBooking(b);
           setError(null);
         } catch (err: any) {
           console.error('Error hydrating booking doc:', err);
-          setError(t('failedProcessBooking'));
+          if (isCurrent()) setError(t('failedProcessBooking'));
         } finally {
-          setLoading(false);
+          if (isCurrent()) setLoading(false);
         }
       },
       (err) => {
         console.warn('Firestore onSnapshot error for booking:', err);
+        latest += 1;
+        if (!active) return;
         setError(t('unableLoadBookingNetwork'));
         setLoading(false);
       }
     );
 
-    return () => unsub();
+    return () => {
+      active = false;
+      unsub();
+    };
   }, [bookingId]);
 
   useEffect(() => {
@@ -749,7 +761,9 @@ export const BookingDetails = ({ route, navigation }: any) => {
 
   const callDriver = () => {
     if (booking.driverSummary?.phone) {
-      Linking.openURL(`tel:${booking.driverSummary.phone}`);
+      const { phone } = booking.driverSummary;
+      // No dialler on this device: show the number so it can be called from another phone.
+      Linking.openURL(`tel:${phone}`).catch(() => appAlert(t('error'), phone, undefined, { variant: 'warning' }));
     }
   };
 

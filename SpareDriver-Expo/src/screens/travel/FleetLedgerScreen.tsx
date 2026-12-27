@@ -7,6 +7,7 @@ import { AppCard } from '../../components/AppCard';
 import { CollapsibleCard } from '../../components/CollapsibleCard';
 import { IconBadge } from '../../components/IconBadge';
 import { PrimaryButton } from '../../components/PrimaryButton';
+import { LoadState } from '../../components/SettingsPage';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { BookingService } from '../../services/bookingService';
@@ -28,7 +29,17 @@ export const FleetLedgerScreen = ({ navigation }: any) => {
   const [refreshing, setRefreshing] = useState(false);
   const [monthKey, setMonthKey] = useState(() => getISTMonthKey());
 
-  const load = useCallback(async () => setBookings(await BookingService.getCustomerBookings(uid)), [uid]);
+  const [failed, setFailed] = useState(false);
+
+  const load = useCallback(async () => {
+    setFailed(false);
+    try {
+      setBookings(await BookingService.getCustomerBookings(uid));
+    } catch (e) {
+      console.warn('Ledger not loaded:', e);
+      setFailed(true);
+    }
+  }, [uid]);
   useEffect(() => {
     load();
     return navigation.addListener('focus', load);
@@ -42,7 +53,11 @@ export const FleetLedgerScreen = ({ navigation }: any) => {
   if (!bookings) {
     return (
       <View style={[styles.center, { backgroundColor: colors.background }]}>
-        <ActivityIndicator size="large" color={colors.primary} />
+        {failed ? (
+          <LoadState failed onRetry={load} />
+        ) : (
+          <ActivityIndicator size="large" color={colors.primary} />
+        )}
       </View>
     );
   }

@@ -115,38 +115,43 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
       ? 8
       : (parseInt(searchParams.duration, 10) || 4);
     const uid = getAuth().currentUser?.uid;
-    const [rawResults, avoidedIds] = await Promise.all([
-      DriverService.getAvailableDrivers(
-        searchParams.date,
-        searchParams.time,
-        duration,
-        searchParams.endDate,
-        searchParams.pickup,
-        10,
-        {
-          tripType: searchParams.tripType,
-          vehicleType: searchParams.vehicleType,
-        }
-      ),
-      uid ? TwoWayReviewService.getCustomerAvoidedByDriverIds(uid) : Promise.resolve(new Set<string>()),
-    ]);
-    // Silently omit any driver who marked "Avoid This Customer" — zero toast/badge/explanation.
-    const results = filterVisibleDriversExcludingAvoided(rawResults, avoidedIds).filter(canTakeTrip);
-    setDrivers(results);
-    setSortBy('recommended');
-    applyFiltersAndSort(results, 'recommended', 0, false, '', 0);
-    if (uid) {
-      PreferredDriversService.getPreferredDriversWithLiveStatus({
-        customerId: uid,
-        avoidedDriverIds: avoidedIds,
-        tripDateIso: searchParams.startDate || searchParams.date,
-      })
-        .then((prefs) => setPreferredDrivers(prefs.filter((p) => canTakeTrip(p.driver))))
-        .catch(() => setPreferredDrivers([]));
-    } else {
-      setPreferredDrivers([]);
+    try {
+      const [rawResults, avoidedIds] = await Promise.all([
+        DriverService.getAvailableDrivers(
+          searchParams.date,
+          searchParams.time,
+          duration,
+          searchParams.endDate,
+          searchParams.pickup,
+          10,
+          {
+            tripType: searchParams.tripType,
+            vehicleType: searchParams.vehicleType,
+          }
+        ),
+        uid ? TwoWayReviewService.getCustomerAvoidedByDriverIds(uid) : Promise.resolve(new Set<string>()),
+      ]);
+      // Silently omit any driver who marked "Avoid This Customer" — zero toast/badge/explanation.
+      const results = filterVisibleDriversExcludingAvoided(rawResults, avoidedIds).filter(canTakeTrip);
+      setDrivers(results);
+      setSortBy('recommended');
+      applyFiltersAndSort(results, 'recommended', 0, false, '', 0);
+      if (uid) {
+        PreferredDriversService.getPreferredDriversWithLiveStatus({
+          customerId: uid,
+          avoidedDriverIds: avoidedIds,
+          tripDateIso: searchParams.startDate || searchParams.date,
+        })
+          .then((prefs) => setPreferredDrivers(prefs.filter((p) => canTakeTrip(p.driver))))
+          .catch(() => setPreferredDrivers([]));
+      } else {
+        setPreferredDrivers([]);
+      }
+    } catch (e) {
+      console.warn('Available drivers not loaded:', e);
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   const countFilters = (minR: number, verif: boolean, budgetStr: string, minE: number) =>

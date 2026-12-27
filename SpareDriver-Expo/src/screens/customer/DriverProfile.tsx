@@ -50,6 +50,7 @@ import { PrimaryButton } from '../../components/PrimaryButton';
 import { AppCard } from '../../components/AppCard';
 import { IconBadge } from '../../components/IconBadge';
 import { SectionHeader } from '../../components/SectionHeader';
+import { LoadState } from '../../components/SettingsPage';
 import { TierPill, AiRecommendedPill } from '../../components/ReputationCard';
 import { buildReputationInput, computeReputation } from '../../utils/reputationEngine';
 import { computeDriverRecommendation } from '../../utils/driverRecommendationUtils';
@@ -64,6 +65,8 @@ export const DriverProfile = ({ route, navigation }: any) => {
   const [showAllReviews, setShowAllReviews] = useState(false);
   const { driverId, searchParams } = route.params;
   const [driver, setDriver] = useState<DriverSummary | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [references, setReferences] = useState<CustomerReference[]>([]);
   const rateCard = useLiveRateCard();
@@ -80,6 +83,7 @@ export const DriverProfile = ({ route, navigation }: any) => {
   useEffect(() => {
     let active = true;
     const fetchData = async () => {
+      setFailed(false);
       try {
         const [driverData, reviewList, refList] = await Promise.all([
           DriverService.getDriverById(driverId),
@@ -91,6 +95,8 @@ export const DriverProfile = ({ route, navigation }: any) => {
           const [gated] = await OutstationGateService.withEligibility([driverData]);
           if (!active) return;
           setDriver(gated);
+        } else {
+          setFailed(true);
         }
         const uid = getAuth().currentUser?.uid;
         if (uid) {
@@ -120,13 +126,14 @@ export const DriverProfile = ({ route, navigation }: any) => {
         }
       } catch (e) {
         console.warn('Error loading driver profile details:', e);
+        if (active) setFailed(true);
       }
     };
     fetchData();
     return () => {
       active = false;
     };
-  }, [driverId, language]);
+  }, [driverId, language, loadAttempt]);
 
   const handleRequestContact = async (ref: CustomerReference) => {
     const user = getAuth().currentUser;
@@ -157,7 +164,11 @@ export const DriverProfile = ({ route, navigation }: any) => {
   if (!driver) {
     return (
       <View style={[styles.center, { backgroundColor: colors.background }]}>
-        <ActivityIndicator color={colors.primary} />
+        {failed ? (
+          <LoadState failed onRetry={() => setLoadAttempt((n) => n + 1)} />
+        ) : (
+          <ActivityIndicator color={colors.primary} />
+        )}
       </View>
     );
   }

@@ -29,16 +29,21 @@ export const BookingHistory = ({ navigation }: any) => {
 
   const loadBookings = async () => {
     const uid = getAuth().currentUser?.uid;
-    if (uid) {
-      const [results, pref] = await Promise.all([
-        BookingService.getCustomerBookings(uid),
-        PreferredDriversService.getPreferredDriverIds(uid),
-      ]);
-      setBookings(results);
-      setPreferredIds(pref);
+    try {
+      if (uid) {
+        const [results, pref] = await Promise.all([
+          BookingService.getCustomerBookings(uid),
+          PreferredDriversService.getPreferredDriverIds(uid),
+        ]);
+        setBookings(results);
+        setPreferredIds(pref);
+      }
+    } catch (e) {
+      console.warn('Bookings not loaded:', e);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
     }
-    setLoading(false);
-    setRefreshing(false);
   };
 
   useEffect(() => {

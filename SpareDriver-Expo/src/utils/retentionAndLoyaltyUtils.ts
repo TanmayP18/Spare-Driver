@@ -3,7 +3,7 @@ import type { Booking, PrivateTripDetails, TripLocation } from '../types';
 import { isBookingDatePassed } from './bookingLifecycleUtils';
 import { manualLocation } from './locationUtils';
 import { formatIsoToDisplay } from './scheduleUtils';
-import { getTodayIST, normalizeBookingDateToIso } from './tripDateGateUtils';
+import { addDaysToIsoDate, getTodayIST, normalizeBookingDateToIso } from './tripDateGateUtils';
 
 /** Every 5th in-app trip has no platform fee. */
 export const LOYALTY_FEE_WAIVER_INTERVAL = 5;
@@ -80,17 +80,15 @@ export function selectRebookCandidate(
 
 export interface QuickRebookDate {
   key: 'tomorrow' | 'saturday';
-  /** Local calendar date, YYYY-MM-DD. */
+  /** India (IST) calendar date, YYYY-MM-DD. */
   iso: string;
 }
 
-const toLocalIso = (d: Date): string =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-
 /** Tomorrow and the coming Saturday; only tomorrow when both are the same day. */
 export function getQuickRebookDates(now: Date = new Date()): QuickRebookDate[] {
-  const plusDays = (days: number) => toLocalIso(new Date(now.getFullYear(), now.getMonth(), now.getDate() + days));
-  const daysToSaturday = (6 - now.getDay() + 7) % 7 || 7;
+  const today = getTodayIST(now);
+  const plusDays = (days: number) => addDaysToIsoDate(today, days);
+  const daysToSaturday = (6 - new Date(`${today}T00:00:00Z`).getUTCDay() + 7) % 7 || 7;
   const dates: QuickRebookDate[] = [{ key: 'tomorrow', iso: plusDays(1) }];
   if (daysToSaturday > 1) dates.push({ key: 'saturday', iso: plusDays(daysToSaturday) });
   return dates;

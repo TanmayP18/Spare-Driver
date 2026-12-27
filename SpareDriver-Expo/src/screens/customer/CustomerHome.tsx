@@ -38,11 +38,15 @@ export const CustomerHome = ({ navigation }: any) => {
         CustomerRetentionService.load(uid)
           .then(setRetention)
           .catch(e => console.warn('Loyalty and rebook data not loaded:', e));
-        const profile = await CustomerService.getCustomerProfile(uid);
-        if (profile) setName(profile.name);
-
-        const active = await BookingService.getActiveCustomerBookings(uid);
-        setActiveBookings(active);
+        // The greeting is optional: a failed profile read must not hide the active trips.
+        CustomerService.getCustomerProfile(uid)
+          .then(profile => {
+            if (profile) setName(profile.name);
+          })
+          .catch(e => console.warn('Profile not loaded:', e));
+        BookingService.getActiveCustomerBookings(uid)
+          .then(setActiveBookings)
+          .catch(e => console.warn('Active trips not loaded:', e));
       }
     };
     const unsub = navigation.addListener('focus', fetchProfileAndData);

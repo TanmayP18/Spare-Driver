@@ -91,11 +91,12 @@ export function canDriverAcceptBookingMode(
  * Generates a 4-digit Drop-Off OTP (`1000–9999`), distinct from `excludeOtp` when provided.
  */
 export function generateDropoffOtp(excludeOtp?: string | null): string {
+  const excluded = String(excludeOtp ?? '').trim();
   for (let i = 0; i < 10; i++) {
     const code = String(1000 + Math.floor(Math.random() * 9000));
-    if (!excludeOtp || code !== String(excludeOtp).trim()) return code;
+    if (code !== excluded) return code;
   }
-  return excludeOtp === '9427' ? '8316' : '9427';
+  return excluded === '9427' ? '8316' : '9427';
 }
 
 export function validateCarDropPostTripSubmission(params: {

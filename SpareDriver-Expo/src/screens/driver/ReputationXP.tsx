@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { View, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
 import { AppText as Text } from '../../components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -20,6 +20,7 @@ import { theme } from '../../theme';
 import { AppCard } from '../../components/AppCard';
 import { IconBadge } from '../../components/IconBadge';
 import { TierPill, tierColors } from '../../components/ReputationCard';
+import { LoadState } from '../../components/SettingsPage';
 import { DriverService } from '../../services/driverService';
 import { BookingService } from '../../services/bookingService';
 import { DriverSummary } from '../../types';
@@ -34,6 +35,7 @@ export const ReputationXP = ({ navigation }: any) => {
   const { colors } = useAppTheme();
   const insets = useSafeAreaInsets();
   const [profile, setProfile] = useState<DriverSummary | null>(null);
+  const [failed, setFailed] = useState(false);
   const [metrics, setMetrics] = useState({
     totalTrips: 0,
     completedTrips: 0,
@@ -44,28 +46,39 @@ export const ReputationXP = ({ navigation }: any) => {
   });
 
   // Same live sources as DriverHome / DriverProfile, so the numbers always match.
-  useEffect(() => {
-    const unsub = navigation.addListener('focus', async () => {
-      const uid = getAuth().currentUser?.uid;
-      if (uid) {
-        const [activeProfile, liveMetrics] = await Promise.all([
-          DriverService.getDriverById(uid),
-          BookingService.getDriverLiveMetrics(uid),
-        ]);
-        if (activeProfile) setProfile(activeProfile);
-        if (liveMetrics) setMetrics(liveMetrics);
-      }
-    });
-    return unsub;
-  }, [navigation]);
+  const load = useCallback(async () => {
+    const uid = getAuth().currentUser?.uid;
+    if (!uid) return;
+    setFailed(false);
+    try {
+      const [activeProfile, liveMetrics] = await Promise.all([
+        DriverService.getDriverById(uid),
+        BookingService.getDriverLiveMetrics(uid),
+      ]);
+      if (activeProfile) setProfile(activeProfile);
+      else setFailed(true);
+      if (liveMetrics) setMetrics(liveMetrics);
+    } catch (e) {
+      console.warn('Reputation not loaded:', e);
+      setFailed(true);
+    }
+  }, []);
+
+  useEffect(() => navigation.addListener('focus', load), [navigation, load]);
 
   if (!profile) {
     return (
       <View style={[styles.loading, { backgroundColor: colors.background }]}>
-        <ActivityIndicator color={colors.primary} />
-        <Text style={[theme.typography.small, styles.loadingText, { color: colors.textSecondary }]}>
-          {t('loading')}
-        </Text>
+        {failed ? (
+          <LoadState failed onRetry={load} />
+        ) : (
+          <>
+            <ActivityIndicator color={colors.primary} />
+            <Text style={[theme.typography.small, styles.loadingText, { color: colors.textSecondary }]}>
+              {t('loading')}
+            </Text>
+          </>
+        )}
       </View>
     );
   }

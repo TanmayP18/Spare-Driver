@@ -5,7 +5,7 @@ export const RELEASE_CONFIG = {
   fileSize: "61.61 MB",
   sizeMb: 61.61,
   sizeBytes: 64598321,
-  minAndroid: "Android 8.0+",
+  minAndroid: "Android 7.0+",
   rolloutCity: "Kolhapur, Maharashtra",
   updatedDate: "December 2026",
   releaseDate: "2026-12-27",

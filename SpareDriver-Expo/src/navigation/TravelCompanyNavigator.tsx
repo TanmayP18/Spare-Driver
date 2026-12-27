@@ -12,7 +12,6 @@ import { DriverProfile } from '../screens/customer/DriverProfile';
 import { BookingReview } from '../screens/customer/BookingReview';
 import { BookingRequestSent } from '../screens/customer/BookingRequestSent';
 import { BookingDetails } from '../screens/customer/BookingDetails';
-import { ReplacementDriverDiscovery } from '../screens/customer/ReplacementDriverDiscovery';
 import { CustomerSafety } from '../screens/customer/CustomerSettings';
 import { AppearanceScreen } from '../screens/shared/AppearanceScreen';
 import { WriteReview } from '../screens/customer/WriteReview';
@@ -74,11 +73,6 @@ export const TravelCompanyNavigator = () => {
       <Stack.Screen name="BookingReview" component={BookingReview} options={{ title: t('titleReviewBooking') }} />
       <Stack.Screen name="BookingRequestSent" component={BookingRequestSent} options={{ headerShown: false }} />
       <Stack.Screen name="BookingDetails" component={BookingDetails} options={{ title: t('titleBookingDetails') }} />
-      <Stack.Screen
-        name="ReplacementDriverDiscovery"
-        component={ReplacementDriverDiscovery}
-        options={{ title: t('titleFindReplacement') }}
-      />
       <Stack.Screen name="WriteReview" component={WriteReview} options={{ title: t('titleWriteReview') }} />
       <Stack.Screen
         name="ReportUser"

@@ -7,6 +7,7 @@ import { theme } from '../../theme';
 import { AdminService } from '../../services/adminService';
 import { AdminStats } from '../../types';
 import { AppCard } from '../../components/AppCard';
+import { LoadState } from '../../components/SettingsPage';
 import { IconBadge, IconBadgeTone } from '../../components/IconBadge';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -14,16 +15,21 @@ import { useLanguage } from '../../context/LanguageContext';
 export const AdminStatistics = ({ navigation }: any) => {
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   const { colors } = useAppTheme();
   const { t } = useLanguage();
   const insets = useSafeAreaInsets();
 
   const loadStats = async () => {
+    setFailed(false);
     try {
       const data = await AdminService.getStatistics();
-      setStats(data);
+      // A failed read comes back as zeros, which must never be shown as real figures.
+      if (data.loadFailed) setFailed(true);
+      else setStats(data);
     } catch (e) {
+      setFailed(true);
       console.warn('Error loading admin statistics:', e);
     }
   };
@@ -43,8 +49,14 @@ export const AdminStatistics = ({ navigation }: any) => {
   if (!stats) {
     return (
       <View style={[styles.center, { backgroundColor: colors.background }]}>
-        <ActivityIndicator size="large" color={colors.primary} />
-        <Text style={[styles.loadingText, { color: colors.textSecondary }]}>{t('loading')}</Text>
+        {failed ? (
+          <LoadState failed onRetry={loadStats} />
+        ) : (
+          <>
+            <ActivityIndicator size="large" color={colors.primary} />
+            <Text style={[styles.loadingText, { color: colors.textSecondary }]}>{t('loading')}</Text>
+          </>
+        )}
       </View>
     );
   }

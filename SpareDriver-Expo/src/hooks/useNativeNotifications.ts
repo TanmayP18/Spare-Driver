@@ -90,10 +90,12 @@ export function useNativeNotifications(
     });
 
     // Taps while the app is running or backgrounded.
+    let tapTimer: ReturnType<typeof setTimeout> | undefined;
     const responseSub = Notifications.addNotificationResponseReceivedListener(response => {
       const data = response?.notification?.request?.content?.data as TapData;
       if (!navigateForNotificationTap(activeRole, data, root)) {
-        setTimeout(() => navigateForNotificationTap(activeRole, data, root), 600);
+        if (tapTimer) clearTimeout(tapTimer);
+        tapTimer = setTimeout(() => navigateForNotificationTap(activeRole, data, root), 600);
       }
     });
 
@@ -119,6 +121,7 @@ export function useNativeNotifications(
     return () => {
       cancelled = true;
       if (retryTimer) clearTimeout(retryTimer);
+      if (tapTimer) clearTimeout(tapTimer);
       unsubNotifs();
       unsubBookings();
       responseSub.remove();

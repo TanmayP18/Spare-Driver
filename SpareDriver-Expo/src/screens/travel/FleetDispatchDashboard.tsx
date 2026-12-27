@@ -9,6 +9,7 @@ import { GradientSurface } from '../../components/GradientSurface';
 import { FleetPartnerBadge } from '../../components/fleet/FleetPartnerBadge';
 import { IconBadge } from '../../components/IconBadge';
 import { PrimaryButton } from '../../components/PrimaryButton';
+import { LoadState } from '../../components/SettingsPage';
 import { SectionHeader } from '../../components/SectionHeader';
 import { StatusBadge } from '../../components/StatusBadge';
 import { BroadcastSummary } from '../../components/fleet/BroadcastSummary';
@@ -41,6 +42,8 @@ export const FleetDispatchDashboard = ({ navigation }: any) => {
   const uid = company?.id;
   const verified = company?.travelCompanyVerified === true;
   const [bookings, setBookings] = useState<Booking[] | null>(null);
+  const [bookingsFailed, setBookingsFailed] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [broadcasts, setBroadcasts] = useState<FleetBroadcast[]>([]);
   const [drivers, setDrivers] = useState<Record<string, DriverSummary>>({});
   const [reviewStatus, setReviewStatus] = useState<TravelCompanyStatus | null>(null);
@@ -48,13 +51,14 @@ export const FleetDispatchDashboard = ({ navigation }: any) => {
 
   useEffect(() => {
     if (!uid) return undefined;
-    const stopBookings = BookingService.subscribeToUserBookings(uid, 'customer', setBookings);
+    setBookingsFailed(false);
+    const stopBookings = BookingService.subscribeToUserBookings(uid, 'customer', setBookings, () => setBookingsFailed(true));
     const stopBroadcasts = TravelCompanyService.subscribeCompanyBroadcasts(uid, setBroadcasts);
     return () => {
       stopBookings();
       stopBroadcasts();
     };
-  }, [uid]);
+  }, [uid, loadAttempt]);
 
   useEffect(() => {
     if (!uid || verified) return undefined;
@@ -110,7 +114,11 @@ export const FleetDispatchDashboard = ({ navigation }: any) => {
   if (!company || !bookings) {
     return (
       <View style={[styles.center, { backgroundColor: colors.background }]}>
-        <ActivityIndicator size="large" color={colors.primary} />
+        {bookingsFailed ? (
+          <LoadState failed onRetry={() => setLoadAttempt((n) => n + 1)} />
+        ) : (
+          <ActivityIndicator size="large" color={colors.primary} />
+        )}
       </View>
     );
   }

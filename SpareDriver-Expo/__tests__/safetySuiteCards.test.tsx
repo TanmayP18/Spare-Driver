@@ -16,6 +16,7 @@ jest.mock('../src/utils/handoverPhotoPicker', () => ({ promptForHandoverDataUri:
 jest.mock('@react-native-async-storage/async-storage', () => ({ getItem: jest.fn(), setItem: jest.fn() }));
 jest.mock('@react-native-firebase/firestore', () => ({}));
 
+import { LiveTripMeterCard } from '../src/components/LiveTripMeterCard';
 import { PostTripSignOffCard } from '../src/components/PostTripSignOffCard';
 import { PreTripHandoverGateCard } from '../src/components/PreTripHandoverGateCard';
 import { SafeArrivalCard } from '../src/components/SafeArrivalCard';
@@ -90,5 +91,50 @@ describe('safety suite cards', () => {
     expect(render(<SafeArrivalCard booking={active} />).text).toBe('');
     const done = { ...active, driverSafeArrivalCheckIn: { checkedInAt: '2026-12-26T17:00:00.000Z', checkedInBy: 'd' } };
     expect(render(<SafeArrivalCard booking={done} />).text).toContain('"time":"22:30"');
+  });
+});
+
+describe('final settlement receipt', () => {
+  const settled = (tolls?: number) =>
+    ({
+      id: 'b1',
+      status: 'completed',
+      date: '27 Dec 2026',
+      startTime: '09:00 AM',
+      agreedPrice: 1477,
+      foodAllowanceAmount: 500,
+      completionConfirmation: { status: 'confirmed', ...(tolls ? { tollOrExtraCharges: tolls } : {}) },
+      finalSettlement: {
+        startedAt: '2026-12-27T03:30:00.000Z',
+        elapsedMinutes: 630,
+        dutyThresholdMinutes: 480,
+        baseWageExcludingFood: 977,
+        foodAllowanceAmount: 500,
+        overtimeHours: 3,
+        overtimeAmount: 300,
+        extensionAddedDays: 0,
+        extensionExtraTotal: 0,
+        grossTotal: 1777,
+        driverDepositAdvance: 200,
+        platformFeePaid: 10,
+        balancePayableToDriver: 1577,
+        totalDistanceDrivenKm: 40,
+        mealsProvidedByCustomer: false,
+      },
+    }) as unknown as Booking;
+
+  test('counts the tolls the driver paid in the cash the customer owes', () => {
+    const { text } = render(<LiveTripMeterCard booking={settled(120)} role="driver" />);
+    expect(text).toContain('tollsAndParkingLabel');
+    expect(text).toContain('+₹120');
+    expect(text).toContain('₹1,697');
+    expect(text).toContain('₹1,897');
+  });
+
+  test('leaves the settlement unchanged without tolls', () => {
+    const { text } = render(<LiveTripMeterCard booking={settled()} role="customer" />);
+    expect(text).not.toContain('tollsAndParkingLabel');
+    expect(text).toContain('₹1,577');
+    expect(text).toContain('₹1,777');
   });
 });

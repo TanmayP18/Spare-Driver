@@ -433,16 +433,15 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
     }
   };
 
+  // Plain values, so a new snapshot of the same request does not read the calendar again.
+  const loadedBookingId = booking?.id;
+  const requestedEndDate =
+    booking?.pendingExtension?.status === 'pending' ? booking.pendingExtension.newEndDate : undefined;
+  const currentEndIso = booking ? resolveBookingStartEndIso(booking).endIso : undefined;
   useEffect(() => {
     let active = true;
-    const pending = booking?.pendingExtension;
     const uid = getAuth().currentUser?.uid;
-    if (!booking || !pending || pending.status !== 'pending' || !uid) {
-      setExtConflict(false);
-      return;
-    }
-    const { endIso } = resolveBookingStartEndIso(booking);
-    if (!endIso) {
+    if (!loadedBookingId || !requestedEndDate || !currentEndIso || !uid) {
       setExtConflict(false);
       return;
     }
@@ -450,7 +449,7 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
       .then((snap) => {
         if (!active) return;
         const blocks = snap.docs.map((d) => ({ ...d.data(), id: d.id } as ScheduleBlock));
-        setExtConflict(hasDriverDateConflict(blocks, booking.id, endIso, pending.newEndDate).conflict);
+        setExtConflict(hasDriverDateConflict(blocks, loadedBookingId, currentEndIso, requestedEndDate).conflict);
       })
       .catch(() => {
         if (active) setExtConflict(false);
@@ -458,7 +457,7 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
     return () => {
       active = false;
     };
-  }, [booking?.id, booking?.pendingExtension?.status, booking?.pendingExtension?.newEndDate]);
+  }, [loadedBookingId, requestedEndDate, currentEndIso]);
 
   const handleRespondExtension = async (decision: 'approve' | 'decline') => {
     const uid = getAuth().currentUser?.uid;

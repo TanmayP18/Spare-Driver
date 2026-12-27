@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useCallback, useState, useEffect, useRef } from 'react';
 import { View, StyleSheet, ScrollView } from 'react-native';
 import { AppText as Text } from '../../components/AppText';
 import { appAlert } from '../../utils/appDialog';
@@ -86,7 +86,7 @@ export const BookingReview = ({ route, navigation }: any) => {
   // Travel companies earn the monthly volume waiver instead of the 5th-trip reward.
   const isFleetBooking = searchParams.isTravelCompanyBooking === true;
   const [volumeWaiver, setVolumeWaiver] = useState<TravelVolumeWaiver | null>(null);
-  const loadCompletedTrips = async () => {
+  const loadCompletedTrips = useCallback(async () => {
     const uid = getAuth().currentUser?.uid;
     if (isFleetBooking) {
       const mine = uid ? await TravelCompanyService.getCompanyBookings(uid).catch(() => null) : null;
@@ -97,10 +97,10 @@ export const BookingReview = ({ route, navigation }: any) => {
     }
     const stats = uid ? await BookingService.getCustomerTripStats(uid) : null;
     setCompletedTrips(stats ? stats.completed : null);
-  };
+  }, [isFleetBooking]);
   useEffect(() => {
     loadCompletedTrips();
-  }, []);
+  }, [loadCompletedTrips]);
   const loyalty = typeof completedTrips === 'number' ? evaluateCustomerLoyalty(completedTrips) : null;
   const platformFeeWaived = isFleetBooking ? volumeWaiver?.feeWaived === true : loyalty?.isNextTripFeeWaived === true;
 

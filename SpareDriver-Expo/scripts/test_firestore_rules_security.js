@@ -1,3 +1,4 @@
+/* eslint-env node, es2020 */
 /**
  * Adversarial security suite for firestore.rules. Runs only against the local Firestore emulator.
  *
@@ -423,6 +424,16 @@ async function privilegeEscalation() {
     set('users/n3', profile('n3', 'travel_company', { ...company, name: company.companyName, travelCompanyVerified: false, verificationStatus: 'pending' })),
     set('travel_company_verifications/n3', tcVerification('n3')),
     set('phone_registry/9000000003', { role: 'travel_company', createdAt: NOW })));
+  for (const [who, uid, role, phone] of [['customer', CUST, 'customer', '9000000011'], ['driver', DRV, 'driver', '9000000012']]) {
+    const change = update(`users/${uid}`, { phone: `+91${phone}`, phoneVerified: true });
+    await deny(`stranger changes a ${who}'s phone number`, commit(STRANGER, change));
+    await deny(`signed-out visitor changes a ${who}'s phone number`, commit(null, change));
+    await allow(`${who} changes own phone number`, commit(uid, change));
+    await allow(`${who} reserves the new number`, commit(uid, set(`phone_registry/${phone}`, { role, createdAt: NOW })));
+    await deny(`stranger takes over the ${who}'s reserved number`, commit(STRANGER, set(`phone_registry/${phone}`, { role: 'driver', createdAt: NOW })));
+    await deny(`stranger frees the ${who}'s reserved number`, commit(STRANGER, del(`phone_registry/${phone}`)));
+  }
+  await deny('reserve a number with extra personal data', commit(CUST, set('phone_registry/9000000013', { role: 'customer', createdAt: NOW, uid: CUST })));
   await allow('driver edits own name', self(DRV_NEW, { name: 'सुनील पाटील', experienceYears: 4 }));
   await allow('driver saves a valid rate card', self(DRV_NEW, { rateCard: { local: 850, multiDay: 950, outstation: 1100 }, dailyRateLocal: 850 }));
   await allow('driver uploads the required documents', commit(DRV_NEW, ...['driving_licence_front', 'government_id_front'].map((type) =>

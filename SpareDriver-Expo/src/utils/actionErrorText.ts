@@ -22,6 +22,7 @@ const KEY_BY_CODE: Record<string, TranslationKey> = {
   negotiation_closed: 's2ErrChanged',
   no_cancel_request: 's2ErrChanged',
   not_found: 's2ErrChanged',
+  payment_window_expired: 's3PayWindowClosed',
   own_offer: 's2ErrOwnOffer',
   invalid_amount: 's2ErrAmount',
   invalid_extra_charges: 'invalidTollsError',

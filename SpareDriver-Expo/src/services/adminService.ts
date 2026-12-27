@@ -1,4 +1,4 @@
-import { getFirestore, collection, doc, getDoc, getDocs, updateDoc, query, where, writeBatch } from '@react-native-firebase/firestore';
+import { getFirestore, collection, doc, getDoc, getDocs, updateDoc, query, where } from '@react-native-firebase/firestore';
 import { Booking, UserSummary, Report, AdminStats, DriverVerificationDocument } from '../types';
 import { NotificationService } from './notificationService';
 import { getLiveDriverRatings } from './driverRatingService';
@@ -114,7 +114,10 @@ export const AdminService = {
       // For V1, getting drivers where verificationStatus == 'pending'
       const q = query(collection(db, 'users'), where('role', '==', 'driver'), where('verificationStatus', '==', 'pending'));
       const snap = await getDocs(q);
-      return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      // Oldest request first. A record without a date has waited longest.
+      return snap.docs
+        .map(d => ({ id: d.id, ...d.data() }) as any)
+        .sort((a, b) => String(a.verificationSubmittedAt ?? '').localeCompare(String(b.verificationSubmittedAt ?? '')));
     } catch (e) {
       console.error("Error getting verifications:", e);
       if (options?.throwOnError) throw e;

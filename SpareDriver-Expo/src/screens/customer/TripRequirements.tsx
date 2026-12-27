@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, StyleSheet, TouchableOpacity, Platform } from 'react-native';
 import { AppText as Text, AppTextInput as TextInput } from '../../components/AppText';
 import { KeyboardAvoidingContainer, KeyboardAwareScrollView } from '../../components/KeyboardAwareScrollView';
@@ -176,9 +176,18 @@ export const TripRequirements = ({ route, navigation }: any) => {
     return navigation.addListener('focus', loadFleet);
   }, [companyId, navigation]);
 
+  const applyGarageCar = useCallback((car: SavedGarageCar) => {
+    setGarageCarId(car.id);
+    setSelectedCarId(null);
+    setIsOtherCar(false);
+    setVehicleType(garageVehicleTypeToBooking(car.vehicleType));
+    setTransmission(car.transmission);
+  }, []);
+
   // Reload on focus so a car just added in Profile appears here.
+  const isCustomerAccount = company === null;
   useEffect(() => {
-    if (company !== null) return undefined;
+    if (!isCustomerAccount) return undefined;
     const loadDefaults = async () => {
       const uid = getAuth().currentUser?.uid;
       const saved = uid ? await UserPrivateService.getPrivateGarage(uid).catch(() => null) : null;
@@ -192,7 +201,11 @@ export const TripRequirements = ({ route, navigation }: any) => {
       }
       if (!rebookDefaultsPending.current) return;
       // The default car is listed first. Its pickup is applied below, never over a chosen one.
-      if (car) selectGarageCar(car);
+      if (car) {
+        defaultCarPending.current = false;
+        applyGarageCar(car);
+        setShowOtherCars(false);
+      }
       rebookDefaultsPending.current = false;
       const area = car?.defaultPickupArea || saved.defaultPickupArea;
       if (area) {
@@ -202,7 +215,7 @@ export const TripRequirements = ({ route, navigation }: any) => {
     };
     loadDefaults();
     return navigation.addListener('focus', loadDefaults);
-  }, [navigation, company === null]);
+  }, [navigation, isCustomerAccount, applyGarageCar]);
 
   const [showReturnTimePicker, setShowReturnTimePicker] = useState(false);
   const [showOptionalFields, setShowOptionalFields] = useState(false);
@@ -312,13 +325,6 @@ export const TripRequirements = ({ route, navigation }: any) => {
     setPickup(manualLocation(area));
     setPickupPrefillCount((n) => n + 1);
     setErrors((prev: any) => ({ ...prev, pickupLocation: null }));
-  };
-  const applyGarageCar = (car: SavedGarageCar) => {
-    setGarageCarId(car.id);
-    setSelectedCarId(null);
-    setIsOtherCar(false);
-    setVehicleType(garageVehicleTypeToBooking(car.vehicleType));
-    setTransmission(car.transmission);
   };
   const selectGarageCar = (car: SavedGarageCar) => {
     defaultCarPending.current = false;

@@ -1,4 +1,4 @@
-import { getFirestore, collection, doc, setDoc, query, where, getDocs, runTransaction } from '@react-native-firebase/firestore';
+import { getFirestore, collection, doc, query, where, getDocs, runTransaction } from '@react-native-firebase/firestore';
 import { Review, Booking, CustomerSkillEndorsementTag, CustomerEtiquetteFlag } from '../types';
 import { getAuth } from '@react-native-firebase/auth';
 import {

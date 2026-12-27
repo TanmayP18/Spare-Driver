@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
 import { AppText as Text } from '../../components/AppText';
 import { appAlert } from '../../utils/appDialog';
@@ -33,7 +33,7 @@ export const UserDetails = ({ route, navigation }: any) => {
   const { t } = useLanguage();
   const insets = useSafeAreaInsets();
 
-  const fetchUser = async () => {
+  const fetchUser = useCallback(async () => {
     setFailed(false);
     try {
       const data = await AdminService.getUserById(userId, { throwOnError: true });
@@ -53,13 +53,13 @@ export const UserDetails = ({ route, navigation }: any) => {
       console.warn('Error loading user details:', e);
       setFailed(true);
     }
-  };
+  }, [userId]);
 
   useEffect(() => {
     const unsub = navigation.addListener('focus', fetchUser);
     fetchUser();
     return unsub;
-  }, [navigation, userId]);
+  }, [navigation, fetchUser]);
 
   const handleToggleStatus = async () => {
     if (!user) return;

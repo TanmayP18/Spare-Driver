@@ -1,9 +1,6 @@
 import {
-  calculateDaysCount,
   calculateIndicativePrice,
-  formatCurrency,
   getCanonicalBookingStatus,
-  DEFAULT_STANDARD_RATE_CARD,
 } from '../src/utils/pricingUtils';
 import { StorageService } from '../src/services/storageService';
 import { Booking, PriceOffer, StandardRateCard } from '../src/types';

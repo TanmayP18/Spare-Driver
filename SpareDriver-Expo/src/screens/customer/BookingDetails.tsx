@@ -3,6 +3,7 @@ import { useIsFocused } from '@react-navigation/native';
 import { View, StyleSheet, ScrollView, ActivityIndicator, TouchableOpacity, Linking } from 'react-native';
 import { AppText as Text, AppTextInput as TextInput } from '../../components/AppText';
 import { appAlert } from '../../utils/appDialog';
+import { actionErrorKey } from '../../utils/actionErrorText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getAuth } from '@react-native-firebase/auth';
 import {
@@ -137,7 +138,7 @@ const BookingDetailsPreferredRow = ({ driverId }: { driverId: string }) => {
               const res = await PreferredDriversService.togglePreferredDriver(uid, driverId);
               setSaved(res.saved);
             } catch (e: any) {
-              appAlert(t('error'), e?.message || t('prefDriverSaveFailed'), undefined, { variant: 'warning' });
+              appAlert(t('error'), t(actionErrorKey(e, 'prefDriverSaveFailed')), undefined, { variant: 'warning' });
             } finally {
               setBusy(false);
             }
@@ -447,7 +448,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
       active = false;
       unsub();
     };
-  }, [bookingId]);
+  }, [bookingId, t]);
 
   useEffect(() => {
     if (booking?.status !== 'awaiting_confirmation_payment' && booking?.status !== 'completed') return;
@@ -495,7 +496,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
           try {
             await BookingService.updateStatus(bookingId, 'cancelled_by_customer');
           } catch (e: any) {
-            appAlert(t('error'), e.message || t('failedCancelBooking'), undefined, { variant: 'danger' });
+            appAlert(t('error'), t(actionErrorKey(e, 'failedCancelBooking')), undefined, { variant: 'danger' });
           } finally {
             actionLock.release();
             setActionLoading(false);
@@ -522,7 +523,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
         setShowRazorpayModal(true);
         return;
       }
-      appAlert(t('error'), e.message || t('failedProcessBooking'), undefined, { variant: 'danger' });
+      appAlert(t('error'), t(actionErrorKey(e, 'failedProcessBooking')), undefined, { variant: 'danger' });
     } finally {
       actionLock.release();
       setActionLoading(false);
@@ -541,7 +542,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
       });
       appAlert(t('success'), t('depositConfirmedTitle'), undefined, { variant: 'success' });
     } catch (e: any) {
-      appAlert(t('error'), e.message || t('failedProcessBooking'), undefined, { variant: 'danger' });
+      appAlert(t('error'), t(actionErrorKey(e, 'failedProcessBooking')), undefined, { variant: 'danger' });
     } finally {
       actionLock.release();
       setActionLoading(false);
@@ -575,7 +576,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
         appAlert(t('safetyEscalationOption'), t('safetyEscalationCancelledDesc'), undefined, { variant: 'info' });
       }
     } catch (e: any) {
-      appAlert(t('error'), e.message || t('failedCancelBooking'), undefined, { variant: 'danger' });
+      appAlert(t('error'), t(actionErrorKey(e, 'failedCancelBooking')), undefined, { variant: 'danger' });
     } finally {
       actionLock.release();
       setActionLoading(false);
@@ -595,7 +596,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
         { variant: 'success' }
       );
     } catch (e: any) {
-      appAlert(t('error'), e.message || t('failedConfirmTripStart'), undefined, { variant: 'danger' });
+      appAlert(t('error'), t(actionErrorKey(e, 'failedConfirmTripStart')), undefined, { variant: 'danger' });
     } finally {
       actionLock.release();
       setActionLoading(false);
@@ -641,7 +642,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
                 { variant: 'success' }
               );
             } catch (e: any) {
-              appAlert(t('error'), e.message || t('failedReportSafetyConcern'), undefined, { variant: 'danger' });
+              appAlert(t('error'), t(actionErrorKey(e, 'failedReportSafetyConcern')), undefined, { variant: 'danger' });
             } finally {
               actionLock.release();
               setActionLoading(false);
@@ -663,7 +664,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
       setShowExtensionModal(false);
       appAlert(t('success'), t('extRequestSentSuccess'), undefined, { variant: 'success' });
     } catch (e: any) {
-      appAlert(t('error'), e?.code === 'fleet_vehicle_busy' ? t('fdCarBusyMessage') : e?.message || t('extErrGeneric'), undefined, { variant: 'danger' });
+      appAlert(t('error'), t(actionErrorKey(e, 'extErrGeneric')), undefined, { variant: 'danger' });
     } finally {
       actionLock.release();
       setActionLoading(false);
@@ -684,7 +685,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
           try {
             await BookingService.cancelTripExtensionRequest(bookingId, uid);
           } catch (e: any) {
-            appAlert(t('error'), e?.message || t('extErrGeneric'), undefined, { variant: 'danger' });
+            appAlert(t('error'), t(actionErrorKey(e, 'extErrGeneric')), undefined, { variant: 'danger' });
           } finally {
             actionLock.release();
             setActionLoading(false);
@@ -727,7 +728,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
         { variant: 'success' }
       );
     } catch (e: any) {
-      appAlert(t('error'), e.message || t('failedConfirmTripCompletion'), undefined, { variant: 'danger' });
+      appAlert(t('error'), t(actionErrorKey(e, 'failedConfirmTripCompletion')), undefined, { variant: 'danger' });
     } finally {
       actionLock.release();
       setActionLoading(false);
@@ -840,9 +841,13 @@ export const BookingDetails = ({ route, navigation }: any) => {
   const minsLeft = !isNaN(expiresMs)
     ? Math.max(0, Math.ceil((expiresMs - nowTick) / 60000))
     : terms.paymentWindowMinutes;
+  // The booking refuses a payment after this moment, so the customer must not be able to start one.
+  const payWindowClosed = expiresMs <= nowTick;
   const isCarryover = Boolean(booking.carriedOverFromBookingId);
   const isAwaitingPayment = booking.status === 'awaiting_confirmation_payment' && !isExpired;
   const startOtp = getExpectedStartTripOtp(booking);
+  const tripNotStarted = !isExpired && ['requested', 'negotiating', 'awaiting_confirmation_payment', 'accepted'].includes(booking.status);
+  const tripNotEnded = tripNotStarted || booking.status === 'in_progress';
 
   const isStartPending =
     booking.status === 'accepted' && !isExpired && booking.startConfirmation?.status === 'pending';
@@ -1044,6 +1049,13 @@ export const BookingDetails = ({ route, navigation }: any) => {
               isVolumeWaiver={booking.loyaltyWaiverReason === TRAVEL_VOLUME_WAIVER_REASON}
             />
 
+            {payWindowClosed ? (
+              <View style={[styles.lifecycleNotice, { backgroundColor: colors.warningSoft }]} testID="pay-window-closed">
+                <Clock size={16} color={colors.warningSoftText} />
+                <Text style={[styles.lifecycleNoticeText, { color: colors.warningSoftText }]}>{t('s3PayWindowClosed')}</Text>
+              </View>
+            ) : null}
+
             <TouchableOpacity
               style={styles.policyRow}
               onPress={() => setPolicyAccepted(v => !v)}
@@ -1075,7 +1087,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
               }
               icon={Shield}
               onPress={isCarryover ? handleConfirmCarryoverCredit : () => setShowRazorpayModal(true)}
-              disabled={!policyAccepted || actionLoading}
+              disabled={!policyAccepted || actionLoading || payWindowClosed}
               loading={actionLoading}
               fullWidth
             />
@@ -1436,21 +1448,23 @@ export const BookingDetails = ({ route, navigation }: any) => {
                 <Text style={[styles.actionBody, { color: colors.textSecondary }]}>
                   {`${booking.guardianDetails.passengerName} · ${booking.guardianDetails.passengerPhone}`}
                 </Text>
-                <PrimaryButton
-                  title={t('modeShareStartOtpWaBtn')}
-                  variant="outline"
-                  size="sm"
-                  onPress={() => {
-                    const msg = buildWhatsAppShareText({
-                      mode: 'guardian',
-                      driverName: booking.driverSummary?.name,
-                      startOtp,
-                      pickup: booking.pickupArea || booking.pickupLocation,
-                      destination: booking.destinationArea || booking.destination,
-                    });
-                    Linking.openURL(buildWhatsAppDeepLink(booking.guardianDetails?.passengerPhone, msg)).catch(() => {});
-                  }}
-                />
+                {tripNotStarted ? (
+                  <PrimaryButton
+                    title={t('modeShareStartOtpWaBtn')}
+                    variant="outline"
+                    size="sm"
+                    onPress={() => {
+                      const msg = buildWhatsAppShareText({
+                        mode: 'guardian',
+                        driverName: booking.driverSummary?.name,
+                        startOtp,
+                        pickup: booking.pickupArea || booking.pickupLocation,
+                        destination: booking.destinationArea || booking.destination,
+                      });
+                      Linking.openURL(buildWhatsAppDeepLink(booking.guardianDetails?.passengerPhone, msg)).catch(() => {});
+                    }}
+                  />
+                ) : null}
               </View>
             ) : null}
             {booking.bookingMode === 'car_drop' && booking.carDropDetails ? (
@@ -1470,7 +1484,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
                     </Text>
                   </View>
                 ) : null}
-                {booking.carDropDetails.dropoffHandoverType === 'receiver' ? (
+                {booking.carDropDetails.dropoffHandoverType === 'receiver' && tripNotEnded ? (
                   <PrimaryButton
                     title={t('modeShareDropoffWaBtn')}
                     variant="outline"

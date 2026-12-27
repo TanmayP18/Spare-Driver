@@ -39,12 +39,13 @@ export const PhoneChangeOtpCard: React.FC<PhoneChangeOtpCardProps> = ({ phone, o
   const [now, setNow] = useState(Date.now());
   const lock = useRef(createSubmitLock()).current;
   const secondsLeft = sent ? getOtpResendSecondsLeft(phone, now) : 0;
+  const counting = secondsLeft > 0;
 
   useEffect(() => {
-    if (secondsLeft <= 0) return undefined;
+    if (!counting) return undefined;
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
-  }, [secondsLeft > 0]);
+  }, [counting]);
 
   const send = async () => {
     if (!lock.acquire()) return;

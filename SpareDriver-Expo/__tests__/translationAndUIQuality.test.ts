@@ -3,6 +3,12 @@ import * as fs from 'fs';
 import * as path from 'path';
 
 describe('Translations & UI Quality Assurance', () => {
+  // Without the joiner, phones draw a dotted circle inside words such as app and admin.
+  test('Marathi words that start with the short a sound keep their joiner', () => {
+    const broken = Object.entries(translations).filter(([, text]) => /\u0905\u0945/.test(text.mr));
+    expect(broken.map(([key]) => key)).toEqual([]);
+  });
+
   test('all defined keys have en, mr, and hi translations populated', () => {
     const keys = Object.keys(translations) as TranslationKey[];
     expect(keys.length).toBeGreaterThan(400);

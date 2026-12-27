@@ -4,6 +4,7 @@ import {
   MAX_EXTENSION_BONUS_AMOUNT,
   buildTripExtensionRequest,
   calculateTripExtensionQuote,
+  formatBookingDates,
   canRequestTripExtension,
   getEffectiveBookingPricing,
   hasDriverDateConflict,
@@ -294,5 +295,18 @@ describe('tripExtensionUtils', () => {
     });
     expect(isActiveBooking(acceptedExt, nowIST)).toBe(true);
     expect(isBookingExpired(acceptedExt, nowIST)).toBe(false);
+  });
+});
+
+describe('dates shown on booking cards', () => {
+  it('shows the first and last day of a longer trip, from either stored format', () => {
+    expect(formatBookingDates({ date: '28 Dec 2026', startDate: '2026-12-28', endDate: '2026-12-30' })).toBe('28 Dec 2026 - 30 Dec 2026');
+    expect(formatBookingDates({ date: '31 Dec 2026', endDate: '2 Jan 2027' })).toBe('31 Dec 2026 - 2 Jan 2027');
+  });
+
+  it('shows a single day once, and never invents a date', () => {
+    expect(formatBookingDates({ date: '28 Dec 2026', startDate: '2026-12-28', endDate: '2026-12-28' })).toBe('28 Dec 2026');
+    expect(formatBookingDates({ date: '2026-12-28' })).toBe('28 Dec 2026');
+    expect(formatBookingDates({ date: '' })).toBe('');
   });
 });

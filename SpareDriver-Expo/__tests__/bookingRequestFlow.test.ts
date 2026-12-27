@@ -1,6 +1,5 @@
 import { BookingService, sanitizeForFirestore } from '../src/services/bookingService';
 import { RateCardService } from '../src/services/rateCardService';
-import { NotificationService } from '../src/services/notificationService';
 import { DEFAULT_STANDARD_RATE_CARD } from '../src/utils/pricingUtils';
 import { Booking } from '../src/types';
 

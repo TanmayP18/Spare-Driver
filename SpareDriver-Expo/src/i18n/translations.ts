@@ -2850,7 +2850,7 @@ export const translations: Translations = {
   },
   referenceContactSentMsg: {
     en: 'A secure in-app contact request has been sent to {name}. When accepted, you will be notified in-app. Phone numbers are kept completely private.',
-    mr: '{name} यांना सुरक्षित इन-अॅप संपर्क विनंती पाठवली आहे. स्वीकारल्यावर तुम्हाला अॅपमध्ये सूचना मिळेल. फोन नंबर पूर्णपणे गोपनीय ठेवले जातात.',
+    mr: '{name} यांना सुरक्षित इन-अ‍ॅप संपर्क विनंती पाठवली आहे. स्वीकारल्यावर तुम्हाला अ‍ॅपमध्ये सूचना मिळेल. फोन नंबर पूर्णपणे गोपनीय ठेवले जातात.',
     hi: '{name} को सुरक्षित इन-ऐप संपर्क अनुरोध भेजा गया है। स्वीकार किए जाने पर आपको ऐप में सूचित किया जाएगा। फोन नंबर पूरी तरह निजी रखे जाते हैं।',
   },
   failedContactRequest: {
@@ -2900,7 +2900,7 @@ export const translations: Translations = {
   },
   requestInAppContact: {
     en: 'Request In-App Contact',
-    mr: 'इन-अॅप संपर्क विनंती करा',
+    mr: 'इन-अ‍ॅप संपर्क विनंती करा',
     hi: 'इन-ऐप संपर्क अनुरोध करें',
   },
   bookThisDriver: {
@@ -5186,7 +5186,7 @@ export const translations: Translations = {
   },
   status_awaiting_payment: {
     en: 'Awaiting Deposit Payment',
-    mr: 'अॅडव्हान्स ठेवीची प्रतीक्षा',
+    mr: 'अ‍ॅडव्हान्स ठेवीची प्रतीक्षा',
     hi: 'पुष्टिकरण जमा की प्रतीक्षा',
   },
   errFreeCancelHoursMin1: {
@@ -5446,7 +5446,7 @@ export const translations: Translations = {
   },
   digiSandboxPermanentBadge: {
     en: 'SANDBOX DEMO — Manual Admin Review Still Required',
-    mr: 'सँडबॉक्स डेमो — मॅन्युअल अॅडमिन तपासणी आवश्यक आहे',
+    mr: 'सँडबॉक्स डेमो — मॅन्युअल अ‍ॅडमिन तपासणी आवश्यक आहे',
     hi: 'सैंडबॉक्स डेमो — मैन्युअल एडमिन समीक्षा अभी भी आवश्यक है',
   },
   digiSandboxModalTitle: {
@@ -5476,7 +5476,7 @@ export const translations: Translations = {
   },
   digiSandboxConsentCheckbox: {
     en: 'I consent to fetch my Driving Licence metadata via DigiLocker Sandbox (No Aadhaar accessed; manual Admin review still required).',
-    mr: 'मी DigiLocker सँडबॉक्सद्वारे माझे ड्रायव्हिंग लायसन्स तपशील मिळवण्यास संमती देतो (आधार नाही; अॅडमिन तपासणी आवश्यक राहील).',
+    mr: 'मी DigiLocker सँडबॉक्सद्वारे माझे ड्रायव्हिंग लायसन्स तपशील मिळवण्यास संमती देतो (आधार नाही; अ‍ॅडमिन तपासणी आवश्यक राहील).',
     hi: 'मैं DigiLocker सैंडबॉक्स के माध्यम से अपने ड्राइविंग लाइसेंस का विवरण प्राप्त करने की सहमति देता/देती हूँ (आधार नहीं; एडमिन समीक्षा अनिवार्य रहेगी)।',
   },
   digiSandboxFetchDlBtn: {
@@ -5506,7 +5506,7 @@ export const translations: Translations = {
   },
   digiSandboxAutoFillAppliedMsg: {
     en: 'Sandbox sample DL expiry & vehicle classes filled. Upload required photos and submit for Manual Admin Review.',
-    mr: 'सँडबॉक्स नमुना लायसन्स मुदत व वर्ग भरले आहेत. कृपया फोटो अपलोड करून अॅडमिन तपासणीसाठी पाठवा.',
+    mr: 'सँडबॉक्स नमुना लायसन्स मुदत व वर्ग भरले आहेत. कृपया फोटो अपलोड करून अ‍ॅडमिन तपासणीसाठी पाठवा.',
     hi: 'सैंडबॉक्स सैंपल DL समाप्ति और वाहन श्रेणियां भर दी गई हैं। कृपया फ़ोटो अपलोड करके एडमिन समीक्षा के लिए भेजें।',
   },
   digiSandboxFailedMsg: {
@@ -6605,17 +6605,17 @@ export const translations: Translations = {
   },
   sos_adminSending: {
     en: 'Alerting Admin...',
-    mr: 'अॅडमिनला सूचना देत आहे...',
+    mr: 'अ‍ॅडमिनला सूचना देत आहे...',
     hi: 'एडमिन को अलर्ट भेज रहे हैं...',
   },
   sos_adminSent: {
     en: 'Admin SOS Alert Sent',
-    mr: 'अॅडमिनला SOS सूचना पाठवली',
+    mr: 'अ‍ॅडमिनला SOS सूचना पाठवली',
     hi: 'एडमिन को SOS अलर्ट भेजा गया',
   },
   sos_adminOffline: {
     en: 'Admin alert not sent (offline). Call 112 or alert contacts now.',
-    mr: 'अॅडमिन सूचना पाठवली नाही (ऑफलाइन). आता 112 वर कॉल करा किंवा संपर्कांना कळवा.',
+    mr: 'अ‍ॅडमिन सूचना पाठवली नाही (ऑफलाइन). आता 112 वर कॉल करा किंवा संपर्कांना कळवा.',
     hi: 'एडमिन अलर्ट नहीं भेजा गया (ऑफलाइन)। अभी 112 पर कॉल करें या संपर्कों को बताएं।',
   },
   sos_alertContacts: {
@@ -8533,7 +8533,7 @@ export const translations: Translations = {
   },
   rateCustPrivateNoteLabel: {
     en: 'Private Note for Admin Only (Optional)',
-    mr: 'फक्त अॅडमिनसाठी खाजगी टीप (पर्यायी)',
+    mr: 'फक्त अ‍ॅडमिनसाठी खाजगी टीप (पर्यायी)',
     hi: 'केवल एडमिन के लिए निजी नोट (वैकल्पिक)',
   },
   rateCustPrivateNotePlaceholder: {
@@ -8733,7 +8733,7 @@ export const translations: Translations = {
   },
   skillNonSmokerSuspendedNotice: {
     en: 'Your Non-Smoker badge is temporarily paused pending Admin review following customer feedback.',
-    mr: 'ग्राहक अभिप्रायानंतर तुमचा धूम्रपानमुक्त बॅज अॅडमिन तपासणीपर्यंत तात्पुरता थांबवला आहे.',
+    mr: 'ग्राहक अभिप्रायानंतर तुमचा धूम्रपानमुक्त बॅज अ‍ॅडमिन तपासणीपर्यंत तात्पुरता थांबवला आहे.',
     hi: 'ग्राहक फीडबैक के बाद आपका धूम्रपान-मुक्त बैज एडमिन समीक्षा तक अस्थायी रूप से रोका गया है।',
   },
   skillSaveBtn: {
@@ -8763,7 +8763,7 @@ export const translations: Translations = {
   },
   adminSkillsEndorseSub: {
     en: 'Tap any badge below to toggle Admin endorsement.',
-    mr: 'अॅडमिन प्रमाणन बदलण्यासाठी कोणत्याही बॅजवर टॅप करा.',
+    mr: 'अ‍ॅडमिन प्रमाणन बदलण्यासाठी कोणत्याही बॅजवर टॅप करा.',
     hi: 'एडमिन अनुमोदन टॉगल करने के लिए किसी भी बैज पर टैप करें।',
   },
   adminSmokingFlagsWarn: {
@@ -8858,7 +8858,7 @@ export const translations: Translations = {
   },
   modeCarDropVerifiedBanner: {
     en: 'Car Drop Mode: Showing Admin-Verified Drivers only',
-    mr: 'कार ड्रॉप मोड: फक्त अॅडमिन-सत्यापित चालक दाखवत आहोत',
+    mr: 'कार ड्रॉप मोड: फक्त अ‍ॅडमिन-सत्यापित चालक दाखवत आहोत',
     hi: 'कार ड्रॉप मोड: केवल एडमिन-सत्यापित चालक दिखाए जा रहे हैं',
   },
   modeSenderLabel: {
@@ -8948,7 +8948,7 @@ export const translations: Translations = {
   },
   modeCarDropVerifiedOnlyErr: {
     en: 'Only Admin-Verified drivers can accept Unaccompanied Car Drop bookings.',
-    mr: 'फक्त अॅडमिन-सत्यापित चालकच कार ड्रॉप बुकिंग स्वीकारू शकतात.',
+    mr: 'फक्त अ‍ॅडमिन-सत्यापित चालकच कार ड्रॉप बुकिंग स्वीकारू शकतात.',
     hi: 'केवल एडमिन-सत्यापित चालक ही कार ड्रॉप बुकिंग स्वीकार सकते हैं।',
   },
   modeGuardianBadgeTitle: {
@@ -9851,7 +9851,7 @@ export const translations: Translations = {
   },
   ogClearedFastTrack: {
     en: 'Approved by Admin as an experienced highway driver.',
-    mr: 'अनुभवी हायवे चालक म्हणून अॅडमिनने मंजूर केले.',
+    mr: 'अनुभवी हायवे चालक म्हणून अ‍ॅडमिनने मंजूर केले.',
     hi: 'अनुभवी हाईवे ड्राइवर के रूप में एडमिन ने मंज़ूर किया।',
   },
   ogFilterPill: {
@@ -9961,7 +9961,7 @@ export const translations: Translations = {
   },
   ctOwnerPending: {
     en: 'Admin is reviewing your document.',
-    mr: 'अॅडमिन तुमचे कागदपत्र तपासत आहे.',
+    mr: 'अ‍ॅडमिन तुमचे कागदपत्र तपासत आहे.',
     hi: 'एडमिन आपके दस्तावेज़ की जाँच कर रहा है।',
   },
   ctOwnerApproved: {
@@ -9981,7 +9981,7 @@ export const translations: Translations = {
   },
   ctPrivacyNote: {
     en: 'Only you and Admin can see this photo.',
-    mr: 'हा फोटो फक्त तुम्ही आणि अॅडमिन पाहू शकता.',
+    mr: 'हा फोटो फक्त तुम्ही आणि अ‍ॅडमिन पाहू शकता.',
     hi: 'यह फ़ोटो केवल आप और एडमिन देख सकते हैं।',
   },
   ctUploadBtn: {
@@ -10476,22 +10476,22 @@ export const translations: Translations = {
   },
   protectReminderTitle: {
     en: 'Protected because you booked in the app',
-    mr: 'अॅपमध्ये बुक केल्यामुळे संरक्षित',
+    mr: 'अ‍ॅपमध्ये बुक केल्यामुळे संरक्षित',
     hi: 'ऐप में बुक करने से सुरक्षित',
   },
   protectReminderBody: {
     en: 'Live Family GPS, the Locked Overtime Meter, Pre/Post Car Handover Proof and SOS logs only work for in-app bookings.',
-    mr: 'लाइव्ह फॅमिली GPS, लॉक केलेले ओव्हरटाइम मीटर, ट्रिपपूर्व/नंतर कार हँडओव्हर पुरावा आणि SOS नोंदी फक्त अॅपमधील बुकिंगसाठी चालतात.',
+    mr: 'लाइव्ह फॅमिली GPS, लॉक केलेले ओव्हरटाइम मीटर, ट्रिपपूर्व/नंतर कार हँडओव्हर पुरावा आणि SOS नोंदी फक्त अ‍ॅपमधील बुकिंगसाठी चालतात.',
     hi: 'लाइव फ़ैमिली GPS, लॉक किया ओवरटाइम मीटर, ट्रिप से पहले/बाद कार हैंडओवर प्रमाण और SOS रिकॉर्ड केवल ऐप की बुकिंग पर काम करते हैं।',
   },
   protectReminderShort: {
     en: 'Family GPS, overtime meter, handover proof and SOS logs apply to in-app bookings only.',
-    mr: 'फॅमिली GPS, ओव्हरटाइम मीटर, हँडओव्हर पुरावा आणि SOS नोंदी फक्त अॅपमधील बुकिंगला लागू.',
+    mr: 'फॅमिली GPS, ओव्हरटाइम मीटर, हँडओव्हर पुरावा आणि SOS नोंदी फक्त अ‍ॅपमधील बुकिंगला लागू.',
     hi: 'फ़ैमिली GPS, ओवरटाइम मीटर, हैंडओवर प्रमाण और SOS रिकॉर्ड केवल ऐप की बुकिंग पर लागू।',
   },
   protectStripTitle: {
     en: 'Every in-app booking is protected',
-    mr: 'अॅपमधील प्रत्येक बुकिंग संरक्षित आहे',
+    mr: 'अ‍ॅपमधील प्रत्येक बुकिंग संरक्षित आहे',
     hi: 'ऐप की हर बुकिंग सुरक्षित है',
   },
   protectPointSelfie: {
@@ -10541,7 +10541,7 @@ export const translations: Translations = {
   },
   passportTrips: {
     en: 'Completed In-App Trips',
-    mr: 'अॅपमध्ये पूर्ण झालेल्या ट्रिप',
+    mr: 'अ‍ॅपमध्ये पूर्ण झालेल्या ट्रिप',
     hi: 'ऐप में पूरी हुई ट्रिप',
   },
   passportOutstation: {
@@ -10586,7 +10586,7 @@ export const translations: Translations = {
   },
   bdBody: {
     en: 'Keep 100% of every fare ({zero} commission). Every in-app trip increases your AI Recommendation rank and unlocks higher-paying Outstation & Travel Agency bookings.',
-    mr: 'प्रत्येक भाड्याचे 100% तुमचे ({zero} कमिशन). अॅपमधील प्रत्येक ट्रिप तुमची AI शिफारस रँक वाढवते आणि जास्त कमाईच्या बाह्यगाव व ट्रॅव्हल एजन्सी बुकिंग अनलॉक करते.',
+    mr: 'प्रत्येक भाड्याचे 100% तुमचे ({zero} कमिशन). अ‍ॅपमधील प्रत्येक ट्रिप तुमची AI शिफारस रँक वाढवते आणि जास्त कमाईच्या बाह्यगाव व ट्रॅव्हल एजन्सी बुकिंग अनलॉक करते.',
     hi: 'हर किराए का 100% आपका ({zero} कमीशन)। ऐप की हर ट्रिप आपकी AI सिफ़ारिश रैंक बढ़ाती है और ज़्यादा कमाई वाली आउटस्टेशन व ट्रैवल एजेंसी बुकिंग अनलॉक करती है।',
   },
   bdRecentTrips: {
@@ -10621,7 +10621,7 @@ export const translations: Translations = {
   },
   bdGapVerification: {
     en: 'Admin verification',
-    mr: 'अॅडमिन सत्यापन',
+    mr: 'अ‍ॅडमिन सत्यापन',
     hi: 'एडमिन सत्यापन',
   },
   bdGapRating: {
@@ -11757,7 +11757,7 @@ export const translations: Translations = {
   },
   rdPayoutSplit: {
     en: '{advance} advance + {balance} direct balance · 0% commission',
-    mr: '{advance} अॅडव्हान्स + {balance} थेट शिल्लक · 0% कमिशन',
+    mr: '{advance} अ‍ॅडव्हान्स + {balance} थेट शिल्लक · 0% कमिशन',
     hi: '{advance} एडवांस + {balance} सीधे बाकी · 0% कमीशन',
   },
   rdMoreDetails: {
@@ -12334,6 +12334,11 @@ export const translations: Translations = {
     en: 'On hold during review',
     mr: 'तपासणीदरम्यान रोखलेले',
     hi: 'जांच के दौरान रोका गया',
+  },
+  s3PayWindowClosed: {
+    en: 'The time to pay has run out, so this booking is not confirmed. Cancel it and send a new request.',
+    mr: 'पैसे भरण्याची वेळ संपली आहे, त्यामुळे हे बुकिंग पक्के झालेले नाही. ते रद्द करून नवीन विनंती पाठवा.',
+    hi: 'भुगतान का समय खत्म हो गया है, इसलिए यह बुकिंग पक्की नहीं हुई। इसे रद्द करके नया अनुरोध भेजें।',
   },
   s2ErrChanged: {
     en: 'This booking has just changed. Check its latest status and try again.',

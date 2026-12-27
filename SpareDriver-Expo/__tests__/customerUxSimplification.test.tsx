@@ -249,6 +249,25 @@ describe('BookingDetails by trip stage', () => {
     expect(text()).toMatch(/210/);
   });
 
+  it('does not take a payment after the payment window has closed', async () => {
+    await open({ status: 'awaiting_confirmation_payment', paymentDeadlineAt: '2030-01-01T00:00:00.000Z' });
+    expect(byId('pay-window-closed')).toHaveLength(0);
+    await open({ status: 'awaiting_confirmation_payment', paymentDeadlineAt: '2020-01-01T00:00:00.000Z' });
+    expect(byId('pay-window-closed').length).toBeGreaterThan(0);
+    expect(text()).toMatch(/The time to pay has run out/);
+  });
+
+  it('offers the start OTP to share only until the trip starts', async () => {
+    const trip = {
+      bookingMode: 'guardian',
+      guardianDetails: { passengerName: 'Guest', passengerPhone: '9000000000' },
+    };
+    await open({ ...trip, status: 'accepted' });
+    expect(text()).toMatch(/Share Start-Trip OTP/);
+    await open({ ...trip, status: 'completed', completedAt: '2030-01-01T09:00:00.000Z' });
+    expect(text()).not.toMatch(/Share Start-Trip OTP/);
+  });
+
   it('offers a review once, and only for a trip long enough to qualify', async () => {
     const trip = { status: 'completed', tripStartedAt: '2030-01-01T04:00:00.000Z' };
     await open({ ...trip, completedAt: '2030-01-01T09:00:00.000Z' });

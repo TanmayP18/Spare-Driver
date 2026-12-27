@@ -182,7 +182,7 @@ export const RequestDetails = ({ route, navigation }: any) => {
       active = false;
       unsub();
     };
-  }, [bookingId, loadAttempt]);
+  }, [bookingId, loadAttempt, t]);
 
   const handleAction = async (status: 'accepted' | 'rejected') => {
     if (actionLoading) return;

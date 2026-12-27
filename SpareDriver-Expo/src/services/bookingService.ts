@@ -58,9 +58,7 @@ import {
   breakdownForRequest,
   findDuplicateRequest,
   isUncertainWriteError,
-  priceForRequest,
   stripUndefined,
-  validateBookingRequestInput,
 } from '../utils/bookingRequest';
 import { bookingLocationFields, privateTripDocument } from '../utils/locationUtils';
 import { FEATURES } from '../config/features';

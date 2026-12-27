@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
 import { AppText as Text } from '../../components/AppText';
 import { appAlert } from '../../utils/appDialog';
@@ -52,7 +52,7 @@ export const ReportDetails = ({ route, navigation }: any) => {
   const { t } = useLanguage();
   const insets = useSafeAreaInsets();
 
-  const fetchReport = async () => {
+  const fetchReport = useCallback(async () => {
     setFailed(false);
     try {
       const data = await AdminService.getReportById(reportId, { throwOnError: true });
@@ -77,13 +77,13 @@ export const ReportDetails = ({ route, navigation }: any) => {
       setFailed(true);
       console.warn('Error fetching report:', e);
     }
-  };
+  }, [reportId]);
 
   useEffect(() => {
     const unsub = navigation.addListener('focus', fetchReport);
     fetchReport();
     return unsub;
-  }, [navigation, reportId]);
+  }, [navigation, fetchReport]);
 
   const handleAction = async (status: ReportStatus) => {
     if (!actionLock.acquire()) return;

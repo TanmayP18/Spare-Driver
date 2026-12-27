@@ -26,7 +26,7 @@ import { getAuth } from '@react-native-firebase/auth';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { isBookingExpired } from '../../utils/bookingLifecycleUtils';
-import { formatIsoToDisplay } from '../../utils/scheduleUtils';
+import { formatBookingDates } from '../../utils/tripExtensionUtils';
 
 type Segment = 'bookings' | 'convoys';
 type FilterTab = 'all' | 'requested' | 'negotiating';
@@ -220,7 +220,7 @@ export const BookingRequests = ({ navigation, route }: any) => {
         <View style={styles.metaRow}>
           <CalendarDays size={14} color={colors.textSecondary} />
           <Text style={[styles.metaText, { color: colors.textSecondary }]}>
-            {t('dateAtTime', { date: formatIsoToDisplay(item.date), time: item.startTime })} ·{' '}
+            {t('dateAtTime', { date: formatBookingDates(item), time: item.startTime })} ·{' '}
             {t('durationHoursShort', { hours: item.durationHours })}
           </Text>
         </View>

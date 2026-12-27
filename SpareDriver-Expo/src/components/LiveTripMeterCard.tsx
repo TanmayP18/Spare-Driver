@@ -55,6 +55,9 @@ export const LiveTripMeterCard: React.FC<LiveTripMeterCardProps> = ({
       }
     : computed;
 
+  // Tolls the driver paid are not part of the stored settlement, but the customer pays them back in the same cash.
+  const tolls = booking.completionConfirmation?.tollOrExtraCharges || 0;
+
   const isLive = booking.status === 'in_progress';
   const rowColor = colors.textSecondary;
   const valColor = colors.textPrimary;
@@ -205,6 +208,13 @@ export const LiveTripMeterCard: React.FC<LiveTripMeterCardProps> = ({
           </Text>
         </View>
 
+        {tolls > 0 && (
+          <View style={styles.row}>
+            <Text style={[styles.rowLabel, { color: rowColor }]}>{t('tollsAndParkingLabel').replace(/:$/, '')}</Text>
+            <Text style={[styles.rowValue, theme.tabularNums, { color: valColor }]}>{`+${formatCurrency(tolls)}`}</Text>
+          </View>
+        )}
+
         {meter.driverDepositAdvance > 0 && (
           <View style={styles.row}>
             <Text style={[styles.rowLabel, { color: rowColor }]}>
@@ -232,11 +242,11 @@ export const LiveTripMeterCard: React.FC<LiveTripMeterCardProps> = ({
             {role === 'driver' ? t('meterBalanceCollectDriver') : t('meterBalancePayCustomer')}
           </Text>
           <Text style={[styles.totalHint, { color: colors.textSecondary }]}>
-            {t('meterGrossTotalHint', { amount: formatCurrency(meter.grossTotal) })}
+            {t('meterGrossTotalHint', { amount: formatCurrency(meter.grossTotal + tolls) })}
           </Text>
         </View>
         <Text style={[styles.totalValue, theme.tabularNums, { color: colors.primary }]}>
-          {formatCurrency(meter.balancePayableToDriver)}
+          {formatCurrency(meter.balancePayableToDriver + tolls)}
         </Text>
       </View>
 

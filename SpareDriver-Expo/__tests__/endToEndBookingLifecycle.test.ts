@@ -7,7 +7,6 @@ import {
   buildTripCompletionConfirmation,
   buildStatusUpdate,
   resolveActor,
-  BookingRuleError,
 } from '../src/utils/bookingStateMachine';
 import {
   calculateDaysCount,
@@ -16,11 +15,9 @@ import {
   calculateOvertimeCost,
   calculateNightAllowance,
   calculateFoodAllowance,
-  formatCurrency,
   DEFAULT_STANDARD_RATE_CARD,
 } from '../src/utils/pricingUtils';
 import {
-  createTimeInterval,
   hasIntervalOverlap,
   bookingToInterval,
 } from '../src/utils/scheduleUtils';

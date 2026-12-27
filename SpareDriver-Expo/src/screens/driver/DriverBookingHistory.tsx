@@ -6,7 +6,7 @@ import { theme } from '../../theme';
 import { BookingService } from '../../services/bookingService';
 import { Booking } from '../../types';
 import { formatCurrency } from '../../utils/pricingUtils';
-import { formatIsoToDisplay, sortBookingsAscending, sortBookingsDescending } from '../../utils/scheduleUtils';
+import { sortBookingsAscending, sortBookingsDescending } from '../../utils/scheduleUtils';
 import { AppCard } from '../../components/AppCard';
 import { EmptyState, LoadFailedState } from '../../components/EmptyState';
 import { SegmentedTabs } from '../../components/SegmentedTabs';
@@ -15,7 +15,7 @@ import { getAuth } from '@react-native-firebase/auth';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { isActiveBooking } from '../../utils/bookingLifecycleUtils';
-import { getEffectiveBookingPricing } from '../../utils/tripExtensionUtils';
+import { formatBookingDates, getEffectiveBookingPricing } from '../../utils/tripExtensionUtils';
 
 export const DriverBookingHistory = ({ navigation }: any) => {
   const [history, setHistory] = useState<Booking[]>([]);
@@ -137,7 +137,7 @@ export const DriverBookingHistory = ({ navigation }: any) => {
                 <View style={styles.metaRow}>
                   <Calendar size={14} color={colors.textSecondary} />
                   <Text style={[styles.details, { color: colors.textSecondary }]}>
-                    {t('dateAtTime', { date: formatIsoToDisplay(item.date), time: item.startTime })} (
+                    {t('dateAtTime', { date: formatBookingDates(item), time: item.startTime })} (
                     {t('durationHoursShort', { hours: item.durationHours })})
                   </Text>
                 </View>

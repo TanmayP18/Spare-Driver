@@ -1,6 +1,7 @@
 import { Booking, ScheduleBlock, TripExtensionRequest } from '../types';
 import { getVehicleMultiplier, resolveBookingDepositBreakdown, resolveDailyRateTier } from './pricingUtils';
 import { FOOD_ALLOWANCE_PER_DAY, getAdminMinRates } from './rateCardUtils';
+import { formatIsoToDisplay } from './scheduleUtils';
 import {
   addDaysToIsoDate,
   diffCalendarDaysIso,
@@ -63,6 +64,15 @@ export function resolveBookingStartEndIso(
   const rawEnd = normalizeBookingDateToIso(booking.endDate);
   const endIso = rawEnd && rawEnd >= startIso ? rawEnd : startIso;
   return { startIso, endIso };
+}
+
+/** The day of a trip, or its first and last day when it runs longer. */
+export function formatBookingDates(booking: Pick<Booking, 'startDate' | 'endDate' | 'date'>): string {
+  const { startIso, endIso } = resolveBookingStartEndIso(booking);
+  if (!startIso || !endIso) return booking.date ? formatIsoToDisplay(booking.date) : '';
+  return endIso > startIso
+    ? `${formatIsoToDisplay(startIso)} - ${formatIsoToDisplay(endIso)}`
+    : formatIsoToDisplay(startIso);
 }
 
 function parseBonusInteger(raw: unknown): { ok: true; value: number } | { ok: false; error: ExtensionQuoteErrorCode } {

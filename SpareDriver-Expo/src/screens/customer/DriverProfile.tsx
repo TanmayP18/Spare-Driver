@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import { AppText as Text } from '../../components/AppText';
 import { appAlert } from '../../utils/appDialog';
+import { actionErrorKey } from '../../utils/actionErrorText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   BadgeCheck,
@@ -157,8 +158,8 @@ export const DriverProfile = ({ route, navigation }: any) => {
         undefined,
         { variant: 'success' }
       );
-    } catch (e: any) {
-      appAlert(t('error'), e.message || t('failedContactRequest'), undefined, { variant: 'danger' });
+    } catch (e) {
+      appAlert(t('error'), t(actionErrorKey(e, 'failedContactRequest')), undefined, { variant: 'danger' });
     }
   };
 

@@ -1,3 +1,4 @@
+/* eslint-env node, es2020 */
 /**
  * End-to-end workflow suite. Runs only against the local Firestore emulator.
  *
@@ -133,6 +134,7 @@ const { AuthService } = app('services/authService');
 const { AdminService } = app('services/adminService');
 const { BookingService } = app('services/bookingService');
 const { ChatService } = app('services/chatService');
+const { CustomerService } = app('services/customerService');
 const { CustomerRetentionService } = app('services/customerRetentionService');
 const { CustomerVerificationService } = app('services/customerVerificationService');
 const { DriverService } = app('services/driverService');
@@ -318,6 +320,17 @@ async function accounts() {
   await denied('stranger reads trusted contacts', STRANGER, () => read(`users/${ASHA}/private/trusted_contacts`));
   await denied('stranger overwrites trusted contacts', STRANGER, () => put(`users/${ASHA}/private/trusted_contacts`, { contacts: [] }));
   await denied('owner puts contacts back in the public profile', ASHA, () => patch(`users/${ASHA}`, { trustedContacts: [old] }));
+
+  // A changed number, exactly as the two profile screens save it after the OTP.
+  await ok('customer changes their phone number', ASHA, () => CustomerService.updateVerifiedPhone(ASHA, names[ASHA], '9833300001'));
+  await ok('driver changes their phone number', RAVI, () => DriverService.updateVerifiedPhone(RAVI, { name: names[RAVI] }, '9833300002'));
+  same('customer profile holds the new number', pick(await peek(`users/${ASHA}`), 'phone', 'phoneVerified'), { phone: '+919833300001', phoneVerified: true });
+  same('driver profile holds the new number', pick(await peek(`users/${RAVI}`), 'phone', 'phoneVerified'), { phone: '+919833300002', phoneVerified: true });
+  same('both new numbers are reserved for their role', [(await peek('phone_registry/9833300001'))?.role, (await peek('phone_registry/9833300002'))?.role], ['customer', 'driver']);
+  await denied('stranger changes the customer phone number', STRANGER, () => patch(`users/${ASHA}`, { phone: '+919833300003', phoneVerified: true }));
+  await denied('stranger changes the driver phone number', STRANGER, () => patch(`users/${RAVI}`, { phone: '+919833300003', phoneVerified: true }));
+  await denied('stranger takes over a reserved number', STRANGER, () => put('phone_registry/9833300001', { role: 'driver', createdAt: new SimDate().toISOString() }));
+  await denied('stranger frees a reserved number', STRANGER, () => sdk.deleteDoc(ref('phone_registry/9833300002')));
 }
 
 async function driverVerification() {

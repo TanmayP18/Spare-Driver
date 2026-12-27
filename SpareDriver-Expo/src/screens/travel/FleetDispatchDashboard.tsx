@@ -27,7 +27,7 @@ import { isActiveBooking, isPastBooking } from '../../utils/bookingLifecycleUtil
 import { getRatingLabel } from '../../utils/driverReviewRatings';
 import { normalizeBookingDateToIso } from '../../utils/tripDateGateUtils';
 import { FleetBroadcast, TravelCompanyStatus, evaluateTravelVolumeWaiver, formatFleetCar } from '../../utils/travelCompanyUtils';
-import { formatIsoToDisplay } from '../../utils/scheduleUtils';
+import { formatBookingDates } from '../../utils/tripExtensionUtils';
 
 const startIso = (b: Booking) => normalizeBookingDateToIso(b.startDate) ?? normalizeBookingDateToIso(b.date) ?? '';
 
@@ -344,7 +344,7 @@ export const FleetDispatchDashboard = ({ navigation }: any) => {
                   <Text style={[styles.driverName, { color: colors.textPrimary }]}>
                     {formatFleetCar({ carModel: b.carModel, registrationNumber: b.carRegistrationNumber }) || '-'}
                   </Text>
-                  <Text style={[styles.small, { color: colors.textSecondary }]}>{formatIsoToDisplay(b.date)}</Text>
+                  <Text style={[styles.small, { color: colors.textSecondary }]}>{formatBookingDates(b)}</Text>
                 </View>
                 <StatusBadge status={b.status} booking={b} size="sm" />
               </Pressable>

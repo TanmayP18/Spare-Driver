@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   View,
   StyleSheet,
@@ -54,27 +54,7 @@ export const AdminRateCard = ({ navigation }: any) => {
   const { t } = useLanguage();
   const insets = useSafeAreaInsets();
 
-  useEffect(() => {
-    loadRateCard();
-  }, []);
-
-  const loadRateCard = async () => {
-    setLoading(true);
-    setFailed(false);
-    try {
-      // The published card or nothing: saving over cached or default rates would change live prices by accident.
-      const card = await RateCardService.getRateCardForBooking();
-      setRateCard(card);
-      populateForm(card);
-    } catch (e) {
-      console.warn('Error loading rate card in admin:', e);
-      setFailed(true);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const populateForm = (card: StandardRateCard) => {
+  const populateForm = useCallback((card: StandardRateCard) => {
     setDailyRateLocal(String(card.dailyRateLocal ?? DEFAULT_STANDARD_RATE_CARD.dailyRateLocal));
     setDailyRateOutstation(String(card.dailyRateOutstation ?? DEFAULT_STANDARD_RATE_CARD.dailyRateOutstation));
     setStandardDutyHours(String(card.standardDutyHours ?? DEFAULT_STANDARD_RATE_CARD.standardDutyHours));
@@ -90,7 +70,27 @@ export const AdminRateCard = ({ navigation }: any) => {
     setSameDayGraceMinutes(String(card.sameDayGraceMinutes ?? DEFAULT_STANDARD_RATE_CARD.sameDayGraceMinutes));
     setPaymentWindowMinutes(String(card.paymentWindowMinutes ?? DEFAULT_STANDARD_RATE_CARD.paymentWindowMinutes));
     setTermsAndConditions(card.termsAndConditions || '');
-  };
+  }, []);
+
+  const loadRateCard = useCallback(async () => {
+    setLoading(true);
+    setFailed(false);
+    try {
+      // The published card or nothing: saving over cached or default rates would change live prices by accident.
+      const card = await RateCardService.getRateCardForBooking();
+      setRateCard(card);
+      populateForm(card);
+    } catch (e) {
+      console.warn('Error loading rate card in admin:', e);
+      setFailed(true);
+    } finally {
+      setLoading(false);
+    }
+  }, [populateForm]);
+
+  useEffect(() => {
+    loadRateCard();
+  }, [loadRateCard]);
 
   const handleSave = async () => {
     const local = parseFloat(dailyRateLocal);

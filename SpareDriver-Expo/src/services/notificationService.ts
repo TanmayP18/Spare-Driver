@@ -1,4 +1,4 @@
-import { getFirestore, collection, doc, setDoc, query, where, getDocs, updateDoc, writeBatch, orderBy, onSnapshot } from '@react-native-firebase/firestore';
+import { getFirestore, collection, doc, setDoc, query, where, getDocs, updateDoc, writeBatch, onSnapshot } from '@react-native-firebase/firestore';
 import { Notification } from '../types';
 
 export const NotificationService = {

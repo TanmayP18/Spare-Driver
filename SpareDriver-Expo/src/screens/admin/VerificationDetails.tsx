@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, StyleSheet, ScrollView, ActivityIndicator, Image, Pressable } from 'react-native';
 import { AppText as Text, AppTextInput as TextInput } from '../../components/AppText';
 import { appAlert } from '../../utils/appDialog';
@@ -51,7 +51,7 @@ export const VerificationDetails = ({ route, navigation }: any) => {
   const { t } = useLanguage();
   const insets = useSafeAreaInsets();
 
-  const fetchDriverData = async () => {
+  const fetchDriverData = useCallback(async () => {
     setLoading(true);
     try {
       const [driverData, docList, drvReviews, identity] = await Promise.all([
@@ -72,11 +72,11 @@ export const VerificationDetails = ({ route, navigation }: any) => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [userId]);
 
   useEffect(() => {
     fetchDriverData();
-  }, [userId]);
+  }, [fetchDriverData]);
 
   const dlDoc = documents.find((d) => d.type === 'driving_licence_front' || d.documentType === 'driving_licence_front');
   const govIdDoc = documents.find((d) => d.type === 'government_id_front' || d.documentType === 'government_id_front');

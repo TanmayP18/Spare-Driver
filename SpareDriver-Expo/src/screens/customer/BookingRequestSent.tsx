@@ -22,6 +22,7 @@ import { StatusBadge } from '../../components/StatusBadge';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { formatCurrency, resolveBookingDepositBreakdown } from '../../utils/pricingUtils';
+import { formatBookingDates } from '../../utils/tripExtensionUtils';
 
 export const BookingRequestSent = ({ route, navigation }: any) => {
   const { booking } = route.params;
@@ -95,7 +96,7 @@ export const BookingRequestSent = ({ route, navigation }: any) => {
           <View style={styles.summaryRow}>
             <CalendarDays size={16} color={colors.textSecondary} />
             <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>{t('date')}</Text>
-            <Text style={[styles.summaryValue, { color: colors.textPrimary }]}>{booking.date}</Text>
+            <Text style={[styles.summaryValue, { color: colors.textPrimary }]}>{formatBookingDates(booking)}</Text>
           </View>
           <View style={styles.summaryRow}>
             <Clock size={16} color={colors.textSecondary} />

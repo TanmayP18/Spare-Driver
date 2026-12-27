@@ -1,7 +1,6 @@
 import { StorageService } from '../src/services/storageService';
 import { AdminService } from '../src/services/adminService';
 import { DriverService } from '../src/services/driverService';
-import { NotificationService } from '../src/services/notificationService';
 
 // In-memory mock database
 const mockUsers = new Map<string, any>();
@@ -344,6 +343,14 @@ describe('Driver Verification & Storage Flow Verification Suite', () => {
       const pendingList = await AdminService.getPendingVerifications();
       expect(pendingList.length).toBe(2);
       expect(pendingList.map((d: any) => d.id)).toEqual(['drv_p1', 'drv_p2']);
+    });
+
+    test('the queue lists the oldest request first', async () => {
+      const pending = (id: string, verificationSubmittedAt: string) =>
+        mockUsers.set(id, { id, role: 'driver', verificationStatus: 'pending', name: id, verificationSubmittedAt });
+      pending('drv_new', '2026-12-27T10:00:00.000Z');
+      pending('drv_old', '2026-12-15T10:00:00.000Z');
+      expect((await AdminService.getPendingVerifications()).map((d: any) => d.id)).toEqual(['drv_old', 'drv_new']);
     });
 
     test('admin approves driver -> status verified, verifiedAt set, and notification sent', async () => {

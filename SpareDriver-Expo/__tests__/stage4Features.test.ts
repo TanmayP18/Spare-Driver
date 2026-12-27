@@ -1,6 +1,6 @@
 import { translations, LanguageCode } from '../src/i18n/translations';
 import { getTheme, lightColors, darkColors } from '../src/theme';
-import { calculateIndicativePrice, calculateDaysCount } from '../src/utils/pricingUtils';
+import { calculateIndicativePrice } from '../src/utils/pricingUtils';
 import { DriverSummary } from '../src/types';
 
 describe('Stage 4: Comprehensive Feature & UI/UX Verification', () => {

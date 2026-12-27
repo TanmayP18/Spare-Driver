@@ -10,7 +10,7 @@ import { Avatar } from './Avatar';
 import { useAppTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
 import { formatCurrency } from '../utils/pricingUtils';
-import { getEffectiveBookingPricing } from '../utils/tripExtensionUtils';
+import { formatBookingDates, getEffectiveBookingPricing } from '../utils/tripExtensionUtils';
 
 type AccentTone = 'warning' | 'accent' | 'info' | 'danger' | 'success' | 'primary' | 'neutral';
 
@@ -79,7 +79,7 @@ export const BookingCard = ({
       onPress={onPress}
       padding="none"
       style={styles.container}
-      accessibilityLabel={`${driverName}, ${t('dateAtTime', { date: booking.date, time: booking.startTime })}`}
+      accessibilityLabel={`${driverName}, ${t('dateAtTime', { date: formatBookingDates(booking), time: booking.startTime })}`}
     >
       <View style={[styles.accentStrip, { backgroundColor: accentColor[tone] }]} />
       <View style={styles.body}>
@@ -100,7 +100,7 @@ export const BookingCard = ({
             <Text
               style={[styles.dateText, { color: colors.textSecondary }]}
             >
-              {t('dateAtTime', { date: booking.date, time: booking.startTime })}
+              {t('dateAtTime', { date: formatBookingDates(booking), time: booking.startTime })}
             </Text>
             {headerRight}
           </View>

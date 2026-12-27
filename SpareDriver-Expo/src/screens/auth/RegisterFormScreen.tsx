@@ -100,8 +100,8 @@ export const RegisterFormScreen = ({ route, navigation, pendingGoogleUser }: any
 
   useEffect(() => {
     if (googleUser) {
-      if (!fullName && googleUser.displayName) setFullName(googleUser.displayName);
-      if (!email && googleUser.email) setEmail(googleUser.email);
+      if (googleUser.displayName) setFullName((prev: string) => prev || googleUser.displayName);
+      if (googleUser.email) setEmail((prev: string) => prev || googleUser.email);
     }
   }, [googleUser]);
 
@@ -128,11 +128,12 @@ export const RegisterFormScreen = ({ route, navigation, pendingGoogleUser }: any
   const resendSecondsLeft = otpSent ? getOtpResendSecondsLeft(phone, now) : 0;
   const phoneIsValid = normalizeIndianPhone(phone) !== null;
 
+  const resendCounting = resendSecondsLeft > 0;
   useEffect(() => {
-    if (resendSecondsLeft <= 0) return undefined;
+    if (!resendCounting) return undefined;
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
-  }, [resendSecondsLeft > 0]);
+  }, [resendCounting]);
 
   const handlePhoneChange = (text: string) => {
     const next = text.replace(/[^0-9]/g, '');

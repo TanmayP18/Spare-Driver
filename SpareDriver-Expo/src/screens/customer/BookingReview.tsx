@@ -11,6 +11,7 @@ import {
   FileText,
   Info,
   MapPin,
+  RefreshCw,
   ShieldCheck,
   Star,
 } from 'lucide-react-native';
@@ -52,6 +53,9 @@ import { useLanguage } from '../../context/LanguageContext';
 import { createSingleFlight } from '../../utils/submitGuard';
 import { bookingSubmitErrorKey } from '../../utils/bookingRequest';
 import { TermsConsentRow } from '../../components/TermsConsentRow';
+import { evaluateCustomerLoyalty } from '../../utils/retentionAndLoyaltyUtils';
+import { LoyaltyProgressNote } from '../../components/LoyaltyProgressNote';
+import { ProtectedBookingStrip } from '../../components/ProtectedBookingStrip';
 import { buildCustomerConsentFields } from '../../utils/legalTermsContent';
 
 export const BookingReview = ({ route, navigation }: any) => {
@@ -71,6 +75,19 @@ export const BookingReview = ({ route, navigation }: any) => {
 
   const [rateCard, setRateCard] = useState<StandardRateCard>(RateCardService.getCachedRateCard());
 
+  // undefined while loading, null when it could not be read (no reward is promised then).
+  const [completedTrips, setCompletedTrips] = useState<number | null | undefined>(undefined);
+  const loadCompletedTrips = async () => {
+    const uid = getAuth().currentUser?.uid;
+    const stats = uid ? await BookingService.getCustomerTripStats(uid) : null;
+    setCompletedTrips(stats ? stats.completed : null);
+  };
+  useEffect(() => {
+    loadCompletedTrips();
+  }, []);
+  const loyalty = typeof completedTrips === 'number' ? evaluateCustomerLoyalty(completedTrips) : null;
+  const platformFeeWaived = loyalty?.isNextTripFeeWaived === true;
+
   const { colors } = useAppTheme();
   const { t } = useLanguage();
   const insets = useSafeAreaInsets();
@@ -89,14 +106,16 @@ export const BookingReview = ({ route, navigation }: any) => {
     isMultiDay: isMultiDayTrip,
     daysCount,
   });
-  const [haltAgreement, setHaltAgreement] = useState<OutstationHaltAgreement>(() =>
-    createInitialHaltAgreement({
+  const [haltAgreement, setHaltAgreement] = useState<OutstationHaltAgreement>(() => ({
+    ...createInitialHaltAgreement({
       foodArrangement: searchParams.foodArrangement === 'provided_by_customer' ? 'provided_by_customer' : 'allowance',
       tripDirection: searchParams.tripDirection || 'round_trip',
       isMultiDay: isMultiDayTrip,
       daysCount,
-    })
-  );
+    }),
+    // A backup request repeats what the cancelled driver had agreed to.
+    ...(searchParams.haltAgreement ? { ...searchParams.haltAgreement, lockedAtAcceptance: false } : {}),
+  }));
   const vehicleType: VehicleType = searchParams.vehicleType || 'sedan';
   const transmission: TransmissionType = searchParams.transmission || 'manual';
   const tripDirection: TripDirection = showHaltAgreement
@@ -140,7 +159,7 @@ export const BookingReview = ({ route, navigation }: any) => {
     rateCard: driverRateSnapshot,
   });
   const estimatedCost = breakdown.totalEstimatedPrice;
-  const deposit = calculateConfirmationDepositBreakdown(estimatedCost);
+  const deposit = calculateConfirmationDepositBreakdown(estimatedCost, { platformFeeWaived });
 
   const bookingMode: BookingMode = searchParams.bookingMode || 'self';
   const guardianDetails: GuardianDetails | undefined = searchParams.guardianDetails;
@@ -262,6 +281,7 @@ export const BookingReview = ({ route, navigation }: any) => {
                 priorityRequestExpiresAt: new Date(Date.now() + PRIORITY_REQUEST_WINDOW_MS).toISOString(),
               }
             : {}),
+          ...(platformFeeWaived ? { platformFeeWaived: true } : {}),
           bookingMode,
           ...(bookingMode === 'guardian' && guardianDetails ? { guardianDetails } : {}),
           ...(isCarDrop && carDropDetails
@@ -300,6 +320,7 @@ export const BookingReview = ({ route, navigation }: any) => {
         return;
       }
 
+      if (error?.code === 'loyalty_changed') await loadCompletedTrips();
       const errorKey = bookingSubmitErrorKey(error);
       const isPermError = error?.code === 'firestore/permission-denied' || error?.message?.includes('permission-denied');
       const errorMsg = isPermError
@@ -539,7 +560,9 @@ export const BookingReview = ({ route, navigation }: any) => {
             platformFee={deposit.platformFee}
             totalDeposit={deposit.totalDeposit}
             balanceToDriver={deposit.balanceToDriver}
+            loyaltyFeeWaived={platformFeeWaived}
           />
+          {loyalty && !platformFeeWaived ? <LoyaltyProgressNote loyalty={loyalty} style={styles.loyalty} /> : null}
           <Text style={[styles.escrowNote, { color: colors.textSecondary }]}>{t('bk5_escrowWhen', { amount: formatCurrency(deposit.totalDeposit) })}</Text>
         </AppCard>
 
@@ -548,13 +571,23 @@ export const BookingReview = ({ route, navigation }: any) => {
           <ShieldCheck size={18} color={colors.infoSoftText} />
           <View style={styles.flex}>
             <Text style={[styles.bannerTitle, { color: colors.infoSoftText }]}>{t('cancellationPolicy')}</Text>
-            <Text style={[styles.bannerBody, { color: colors.infoSoftText }]}>{t('bk5_policyBody', {
+            <Text style={[styles.bannerBody, { color: colors.infoSoftText }]}>{t(platformFeeWaived ? 'loyaltyPolicyBody' : 'bk5_policyBody', {
               advance: formatCurrency(deposit.driverSettlementAdvance),
               fee: formatCurrency(deposit.platformFee),
               total: formatCurrency(deposit.totalDeposit),
             })}</Text>
           </View>
         </View>
+
+        <View style={[styles.banner, { backgroundColor: colors.successSoft }]} testID="priority-backup-note">
+          <RefreshCw size={18} color={colors.successSoftText} />
+          <View style={styles.flex}>
+            <Text style={[styles.bannerTitle, { color: colors.successSoftText }]}>{t('backupTitle')}</Text>
+            <Text style={[styles.bannerBody, { color: colors.successSoftText }]}>{t('backupAssurance')}</Text>
+          </View>
+        </View>
+
+        <ProtectedBookingStrip style={styles.cardGap} />
 
         <View style={styles.disclaimerRow}>
           <Info size={14} color={colors.textSecondary} />
@@ -626,7 +659,7 @@ export const BookingReview = ({ route, navigation }: any) => {
         <PrimaryButton
           title={ctaTitle}
           onPress={handleRequest}
-          disabled={submitting || !termsAccepted || (isCarDrop && (!carDropDocsChecked || !carDropNonBaileeChecked))}
+          disabled={submitting || completedTrips === undefined || !termsAccepted || (isCarDrop && (!carDropDocsChecked || !carDropNonBaileeChecked))}
           loading={submitting}
           style={styles.footerBtn}
         />
@@ -721,6 +754,7 @@ const styles = StyleSheet.create({
   totalLabel: { ...theme.typography.label, flex: 1 },
   totalValue: { ...theme.typography.heading, ...theme.tabularNums, flexShrink: 0 },
   totalSplit: { ...theme.typography.micro, marginTop: theme.spacing.xs },
+  loyalty: { marginTop: theme.spacing.sm },
   escrowNote: { ...theme.typography.micro, marginTop: theme.spacing.sm },
   banner: {
     flexDirection: 'row',

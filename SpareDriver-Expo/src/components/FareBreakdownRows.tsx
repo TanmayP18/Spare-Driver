@@ -2,7 +2,8 @@ import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { TranslationKey } from '../i18n/translations';
 import { VehicleType } from '../types';
-import { formatCurrency } from '../utils/pricingUtils';
+import { Gift } from 'lucide-react-native';
+import { PLATFORM_FEE, formatCurrency } from '../utils/pricingUtils';
 import { useAppTheme } from '../context/ThemeContext';
 import { theme } from '../theme';
 
@@ -257,6 +258,8 @@ export interface UpfrontPaymentBreakdownProps {
   platformFee: number;
   totalDeposit: number;
   balanceToDriver: number;
+  /** The platform fee was waived as the every-5th-trip loyalty reward. */
+  loyaltyFeeWaived?: boolean;
 }
 
 /**
@@ -271,6 +274,7 @@ export const UpfrontPaymentBreakdown: React.FC<UpfrontPaymentBreakdownProps> = (
   platformFee,
   totalDeposit,
   balanceToDriver,
+  loyaltyFeeWaived = false,
 }) => {
   const { colors } = useAppTheme();
   const isCustomer = audience === 'customer';
@@ -326,6 +330,14 @@ export const UpfrontPaymentBreakdown: React.FC<UpfrontPaymentBreakdownProps> = (
           dividerColor={colors.borderSubtle}
         />
       ))}
+      {isCustomer && loyaltyFeeWaived ? (
+        <View style={[styles.rewardRow, { backgroundColor: colors.success }]} testID="loyalty-reward-row">
+          <Gift size={18} color={colors.textOnSuccess} />
+          <Text style={[styles.rewardText, { color: colors.textOnSuccess }]}>
+            {t('loyaltyRewardRow', { fee: formatCurrency(PLATFORM_FEE), advance: formatCurrency(driverSettlementAdvance) })}
+          </Text>
+        </View>
+      ) : null}
       <View style={[styles.commissionNote, { backgroundColor: colors.successSoft }]}>
         <Text style={[styles.commissionTitle, { color: colors.successSoftText }]}>
           {t('zeroCommissionTitle')}
@@ -352,6 +364,19 @@ const styles = StyleSheet.create({
   upfrontTitle: {
     ...theme.typography.label,
     marginBottom: theme.spacing.xs,
+  },
+  rewardRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.sm,
+    marginTop: theme.spacing.sm,
+    padding: theme.spacing.sm,
+    borderRadius: theme.radii.md,
+  },
+  rewardText: {
+    ...theme.typography.small,
+    fontWeight: '700',
+    flex: 1,
   },
   commissionNote: {
     marginTop: theme.spacing.sm,

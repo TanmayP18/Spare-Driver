@@ -252,19 +252,55 @@ export function buildReputationInput(
 
 interface BookingLike {
   status?: string;
+  customerId?: string;
+  driverId?: string;
+  completedAt?: string;
   date?: string;
   endDate?: string;
   updatedAt?: string;
 }
 
-/** Counts completed bookings whose trip ended within the last 30 days. */
+/**
+ * Counts completed bookings whose trip ended within the last 30 days. Repeat trips with the same
+ * customer all count: only star ratings and tier floors are limited per unique customer.
+ */
 export function countRecentCompletedTrips(bookings: BookingLike[] = [], now: number = Date.now()): number {
   if (!Array.isArray(bookings)) return 0;
   return bookings.filter((b) => {
     if (!b || b.status !== 'completed') return false;
-    const stamp = b.updatedAt || b.endDate || b.date;
+    const stamp = b.completedAt || b.updatedAt || b.endDate || b.date;
     if (!stamp) return false;
     const t = new Date(stamp).getTime();
     return Number.isFinite(t) && t <= now + 24 * 60 * 60 * 1000 && now - t <= RECENT_WINDOW_MS;
   }).length;
+}
+
+export interface DriverTripActivity {
+  completedTrips: number;
+  cancelledByDriver: number;
+  /** Completed share of trips the driver took on, 0-100. 100 when there are none yet. */
+  completionRatePercent: number;
+  recentTripsLast30Days: number;
+  uniqueCustomerCount: number;
+}
+
+/**
+ * Activity and reliability from a driver's bookings. Every completed trip earns credit, including
+ * repeat trips; `uniqueCustomerCount` counts each customer once. Self-bookings never count.
+ */
+export function summarizeDriverTripActivity(
+  bookings: BookingLike[] = [],
+  now: number = Date.now()
+): DriverTripActivity {
+  const real = (bookings || []).filter((b) => b && !(b.customerId && b.customerId === b.driverId));
+  const completed = real.filter((b) => b.status === 'completed');
+  const cancelledByDriver = real.filter((b) => b.status === 'cancelled_by_driver').length;
+  const handled = completed.length + cancelledByDriver;
+  return {
+    completedTrips: completed.length,
+    cancelledByDriver,
+    completionRatePercent: handled > 0 ? Math.round((completed.length / handled) * 100) : 100,
+    recentTripsLast30Days: countRecentCompletedTrips(completed, now),
+    uniqueCustomerCount: new Set(completed.map((b) => b.customerId).filter(Boolean)).size,
+  };
 }

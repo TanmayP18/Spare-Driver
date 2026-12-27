@@ -188,8 +188,12 @@ export interface CustomerProfile {
   phoneVerified?: boolean;
   /** Level 2 "Verified Owner" badge. Written by Admin only. */
   customerOwnerVerified?: boolean;
-  savedCars?: SavedGarageCar[];
-  defaultPickupArea?: string;
+}
+
+/** `users/{uid}/private/garage`: readable by its owner and Admin only. */
+export interface PrivateGarage {
+  savedCars: SavedGarageCar[];
+  defaultPickupArea: string;
 }
 
 /** V2.5 Safety Suite: the customer's single default emergency contact (`users/{uid}/private/safety`). */
@@ -389,6 +393,9 @@ export interface Booking {
   escrowStatus?: EscrowStatus;
   confirmationDepositAmount?: number;
   platformFeeAmount?: number;
+  /** V2.5 loyalty: this is the customer's 5th, 10th, 15th... trip, so no platform fee is charged. */
+  platformFeeWaived?: boolean;
+  loyaltyWaiverReason?: string;
   driverSettlementAmount?: number;
   collectFromCustomerAmount?: number;
   paymentDeadlineAt?: string;

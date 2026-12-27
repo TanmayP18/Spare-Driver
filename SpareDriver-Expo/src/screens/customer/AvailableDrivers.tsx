@@ -65,8 +65,10 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
   const [selectedDriver, setSelectedDriver] = useState<DriverSummary | null>(null);
 
   const isOutstation = isOutstationBookingType(searchParams.tripType, searchParams.isAutoLockedOutstation);
-  // Drivers who may take this trip: verified for Car Drop, cleared for Outstation.
+  // Drivers who may take this trip: verified for Car Drop, cleared for Outstation, and not the
+  // one who just cancelled it.
   const canTakeTrip = (d: DriverSummary) =>
+    !(searchParams.excludedDriverIds ?? []).includes(d.id) &&
     (searchParams.bookingMode !== 'car_drop' || canDriverAcceptBookingMode(d, 'car_drop')) &&
     (!isOutstation || d.outstationCleared === true);
 

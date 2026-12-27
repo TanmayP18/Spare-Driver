@@ -44,7 +44,12 @@ export const OutstationGateService = {
     return drivers.map((driver) => {
       const credits = totals.get(driver.id);
       const localTrips = credits ? credits.local : Number(driver.completedTrips) || 0;
-      return { ...driver, outstationCleared: evaluate(driver, localTrips).unlocked };
+      return {
+        ...driver,
+        // Stored counters are not updated after a trip, so proven credits keep ranking current.
+        completedTrips: Math.max(Number(driver.completedTrips) || 0, credits?.total ?? 0),
+        outstationCleared: evaluate(driver, localTrips).unlocked,
+      };
     });
   },
 

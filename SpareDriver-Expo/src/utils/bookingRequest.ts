@@ -141,6 +141,8 @@ export function bookingSubmitErrorKey(error: unknown): string {
       return 'bookingNotSavedMessage';
     case 'booking_outcome_unknown':
       return 'bookingOutcomeUnknownMessage';
+    case 'loyalty_changed':
+      return 'loyaltyChangedMessage';
     case 'rate_card_changed':
       return 'rateCardChangedMessage';
     case 'rate_card_unavailable':

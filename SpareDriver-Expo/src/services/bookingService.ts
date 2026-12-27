@@ -62,7 +62,8 @@ import {
 import { bookingLocationFields, privateTripDocument } from '../utils/locationUtils';
 import { FEATURES } from '../config/features';
 import { CustomerTripStats, isActiveBooking, isBookingExpired, summarizeCustomerTrips } from '../utils/bookingLifecycleUtils';
-import { countRecentCompletedTrips } from '../utils/reputationEngine';
+import { LOYALTY_WAIVER_REASON, evaluateCustomerLoyalty } from '../utils/retentionAndLoyaltyUtils';
+import { summarizeDriverTripActivity } from '../utils/reputationEngine';
 import { canEndTripToday, canStartTripToday } from '../utils/tripDateGateUtils';
 import {
   buildTripExtensionRequest,
@@ -391,8 +392,9 @@ export const BookingService = {
       });
 
       // 2. Check for idempotency and duplicate requests
+      let mine: Booking[] = [];
       try {
-        const mine = await BookingService.getOwnBookingsFromServer(customerId);
+        mine = await BookingService.getOwnBookingsFromServer(customerId);
         const alreadySaved = mine.find(b => b.id === bookingRef.id);
         if (alreadySaved) return alreadySaved;
         const duplicate = findDuplicateRequest({ ...request, customerId, id: bookingRef.id }, mine);
@@ -404,6 +406,19 @@ export const BookingService = {
         }
       } catch (dupErr) {
         if (dupErr instanceof BookingRuleError) throw dupErr;
+      }
+
+      // Loyalty: the count is taken again here because the reviewed one may be out of date. An
+      // empty list means the read failed, since a waived customer has completed trips.
+      const earnsWaiver = evaluateCustomerLoyalty(
+        summarizeCustomerTrips(mine.map((b) => healBookingStatus({ ...b }))).completed
+      ).isNextTripFeeWaived;
+      const platformFeeWaived = mine.length > 0 ? earnsWaiver : request.platformFeeWaived === true;
+      if (request.platformFeeWaived === true && !platformFeeWaived) {
+        throw new BookingRuleError(
+          'loyalty_changed',
+          'Your trip count has changed, so the platform fee applies to this booking. Please review it and send again.'
+        );
       }
 
       // 3. Conflict check against driver schedule
@@ -456,6 +471,8 @@ export const BookingService = {
         foodAllowanceAmount: breakdown.foodAllowanceAmount,
         indicativePrice: price,
         estimatedRate: price,
+        platformFeeWaived: platformFeeWaived ? true : undefined,
+        loyaltyWaiverReason: platformFeeWaived ? LOYALTY_WAIVER_REASON : undefined,
         replacementAttemptCount: bookingData.isReplacement ? (bookingData.replacementAttemptCount || 0) : 0,
         startDate: request.startDate || interval.startDate,
         endDate: request.endDate || interval.endDate,
@@ -957,6 +974,7 @@ export const BookingService = {
     completionRate: number;
     reliabilityScore: number;
     recentCompletedLast30Days: number;
+    uniqueCustomerCount: number;
   }> => {
     try {
       const db = getFirestore();
@@ -964,25 +982,20 @@ export const BookingService = {
       const snap = await getDocs(q);
       const bookings = snap.docs.map(d => healBookingStatus({ ...d.data(), id: d.id } as Booking));
 
-      const completed = bookings.filter(b => b.status === 'completed').length;
       const active = bookings.filter(b => (b.status === 'accepted' || b.status === 'in_progress') && isActiveBooking(b)).length;
       const pending = bookings.filter(b => (b.status === 'requested' || b.status === 'negotiating') && !isBookingExpired(b)).length;
-      const cancelledByDriver = bookings.filter(b => b.status === 'cancelled_by_driver').length;
-
-      const totalHandled = completed + cancelledByDriver;
-      const completionRate = totalHandled > 0 ? Math.round((completed / totalHandled) * 100) : 100;
-      const reliabilityScore = Math.max(70, Math.min(100, completionRate));
-      const recentCompletedLast30Days = countRecentCompletedTrips(bookings);
+      const activity = summarizeDriverTripActivity(bookings);
 
       return {
         totalTrips: bookings.length,
-        completedTrips: completed,
+        completedTrips: activity.completedTrips,
         activeTrips: active,
         pendingRequests: pending,
-        cancelledByDriver,
-        completionRate,
-        reliabilityScore,
-        recentCompletedLast30Days,
+        cancelledByDriver: activity.cancelledByDriver,
+        completionRate: activity.completionRatePercent,
+        reliabilityScore: Math.max(70, activity.completionRatePercent),
+        recentCompletedLast30Days: activity.recentTripsLast30Days,
+        uniqueCustomerCount: activity.uniqueCustomerCount,
       };
     } catch (e) {
       console.warn('Error fetching driver live metrics:', e);
@@ -995,6 +1008,7 @@ export const BookingService = {
         completionRate: 100,
         reliabilityScore: 100,
         recentCompletedLast30Days: 0,
+        uniqueCustomerCount: 0,
       };
     }
   },

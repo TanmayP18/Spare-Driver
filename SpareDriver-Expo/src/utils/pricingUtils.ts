@@ -156,6 +156,7 @@ type DepositBookingFields = Partial<
     | 'estimatedRate'
     | 'indicativePrice'
     | 'extensionHistory'
+    | 'platformFeeWaived'
   >
 >;
 
@@ -173,7 +174,9 @@ function getDepositBaseFare(booking?: DepositBookingFields | null): number {
 /** Split a new booking at this fare would get; the standard split when the fare is unknown. */
 function getStandardSplit(booking?: DepositBookingFields | null): DepositSplit {
   const { totalDeposit, driverSettlementAdvance, platformFee } =
-    calculateConfirmationDepositBreakdown(getDepositBaseFare(booking) || DRIVER_DEPOSIT_ADVANCE);
+    calculateConfirmationDepositBreakdown(getDepositBaseFare(booking) || DRIVER_DEPOSIT_ADVANCE, {
+      platformFeeWaived: booking?.platformFeeWaived === true,
+    });
   return { totalDeposit, driverSettlementAdvance, platformFee };
 }
 
@@ -186,13 +189,14 @@ export function resolveBookingDepositBreakdown(booking?: DepositBookingFields | 
   const toAmount = (value: unknown): number | undefined =>
     typeof value === 'number' && Number.isFinite(value) ? Math.max(0, Math.round(value)) : undefined;
 
+  const defaultFee = booking?.platformFeeWaived === true ? 0 : PLATFORM_FEE;
   const storedTotal = toAmount(booking?.confirmationDepositAmount);
   const storedFee = toAmount(booking?.platformFeeAmount);
   const storedAdvance = toAmount(booking?.driverSettlementAmount);
 
   if (storedTotal !== undefined) {
     const fee =
-      storedFee ?? (storedAdvance !== undefined ? Math.max(0, storedTotal - storedAdvance) : PLATFORM_FEE);
+      storedFee ?? (storedAdvance !== undefined ? Math.max(0, storedTotal - storedAdvance) : defaultFee);
     const platformFee = Math.min(fee, storedTotal);
     return {
       totalDeposit: storedTotal,
@@ -201,7 +205,7 @@ export function resolveBookingDepositBreakdown(booking?: DepositBookingFields | 
     };
   }
   if (storedAdvance !== undefined) {
-    const platformFee = storedFee ?? PLATFORM_FEE;
+    const platformFee = storedFee ?? defaultFee;
     return {
       totalDeposit: storedAdvance + platformFee,
       driverSettlementAdvance: storedAdvance,

@@ -25,6 +25,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { TripEstimate, estimateSubLabel } from '../utils/tripEstimate';
 import { TierPill, AiRecommendedPill } from './ReputationCard';
 import { DriverSkillBadgesRow } from './DriverSkillBadgesRow';
+import { TrustPassportChip } from './DriverTrustPassportModal';
 import { OutstationClearedBadge } from './OutstationClearedBadge';
 import { buildReputationInput, computeReputation } from '../utils/reputationEngine';
 import { TransmissionType, VehicleType } from '../types';
@@ -184,6 +185,7 @@ export const DriverCard: React.FC<DriverCardProps> = ({
         carContext={carContext}
         maxVisible={4}
       />
+      <TrustPassportChip driverId={driver.id} driverName={driver.name} style={styles.passport} />
       <View style={styles.metricsRow}>
         <View style={[styles.metricTile, { backgroundColor: colors.surfaceSunken }]}>
           <MapPin size={16} color={colors.primary} />
@@ -406,6 +408,9 @@ const styles = StyleSheet.create({
   },
   reasonChipText: {
     ...theme.typography.micro,
+  },
+  passport: {
+    marginTop: theme.spacing.sm,
   },
   metricsRow: {
     flexDirection: 'row',

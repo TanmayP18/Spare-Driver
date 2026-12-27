@@ -10394,6 +10394,266 @@ export const translations: Translations = {
     mr: 'एक ओळ लिहा (ऐच्छिक)',
     hi: 'एक लाइन लिखें (वैकल्पिक)',
   },
+  loyaltyProgress: {
+    en: '{count} more trips to unlock {zero} Platform Fee on your {trip}th trip',
+    mr: 'तुमच्या {trip} व्या ट्रिपवर {zero} प्लॅटफॉर्म शुल्कासाठी अजून {count} ट्रिप पूर्ण करा',
+    hi: 'आपकी {trip}वीं ट्रिप पर {zero} प्लेटफ़ॉर्म शुल्क के लिए {count} और ट्रिप पूरी करें',
+  },
+  loyaltyProgressOne: {
+    en: '1 more trip to unlock {zero} Platform Fee on your {trip}th trip',
+    mr: 'तुमच्या {trip} व्या ट्रिपवर {zero} प्लॅटफॉर्म शुल्कासाठी अजून 1 ट्रिप पूर्ण करा',
+    hi: 'आपकी {trip}वीं ट्रिप पर {zero} प्लेटफ़ॉर्म शुल्क के लिए 1 और ट्रिप पूरी करें',
+  },
+  loyaltyUnlocked: {
+    en: '{trip}th Trip Reward Unlocked: {fee} Platform Fee Waived!',
+    mr: '{trip} व्या ट्रिपचे बक्षीस मिळाले: {fee} प्लॅटफॉर्म शुल्क माफ!',
+    hi: '{trip}वीं ट्रिप का इनाम मिला: {fee} प्लेटफ़ॉर्म शुल्क माफ़!',
+  },
+  loyaltyRewardRow: {
+    en: '5th-Trip Loyalty Reward: {fee} Platform Fee Waived (You pay {advance} Driver Advance only)',
+    mr: '5 व्या ट्रिपचे लॉयल्टी बक्षीस: {fee} प्लॅटफॉर्म शुल्क माफ (तुम्ही फक्त {advance} चालक आगाऊ रक्कम भरता)',
+    hi: '5वीं ट्रिप का लॉयल्टी इनाम: {fee} प्लेटफ़ॉर्म शुल्क माफ़ (आप केवल {advance} ड्राइवर एडवांस देते हैं)',
+  },
+  loyaltyPolicyBody: {
+    en: 'Cancel 8 or more hours before the trip, or within 15 minutes of paying for a same-day booking, and your full {advance} is refunded. If the driver cancels, you also get the full {total} back.',
+    mr: 'प्रवासाच्या 8 किंवा अधिक तास आधी, किंवा त्याच दिवशीच्या बुकिंगचे पेमेंट केल्यापासून 15 मिनिटांत रद्द केल्यास संपूर्ण {advance} परत मिळतात. चालकाने रद्द केल्यासही संपूर्ण {total} परत मिळतात.',
+    hi: 'यात्रा से 8 या अधिक घंटे पहले, या उसी दिन की बुकिंग के भुगतान के 15 मिनट के भीतर रद्द करने पर पूरे {advance} वापस मिलते हैं। ड्राइवर के रद्द करने पर भी पूरे {total} वापस मिलते हैं।',
+  },
+  loyaltyChangedMessage: {
+    en: 'Your trip count has changed, so the platform fee applies to this booking. The amount shown has been updated; please review it and send again.',
+    mr: 'तुमची ट्रिप संख्या बदलली आहे, त्यामुळे या बुकिंगला प्लॅटफॉर्म शुल्क लागू आहे. दाखवलेली रक्कम अद्ययावत केली आहे; कृपया तपासून पुन्हा पाठवा.',
+    hi: 'आपकी ट्रिप संख्या बदल गई है, इसलिए इस बुकिंग पर प्लेटफ़ॉर्म शुल्क लागू है। दिखाई गई राशि अपडेट कर दी गई है; कृपया जाँचकर फिर भेजें।',
+  },
+  ctLoyalRider: {
+    en: 'Loyal Rider',
+    mr: 'निष्ठावान ग्राहक',
+    hi: 'वफ़ादार ग्राहक',
+  },
+  rebookTitle: {
+    en: 'Rebook My Driver',
+    mr: 'माझा चालक पुन्हा बुक करा',
+    hi: 'मेरा ड्राइवर फिर बुक करें',
+  },
+  rebookTrips: {
+    en: '{count} trips together',
+    mr: 'एकत्र {count} ट्रिप',
+    hi: 'साथ में {count} ट्रिप',
+  },
+  rebookTripsOne: {
+    en: '1 trip together',
+    mr: 'एकत्र 1 ट्रिप',
+    hi: 'साथ में 1 ट्रिप',
+  },
+  rebookTomorrow: {
+    en: 'Tomorrow, {date}',
+    mr: 'उद्या, {date}',
+    hi: 'कल, {date}',
+  },
+  rebookSaturday: {
+    en: 'Saturday, {date}',
+    mr: 'शनिवार, {date}',
+    hi: 'शनिवार, {date}',
+  },
+  rebookCta: {
+    en: 'Rebook in 2 Taps',
+    mr: '2 टॅपमध्ये पुन्हा बुक करा',
+    hi: '2 टैप में फिर बुक करें',
+  },
+  backupTitle: {
+    en: 'Priority Backup Driver',
+    mr: 'प्राधान्य पर्यायी चालक',
+    hi: 'प्राथमिकता बैकअप ड्राइवर',
+  },
+  backupAssurance: {
+    en: 'If your confirmed driver cancels unexpectedly, we help you send the same request to other available drivers right away.',
+    mr: 'निश्चित झालेल्या चालकाने अचानक रद्द केल्यास, तीच विनंती लगेच इतर उपलब्ध चालकांना पाठवण्यास आम्ही मदत करतो.',
+    hi: 'यदि पक्का किया गया ड्राइवर अचानक रद्द करे, तो हम वही अनुरोध तुरंत अन्य उपलब्ध ड्राइवरों को भेजने में मदद करते हैं।',
+  },
+  backupCancelledBody: {
+    en: 'Your driver cancelled. Your trip details are saved, so just pick another available driver.',
+    mr: 'तुमच्या चालकाने रद्द केले. तुमचे ट्रिप तपशील जतन आहेत, फक्त दुसरा उपलब्ध चालक निवडा.',
+    hi: 'आपके ड्राइवर ने रद्द कर दिया। आपकी ट्रिप की जानकारी सुरक्षित है, बस दूसरा उपलब्ध ड्राइवर चुनें।',
+  },
+  backupCta: {
+    en: 'Find Priority Backup Driver',
+    mr: 'प्राधान्य पर्यायी चालक शोधा',
+    hi: 'प्राथमिकता बैकअप ड्राइवर खोजें',
+  },
+  protectReminderTitle: {
+    en: 'Protected because you booked in the app',
+    mr: 'अॅपमध्ये बुक केल्यामुळे संरक्षित',
+    hi: 'ऐप में बुक करने से सुरक्षित',
+  },
+  protectReminderBody: {
+    en: 'Live Family GPS, the Locked Overtime Meter, Pre/Post Car Handover Proof and SOS logs only work for in-app bookings.',
+    mr: 'लाइव्ह फॅमिली GPS, लॉक केलेले ओव्हरटाइम मीटर, ट्रिपपूर्व/नंतर कार हँडओव्हर पुरावा आणि SOS नोंदी फक्त अॅपमधील बुकिंगसाठी चालतात.',
+    hi: 'लाइव फ़ैमिली GPS, लॉक किया ओवरटाइम मीटर, ट्रिप से पहले/बाद कार हैंडओवर प्रमाण और SOS रिकॉर्ड केवल ऐप की बुकिंग पर काम करते हैं।',
+  },
+  protectReminderShort: {
+    en: 'Family GPS, overtime meter, handover proof and SOS logs apply to in-app bookings only.',
+    mr: 'फॅमिली GPS, ओव्हरटाइम मीटर, हँडओव्हर पुरावा आणि SOS नोंदी फक्त अॅपमधील बुकिंगला लागू.',
+    hi: 'फ़ैमिली GPS, ओवरटाइम मीटर, हैंडओवर प्रमाण और SOS रिकॉर्ड केवल ऐप की बुकिंग पर लागू।',
+  },
+  protectStripTitle: {
+    en: 'Every in-app booking is protected',
+    mr: 'अॅपमधील प्रत्येक बुकिंग संरक्षित आहे',
+    hi: 'ऐप की हर बुकिंग सुरक्षित है',
+  },
+  protectPointSelfie: {
+    en: 'Verified Driver + Live Start Selfie',
+    mr: 'सत्यापित चालक + सुरुवातीची लाइव्ह सेल्फी',
+    hi: 'सत्यापित ड्राइवर + शुरुआत की लाइव सेल्फ़ी',
+  },
+  protectPointMeter: {
+    en: '{zero} Night Charges & Locked Overtime Meter',
+    mr: '{zero} रात्र शुल्क आणि लॉक केलेले ओव्हरटाइम मीटर',
+    hi: '{zero} रात्रि शुल्क और लॉक किया ओवरटाइम मीटर',
+  },
+  protectPointHandover: {
+    en: 'Pre & Post Car Handover Proof',
+    mr: 'ट्रिपपूर्व आणि ट्रिपनंतर कार हँडओव्हर पुरावा',
+    hi: 'ट्रिप से पहले और बाद कार हैंडओवर प्रमाण',
+  },
+  protectPointGps: {
+    en: 'Live Family GPS Tracking',
+    mr: 'कुटुंबासाठी लाइव्ह GPS ट्रॅकिंग',
+    hi: 'परिवार के लिए लाइव GPS ट्रैकिंग',
+  },
+  protectPointFare: {
+    en: '100% Fare Goes to Driver (Flat {fee} Platform Fee)',
+    mr: '100% भाडे चालकाला मिळते (फक्त {fee} प्लॅटफॉर्म शुल्क)',
+    hi: '100% किराया ड्राइवर को मिलता है (केवल {fee} प्लेटफ़ॉर्म शुल्क)',
+  },
+  passportChip: {
+    en: 'Trust Passport',
+    mr: 'ट्रस्ट पासपोर्ट',
+    hi: 'ट्रस्ट पासपोर्ट',
+  },
+  passportTitle: {
+    en: 'Driver Trust Passport',
+    mr: 'चालक ट्रस्ट पासपोर्ट',
+    hi: 'ड्राइवर ट्रस्ट पासपोर्ट',
+  },
+  passportDl: {
+    en: 'Commercial DL Verification',
+    mr: 'व्यावसायिक वाहन परवाना सत्यापन',
+    hi: 'कमर्शियल ड्राइविंग लाइसेंस सत्यापन',
+  },
+  passportPending: {
+    en: 'Pending',
+    mr: 'प्रलंबित',
+    hi: 'लंबित',
+  },
+  passportTrips: {
+    en: 'Completed In-App Trips',
+    mr: 'अॅपमध्ये पूर्ण झालेल्या ट्रिप',
+    hi: 'ऐप में पूरी हुई ट्रिप',
+  },
+  passportOutstation: {
+    en: 'Outstation Status',
+    mr: 'बाह्यगाव स्थिती',
+    hi: 'आउटस्टेशन स्थिति',
+  },
+  passportLocal: {
+    en: 'Local Specialist',
+    mr: 'स्थानिक तज्ज्ञ',
+    hi: 'लोकल विशेषज्ञ',
+  },
+  passportDirectPay: {
+    en: '0% Commission Direct-Pay Partner',
+    mr: '0% कमिशन थेट-पेमेंट भागीदार',
+    hi: '0% कमीशन डायरेक्ट-पे पार्टनर',
+  },
+  passportDirectPayBody: {
+    en: '100% of your fare goes directly to the driver',
+    mr: 'तुमचे 100% भाडे थेट चालकाला मिळते',
+    hi: 'आपका 100% किराया सीधे ड्राइवर को मिलता है',
+  },
+  passportSkills: {
+    en: 'Skills & Cabin Etiquette',
+    mr: 'कौशल्ये आणि केबिन शिष्टाचार',
+    hi: 'कौशल और केबिन शिष्टाचार',
+  },
+  passportSkillsNote: {
+    en: 'Skills are declared by the driver. A tick means customers confirmed them after a trip.',
+    mr: 'कौशल्ये चालकाने स्वतः नोंदवली आहेत. टिक म्हणजे ग्राहकांनी ट्रिपनंतर ती पुष्टी केली आहे.',
+    hi: 'कौशल ड्राइवर ने स्वयं बताए हैं। टिक का अर्थ है कि ग्राहकों ने ट्रिप के बाद उनकी पुष्टि की है।',
+  },
+  passportLoadFailed: {
+    en: 'Trust details could not be loaded. Check your connection and try again.',
+    mr: 'विश्वास तपशील लोड झाले नाहीत. इंटरनेट तपासून पुन्हा प्रयत्न करा.',
+    hi: 'भरोसे की जानकारी लोड नहीं हुई। इंटरनेट जाँचकर फिर कोशिश करें।',
+  },
+  bdTitle: {
+    en: '0% Commission + Boost Your Earnings',
+    mr: '0% कमिशन + तुमची कमाई वाढवा',
+    hi: '0% कमीशन + अपनी कमाई बढ़ाएँ',
+  },
+  bdBody: {
+    en: 'Keep 100% of every fare ({zero} commission). Every in-app trip increases your AI Recommendation rank and unlocks higher-paying Outstation & Travel Agency bookings.',
+    mr: 'प्रत्येक भाड्याचे 100% तुमचे ({zero} कमिशन). अॅपमधील प्रत्येक ट्रिप तुमची AI शिफारस रँक वाढवते आणि जास्त कमाईच्या बाह्यगाव व ट्रॅव्हल एजन्सी बुकिंग अनलॉक करते.',
+    hi: 'हर किराए का 100% आपका ({zero} कमीशन)। ऐप की हर ट्रिप आपकी AI सिफ़ारिश रैंक बढ़ाती है और ज़्यादा कमाई वाली आउटस्टेशन व ट्रैवल एजेंसी बुकिंग अनलॉक करती है।',
+  },
+  bdRecentTrips: {
+    en: 'Trips completed in the last 30 days: {count} (repeat customers count too)',
+    mr: 'मागील 30 दिवसांत पूर्ण ट्रिप: {count} (पुन्हा येणारे ग्राहकही मोजले जातात)',
+    hi: 'पिछले 30 दिनों में पूरी ट्रिप: {count} (दोबारा आने वाले ग्राहक भी गिने जाते हैं)',
+  },
+  bdSpotlightTitle: {
+    en: 'AI Recommended Top-2 Spotlight',
+    mr: 'AI शिफारस टॉप-2 स्पॉटलाइट',
+    hi: 'AI सिफ़ारिश टॉप-2 स्पॉटलाइट',
+  },
+  bdSpotlightReady: {
+    en: 'Eligible for Top-2 Spotlight',
+    mr: 'टॉप-2 स्पॉटलाइटसाठी पात्र',
+    hi: 'टॉप-2 स्पॉटलाइट के लिए योग्य',
+  },
+  bdPoolTitle: {
+    en: 'Travel Agency Bulk Pool',
+    mr: 'ट्रॅव्हल एजन्सी बल्क पूल',
+    hi: 'ट्रैवल एजेंसी बल्क पूल',
+  },
+  bdPoolReady: {
+    en: 'Ready for agency bookings. Completion rate: {rate}%',
+    mr: 'एजन्सी बुकिंगसाठी तयार. पूर्णता दर: {rate}%',
+    hi: 'एजेंसी बुकिंग के लिए तैयार। पूर्णता दर: {rate}%',
+  },
+  bdStillNeeded: {
+    en: 'Still needed: {needs}',
+    mr: 'अजून हवे: {needs}',
+    hi: 'अभी चाहिए: {needs}',
+  },
+  bdGapVerification: {
+    en: 'Admin verification',
+    mr: 'अॅडमिन सत्यापन',
+    hi: 'एडमिन सत्यापन',
+  },
+  bdGapRating: {
+    en: 'customer rating of {rating}★ or higher',
+    mr: '{rating}★ किंवा अधिक ग्राहक रेटिंग',
+    hi: '{rating}★ या अधिक ग्राहक रेटिंग',
+  },
+  bdGapCustomers: {
+    en: 'a completed trip with your first customer',
+    mr: 'पहिल्या ग्राहकासोबत पूर्ण ट्रिप',
+    hi: 'पहले ग्राहक के साथ पूरी ट्रिप',
+  },
+  bdGapAvailability: {
+    en: 'availability turned on',
+    mr: 'उपलब्धता चालू करा',
+    hi: 'उपलब्धता चालू करें',
+  },
+  bdGapScore: {
+    en: 'more completed trips to raise your AI rank',
+    mr: 'AI रँक वाढवण्यासाठी आणखी पूर्ण ट्रिप',
+    hi: 'AI रैंक बढ़ाने के लिए और पूरी ट्रिप',
+  },
+  bdGapReliability: {
+    en: 'completion rate {rate}% → {required}%',
+    mr: 'पूर्णता दर {rate}% → {required}%',
+    hi: 'पूर्णता दर {rate}% → {required}%',
+  },
 };
 
 export type TranslationKey = keyof typeof translations & string;

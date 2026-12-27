@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, StyleSheet, Text, TouchableOpacity, Platform, TextInput } from 'react-native';
 import { KeyboardAvoidingContainer, KeyboardAwareScrollView } from '../../components/KeyboardAwareScrollView';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -41,7 +41,7 @@ import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { useKeyboardHeight } from '../../hooks/useKeyboardHeight';
 import { getAuth } from '@react-native-firebase/auth';
-import { CustomerService } from '../../services/customerService';
+import { UserPrivateService } from '../../services/userPrivateService';
 import { SavedGarageCar, garageVehicleTypeToBooking } from '../../utils/customerTrustUtils';
 import {
   CAR_SIZE_OPTIONS,
@@ -84,7 +84,12 @@ export const TripRequirements = ({ route, navigation }: any) => {
   const [stops, setStops] = useState<Array<{ id: string; location?: TripLocation }>>([]);
   const [destinationPlace, setDestinationPlace] = useState<TripLocation | undefined>(undefined);
   const [isMultiDay, setIsMultiDay] = useState(false);
-  const [date, setDate] = useState<Date | null>(null);
+  // Rebook shortcut: YYYY-MM-DD from a quick date chip, read as a local calendar day.
+  const [date, setDate] = useState<Date | null>(() => {
+    const [y, m, d] = String(route.params?.rebook?.dateIso ?? '').split('-').map(Number);
+    return y && m && d ? new Date(y, m - 1, d) : null;
+  });
+  const rebookDefaultsPending = useRef(Boolean(route.params?.rebook));
   const [endDate, setEndDate] = useState<Date | null>(null);
 
   const [time, setTime] = useState<Date | null>(null);
@@ -143,10 +148,20 @@ export const TripRequirements = ({ route, navigation }: any) => {
   useEffect(() => {
     const loadDefaults = async () => {
       const uid = getAuth().currentUser?.uid;
-      const profile = uid ? await CustomerService.getCustomerProfile(uid) : null;
-      if (!profile) return;
-      setGarage(profile.savedCars ?? []);
-      setDefaultPickupArea(profile.defaultPickupArea ?? '');
+      const saved = uid ? await UserPrivateService.getPrivateGarage(uid).catch(() => null) : null;
+      if (!saved) return;
+      setGarage(saved.savedCars);
+      setDefaultPickupArea(saved.defaultPickupArea);
+      if (!rebookDefaultsPending.current) return;
+      // The default car is listed first. Its pickup is applied below, never over a chosen one.
+      const [car] = saved.savedCars;
+      if (car) selectGarageCar(car);
+      rebookDefaultsPending.current = false;
+      const area = car?.defaultPickupArea || saved.defaultPickupArea;
+      if (area) {
+        setPickup((prev) => prev ?? manualLocation(area));
+        setPickupPrefillCount((n) => n + 1);
+      }
     };
     loadDefaults();
     return navigation.addListener('focus', loadDefaults);
@@ -256,7 +271,7 @@ export const TripRequirements = ({ route, navigation }: any) => {
     setVehicleType(garageVehicleTypeToBooking(car.vehicleType));
     setTransmission(car.transmission);
     // Never replace a pickup the customer already chose.
-    if (car.defaultPickupArea && !pickup) prefillPickup(car.defaultPickupArea);
+    if (car.defaultPickupArea && !pickup && !rebookDefaultsPending.current) prefillPickup(car.defaultPickupArea);
   };
   const selectCarModel = (id: string) => {
     const car = findCarModelById(id);

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { appAlert } from '../utils/appDialog';
 import { useLanguage } from '../context/LanguageContext';
-import { CustomerService } from '../services/customerService';
+import { UserPrivateService } from '../services/userPrivateService';
 import { MAX_DEFAULT_PICKUP_AREA_LENGTH } from '../utils/customerTrustUtils';
 import { AppCard } from './AppCard';
 import { FormInput } from './FormInput';
@@ -25,7 +25,7 @@ export const BookingDefaultsCard: React.FC<BookingDefaultsCardProps> = ({ uid, d
   const handleSave = async () => {
     setSaving(true);
     try {
-      await CustomerService.saveDefaultPickupArea(uid, clean);
+      await UserPrivateService.savePrivateGarage(uid, { defaultPickupArea: clean });
       onSaved(clean);
       appAlert(t('success'), t('dpSaved'), undefined, { variant: 'success' });
     } catch {

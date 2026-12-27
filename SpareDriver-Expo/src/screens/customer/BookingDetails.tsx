@@ -71,12 +71,14 @@ import {
   resolveEscrowTerms,
   resolveBookingDepositBreakdown,
 } from '../../utils/pricingUtils';
-import { calculateCancellationRefundBreakdown } from '../../utils/bookingStateMachine';
+import { MAX_REPLACEMENT_ATTEMPTS, calculateCancellationRefundBreakdown } from '../../utils/bookingStateMachine';
+import { buildPriorityBackupSearchParams, buildSearchParamsFromBooking } from '../../utils/retentionAndLoyaltyUtils';
+import { InAppProtectionNote } from '../../components/InAppProtectionNote';
 import { isValidCoordinate, manualLocation, mapsUrlFor } from '../../utils/locationUtils';
 import { doc, getFirestore, onSnapshot } from '@react-native-firebase/firestore';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { isBookingExpired, isBookingOverdueInProgress } from '../../utils/bookingLifecycleUtils';
+import { isActiveBooking, isBookingExpired, isBookingOverdueInProgress } from '../../utils/bookingLifecycleUtils';
 import { formatCarModelWithTransmission } from '../../utils/indianCarModels';
 import { canEndTripToday, canStartTripToday } from '../../utils/tripDateGateUtils';
 import { canRequestTripExtension, getEffectiveBookingPricing, resolveBookingStartEndIso } from '../../utils/tripExtensionUtils';
@@ -792,6 +794,8 @@ export const BookingDetails = ({ route, navigation }: any) => {
       booking.transmission ? t(booking.transmission === 'automatic' ? 'autoTransmission' : 'manualTransmission') : ''
     ) ?? (booking.vehicleType ? t(getVehicleLabelKey(booking.vehicleType)) : '');
 
+  const backupSearchParams = buildPriorityBackupSearchParams(booking, privateTrip, MAX_REPLACEMENT_ATTEMPTS);
+
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <ScrollView
@@ -907,6 +911,36 @@ export const BookingDetails = ({ route, navigation }: any) => {
           ) : null}
         </AppCard>
 
+        {/* DRIVER CANCELLED: PRIORITY BACKUP DRIVER */}
+        {backupSearchParams && (
+          <AppCard variant="elevated" padding="md" style={styles.cardGap} testID="priority-backup-card">
+            <View style={styles.actionHeader}>
+              <IconBadge icon={RefreshCw} tone="warning" size="md" />
+              <View style={styles.flex1}>
+                <Text style={[styles.actionTitle, { color: colors.textPrimary }]}>{t('backupTitle')}</Text>
+                <Text style={[styles.actionBody, { color: colors.textSecondary }]}>{t('backupCancelledBody')}</Text>
+              </View>
+            </View>
+            <PrimaryButton
+              title={t('backupCta')}
+              icon={RefreshCw}
+              onPress={() => navigation.navigate('AvailableDrivers', { searchParams: backupSearchParams })}
+              fullWidth
+              testID="find-priority-backup-btn"
+            />
+          </AppCard>
+        )}
+
+        {/* IN-APP PROTECTION REMINDER & BACKUP ASSURANCE */}
+        {isActiveBooking(booking) && (
+          <View style={styles.cardGap}>
+            <InAppProtectionNote />
+            {booking.status === 'accepted' ? (
+              <Text style={[styles.otpNote, { color: colors.textSecondary }]}>{t('backupAssurance')}</Text>
+            ) : null}
+          </View>
+        )}
+
         {/* START-TRIP HANDOVER PIN (customer only, never shown to the driver) */}
         {shouldShowCustomerStartOtp(booking) && (
           <AppCard variant="elevated" padding="md" style={styles.cardGap} testID="customer-start-otp-card">
@@ -1005,6 +1039,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
               platformFee={feeAmt}
               totalDeposit={depositAmt}
               balanceToDriver={collectRemaining}
+              loyaltyFeeWaived={booking.platformFeeWaived === true}
             />
 
             <TouchableOpacity
@@ -1597,47 +1632,9 @@ export const BookingDetails = ({ route, navigation }: any) => {
                   await BookingService.updateStatus(booking.id, 'cancelled_by_customer');
                 } catch {}
               }
-              const startIso = booking.startDate || '';
-              const endIso = booking.endDate || startIso;
-              const formattedStart = /^\d{4}-\d{2}-\d{2}$/.test(booking.date || '')
-                ? formatIsoToDisplay(booking.date)
-                : booking.date || (startIso ? formatIsoToDisplay(startIso) : '');
-              const formattedEnd = /^\d{4}-\d{2}-\d{2}$/.test(endIso)
-                ? formatIsoToDisplay(endIso)
-                : endIso;
-              navigation.navigate('AvailableDrivers', {
-                searchParams: {
-                  date: formattedStart,
-                  startDate: startIso || booking.date,
-                  endDate: formattedEnd || formattedStart,
-                  isMultiDay: booking.isMultiDay,
-                  daysCount: booking.daysCount,
-                  time: booking.startTime,
-                  duration: String(booking.durationHours || 8),
-                  tripType: booking.tripType || 'local',
-                  tripDirection: booking.tripDirection || 'round_trip',
-                  vehicleType: booking.vehicleType || 'sedan',
-                  transmission: booking.transmission || 'manual',
-                  carModel: booking.carModel,
-                  carRegistrationNumber: booking.carRegistrationNumber,
-                  foodArrangement: booking.foodArrangement,
-                  destination: booking.destination,
-                  location: booking.pickupArea || booking.pickupLocation,
-                  pickup:
-                    privateTrip?.pickup ||
-                    (booking.pickupArea || booking.pickupLocation
-                      ? {
-                          area: booking.pickupArea || booking.pickupLocation,
-                          address: booking.pickupLocation,
-                        }
-                      : undefined),
-                  destinationPlace: privateTrip?.destination,
-                  stops: privateTrip?.stops,
-                  bookingMode: booking.bookingMode || 'self',
-                  guardianDetails: booking.guardianDetails,
-                  carDropDetails: booking.carDropDetails,
-                },
-              });
+              const searchParams = buildSearchParamsFromBooking(booking, privateTrip);
+              if (searchParams) navigation.navigate('AvailableDrivers', { searchParams });
+              else navigation.navigate('TripRequirements');
             }}
           />
         )}
@@ -1683,16 +1680,6 @@ export const BookingDetails = ({ route, navigation }: any) => {
           <AppCard variant="outlined" padding="md" style={[styles.cardGap, { backgroundColor: colors.warningSoft, borderColor: colors.warning }]}>
             <Text style={[styles.actionBody, { color: colors.textPrimary }]}>{t('penaltyFrozenNotice')}</Text>
           </AppCard>
-        )}
-
-        {booking.status === 'cancelled_by_driver' && (
-          <PrimaryButton
-            title={t('findReplacement')}
-            icon={RefreshCw}
-            onPress={() => navigation.navigate('ReplacementDriverDiscovery', { originalBooking: booking })}
-            fullWidth
-            style={styles.cardGap}
-          />
         )}
 
         <PrimaryButton title={t('reportUser')} icon={UserX} variant="ghost" onPress={handleReport} fullWidth />

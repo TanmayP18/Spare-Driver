@@ -129,6 +129,6 @@ describe('selectCreditsToPublish', () => {
   });
 
   test('a customer needs at most two', () => {
-    expect(selectCreditsToPublish('customer_1', 'customer', trips(6), [])).toHaveLength(2);
+    expect(selectCreditsToPublish('customer_1', 'customer', trips(6), [])).toHaveLength(5);
   });
 });

@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Car, Plus } from 'lucide-react-native';
 import { useAppTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
-import { CustomerService } from '../services/customerService';
+import { UserPrivateService } from '../services/userPrivateService';
 import { theme } from '../theme';
 import { appAlert } from '../utils/appDialog';
 import {
@@ -59,7 +59,7 @@ export const MyGarageSection: React.FC<MyGarageSectionProps> = ({ uid, cars, onC
     if (saving) return false;
     setSaving(true);
     try {
-      await CustomerService.saveGarage(uid, next);
+      await UserPrivateService.savePrivateGarage(uid, { savedCars: next });
       onChange(next);
       return true;
     } catch {

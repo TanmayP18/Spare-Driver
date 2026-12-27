@@ -512,4 +512,37 @@ describe('Booking Request Critical Bug Fix & Flow Verification', () => {
       expect(isSubmittingRef.current).toBe(false);
     });
   });
+
+  describe('5th-trip loyalty waiver', () => {
+    const seedCompletedTrips = (count: number) => {
+      for (let i = 0; i < count; i += 1) {
+        mockDocsMap.set(`done_${i}`, { id: `done_${i}`, customerId: 'customer_uid_100', driverId: 'drv_old', status: 'completed', date: '1 Jan 2026' });
+      }
+    };
+    const send = (extra: Partial<Booking> = {}) =>
+      BookingService.createBookingRequest({
+        customerId: 'customer_uid_100',
+        driverId: 'drv_loyal',
+        date: '25 Dec 2030',
+        startTime: '09:00 AM',
+        durationHours: 8,
+        pickupLocation: 'Shahupuri',
+        tripType: 'local',
+        rateCardSnapshot: DEFAULT_STANDARD_RATE_CARD,
+        ...extra,
+      } as Omit<Booking, 'id' | 'status'>);
+
+    test('stores the waiver on the 5th booking even when the screen did not claim it', async () => {
+      seedCompletedTrips(4);
+      expect(await send()).toMatchObject({ platformFeeWaived: true, loyaltyWaiverReason: 'fifth_trip_milestone' });
+    });
+
+    test('stores no waiver fields on other trips and rejects an outdated claim', async () => {
+      seedCompletedTrips(5);
+      const booking = await send();
+      expect(booking.platformFeeWaived).toBeUndefined();
+      expect(mockDocsMap.get(booking.id)).not.toHaveProperty('platformFeeWaived');
+      await expect(send({ driverId: 'drv_two', platformFeeWaived: true })).rejects.toMatchObject({ code: 'loyalty_changed' });
+    });
+  });
 });

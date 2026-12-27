@@ -11,7 +11,7 @@ import { OutstationEligibility } from '../utils/outstationGateUtils';
 import { AppCard } from './AppCard';
 import { IconBadge } from './IconBadge';
 import { OutstationClearedBadge } from './OutstationClearedBadge';
-import { outstationProgressText } from './OutstationUnlockCard';
+import { outstationProgressText } from '../utils/outstationProgressText';
 
 /** Admin card: a driver's Outstation progress and the veteran override switch. */
 export const OutstationFastTrackCard: React.FC<{ driverId: string }> = ({ driverId }) => {

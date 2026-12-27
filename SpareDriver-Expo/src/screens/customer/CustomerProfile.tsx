@@ -16,7 +16,8 @@ import { useAppTheme } from '../../context/ThemeContext';
 
 import { getAuth } from '@react-native-firebase/auth';
 import { CustomerService } from '../../services/customerService';
-import { CustomerProfile as CustomerProfileType, CustomerReputationSummary } from '../../types';
+import { CustomerProfile as CustomerProfileType, CustomerReputationSummary, PrivateGarage } from '../../types';
+import { UserPrivateService } from '../../services/userPrivateService';
 import { TwoWayReviewService } from '../../services/twoWayReviewService';
 import { TrustedContactsModal } from '../../components/TrustedContactsModal';
 import { EmergencyContactCard } from '../../components/EmergencyContactCard';
@@ -35,6 +36,7 @@ const TAB_BAR_CLEARANCE = 96;
 
 export const CustomerProfile = ({ navigation }: any) => {
   const [profile, setProfile] = useState<CustomerProfileType | null>(null);
+  const [garage, setGarage] = useState<PrivateGarage | null>(null);
   const { t } = useLanguage();
   const { colors } = useAppTheme();
   const insets = useSafeAreaInsets();
@@ -61,6 +63,10 @@ export const CustomerProfile = ({ navigation }: any) => {
       const auth = getAuth();
       const uid = auth.currentUser?.uid;
       if (uid) {
+        // Shown only once loaded, so an edit can never overwrite cars that failed to load.
+        UserPrivateService.getPrivateGarage(uid)
+          .then(setGarage)
+          .catch(e => console.warn('Garage not loaded:', e));
         const [data, rep, trips] = await Promise.all([
           CustomerService.getCustomerProfile(uid),
           TwoWayReviewService.getCustomerReputationSummary(uid),
@@ -181,21 +187,25 @@ export const CustomerProfile = ({ navigation }: any) => {
           <Text style={[styles.groupLabel, { color: colors.textSecondary }]}>{t('ctSectionTitle')}</Text>
           <AccountTrustCard profile={profile} reputation={myRating} />
 
-          {/* MY GARAGE */}
-          <Text style={[styles.groupLabel, { color: colors.textSecondary }]}>{t('garageTitle')}</Text>
-          <MyGarageSection
-            uid={profile.id}
-            cars={profile.savedCars ?? []}
-            onChange={savedCars => setProfile(prev => (prev ? { ...prev, savedCars } : prev))}
-          />
+          {garage ? (
+            <>
+              {/* MY GARAGE */}
+              <Text style={[styles.groupLabel, { color: colors.textSecondary }]}>{t('garageTitle')}</Text>
+              <MyGarageSection
+                uid={profile.id}
+                cars={garage.savedCars}
+                onChange={savedCars => setGarage(prev => (prev ? { ...prev, savedCars } : prev))}
+              />
 
-          {/* BOOKING DEFAULTS */}
-          <Text style={[styles.groupLabel, { color: colors.textSecondary }]}>{t('dpSectionTitle')}</Text>
-          <BookingDefaultsCard
-            uid={profile.id}
-            defaultPickupArea={profile.defaultPickupArea ?? ''}
-            onSaved={defaultPickupArea => setProfile(prev => (prev ? { ...prev, defaultPickupArea } : prev))}
-          />
+              {/* BOOKING DEFAULTS */}
+              <Text style={[styles.groupLabel, { color: colors.textSecondary }]}>{t('dpSectionTitle')}</Text>
+              <BookingDefaultsCard
+                uid={profile.id}
+                defaultPickupArea={garage.defaultPickupArea}
+                onSaved={defaultPickupArea => setGarage(prev => (prev ? { ...prev, defaultPickupArea } : prev))}
+              />
+            </>
+          ) : null}
         </>
       ) : null}
 

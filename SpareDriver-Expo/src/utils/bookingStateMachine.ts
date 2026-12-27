@@ -310,12 +310,14 @@ function replaceInHistory(history: PriceOffer[], updated: PriceOffer): PriceOffe
 }
 
 function buildEscrowPendingFields(
-  b: Pick<Booking, 'rateCardSnapshot'>,
+  b: Pick<Booking, 'rateCardSnapshot' | 'platformFeeWaived'>,
   agreedPrice: number,
   nowIso: string
 ) {
   const terms = resolveEscrowTerms(b.rateCardSnapshot ?? DEFAULT_STANDARD_RATE_CARD);
-  const deposit = calculateConfirmationDepositBreakdown(agreedPrice);
+  const deposit = calculateConfirmationDepositBreakdown(agreedPrice, {
+    platformFeeWaived: b.platformFeeWaived === true,
+  });
   const nowMs = Date.parse(nowIso);
   const baseMs = isNaN(nowMs) ? Date.now() : nowMs;
   const paymentDeadlineAt = new Date(

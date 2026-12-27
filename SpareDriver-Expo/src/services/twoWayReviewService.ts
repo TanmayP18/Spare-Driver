@@ -256,7 +256,11 @@ export const TwoWayReviewService = {
     }
   },
 
-  getCustomerAvoidedByDriverIds: async (customerId: string): Promise<Set<string>> => {
+  /** With `strict`, a failed read throws instead of looking like "nobody avoids this customer". */
+  getCustomerAvoidedByDriverIds: async (
+    customerId: string,
+    options: { strict?: boolean } = {}
+  ): Promise<Set<string>> => {
     if (!customerId) return new Set();
     try {
       const db = getFirestore();
@@ -264,7 +268,8 @@ export const TwoWayReviewService = {
         query(collection(db, 'driver_avoid_pairs'), where('customerId', '==', customerId))
       );
       return new Set(snap.docs.map((d) => String(d.data()?.driverId || '')).filter(Boolean));
-    } catch {
+    } catch (e) {
+      if (options.strict) throw e;
       return new Set();
     }
   },

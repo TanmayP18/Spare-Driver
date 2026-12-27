@@ -37,11 +37,15 @@ export interface RecommendableDriver {
   distanceKm?: number;
   /** V2 Sprint 4 anti-fraud: distinct eligible unique customers completed. */
   uniqueCustomerCount?: number | null;
+  /** All completed trips in the last 30 days, repeat trips with returning customers included. */
+  recentTripsLast30Days?: number | null;
 }
 
 export const AI_WEIGHTS = { trips: 35, rating: 25, reputation: 20, verified: 12, proximity: 8 };
 export const AI_MAX_RECOMMENDED = 2;
 export const AI_MIN_SCORE = 45;
+export const AI_MIN_RATING = 4.0;
+export const AI_MIN_UNIQUE_CUSTOMERS = 1;
 const TRIPS_SATURATION = 100;
 const DEFAULT_RADIUS_KM = 10;
 
@@ -69,11 +73,11 @@ export function isEligibleForAiBadge(driver: RecommendableDriver): boolean {
   if (
     driver.uniqueCustomerCount !== undefined &&
     driver.uniqueCustomerCount !== null &&
-    num(driver.uniqueCustomerCount) < 1
+    num(driver.uniqueCustomerCount) < AI_MIN_UNIQUE_CUSTOMERS
   ) {
     return false;
   }
-  return isVerified(driver) && num(driver.completedTrips) >= 1 && realRating(driver) >= 4.0;
+  return isVerified(driver) && num(driver.completedTrips) >= 1 && realRating(driver) >= AI_MIN_RATING;
 }
 
 function buildReason(driver: RecommendableDriver): { reasonKey: string; reasonParams?: Record<string, string | number> } {
@@ -96,7 +100,9 @@ export function computeDriverRecommendation(
 
   const tripsPts = AI_WEIGHTS.trips * clamp01(Math.log1p(trips) / Math.log1p(TRIPS_SATURATION));
   const ratingPts = AI_WEIGHTS.rating * clamp01((smoothedRating(realRating(d), d.reviewCount) - 3) / 2);
-  const reputation = computeReputation(buildReputationInput(d)).score;
+  const reputation = computeReputation(
+    buildReputationInput(d, { recentCompletedLast30Days: num(d.recentTripsLast30Days) })
+  ).score;
   const reputationPts = AI_WEIGHTS.reputation * (reputation / 100);
   const verifiedPts = isVerified(d) ? AI_WEIGHTS.verified : 0;
   const hasDistance = typeof d.distanceKm === 'number' && Number.isFinite(d.distanceKm);

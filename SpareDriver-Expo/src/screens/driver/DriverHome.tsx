@@ -24,7 +24,8 @@ import { DriverService } from '../../services/driverService';
 import { OutstationGateService } from '../../services/outstationGateService';
 import { OutstationEligibility, isOutstationBookingType } from '../../utils/outstationGateUtils';
 import { getAdminMinRates } from '../../utils/rateCardUtils';
-import { OutstationUnlockCard } from '../../components/OutstationUnlockCard';
+import { evaluateDriverBoostStatus } from '../../utils/driverBoostUtils';
+import { DriverBoostCard } from '../../components/DriverBoostCard';
 import { getRatingLabel } from '../../utils/driverReviewRatings';
 import { formatCurrency } from '../../utils/pricingUtils';
 import { Booking, DriverSummary } from '../../types';
@@ -57,6 +58,7 @@ export const DriverHome = ({ navigation }: any) => {
     reliabilityScore: 100,
     cancelledByDriver: 0,
     recentCompletedLast30Days: 0,
+    uniqueCustomerCount: 0,
   });
   const [outstationGate, setOutstationGate] = useState<OutstationEligibility | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -243,10 +245,19 @@ export const DriverHome = ({ navigation }: any) => {
       {profile ? <ReputationCard reputation={computeReputation(buildReputationInput(profile, metrics))} /> : null}
 
       {outstationGate ? (
-        <OutstationUnlockCard
-          eligibility={outstationGate}
+        <DriverBoostCard
+          outstation={outstationGate}
+          status={evaluateDriverBoostStatus({
+            driver: { ...profile, completedTrips: Math.max(profile.completedTrips || 0, metrics.completedTrips) },
+            outstationEligibility: outstationGate,
+            ratingSummary: { averageRating: profile.avgRating, uniqueReviewCount: profile.reviewCount },
+            completionRatePercent: metrics.completionRate,
+            recentTripsLast30Days: metrics.recentCompletedLast30Days,
+            // Every counted review comes from a different customer.
+            uniqueCustomerCount: Math.max(metrics.uniqueCustomerCount, profile.reviewCount || 0),
+          })}
           minOutstationRate={getAdminMinRates(rateCard).outstation}
-          style={styles.outstationCard}
+          style={styles.boostCard}
         />
       ) : null}
 
@@ -418,7 +429,7 @@ export const DriverHome = ({ navigation }: any) => {
 };
 
 const styles = StyleSheet.create({
-  outstationCard: { marginTop: theme.spacing.md },
+  boostCard: { marginTop: theme.spacing.md },
   container: { flex: 1 },
   content: { paddingHorizontal: theme.spacing.md, paddingBottom: 96 },
   header: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md, marginBottom: theme.spacing.lg },

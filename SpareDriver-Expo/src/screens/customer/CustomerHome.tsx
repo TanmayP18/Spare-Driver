@@ -22,6 +22,11 @@ import { IconBadge } from '../../components/IconBadge';
 import { BookingCard } from '../../components/BookingCard';
 import { CustomerService } from '../../services/customerService';
 import { BookingService } from '../../services/bookingService';
+import { CustomerRetention, CustomerRetentionService } from '../../services/customerRetentionService';
+import { LoyaltyProgressNote } from '../../components/LoyaltyProgressNote';
+import { ProtectedBookingStrip } from '../../components/ProtectedBookingStrip';
+import { RebookDriverCard } from '../../components/RebookDriverCard';
+import { filterVisibleDriversExcludingAvoided } from '../../utils/preferredDriversUtils';
 import { getRatingLabel } from '../../utils/driverReviewRatings';
 import { Booking } from '../../types';
 import { useAppTheme } from '../../context/ThemeContext';
@@ -34,6 +39,7 @@ export const CustomerHome = ({ navigation }: any) => {
   const [name, setName] = useState('');
   const [myDrivers, setMyDrivers] = useState<any[]>([]);
   const [activeBookings, setActiveBookings] = useState<Booking[]>([]);
+  const [retention, setRetention] = useState<CustomerRetention | null>(null);
   const { colors, isDark } = useAppTheme();
   const { t } = useLanguage();
   const insets = useSafeAreaInsets();
@@ -43,6 +49,9 @@ export const CustomerHome = ({ navigation }: any) => {
       const auth = getAuth();
       const uid = auth.currentUser?.uid;
       if (uid) {
+        CustomerRetentionService.load(uid)
+          .then(setRetention)
+          .catch(e => console.warn('Loyalty and rebook data not loaded:', e));
         const profile = await CustomerService.getCustomerProfile(uid);
         if (profile) setName(profile.name);
 
@@ -57,6 +66,9 @@ export const CustomerHome = ({ navigation }: any) => {
     fetchProfileAndData();
     return unsub;
   }, [navigation]);
+
+  const rebook = retention?.rebook ?? null;
+  const visibleDrivers = filterVisibleDriversExcludingAvoided(myDrivers, retention?.avoidedDriverIds);
 
   const firstName = name.trim().split(/\s+/)[0] || t('customerLabel');
 
@@ -136,6 +148,21 @@ export const CustomerHome = ({ navigation }: any) => {
           />
         </View>
 
+        {retention ? <LoyaltyProgressNote loyalty={retention.loyalty} style={styles.loyalty} /> : null}
+
+        {/* REBOOK MY DRIVER */}
+        {rebook ? (
+          <View style={styles.section}>
+            <SectionHeader title={t('rebookTitle')} />
+            <RebookDriverCard
+              offer={rebook}
+              onRebook={dateIso =>
+                navigation.navigate('TripRequirements', { preselectedDriver: rebook.driver, rebook: { dateIso } })
+              }
+            />
+          </View>
+        ) : null}
+
         {/* ACTIVE TRIPS */}
         <View style={styles.section}>
           <SectionHeader title={t('activeBookings')} />
@@ -175,13 +202,13 @@ export const CustomerHome = ({ navigation }: any) => {
         {/* MY DRIVERS */}
         <View style={styles.section}>
           <SectionHeader title={t('myDrivers')} />
-          {myDrivers.length === 0 ? (
+          {visibleDrivers.length === 0 ? (
             <AppCard variant="outlined" padding="lg" style={styles.emptyCard}>
               <IconBadge icon={Users} tone="neutral" size="lg" />
               <Text style={[styles.emptyText, { color: colors.textSecondary }]}>{t('noDriversYet')}</Text>
             </AppCard>
           ) : (
-            myDrivers.map((driver: any) => (
+            visibleDrivers.map((driver: any) => (
               <AppCard
                 key={driver.id}
                 padding="md"
@@ -225,6 +252,8 @@ export const CustomerHome = ({ navigation }: any) => {
             ))
           )}
         </View>
+
+        <ProtectedBookingStrip />
       </ScrollView>
     </SafeAreaView>
   );
@@ -302,6 +331,9 @@ const styles = StyleSheet.create({
     ...theme.typography.small,
     marginLeft: 5,
     flexShrink: 1,
+  },
+  loyalty: {
+    marginBottom: theme.spacing.lg,
   },
   section: {
     marginBottom: theme.spacing.lg,

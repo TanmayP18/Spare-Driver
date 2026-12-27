@@ -32,6 +32,7 @@ import { useLiveRateCard } from '../../hooks/useLiveRateCard';
 import { PreferredDriversService } from '../../services/preferredDriversService';
 import { PreferredDriverHeart } from '../../components/PreferredDriverHeart';
 import { DriverSkillBadgesRow } from '../../components/DriverSkillBadgesRow';
+import { TrustPassportChip } from '../../components/DriverTrustPassportModal';
 import { OutstationClearedBadge } from '../../components/OutstationClearedBadge';
 import { OutstationGateService } from '../../services/outstationGateService';
 import { isNonSmokerBadgeSuspended } from '../../utils/driverSkillBadgesUtils';
@@ -242,6 +243,7 @@ export const DriverProfile = ({ route, navigation }: any) => {
             <TierPill tier={reputationTier} />
             {driver.outstationCleared ? <OutstationClearedBadge /> : null}
             {aiRec.isAiRecommended && <AiRecommendedPill />}
+            <TrustPassportChip driverId={driver.id} driverName={driver.name} />
           </View>
           <View style={{ marginTop: theme.spacing.sm, width: '100%' }}>
             <DriverSkillBadgesRow

@@ -1,7 +1,7 @@
 import { collection, doc, getDocs, getFirestore, query, setDoc, where } from '@react-native-firebase/firestore';
 import { Booking } from '../types';
 import { OUTSTATION_MIN_LOCAL_TRIPS, isEligibleLocalTrip } from '../utils/outstationGateUtils';
-import { TRUSTED_REGULAR_MIN_TRIPS } from '../utils/customerTrustUtils';
+import { LOYAL_RIDER_MIN_COMPLETED_TRIPS } from '../utils/retentionAndLoyaltyUtils';
 import { isSelfBooking } from '../utils/twoWayReviewUtils';
 
 /**
@@ -45,7 +45,7 @@ export function selectCreditsToPublish(
   );
   if (role === 'customer') {
     return open
-      .slice(0, Math.max(0, TRUSTED_REGULAR_MIN_TRIPS - existing.length))
+      .slice(0, Math.max(0, LOYAL_RIDER_MIN_COMPLETED_TRIPS - existing.length))
       .map((b) => ({ bookingId: b.id, countsAsLocal: false }));
   }
   const missingLocal = OUTSTATION_MIN_LOCAL_TRIPS - existing.filter((c) => c.countsAsLocal).length;

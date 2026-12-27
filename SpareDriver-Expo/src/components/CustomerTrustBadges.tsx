@@ -1,11 +1,12 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { Award, BadgeCheck, LucideIcon, Smartphone } from 'lucide-react-native';
+import { Award, BadgeCheck, Crown, LucideIcon, Smartphone } from 'lucide-react-native';
 import { useAppTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
 import { theme } from '../theme';
 import { CustomerReputationSummary } from '../types';
 import { CustomerTrustBadge, evaluateCustomerTrustTiers } from '../utils/customerTrustUtils';
+import { evaluateCustomerLoyalty } from '../utils/retentionAndLoyaltyUtils';
 import { IconBadgeTone, resolveTone } from './IconBadge';
 
 export const TRUST_BADGE_META: Record<CustomerTrustBadge, { labelKey: string; icon: LucideIcon; tone: IconBadgeTone }> = {
@@ -13,6 +14,8 @@ export const TRUST_BADGE_META: Record<CustomerTrustBadge, { labelKey: string; ic
   verified_owner: { labelKey: 'ctOwner', icon: BadgeCheck, tone: 'success' },
   trusted_regular: { labelKey: 'ctRegular', icon: Award, tone: 'warning' },
 };
+
+const LOYAL_RIDER_META = { labelKey: 'ctLoyalRider', icon: Crown, tone: 'success' as IconBadgeTone };
 
 interface CustomerTrustBadgesProps {
   customer?: { phoneVerified?: boolean; customerOwnerVerified?: boolean } | null;
@@ -29,14 +32,17 @@ export const CustomerTrustBadges: React.FC<CustomerTrustBadgesProps> = ({ custom
     completedTripsCount: reputation?.provenTripsCount,
     averageRating: reputation?.averageRating,
   });
-  if (earnedBadges.length === 0) return null;
+  const badges = [
+    ...earnedBadges.map((badge) => TRUST_BADGE_META[badge]),
+    ...(evaluateCustomerLoyalty(reputation?.provenTripsCount).isLoyalRider ? [LOYAL_RIDER_META] : []),
+  ];
+  if (badges.length === 0) return null;
   return (
     <View style={styles.row} testID="customer-trust-badges">
-      {earnedBadges.map((badge) => {
-        const { labelKey, icon: Icon, tone } = TRUST_BADGE_META[badge];
+      {badges.map(({ labelKey, icon: Icon, tone }) => {
         const { bg, fg } = resolveTone(colors, tone, false);
         return (
-          <View key={badge} style={[styles.pill, { backgroundColor: bg }]}>
+          <View key={labelKey} style={[styles.pill, { backgroundColor: bg }]}>
             <Icon size={12} color={fg} />
             <Text style={[styles.text, { color: fg }]}>{t(labelKey)}</Text>
           </View>

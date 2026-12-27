@@ -1,83 +1,22 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import React, { useEffect, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { getAuth } from '@react-native-firebase/auth';
 import { ShieldCheck } from 'lucide-react-native';
 import { theme } from '../../theme';
-import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { AccountTrustCard } from '../../components/AccountTrustCard';
-import { AppearanceCustomizationCard } from '../../components/AppearanceCustomizationCard';
-import { AppText as Text } from '../../components/AppText';
 import { BookingDefaultsCard } from '../../components/BookingDefaultsCard';
 import { EmergencyContactCard } from '../../components/EmergencyContactCard';
-import { KeyboardAvoidingContainer, KeyboardAwareScrollView } from '../../components/KeyboardAwareScrollView';
 import { MyGarageSection } from '../../components/MyGarageSection';
-import { NotificationPermissionRow } from '../../components/NotificationPermissionRow';
-import { PrimaryButton } from '../../components/PrimaryButton';
 import { ProfileActionList } from '../../components/ProfileActions';
 import { SectionHeader } from '../../components/SectionHeader';
+import { LoadState, SettingsPage, useLoaded } from '../../components/SettingsPage';
 import { TrustedContactsModal } from '../../components/TrustedContactsModal';
 import { CustomerService } from '../../services/customerService';
 import { TwoWayReviewService } from '../../services/twoWayReviewService';
 import { UserPrivateService } from '../../services/userPrivateService';
 import { CustomerProfile, CustomerReputationSummary, PrivateGarage } from '../../types';
 import { MAX_TRUSTED_CONTACTS, loadTrustedContacts } from '../../utils/safetyShareUtils';
-
-/** Scrolling body shared by the screens opened from the Profile hub. */
-const SettingsPage: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { colors } = useAppTheme();
-  const insets = useSafeAreaInsets();
-  return (
-    <KeyboardAvoidingContainer style={[styles.flex, { backgroundColor: colors.background }]}>
-      <KeyboardAwareScrollView
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + theme.spacing.xl }]}
-      >
-        {children}
-      </KeyboardAwareScrollView>
-    </KeyboardAvoidingContainer>
-  );
-};
-
-/** Loads once per visit. Data that failed to load is never editable, so a save cannot overwrite it. */
-function useLoaded<T>(load: (uid: string) => Promise<T | null>) {
-  const [data, setData] = useState<T | null>(null);
-  const [failed, setFailed] = useState(false);
-  const uid = getAuth().currentUser?.uid;
-
-  const reload = useCallback(async () => {
-    setFailed(false);
-    try {
-      const result = uid ? await load(uid) : null;
-      setData(result);
-      setFailed(!result);
-    } catch (e) {
-      console.warn('Settings not loaded:', e);
-      setFailed(true);
-    }
-    // `load` is a module-level function, so only the account can change.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [uid]);
-
-  useEffect(() => {
-    reload();
-  }, [reload]);
-
-  return { uid, data, setData, failed, reload };
-}
-
-const LoadState: React.FC<{ failed: boolean; onRetry: () => void }> = ({ failed, onRetry }) => {
-  const { colors } = useAppTheme();
-  const { t } = useLanguage();
-  if (!failed) return <ActivityIndicator color={colors.primary} style={styles.state} />;
-  return (
-    <View style={styles.state}>
-      <Text style={[styles.stateText, { color: colors.textSecondary }]}>{t('phLoadFailed')}</Text>
-      <PrimaryButton title={t('uxRetry')} variant="outline" size="sm" onPress={onRetry} />
-    </View>
-  );
-};
 
 const loadGarage = (uid: string): Promise<PrivateGarage | null> => UserPrivateService.getPrivateGarage(uid);
 
@@ -177,19 +116,6 @@ export const CustomerSafety = () => {
   );
 };
 
-/** Theme, language, font, text size and trip alerts. */
-export const CustomerAppearance = () => (
-  <SettingsPage>
-    <AppearanceCustomizationCard>
-      <NotificationPermissionRow />
-    </AppearanceCustomizationCard>
-  </SettingsPage>
-);
-
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  content: { padding: theme.spacing.md },
   section: { marginTop: theme.spacing.lg },
-  state: { alignItems: 'center', gap: theme.spacing.md, paddingVertical: theme.spacing.xxl },
-  stateText: { ...theme.typography.bodyMd, textAlign: 'center' },
 });

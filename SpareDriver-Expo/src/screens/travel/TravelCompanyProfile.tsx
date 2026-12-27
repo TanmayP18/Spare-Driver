@@ -1,18 +1,15 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { AppText as Text } from '../../components/AppText';
-import { BadgeCheck, Building2, Car, ChevronRight, Clock, Heart, LogOut, LucideIcon, Scale, XCircle } from 'lucide-react-native';
+import { BadgeCheck, Building2, ChevronRight, Clock, Heart, LogOut, LucideIcon, Palette, PhoneCall, Scale, XCircle } from 'lucide-react-native';
 import { AppCard } from '../../components/AppCard';
-import { AppearanceCustomizationCard } from '../../components/AppearanceCustomizationCard';
 import { FleetPartnerBadge } from '../../components/fleet/FleetPartnerBadge';
 import { Avatar } from '../../components/Avatar';
 import { BottomSheetModal } from '../../components/BottomSheetModal';
-import { EmergencyContactCard } from '../../components/EmergencyContactCard';
 import { FormInput } from '../../components/FormInput';
 import { IconBadge, IconBadgeTone, resolveTone } from '../../components/IconBadge';
 import { KeyboardAvoidingContainer, KeyboardAwareScrollView, SheetScrollView } from '../../components/KeyboardAwareScrollView';
 import { LegalTermsModal } from '../../components/LegalTermsModal';
-import { NotificationPermissionRow } from '../../components/NotificationPermissionRow';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { ProfileActionList } from '../../components/ProfileActions';
 import { ProfileIdentityHeader } from '../../components/ProfileIdentityHeader';
@@ -20,6 +17,7 @@ import { SectionHeader } from '../../components/SectionHeader';
 import { BusinessDocPicker } from '../../components/fleet/BusinessDocPicker';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { useAppearanceSummary } from '../../hooks/useAppearanceSummary';
 import { useTravelCompany } from '../../hooks/useTravelCompany';
 import { AuthService } from '../../services/authService';
 import { BookingService } from '../../services/bookingService';
@@ -50,6 +48,7 @@ interface ResubmitForm {
 export const TravelCompanyProfile = ({ navigation }: any) => {
   const { colors } = useAppTheme();
   const { t } = useLanguage();
+  const appearanceSummary = useAppearanceSummary();
   const company = useTravelCompany();
   const uid = company?.id;
   const [record, setRecord] = useState<TravelCompanyVerificationDoc | null>(null);
@@ -59,6 +58,7 @@ export const TravelCompanyProfile = ({ navigation }: any) => {
   const [trusted, setTrusted] = useState<DriverSummary[]>([]);
   const [tripStats, setTripStats] = useState<CustomerTripStats | null>(null);
   const [trustedOpen, setTrustedOpen] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const [termsOpen, setTermsOpen] = useState(false);
 
   const load = useCallback(() => {
@@ -180,67 +180,107 @@ export const TravelCompanyProfile = ({ navigation }: any) => {
           {status === 'approved' ? <FleetPartnerBadge booking={{ isTravelCompanyBooking: true }} style={styles.badge} /> : null}
         </ProfileIdentityHeader>
 
-        <AppCard variant="featured" padding="md" style={styles.gapTop}>
-          <View style={[styles.status, { backgroundColor: tone.bg }]} testID={`company-status-${status}`}>
-            <meta.icon size={20} color={tone.fg} />
-            <View style={styles.flex}>
-              <Text style={[styles.label, { color: tone.fg }]}>{meta.title}</Text>
-              <Text style={[styles.small, { color: tone.fg }]}>{meta.body}</Text>
+        {status === 'approved' ? null : (
+          <AppCard variant="featured" padding="md" style={styles.gapTop}>
+            <View style={[styles.status, { backgroundColor: tone.bg }]} testID={`company-status-${status}`}>
+              <meta.icon size={20} color={tone.fg} />
+              <View style={styles.flex}>
+                <Text style={[styles.label, { color: tone.fg }]}>{meta.title}</Text>
+                <Text style={[styles.small, { color: tone.fg }]}>{meta.body}</Text>
+              </View>
             </View>
-          </View>
-          {status === 'rejected' ? (
-            <PrimaryButton title={t('tcResubmitBtn')} fullWidth onPress={openResubmit} style={styles.gapTop} testID="company-resubmit" />
-          ) : null}
-        </AppCard>
+            {status === 'rejected' ? (
+              <PrimaryButton title={t('tcResubmitBtn')} fullWidth onPress={openResubmit} style={styles.gapTop} testID="company-resubmit" />
+            ) : null}
+          </AppCard>
+        )}
 
-        <SectionHeader title={t('tcDetailsTitle')} style={styles.section} />
-        <AppCard variant="elevated" padding="md">
-          {details.map(({ label, value }) => (
-            <View key={label} style={styles.detail}>
-              <Text style={[styles.small, { color: colors.textSecondary }]}>{label}</Text>
-              <Text style={[styles.detailValue, { color: colors.textPrimary }]}>{value || '-'}</Text>
-            </View>
-          ))}
-        </AppCard>
-
-        <SectionHeader title={t('profPreferences')} style={styles.section} />
-        <AppearanceCustomizationCard>
-          <NotificationPermissionRow />
-        </AppearanceCustomizationCard>
-
-        <SectionHeader title={t('ecSectionLabel')} style={styles.section} />
-        <EmergencyContactCard />
-
-        <SectionHeader title={t('c5b_account')} style={styles.section} />
+        <SectionHeader title={t('travelCompanyLabel')} style={styles.section} />
         <ProfileActionList
           actions={[
             {
-              key: 'garage',
-              icon: Car,
-              label: t('fgTitle'),
-              onPress: () => navigation.navigate('FleetGarage'),
+              key: 'verification',
+              icon: BadgeCheck,
+              tone: 'success',
+              label: t('tcVerificationRow'),
+              onPress:
+                status === 'rejected'
+                  ? openResubmit
+                  : () => appAlert(meta.title, meta.body, undefined, { variant: 'info' }),
+              badge: t(status === 'approved' ? 'verified' : status === 'rejected' ? 'tcRejectedShort' : 'pendingVerification'),
+              badgeActive: status === 'approved',
+              testID: 'company-row-verification',
+            },
+            {
+              key: 'details',
+              icon: Building2,
+              label: t('tcDetailsTitle'),
+              sub: [company.contactPersonName, company.cityArea].filter(Boolean).join(' · '),
+              onPress: () => setDetailsOpen(true),
+              testID: 'company-row-details',
             },
             {
               key: 'trusted',
               icon: Heart,
               tone: 'danger',
-              label: t('tcTrustedDrivers', { count: trusted.length }),
+              label: t('tcTrustedRow'),
               onPress: () => setTrustedOpen(true),
+              badge: String(trusted.length),
+              badgeActive: trusted.length > 0,
               testID: 'company-trusted-drivers',
+            },
+          ]}
+        />
+
+        <SectionHeader title={t('dpAccount')} style={styles.section} />
+        <ProfileActionList
+          actions={[
+            {
+              key: 'safety',
+              icon: PhoneCall,
+              tone: 'danger',
+              label: t('phSafetyRow'),
+              onPress: () => navigation.navigate('CustomerSafety'),
+              testID: 'company-row-safety',
+            },
+            {
+              key: 'appearance',
+              icon: Palette,
+              label: t('phAppearance'),
+              sub: appearanceSummary,
+              onPress: () => navigation.navigate('CompanyAppearance'),
+              testID: 'company-row-appearance',
             },
             {
               key: 'terms',
               icon: Scale,
               tone: 'info',
               label: t('profileTermsRowTitle'),
-              sub: t('profileTermsRowSub'),
               onPress: () => setTermsOpen(true),
+              testID: 'company-row-terms',
+            },
+            {
+              key: 'logout',
+              icon: LogOut,
+              tone: 'danger',
+              label: t('logout'),
+              onPress: logout,
+              testID: 'company-row-logout',
             },
           ]}
         />
-
-        <PrimaryButton title={t('logout')} variant="danger" icon={LogOut} fullWidth onPress={logout} style={styles.logout} />
       </KeyboardAwareScrollView>
+
+      <BottomSheetModal visible={detailsOpen} onClose={() => setDetailsOpen(false)} title={t('tcDetailsTitle')}>
+        <SheetScrollView>
+          {details.map(({ label, value }) => (
+            <View key={label} style={styles.detail}>
+              <Text style={[styles.small, { color: colors.textSecondary }]}>{label}</Text>
+              <Text style={[styles.detailValue, { color: colors.textPrimary }]}>{value || '-'}</Text>
+            </View>
+          ))}
+        </SheetScrollView>
+      </BottomSheetModal>
 
       <LegalTermsModal visible={termsOpen} onClose={() => setTermsOpen(false)} />
 
@@ -341,5 +381,4 @@ const styles = StyleSheet.create({
     padding: theme.spacing.md,
   },
   linkText: { ...theme.typography.label, flex: 1 },
-  logout: { marginTop: theme.spacing.lg },
 });

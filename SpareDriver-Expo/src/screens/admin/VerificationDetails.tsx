@@ -16,6 +16,7 @@ import {
 import { arrayRemove, arrayUnion, doc, getFirestore, updateDoc } from '@react-native-firebase/firestore';
 import { DriverSummary, DriverVerificationDocument } from '../../types';
 import { AppCard } from '../../components/AppCard';
+import { CollapsibleCard } from '../../components/CollapsibleCard';
 import { OutstationFastTrackCard } from '../../components/OutstationFastTrackCard';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { Avatar } from '../../components/Avatar';
@@ -213,6 +214,9 @@ export const VerificationDetails = ({ route, navigation }: any) => {
           </View>
         </AppCard>
 
+        {/* VETERAN OUTSTATION FAST-TRACK */}
+        <OutstationFastTrackCard driverId={driver.id} />
+
         {/* 2. DRIVER PORTRAIT PHOTO AUDIT */}
         <AppCard variant="outlined" style={styles.card}>
           {renderSectionHead(Camera, 'primary', t('sectionPortraitTitle'))}
@@ -224,9 +228,6 @@ export const VerificationDetails = ({ route, navigation }: any) => {
                 resizeMode="cover"
               />
               <Text style={[styles.photoStatusText, { color: colors.success }]}>{t('clearPortraitAvailable')}</Text>
-              <Text style={[styles.photoUrlText, { color: colors.textSecondary }]} numberOfLines={1}>
-                {driver.photoUrl}
-              </Text>
             </View>
           ) : (
             <View style={[styles.missingBox, { backgroundColor: colors.dangerSoft }]}>
@@ -243,7 +244,6 @@ export const VerificationDetails = ({ route, navigation }: any) => {
             <Text style={[styles.metaLabel, { color: colors.textSecondary }]}>{t('licenceNumberPrefix')}</Text>
             <Text
               style={[styles.metaValue, theme.tabularNums, { color: driver.drivingLicenceNumber ? colors.textPrimary : colors.danger }]}
-              numberOfLines={1}
             >
               {driver.drivingLicenceNumber || t('notEntered')}
             </Text>
@@ -292,7 +292,6 @@ export const VerificationDetails = ({ route, navigation }: any) => {
             <Text style={[styles.metaLabel, { color: colors.textSecondary }]}>{t('documentNumberPrefix')}</Text>
             <Text
               style={[styles.metaValue, theme.tabularNums, { color: driver.governmentIdNumber ? colors.textPrimary : colors.danger }]}
-              numberOfLines={1}
             >
               {driver.governmentIdNumber || t('notEntered')}
             </Text>
@@ -387,12 +386,16 @@ export const VerificationDetails = ({ route, navigation }: any) => {
           );
         })()}
 
-        {/* 4C. VETERAN OUTSTATION FAST-TRACK */}
-        <OutstationFastTrackCard driverId={driver.id} />
-
         {/* 5. DIGILOCKER VERIFICATION AUDIT */}
-        <AppCard variant="outlined" style={styles.card}>
-          {renderSectionHead(ShieldCheck, digiVerified ? 'success' : 'warning', t('digiLockerAuditHeader'))}
+        <CollapsibleCard
+          title={t('digiLockerAuditHeader')}
+          summary={
+            driver.digiLockerStatus ? driver.digiLockerStatus.replace(/_/g, ' ') : t('manualDocUploadUsed')
+          }
+          icon={ShieldCheck}
+          tone={digiVerified ? 'success' : 'warning'}
+          style={styles.card}
+        >
           <View style={styles.pillRow}>
             {renderPill((driver.digiLockerStatus || t('notInitiated')).replace(/_/g, ' ').toUpperCase(), digiVerified ? 'success' : 'warning')}
             {renderPill(t('d6b_zeroAadhaarPill'), 'info')}
@@ -413,7 +416,7 @@ export const VerificationDetails = ({ route, navigation }: any) => {
               <Text style={[styles.noticeText, { color: colors.infoSoftText }]}>{t('humanReviewPolicyDesc')}</Text>
             </View>
           </View>
-        </AppCard>
+        </CollapsibleCard>
       </ScrollView>
 
       {/* 6. APPROVE / REJECT ACTIONS — pinned above the safe-area inset */}
@@ -557,7 +560,7 @@ const styles = StyleSheet.create({
   docImageContainer: { marginTop: theme.spacing.md },
   docImageLabel: { fontSize: 12, marginBottom: theme.spacing.xs },
   docFrame: { borderWidth: 1, borderRadius: theme.radii.md, overflow: 'hidden' },
-  docLargeImage: { width: '100%', height: 180 },
+  docLargeImage: { width: '100%', height: 240 },
   docStatusRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs, marginTop: theme.spacing.xs },
   docStatusText: { flex: 1, fontSize: 12, fontWeight: '700' },
   missingBox: { padding: theme.spacing.md, borderRadius: theme.radii.md, marginTop: theme.spacing.sm },
@@ -581,8 +584,9 @@ const styles = StyleSheet.create({
     paddingTop: theme.spacing.sm,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
-  rejectBtn: { flex: 1 },
-  approveBtn: { flex: 1.5 },
+  // The bases add up to less than a 360dp screen, so both labels keep room to wrap.
+  rejectBtn: { flexGrow: 1, flexShrink: 1, flexBasis: 130 },
+  approveBtn: { flexGrow: 1.5, flexShrink: 1, flexBasis: 160 },
   presetBtn: { borderWidth: 1, borderRadius: theme.radii.md, padding: theme.spacing.md, marginBottom: theme.spacing.sm },
   presetText: { fontSize: 13, fontWeight: '500' },
   reasonInput: {

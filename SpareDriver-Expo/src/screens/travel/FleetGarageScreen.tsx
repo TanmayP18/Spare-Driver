@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
 import { AppText as Text } from '../../components/AppText';
 import { getAuth } from '@react-native-firebase/auth';
-import { Car, Plus } from 'lucide-react-native';
+import { Car, Pencil, Plus, Trash2 } from 'lucide-react-native';
 import { AppCard } from '../../components/AppCard';
 import { BottomSheetModal } from '../../components/BottomSheetModal';
 import { FormInput } from '../../components/FormInput';
@@ -162,20 +162,41 @@ export const FleetGarageScreen = ({ navigation }: any) => {
         }
         renderItem={({ item: car }) => (
           <AppCard variant="elevated" padding="md" style={styles.card}>
-            <Text style={[styles.model, { color: colors.textPrimary }]}>
-              {[car.carModel, car.nickname].filter(Boolean).join(' · ')}
-            </Text>
-            <Text style={[styles.plate, theme.tabularNums, { color: colors.textPrimary }]}>{car.registrationNumber}</Text>
-            <Text style={[styles.sub, { color: colors.textSecondary }]}>
-              {[
-                t(`garageType_${car.vehicleType}`),
-                t(`garageFuel_${car.fuelType}`),
-                t(car.transmission === 'automatic' ? 'autoTransmission' : 'manualTransmission'),
-              ].join(' · ')}
-            </Text>
+            <View style={styles.car}>
+              <IconBadge icon={Car} tone="primary" size="md" />
+              <View style={styles.flex}>
+                <Text style={[styles.model, { color: colors.textPrimary }]}>
+                  {[car.carModel, car.nickname].filter(Boolean).join(' · ')}
+                </Text>
+                <Text style={[styles.plate, theme.tabularNums, { color: colors.textPrimary }]}>{car.registrationNumber}</Text>
+                <Text style={[styles.sub, { color: colors.textSecondary }]}>
+                  {[
+                    t(`garageType_${car.vehicleType}`),
+                    t(`garageFuel_${car.fuelType}`),
+                    t(car.transmission === 'automatic' ? 'autoTransmission' : 'manualTransmission'),
+                  ].join(' · ')}
+                </Text>
+              </View>
+            </View>
             <View style={styles.actions}>
-              <PrimaryButton title={t('garageEditBtn')} variant="outline" size="sm" disabled={saving} onPress={() => openEditor(car)} />
-              <PrimaryButton title={t('garageDeleteBtn')} variant="ghost" size="sm" disabled={saving} onPress={() => confirmDelete(car)} />
+              <PrimaryButton
+                title={t('garageEditBtn')}
+                icon={Pencil}
+                variant="outline"
+                size="sm"
+                disabled={saving}
+                onPress={() => openEditor(car)}
+                style={styles.flex}
+              />
+              <PrimaryButton
+                title={t('garageDeleteBtn')}
+                icon={Trash2}
+                variant="ghost"
+                size="sm"
+                disabled={saving}
+                onPress={() => confirmDelete(car)}
+                style={styles.flex}
+              />
             </View>
           </AppCard>
         )}
@@ -255,7 +276,8 @@ const styles = StyleSheet.create({
   card: { marginBottom: theme.spacing.sm },
   model: { ...theme.typography.subheading },
   plate: { ...theme.typography.bodyMd, marginTop: theme.spacing.xxs },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm, marginTop: theme.spacing.sm },
+  car: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md },
+  actions: { flexDirection: 'row', gap: theme.spacing.sm, marginTop: theme.spacing.sm },
   empty: { alignItems: 'center', gap: theme.spacing.md, paddingVertical: theme.spacing.xxl },
   emptyText: { ...theme.typography.bodyMd, textAlign: 'center' },
   error: { ...theme.typography.small, marginBottom: theme.spacing.sm },

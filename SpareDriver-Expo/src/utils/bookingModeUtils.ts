@@ -167,3 +167,23 @@ export function buildWhatsAppDeepLink(phone: string | undefined, message: string
     ? `https://wa.me/91${cleanDigits}?text=${encoded}`
     : `https://wa.me/?text=${encoded}`;
 }
+
+export type CarDropMissing =
+  | { key: 'hoMissDropOtp' | 'hoMissParking' }
+  | { key: 'hoMissArrivalPhotos'; count: number };
+
+/** What a Car Drop handover still needs, for the hint beside the submit button. */
+export function getMissingCarDropItems(params: {
+  carDropDetails: Pick<CarDropDetails, 'dropoffHandoverType'>;
+  enteredDropoffOtp: string;
+  exteriorPhotoCount: number;
+  parkingProofPhotoUri?: string | null;
+}): CarDropMissing[] {
+  const toReceiver = params.carDropDetails.dropoffHandoverType === 'receiver';
+  const missing: CarDropMissing[] = [];
+  if (toReceiver && !/^\d{4}$/.test(params.enteredDropoffOtp.trim())) missing.push({ key: 'hoMissDropOtp' });
+  if (!toReceiver && !params.parkingProofPhotoUri) missing.push({ key: 'hoMissParking' });
+  const photosLeft = (toReceiver ? 2 : 1) - params.exteriorPhotoCount;
+  if (photosLeft > 0) missing.push({ key: 'hoMissArrivalPhotos', count: photosLeft });
+  return missing;
+}

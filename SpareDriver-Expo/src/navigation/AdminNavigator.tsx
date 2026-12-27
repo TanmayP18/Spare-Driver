@@ -13,6 +13,8 @@ import { AdminStatistics } from '../screens/admin/AdminStatistics';
 import { AdminRateCard } from '../screens/admin/AdminRateCard';
 import { CustomerVerifications } from '../screens/admin/CustomerVerifications';
 import { TravelCompanyVerificationsScreen } from '../screens/admin/TravelCompanyVerificationsScreen';
+import { AdminBookings } from '../screens/admin/AdminBookings';
+import { AppearanceScreen } from '../screens/shared/AppearanceScreen';
 import { useLanguage } from '../context/LanguageContext';
 
 import { ChartColumn, Flag, LayoutDashboard, ShieldCheck, Users } from 'lucide-react-native';
@@ -94,6 +96,8 @@ export const AdminNavigator = () => {
       <Stack.Screen name="UserManagement" component={UserManagement} options={{ title: t('titleUserManagement') }} />
       <Stack.Screen name="UserDetails" component={UserDetails} options={{ title: t('titleUserDetails') }} />
       <Stack.Screen name="AdminRateCard" component={AdminRateCard} options={{ title: t('titleStandardRates') }} />
+      <Stack.Screen name="AdminBookings" component={AdminBookings} options={{ title: t('ahAllBookings') }} />
+      <Stack.Screen name="AdminAppearance" component={AppearanceScreen} options={{ title: t('phAppearance') }} />
     </Stack.Navigator>
   );
 };

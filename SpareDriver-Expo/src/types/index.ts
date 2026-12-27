@@ -687,6 +687,8 @@ export interface AdminStats {
   activeBookings: number;
   completedBookings: number;
   openReports: number;
+  /** Set when the numbers could not be read, so zeros are not mistaken for an empty queue. */
+  loadFailed?: boolean;
 }
 
 export type BlockType = 'UNAVAILABLE' | 'BOOKED';

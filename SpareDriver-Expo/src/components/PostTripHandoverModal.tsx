@@ -12,10 +12,11 @@ import {
   validateEndOdometer,
 } from '../utils/postTripHandoverUtils';
 import { CarDropDetails, BookingMode, PreTripHandover } from '../types';
-import { validateCarDropPostTripSubmission } from '../utils/bookingModeUtils';
+import { getMissingCarDropItems, validateCarDropPostTripSubmission } from '../utils/bookingModeUtils';
 import { BottomSheetModal } from './BottomSheetModal';
 import { DashboardComparison } from './DashboardComparison';
 import { SheetScrollView } from './KeyboardAwareScrollView';
+import { MissingItemsHint } from './MissingItemsHint';
 import { PrimaryButton } from './PrimaryButton';
 
 export interface PostTripHandoverSubmission {
@@ -80,6 +81,19 @@ export const PostTripHandoverModal: React.FC<PostTripHandoverModalProps> = ({
   const liveValidation = endOdoText.trim()
     ? validateEndOdometer(endOdoText, startOdometerKm)
     : null;
+
+  const missing = [
+    ...(liveValidation?.ok ? [] : [t('hoMissEndOdo')]),
+    ...(odoPhotoUri ? [] : [t('hoMissEndPhoto')]),
+    ...(isCarDrop && carDropDetails
+      ? getMissingCarDropItems({
+          carDropDetails,
+          enteredDropoffOtp: dropoffOtpText,
+          exteriorPhotoCount: exteriorUris.length,
+          parkingProofPhotoUri: parkingProofUri,
+        }).map((m) => t(m.key, 'count' in m ? { count: m.count } : undefined))
+      : []),
+  ];
 
   const handlePickOdoPhoto = async () => {
     const uri = await promptForHandoverDataUri(t);
@@ -362,11 +376,14 @@ export const PostTripHandoverModal: React.FC<PostTripHandoverModalProps> = ({
           <Text style={[styles.errorBanner, { color: colors.danger }]}>{errorMsg}</Text>
         ) : null}
 
+        <MissingItemsHint items={missing} style={styles.missing} testID="post-trip-missing" />
         <PrimaryButton
           title={t('handoverSubmitCompletionBtn')}
           onPress={handleSubmit}
           loading={submitting}
-          disabled={submitting}
+          disabled={submitting || missing.length > 0}
+          fullWidth
+          testID="post-trip-submit"
           style={styles.submitBtn}
         />
       </SheetScrollView>
@@ -386,6 +403,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     marginBottom: theme.spacing.sm,
   },
+  missing: { marginTop: theme.spacing.md },
   comparison: { marginTop: theme.spacing.md },
   startInfoText: { ...theme.typography.small, fontWeight: '600', flex: 1 },
   fieldLabel: { ...theme.typography.small, fontWeight: '700', marginTop: theme.spacing.sm, marginBottom: 4 },

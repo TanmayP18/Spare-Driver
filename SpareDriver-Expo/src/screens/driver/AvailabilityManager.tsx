@@ -26,8 +26,6 @@ import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { formatIsoToDisplay, sortBlocksAscending } from '../../utils/scheduleUtils';
 
-const TAB_BAR_CLEARANCE = 96;
-
 const formatDate = (d: Date) => d.toISOString().split('T')[0];
 const formatTime = (d: Date) => d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
 
@@ -127,10 +125,6 @@ export const AvailabilityManager = ({ navigation }: any) => {
 
   const listHeader = (
     <View>
-      <Text style={[theme.typography.title, styles.screenTitle, { color: colors.textPrimary }]}>
-        {t('mySchedule')}
-      </Text>
-
       {/* MASTER STATUS CARD */}
       <AppCard variant="elevated" padding="lg" style={styles.statusCard}>
         <View style={styles.statusRow}>
@@ -260,7 +254,7 @@ export const AvailabilityManager = ({ navigation }: any) => {
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       {loading && blocks.length === 0 ? (
-        <View style={[styles.center, { paddingTop: insets.top }]}>
+        <View style={styles.center}>
           <ActivityIndicator size="large" color={colors.primary} />
           <Text style={[theme.typography.bodyMd, styles.loadingText, { color: colors.textSecondary }]}>
             {t('loading')}
@@ -274,8 +268,8 @@ export const AvailabilityManager = ({ navigation }: any) => {
           contentContainerStyle={[
             styles.list,
             {
-              paddingTop: insets.top + theme.spacing.md,
-              paddingBottom: insets.bottom + TAB_BAR_CLEARANCE,
+              paddingTop: theme.spacing.md,
+              paddingBottom: insets.bottom + theme.spacing.xl,
             },
           ]}
           refreshControl={
@@ -359,7 +353,6 @@ const styles = StyleSheet.create({
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   loadingText: { marginTop: theme.spacing.sm },
   list: { paddingHorizontal: theme.spacing.md },
-  screenTitle: { marginBottom: theme.spacing.md },
   statusCard: { marginBottom: theme.spacing.md },
   statusRow: { flexDirection: 'row', alignItems: 'center' },
   statusTextWrap: { flex: 1, marginLeft: theme.spacing.sm },

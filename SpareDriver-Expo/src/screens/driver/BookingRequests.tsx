@@ -1,24 +1,24 @@
 import React, { useEffect, useState } from 'react';
-import { View, FlatList, StyleSheet, TouchableOpacity, ActivityIndicator, RefreshControl } from 'react-native';
+import { View, FlatList, ScrollView, StyleSheet, ActivityIndicator, RefreshControl } from 'react-native';
 import { AppText as Text } from '../../components/AppText';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { CalendarDays, Car, ChevronRight, History, Inbox, Star, CircleDot, MapPin } from 'lucide-react-native';
+import { CalendarDays, Car, Inbox, Radio, Star, CircleDot, MapPin } from 'lucide-react-native';
 import { theme } from '../../theme';
 import { BookingService } from '../../services/bookingService';
 import { TwoWayReviewService } from '../../services/twoWayReviewService';
 import { DriverService } from '../../services/driverService';
-import { canDriverAcceptBookingMode } from '../../utils/bookingModeUtils';
+import { filterVisibleRequests } from '../../utils/driverRequestUtils';
 import { CustomerReputationBadge } from '../../components/CustomerReputationBadge';
 import { CustomerTrustBadges } from '../../components/CustomerTrustBadges';
 import { FleetPartnerBadge } from '../../components/fleet/FleetPartnerBadge';
 import { FleetBroadcastFeed } from '../../components/fleet/FleetBroadcastFeed';
 import { OutstationGateService } from '../../services/outstationGateService';
-import { isOutstationBookingType } from '../../utils/outstationGateUtils';
+import { useDriverBroadcasts } from '../../hooks/useDriverBroadcasts';
 import { Booking, CustomerReputationSummary } from '../../types';
-import { formatRating } from '../../utils/formatters';
 import { formatCurrency } from '../../utils/pricingUtils';
 import { AppCard } from '../../components/AppCard';
 import { IconBadge } from '../../components/IconBadge';
+import { OptionChips } from '../../components/OptionChips';
+import { SegmentedTabs } from '../../components/SegmentedTabs';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { StatusBadge } from '../../components/StatusBadge';
 import { getVehicleLabelKey } from '../../components/FareBreakdownRows';
@@ -27,9 +27,12 @@ import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { isBookingExpired } from '../../utils/bookingLifecycleUtils';
 
+type Segment = 'bookings' | 'convoys';
 type FilterTab = 'all' | 'requested' | 'negotiating';
 
-export const BookingRequests = ({ navigation }: any) => {
+/** Jobs waiting for an answer. Direct bookings and convoy broadcasts are kept on separate tabs. */
+export const BookingRequests = ({ navigation, route }: any) => {
+  const [segment, setSegment] = useState<Segment>('bookings');
   const [requests, setRequests] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -40,7 +43,14 @@ export const BookingRequests = ({ navigation }: any) => {
 
   const { colors } = useAppTheme();
   const { t } = useLanguage();
-  const insets = useSafeAreaInsets();
+  const broadcasts = useDriverBroadcasts({ ...broadcastAccess, avoidedCompanyIds: avoidedCustomerIds });
+
+  const requestedSegment: Segment | undefined = route?.params?.segment;
+  useEffect(() => {
+    if (!requestedSegment) return;
+    setSegment(requestedSegment);
+    navigation.setParams({ segment: undefined });
+  }, [requestedSegment, navigation]);
 
   const loadRequests = async () => {
     setLoading(true);
@@ -58,14 +68,11 @@ export const BookingRequests = ({ navigation }: any) => {
         isVerified: drv?.verificationStatus === 'verified',
         outstationCleared: gate?.unlocked === true,
       });
-      // Silently omit requests from avoided customers, unverified Car Drop requests, and Outstation
-      // requests the driver has not unlocked.
-      const visible = reqs.filter(
-        (r) =>
-          !avoided.has(r.customerId) &&
-          (r.bookingMode !== 'car_drop' || !drv || canDriverAcceptBookingMode(drv, 'car_drop')) &&
-          (!isOutstationBookingType(r.tripType) || gate?.unlocked === true)
-      );
+      const visible = filterVisibleRequests(reqs, {
+        driver: drv,
+        avoidedCustomerIds: avoided,
+        outstationUnlocked: gate?.unlocked === true,
+      });
       setRequests(visible);
       const uniqueCustIds = Array.from(new Set(visible.map((r) => r.customerId).filter(Boolean)));
       Promise.all(
@@ -98,21 +105,19 @@ export const BookingRequests = ({ navigation }: any) => {
   const liveRequests = requests.filter((r) => !isBookingExpired(r));
   const expiredRequests = requests.filter((r) => isBookingExpired(r));
 
+  const newCount = liveRequests.filter((r) => r.status === 'requested').length;
+  const negotiatingCount = liveRequests.length - newCount;
+  // The status filter is only useful when both kinds are waiting.
+  const showFilter = newCount > 0 && negotiatingCount > 0;
   const filteredRequests =
-    filterTab === 'requested'
-      ? liveRequests.filter((r) => r.status === 'requested')
-      : filterTab === 'negotiating'
-      ? liveRequests.filter((r) => r.status === 'negotiating')
+    showFilter && filterTab !== 'all'
+      ? liveRequests.filter((r) => r.status === filterTab)
       : [...liveRequests, ...expiredRequests];
 
-  const tabs: { key: FilterTab; label: string; count: number }[] = [
-    { key: 'all', label: t('tabAllRequests'), count: liveRequests.length },
-    { key: 'requested', label: t('tabNewRequests'), count: liveRequests.filter((r) => r.status === 'requested').length },
-    {
-      key: 'negotiating',
-      label: t('tabInNegotiation'),
-      count: liveRequests.filter((r) => r.status === 'negotiating').length,
-    },
+  const filters: { key: FilterTab; label: string }[] = [
+    { key: 'all', label: `${t('tabAllRequests')} (${liveRequests.length})` },
+    { key: 'requested', label: `${t('tabNewRequests')} (${newCount})` },
+    { key: 'negotiating', label: `${t('tabInNegotiation')} (${negotiatingCount})` },
   ];
 
   const openItem = (item: Booking) => {
@@ -234,83 +239,52 @@ export const BookingRequests = ({ navigation }: any) => {
     );
   };
 
-  return (
-    <View style={[styles.container, { backgroundColor: colors.background, paddingTop: insets.top }]}>
-      {/* HEADER */}
-      <View style={styles.header}>
-        <Text style={[styles.title, { color: colors.textPrimary }]}>{t('navRequests')}</Text>
-        <View style={[styles.countPill, { backgroundColor: colors.primarySoft }]}>
-          <Text style={[styles.countText, { color: colors.primarySoftText }]}>{liveRequests.length}</Text>
-        </View>
-      </View>
+  const refreshControl = (
+    <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} colors={[colors.primary]} />
+  );
+  const renderEmpty = (icon: typeof Inbox, text: string) => (
+    <View style={styles.empty}>
+      <IconBadge icon={icon} tone="neutral" size="lg" />
+      <Text style={[styles.emptyText, { color: colors.textSecondary }]}>{text}</Text>
+    </View>
+  );
 
-      {/* FILTER TABS */}
-      <View style={[styles.tabStrip, { backgroundColor: colors.surfaceSunken }]}>
-        {tabs.map((tab) => {
-          const active = filterTab === tab.key;
-          return (
-            <TouchableOpacity
-              key={tab.key}
-              onPress={() => setFilterTab(tab.key)}
-              style={[styles.tabItem, active && { backgroundColor: colors.primary }]}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: active }}
-            >
-              <Text
-                style={[styles.tabText, { color: active ? colors.textOnPrimary : colors.textSecondary }]}
-              >
-                {tab.label} <Text style={styles.tabular}>({tab.count})</Text>
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-      </View>
+  return (
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <SegmentedTabs
+        tabs={[
+          { key: 'bookings', label: t('brTabBookings'), count: liveRequests.length },
+          { key: 'convoys', label: t('brTabConvoy'), count: broadcasts.length },
+        ]}
+        selected={segment}
+        onSelect={setSegment}
+        style={styles.segments}
+      />
 
       {loading && requests.length === 0 ? (
         <View style={styles.center}>
           <ActivityIndicator color={colors.primary} size="large" />
           <Text style={[styles.loadingText, { color: colors.textSecondary }]}>{t('loading')}</Text>
         </View>
+      ) : segment === 'convoys' ? (
+        <ScrollView contentContainerStyle={styles.list} refreshControl={refreshControl}>
+          {broadcasts.length > 0 ? (
+            <FleetBroadcastFeed driverId={broadcastAccess.driverId} broadcasts={broadcasts} />
+          ) : (
+            renderEmpty(Radio, t(broadcastAccess.isVerified ? 'brNoConvoys' : 'brConvoyUnverified'))
+          )}
+        </ScrollView>
       ) : (
         <FlatList
           data={filteredRequests}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.list}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={onRefresh}
-              tintColor={colors.primary}
-              colors={[colors.primary]}
-            />
-          }
+          refreshControl={refreshControl}
           ListHeaderComponent={
-            <>
-            <AppCard
-              variant="tinted"
-              padding="md"
-              style={styles.historyBanner}
-              onPress={() => navigation.navigate('DriverBookingHistory')}
-              accessibilityLabel={t('viewBookingHistoryAndTrips')}
-            >
-              <View style={styles.historyRow}>
-                <IconBadge icon={History} tone="primary" size="sm" />
-                <Text style={[styles.historyText, { color: colors.textPrimary }]}>
-                  {t('viewBookingHistoryAndTrips')}
-                </Text>
-                <ChevronRight size={18} color={colors.textSecondary} />
-              </View>
-            </AppCard>
-            <FleetBroadcastFeed {...broadcastAccess} avoidedCompanyIds={avoidedCustomerIds} />
-            </>
+            showFilter ? <OptionChips options={filters} selected={filterTab} onSelect={setFilterTab} /> : null
           }
           renderItem={renderItem}
-          ListEmptyComponent={
-            <View style={styles.empty}>
-              <IconBadge icon={Inbox} tone="neutral" size="lg" />
-              <Text style={[styles.emptyText, { color: colors.textSecondary }]}>{t('noPendingRequests')}</Text>
-            </View>
-          }
+          ListEmptyComponent={renderEmpty(Inbox, t('noPendingRequests'))}
         />
       )}
     </View>
@@ -321,45 +295,8 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   loadingText: { ...theme.typography.bodyMd, marginTop: theme.spacing.sm },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.spacing.sm,
-    paddingHorizontal: theme.spacing.md,
-    paddingTop: theme.spacing.md,
-    paddingBottom: theme.spacing.sm,
-  },
-  title: { ...theme.typography.title, flexShrink: 1 },
-  countPill: {
-    minWidth: 28,
-    paddingHorizontal: theme.spacing.sm,
-    paddingVertical: theme.spacing.xxs,
-    borderRadius: theme.radii.pill,
-    alignItems: 'center',
-  },
-  countText: { ...theme.typography.label, fontVariant: ['tabular-nums'] },
-  tabStrip: {
-    flexDirection: 'row',
-    marginHorizontal: theme.spacing.md,
-    padding: theme.spacing.xxs,
-    borderRadius: theme.radii.pill,
-    gap: theme.spacing.xxs,
-  },
-  tabItem: {
-    flex: 1,
-    minHeight: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: theme.spacing.xs,
-    paddingVertical: theme.spacing.xxs,
-    borderRadius: theme.radii.pill,
-  },
-  tabText: { ...theme.typography.small, textAlign: 'center' },
-  tabular: { fontVariant: ['tabular-nums'] },
-  list: { padding: theme.spacing.md, paddingBottom: 96 },
-  historyBanner: { marginBottom: theme.spacing.md },
-  historyRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm },
-  historyText: { ...theme.typography.label, flex: 1 },
+  segments: { marginHorizontal: theme.spacing.md, marginTop: theme.spacing.md },
+  list: { padding: theme.spacing.md, paddingBottom: theme.spacing.xl },
   card: { marginBottom: theme.spacing.md },
   topRow: { flexDirection: 'row', alignItems: 'flex-start', gap: theme.spacing.sm },
   nameCol: { flex: 1 },

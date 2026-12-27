@@ -136,7 +136,6 @@ export const TravelCompanyVerificationsScreen = ({ navigation }: any) => {
         <PrimaryButton
           title={t('covRejectBtn')}
           variant="danger"
-          size="sm"
           icon={XCircle}
           disabled={busy}
           onPress={() => openReject(item)}
@@ -144,7 +143,6 @@ export const TravelCompanyVerificationsScreen = ({ navigation }: any) => {
         />
         <PrimaryButton
           title={t('covApproveBtn')}
-          size="sm"
           icon={CheckCircle2}
           disabled={busy}
           onPress={() => confirmApprove(item)}

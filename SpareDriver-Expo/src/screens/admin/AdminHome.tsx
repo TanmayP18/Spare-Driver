@@ -1,69 +1,70 @@
 import React, { useEffect, useState } from 'react';
-import { View, StyleSheet, ScrollView, RefreshControl, ActivityIndicator } from 'react-native';
-import { AppText as Text } from '../../components/AppText';
-import { appAlert } from '../../utils/appDialog';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import {
-  Users,
-  Navigation,
-  ShieldCheck,
-  Flag,
-  IndianRupee,
-  ChevronRight,
-  LogOut,
-  Activity,
-  BarChart3,
   Building2,
   Car,
+  ChartColumn,
+  ChevronRight,
+  Flag,
+  IndianRupee,
+  LogOut,
   LucideIcon,
+  Navigation,
+  Palette,
+  ShieldCheck,
+  Users,
 } from 'lucide-react-native';
-import { makeShadow, theme } from '../../theme';
-import { AdminService } from '../../services/adminService';
-import { CustomerVerificationService } from '../../services/customerVerificationService';
-import { TravelCompanyService } from '../../services/travelCompanyService';
-import { useLiveRateCard } from '../../hooks/useLiveRateCard';
-import { AdminStats } from '../../types';
+import { theme } from '../../theme';
 import { AppCard } from '../../components/AppCard';
-import { IconBadge, IconBadgeTone } from '../../components/IconBadge';
-import { PrimaryButton } from '../../components/PrimaryButton';
+import { AppText as Text } from '../../components/AppText';
+import { IconBadge } from '../../components/IconBadge';
+import { ProfileActionList } from '../../components/ProfileActions';
 import { SectionHeader } from '../../components/SectionHeader';
-import { AppearanceCustomizationCard } from '../../components/AppearanceCustomizationCard';
-import { GradientSurface } from '../../components/GradientSurface';
-import { LanguageSelector } from '../../components/LanguageSelector';
-import { AuthService } from '../../services/authService';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { useAppearanceSummary } from '../../hooks/useAppearanceSummary';
+import { useLiveRateCard } from '../../hooks/useLiveRateCard';
+import { AdminService } from '../../services/adminService';
+import { AuthService } from '../../services/authService';
+import { CustomerVerificationService } from '../../services/customerVerificationService';
+import { TravelCompanyService } from '../../services/travelCompanyService';
+import { AdminStats } from '../../types';
+import { appAlert } from '../../utils/appDialog';
 import { formatCurrency } from '../../utils/pricingUtils';
 
-export const AdminHome = ({ navigation }: any) => {
-  const [stats, setStats] = useState<AdminStats | null>(null);
-  const [ownerDocsPending, setOwnerDocsPending] = useState(0);
-  const [companiesPending, setCompaniesPending] = useState(0);
-  const rateCard = useLiveRateCard();
-  const [refreshing, setRefreshing] = useState(false);
+/** Undefined while loading, null when it could not be read. A failed count is never shown as zero. */
+type Count = number | null | undefined;
 
+/** Admin home: what needs a decision first, then everything that can be managed. */
+export const AdminHome = ({ navigation }: any) => {
+  const [stats, setStats] = useState<AdminStats | null>();
+  const [ownerDocs, setOwnerDocs] = useState<Count>();
+  const [companies, setCompanies] = useState<Count>();
+  const [refreshing, setRefreshing] = useState(false);
+  const rateCard = useLiveRateCard();
   const { colors } = useAppTheme();
   const { t } = useLanguage();
-  const insets = useSafeAreaInsets();
+  const appearanceSummary = useAppearanceSummary();
 
   const loadData = async () => {
-    CustomerVerificationService.getPendingCount()
-      .then(setOwnerDocsPending)
-      .catch((e) => console.warn('Owner verification count not loaded:', e));
-    TravelCompanyService.getPendingVerificationCount()
-      .then(setCompaniesPending)
-      .catch((e) => console.warn('Travel company count not loaded:', e));
-    try {
-      setStats(await AdminService.getStatistics());
-    } catch (e) {
-      console.warn('Error loading admin home data:', e);
-    }
+    const readCount = (read: Promise<number>, set: (count: Count) => void) =>
+      read.then(set).catch((e) => {
+        console.warn('Review count not loaded:', e);
+        set(null);
+      });
+    await Promise.all([
+      readCount(CustomerVerificationService.getPendingCount(), setOwnerDocs),
+      readCount(TravelCompanyService.getPendingVerificationCount(), setCompanies),
+      AdminService.getStatistics()
+        .then((next) => setStats(next.loadFailed ? null : next))
+        .catch(() => setStats(null)),
+    ]);
   };
 
   useEffect(() => {
-    const unsub = navigation.addListener('focus', loadData);
+    const unsubscribe = navigation.addListener('focus', loadData);
     loadData();
-    return unsub;
+    return unsubscribe;
   }, [navigation]);
 
   const onRefresh = async () => {
@@ -72,273 +73,144 @@ export const AdminHome = ({ navigation }: any) => {
     setRefreshing(false);
   };
 
-  const handleLogout = () => {
-    appAlert(t('logout'), t('confirmLogout'), [
-      { text: t('cancel'), style: 'cancel' },
-      {
-        text: t('logout'),
-        style: 'destructive',
-        onPress: async () => {
-          await AuthService.logout();
-        },
-      },
-    ], { variant: 'danger' });
-  };
-
-  if (!stats) {
-    return (
-      <View style={[styles.center, { backgroundColor: colors.background }]}>
-        <ActivityIndicator size="large" color={colors.primary} />
-        <Text style={[styles.loadingText, { color: colors.textSecondary }]}>{t('loading')}</Text>
-      </View>
+  const logout = () =>
+    appAlert(
+      t('logout'),
+      t('confirmLogout'),
+      [
+        { text: t('cancel'), style: 'cancel' },
+        { text: t('logout'), style: 'destructive', onPress: () => AuthService.logout() },
+      ],
+      { variant: 'danger' },
     );
-  }
 
-  const kpis: { key: string; value: number; label: string; icon: LucideIcon; tone: IconBadgeTone; alert: boolean }[] = [
-    { key: 'users', value: stats.totalUsers, label: t('totalUsersLabel'), icon: Users, tone: 'primary', alert: false },
-    { key: 'trips', value: stats.activeBookings, label: t('activeTripsLabel'), icon: Navigation, tone: 'info', alert: false },
-    {
-      key: 'verif',
-      value: stats.pendingVerifications,
-      label: t('pendingVerificationsLabel'),
-      icon: ShieldCheck,
-      tone: 'warning',
-      alert: stats.pendingVerifications > 0,
-    },
-    {
-      key: 'reports',
-      value: stats.openReports,
-      label: t('openReportsLabel'),
-      icon: Flag,
-      tone: 'danger',
-      alert: stats.openReports > 0,
-    },
+  const fromStats = (key: 'pendingVerifications' | 'openReports'): Count => (stats ? stats[key] : stats);
+  const queue: { key: string; label: string; icon: LucideIcon; count: Count; route: string }[] = [
+    { key: 'drivers', label: t('ahDriverQueue'), icon: ShieldCheck, count: fromStats('pendingVerifications'), route: 'VerificationQueue' },
+    { key: 'owners', label: t('covTitle'), icon: Car, count: ownerDocs, route: 'CustomerVerifications' },
+    { key: 'companies', label: t('tcaTitle'), icon: Building2, count: companies, route: 'TravelCompanyVerifications' },
+    { key: 'reports', label: t('openReportsLabel'), icon: Flag, count: fromStats('openReports'), route: 'ReportsList' },
   ];
-
-  const actions: { key: string; title: string; icon: LucideIcon; tone: IconBadgeTone; route: string; note?: string }[] = [
-    { key: 'rates', title: t('manageStandardRates'), icon: IndianRupee, tone: 'primary', route: 'AdminRateCard' },
-    { key: 'verif', title: t('reviewVerifications'), icon: ShieldCheck, tone: 'warning', route: 'VerificationQueue' },
-    {
-      key: 'ownerDocs',
-      title: t('covTitle'),
-      icon: Car,
-      tone: 'success',
-      route: 'CustomerVerifications',
-      note: ownerDocsPending > 0 ? t('covPendingCount', { count: ownerDocsPending }) : undefined,
-    },
-    {
-      key: 'companies',
-      title: t('tcaTitle'),
-      icon: Building2,
-      tone: 'primary',
-      route: 'TravelCompanyVerifications',
-      note: companiesPending > 0 ? t('covPendingCount', { count: companiesPending }) : undefined,
-    },
-    { key: 'reports', title: t('reviewReports'), icon: Flag, tone: 'danger', route: 'ReportsList' },
-    { key: 'users', title: t('manageUsers'), icon: Users, tone: 'info', route: 'UserManagement' },
-  ];
+  const allClear = queue.every(({ count }) => count === 0);
+  const go = (route: string) => () => navigation.navigate(route);
 
   return (
     <ScrollView
-      style={[styles.container, { backgroundColor: colors.background }]}
-      contentContainerStyle={[styles.content, { paddingBottom: 96 + insets.bottom }]}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
+      style={{ backgroundColor: colors.background }}
+      contentContainerStyle={styles.content}
+      refreshControl={
+        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} colors={[colors.primary]} />
+      }
     >
-      {/* NAVY OPS HEADER */}
-      <GradientSurface preset="hero" style={[styles.hero, makeShadow(2, colors.shadow)]}>
-        <View style={styles.heroTop}>
-          <View style={[styles.heroIcon, { backgroundColor: colors.gradientChip }]}>
-            <BarChart3 size={22} color={colors.textOnHero} />
-          </View>
-          <View style={styles.heroTextWrap}>
-            <Text style={[styles.heroTitle, { color: colors.textOnHero }]}>
-              {t('adminDashboard')}
-            </Text>
-            <Text style={[styles.heroSub, { color: colors.textOnHeroMuted }]}>
-              {t('overviewHeading')}
-            </Text>
-          </View>
-        </View>
-        <View style={styles.heroBottom}>
-          <View style={[styles.statusPill, { backgroundColor: colors.gradientChip }]}>
-            <Activity size={14} color={colors.textOnHero} />
-            <Text style={[styles.statusPillText, { color: colors.textOnHero }]}>{t('a7_systemLive')}</Text>
-          </View>
-          <LanguageSelector compact />
-        </View>
-      </GradientSurface>
-
-      {/* KPI GRID */}
-      <View style={styles.grid}>
-        {kpis.map(k => (
+      <SectionHeader title={t('ahNeedsReview')} subtitle={allClear ? t('ahAllClear') : undefined} />
+      {queue.map(({ key, label, icon, count, route }) => {
+        const waiting = typeof count === 'number' && count > 0;
+        const shown = count === undefined ? '…' : count === null ? t('ahCountFailed') : String(count);
+        return (
           <AppCard
-            key={k.key}
-            variant={k.alert ? 'tinted' : 'elevated'}
+            key={key}
+            variant={waiting ? 'featured' : 'outlined'}
             padding="md"
-            style={styles.gridItem}
-            accessibilityLabel={`${k.label} ${k.value}`}
+            style={styles.queueCard}
+            onPress={go(route)}
+            accessibilityLabel={`${label}: ${shown}`}
+            testID={`review-${key}`}
           >
-            <IconBadge icon={k.icon} tone={k.tone} size="md" shape="rounded" solid={k.alert} />
-            <Text
-              style={[
-                styles.kpiValue,
-                theme.tabularNums,
-                { color: k.alert ? (k.tone === 'danger' ? colors.danger : colors.warningSoftText) : colors.textPrimary },
-              ]}
-            >
-              {k.value}
-            </Text>
-            <Text style={[styles.kpiLabel, { color: colors.textSecondary }]}>
-              {k.label}
-            </Text>
-          </AppCard>
-        ))}
-      </View>
-
-      {/* RATE SNAPSHOT */}
-      <SectionHeader
-        title={t('centralPlatformRates')}
-        actionLabel={t('editRatesLink')}
-        onAction={() => navigation.navigate('AdminRateCard')}
-      />
-      <AppCard variant="outlined" padding="md" style={styles.block}>
-        <View style={styles.rateHeader}>
-          <IconBadge icon={IndianRupee} tone="primary" size="sm" />
-          <Text style={[styles.rateVersion, { color: colors.textPrimary }]}>
-            {t('standardRateCardVersion', { version: rateCard.version })}
-          </Text>
-        </View>
-        <View style={[styles.rateRow, { borderTopColor: colors.borderSubtle }]}>
-          <Text style={[styles.rateLabel, { color: colors.textSecondary }]}>
-            {t('localShort')}
-          </Text>
-          <Text style={[styles.rateValue, theme.tabularNums, { color: colors.textPrimary }]}>
-            {formatCurrency(rateCard.dailyRateLocal)}
-            {t('perDay')}
-          </Text>
-        </View>
-        <View style={[styles.rateRow, { borderTopColor: colors.borderSubtle }]}>
-          <Text style={[styles.rateLabel, { color: colors.textSecondary }]}>
-            {t('outstationShort')}
-          </Text>
-          <Text style={[styles.rateValue, theme.tabularNums, { color: colors.textPrimary }]}>
-            {formatCurrency(rateCard.dailyRateOutstation)}
-            {t('perDay')}
-          </Text>
-        </View>
-        <Text style={[styles.rateSub, theme.tabularNums, { color: colors.textSecondary }]}>
-          {t('rateSubSummary', {
-            hours: rateCard.standardDutyHours,
-            extra: formatCurrency(rateCard.extraHourRate),
-            food: formatCurrency(rateCard.foodAllowancePerDay),
-          })}
-        </Text>
-      </AppCard>
-
-      {/* QUICK ACTIONS */}
-      <SectionHeader title={t('quickActions')} />
-      <View style={styles.block}>
-        {actions.map(a => (
-          <AppCard
-            key={a.key}
-            variant="elevated"
-            padding="md"
-            onPress={() => navigation.navigate(a.route)}
-            style={styles.actionCard}
-            accessibilityLabel={a.title}
-          >
-            <View style={styles.actionRow}>
-              <IconBadge icon={a.icon} tone={a.tone} size="md" />
-              <Text style={[styles.actionTitle, { color: colors.textPrimary }]}>
-                {a.title}
+            <View style={styles.row}>
+              <IconBadge icon={icon} tone={waiting ? 'warning' : 'neutral'} size="md" solid={waiting} />
+              <Text style={[styles.queueLabel, { color: colors.textPrimary }]}>{label}</Text>
+              <Text
+                style={[
+                  styles.count,
+                  waiting
+                    ? { backgroundColor: colors.danger, color: colors.textOnDanger }
+                    : { backgroundColor: colors.surfaceSunken, color: colors.textSecondary },
+                ]}
+                testID={`review-${key}-count`}
+              >
+                {shown}
               </Text>
-              {a.note ? (
-                <Text style={[styles.actionNote, { color: colors.warningSoftText, backgroundColor: colors.warningSoft }]}>
-                  {a.note}
-                </Text>
-              ) : null}
               <ChevronRight size={20} color={colors.textSecondary} />
             </View>
           </AppCard>
-        ))}
-      </View>
+        );
+      })}
 
-      {/* PREFERENCES */}
-      <SectionHeader title={t('profPreferences')} />
-      <AppearanceCustomizationCard />
+      <SectionHeader title={t('ahManage')} style={styles.section} />
+      <ProfileActionList
+        actions={[
+          {
+            key: 'users',
+            icon: Users,
+            tone: 'info',
+            label: t('manageUsers'),
+            onPress: go('UserManagement'),
+            badge: stats ? String(stats.totalUsers) : undefined,
+            testID: 'admin-row-users',
+          },
+          {
+            key: 'bookings',
+            icon: Navigation,
+            label: t('ahAllBookings'),
+            onPress: go('AdminBookings'),
+            badge: stats ? t('dpActiveCount', { count: stats.activeBookings }) : undefined,
+            badgeActive: Boolean(stats?.activeBookings),
+            testID: 'admin-row-bookings',
+          },
+          {
+            key: 'rates',
+            icon: IndianRupee,
+            label: t('ahMinRates'),
+            sub: t('dpRatesSub', {
+              local: formatCurrency(rateCard.dailyRateLocal),
+              outstation: formatCurrency(rateCard.dailyRateOutstation),
+            }),
+            onPress: go('AdminRateCard'),
+            testID: 'admin-row-rates',
+          },
+          {
+            key: 'stats',
+            icon: ChartColumn,
+            tone: 'success',
+            label: t('platformAnalytics'),
+            onPress: go('Stats'),
+            testID: 'admin-row-stats',
+          },
+        ]}
+      />
 
-      <PrimaryButton
-        title={t('logout')}
-        onPress={handleLogout}
-        variant="danger"
-        icon={LogOut}
-        fullWidth
-        style={styles.logout}
+      <SectionHeader title={t('ahSettings')} style={styles.section} />
+      <ProfileActionList
+        actions={[
+          {
+            key: 'appearance',
+            icon: Palette,
+            label: t('phAppearance'),
+            sub: appearanceSummary,
+            onPress: go('AdminAppearance'),
+            testID: 'admin-row-appearance',
+          },
+          { key: 'logout', icon: LogOut, tone: 'danger', label: t('logout'), onPress: logout, testID: 'admin-row-logout' },
+        ]}
       />
     </ScrollView>
   );
 };
 
 const styles = StyleSheet.create({
-  actionNote: {
-    ...theme.typography.micro,
+  content: { padding: theme.spacing.md, paddingBottom: theme.spacing.xl },
+  section: { marginTop: theme.spacing.lg, marginBottom: theme.spacing.sm },
+  queueCard: { marginTop: theme.spacing.sm },
+  row: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm + 4 },
+  queueLabel: { ...theme.typography.subheading, flex: 1 },
+  count: {
+    ...theme.typography.label,
+    ...theme.tabularNums,
+    minWidth: 32,
+    textAlign: 'center',
     borderRadius: theme.radii.pill,
     overflow: 'hidden',
     paddingHorizontal: theme.spacing.sm,
-    paddingVertical: 2,
+    paddingVertical: theme.spacing.xs,
   },
-  container: { flex: 1 },
-  content: { padding: theme.spacing.md },
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: theme.spacing.lg },
-  loadingText: { marginTop: 12, fontSize: 14 },
-  hero: { borderRadius: theme.radii.xl, padding: theme.spacing.md, marginBottom: theme.spacing.md },
-  heroTop: { flexDirection: 'row', alignItems: 'center' },
-  heroIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: theme.radii.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 12,
-  },
-  heroTextWrap: { flex: 1 },
-  heroTitle: { fontSize: 22, fontWeight: '800' },
-  heroSub: { fontSize: 13, marginTop: 2 },
-  heroBottom: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: theme.spacing.md,
-    gap: theme.spacing.sm,
-  },
-  statusPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: theme.radii.pill,
-  },
-  statusPillText: { fontSize: 12, fontWeight: '700' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', marginBottom: theme.spacing.sm },
-  gridItem: { width: '48%', marginBottom: 12 },
-  kpiValue: { fontSize: 26, fontWeight: '800', marginTop: theme.spacing.sm },
-  kpiLabel: { fontSize: 13, fontWeight: '500', marginTop: 2 },
-  block: { marginBottom: theme.spacing.lg },
-  rateHeader: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, marginBottom: theme.spacing.sm },
-  rateVersion: { flex: 1, fontSize: 15, fontWeight: '700' },
-  rateRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 10,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    gap: theme.spacing.sm,
-  },
-  rateLabel: { flex: 1, fontSize: 14 },
-  rateValue: { flexShrink: 0, fontSize: 16, fontWeight: '700' },
-  rateSub: { fontSize: 12, marginTop: theme.spacing.xs, lineHeight: 18 },
-  actionCard: { marginBottom: theme.spacing.sm },
-  actionRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  actionTitle: { flex: 1, fontSize: 15, fontWeight: '600' },
-  logout: { marginTop: theme.spacing.lg },
 });

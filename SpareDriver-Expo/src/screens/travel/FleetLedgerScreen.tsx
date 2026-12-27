@@ -2,9 +2,11 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { AppText as Text } from '../../components/AppText';
 import { getAuth } from '@react-native-firebase/auth';
-import { ChevronLeft, ChevronRight, ReceiptText } from 'lucide-react-native';
+import { Car, ChevronLeft, ChevronRight, ReceiptText } from 'lucide-react-native';
 import { AppCard } from '../../components/AppCard';
+import { CollapsibleCard } from '../../components/CollapsibleCard';
 import { IconBadge } from '../../components/IconBadge';
+import { PrimaryButton } from '../../components/PrimaryButton';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { BookingService } from '../../services/bookingService';
@@ -93,16 +95,14 @@ export const FleetLedgerScreen = ({ navigation }: any) => {
   );
 
   const renderRow = ({ item }: { item: LedgerRow }) => (
-    <AppCard
-      variant="elevated"
-      padding="md"
+    <CollapsibleCard
+      title={item.carSummary || '-'}
+      summary={[item.dateLabel, item.driverName].filter(Boolean).join(' · ')}
+      value={formatCurrency(item.tripFare)}
+      icon={Car}
       style={styles.card}
-      onPress={() => navigation.navigate('BookingDetails', { bookingId: item.bookingId })}
-      accessibilityLabel={`${item.carSummary}, ${item.dateLabel}`}
+      testID={`ledger-row-${item.bookingId}`}
     >
-      <Text style={[styles.small, theme.tabularNums, { color: colors.textSecondary }]}>{item.dateLabel}</Text>
-      <Text style={[styles.title, { color: colors.textPrimary }]}>{item.carSummary || '-'}</Text>
-      {line(t('fdDriver'), item.driverName || '-')}
       {line(t('flTripFare'), formatCurrency(item.tripFare))}
       {line(t('flAdvancePaid'), formatCurrency(item.advancePaid))}
       {line(
@@ -112,7 +112,15 @@ export const FleetLedgerScreen = ({ navigation }: any) => {
         item.feeWaived ? colors.success : colors.textPrimary,
       )}
       {line(t('flDriverBalance'), formatCurrency(item.driverBalance), true)}
-    </AppCard>
+      <PrimaryButton
+        title={t('fdOpenTrip')}
+        variant="outline"
+        size="sm"
+        fullWidth
+        onPress={() => navigation.navigate('BookingDetails', { bookingId: item.bookingId })}
+        style={styles.openBtn}
+      />
+    </CollapsibleCard>
   );
 
   return (
@@ -157,6 +165,7 @@ const styles = StyleSheet.create({
   small: { ...theme.typography.small, flexShrink: 1 },
   strong: { ...theme.typography.label, flexShrink: 1 },
   value: { flex: 1, textAlign: 'right' },
+  openBtn: { marginTop: theme.spacing.md },
   divider: { height: StyleSheet.hairlineWidth, marginTop: theme.spacing.sm },
   empty: { alignItems: 'center', gap: theme.spacing.md, paddingVertical: theme.spacing.xl },
   emptyText: { ...theme.typography.bodyMd, textAlign: 'center' },

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Linking, Share, StyleSheet, View } from 'react-native';
 import { AppText as Text } from '../AppText';
-import { CalendarDays, Car, LucideIcon, Navigation, Share2, User, Users } from 'lucide-react-native';
+import { CalendarDays, Car, ChevronRight, LucideIcon, Navigation, Share2, User, Users } from 'lucide-react-native';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { TravelCompanyService } from '../../services/travelCompanyService';
@@ -67,10 +67,10 @@ export const FleetCarCard: React.FC<FleetCarCardProps> = ({ booking, driverName,
           <Text style={[styles.value, theme.tabularNums, { color: colors.textPrimary }]}>{value}</Text>
         </View>
       ))}
-      {isLive ? (
-        <View style={styles.actions}>
+      <View style={styles.actions}>
+        {isLive ? (
           <PrimaryButton
-            title={t(liveToken ? 'fdGpsOpen' : 'fdGpsWaiting')}
+            title={t(liveToken ? 'fdLiveGps' : 'fdGpsWaiting')}
             icon={Navigation}
             size="sm"
             variant={liveToken ? 'primary' : 'outline'}
@@ -78,18 +78,20 @@ export const FleetCarCard: React.FC<FleetCarCardProps> = ({ booking, driverName,
             style={styles.action}
             testID={`fleet-gps-${booking.id}`}
           />
-          {liveToken ? (
-            <PrimaryButton
-              title={t('fdGpsShare')}
-              icon={Share2}
-              size="sm"
-              variant="outline"
-              onPress={shareMap}
-              style={styles.action}
-            />
-          ) : null}
-        </View>
-      ) : null}
+        ) : null}
+        <PrimaryButton
+          title={t('fdOpenTrip')}
+          icon={ChevronRight}
+          size="sm"
+          variant="outline"
+          onPress={onPress}
+          style={styles.action}
+          testID={`fleet-open-${booking.id}`}
+        />
+        {liveToken ? (
+          <PrimaryButton title={t('fdGpsShare')} icon={Share2} size="sm" variant="ghost" onPress={shareMap} style={styles.action} />
+        ) : null}
+      </View>
     </AppCard>
   );
 };

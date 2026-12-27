@@ -15,6 +15,7 @@ import { OutstationEligibility } from '../utils/outstationGateUtils';
 import { outstationNeedsText, outstationProgressText } from '../utils/outstationProgressText';
 import { formatCurrency } from '../utils/pricingUtils';
 import { AppCard } from './AppCard';
+import { CollapsibleCard } from './CollapsibleCard';
 import { GradientSurface } from './GradientSurface';
 import { IconBadge } from './IconBadge';
 
@@ -67,7 +68,7 @@ const Goal: React.FC<GoalProps> = ({ icon, title, detail, done, fraction }) => {
   );
 };
 
-/** Driver dashboard: 0% commission and live progress towards the three earning milestones. */
+/** Driver home: 0% commission and Outstation progress first, the other milestones one tap away. */
 export const DriverBoostCard: React.FC<DriverBoostCardProps> = ({ status, outstation, minOutstationRate, style }) => {
   const { colors } = useAppTheme();
   const { t } = useLanguage();
@@ -104,14 +105,8 @@ export const DriverBoostCard: React.FC<DriverBoostCardProps> = ({ status, outsta
           <TrendingUp size={22} color={colors.textOnTrust} />
           <Text style={[styles.title, { color: colors.textOnTrust }]}>{t('bdTitle')}</Text>
         </View>
-        <Text style={[styles.body, { color: colors.textOnTrust }]}>{t('bdBody', { zero: formatCurrency(0) })}</Text>
       </GradientSurface>
       <View style={styles.content}>
-        <View style={[styles.activity, { backgroundColor: colors.successSoft }]}>
-          <Text style={[styles.activityText, { color: colors.successSoftText }]}>
-            {t('bdRecentTrips', { count: status.recentTripsLast30Days })}
-          </Text>
-        </View>
         <Goal
           icon={Compass}
           title={t(outstation.unlocked ? 'ogClearedBadge' : 'ogCardTitle')}
@@ -119,20 +114,34 @@ export const DriverBoostCard: React.FC<DriverBoostCardProps> = ({ status, outsta
           done={outstation.unlocked}
           fraction={status.outstation.progressFraction}
         />
-        <Goal
+        <CollapsibleCard
+          title={t('bdMoreGoals')}
+          summary={t('bdGoalsDone', { done: Number(aiSpotlight.eligible) + Number(pool.eligible), total: 2 })}
           icon={Sparkles}
-          title={t('bdSpotlightTitle')}
-          detail={spotlightDetail}
-          done={aiSpotlight.eligible}
-          fraction={aiSpotlight.progressFraction}
-        />
-        <Goal
-          icon={Building2}
-          title={t('bdPoolTitle')}
-          detail={poolDetail}
-          done={pool.eligible}
-          fraction={pool.progressFraction}
-        />
+          style={styles.more}
+          testID="driver-boost-more"
+        >
+          <Text style={[styles.body, { color: colors.textSecondary }]}>{t('bdBody', { zero: formatCurrency(0) })}</Text>
+          <View style={[styles.activity, { backgroundColor: colors.successSoft }]}>
+            <Text style={[styles.activityText, { color: colors.successSoftText }]}>
+              {t('bdRecentTrips', { count: status.recentTripsLast30Days })}
+            </Text>
+          </View>
+          <Goal
+            icon={Sparkles}
+            title={t('bdSpotlightTitle')}
+            detail={spotlightDetail}
+            done={aiSpotlight.eligible}
+            fraction={aiSpotlight.progressFraction}
+          />
+          <Goal
+            icon={Building2}
+            title={t('bdPoolTitle')}
+            detail={poolDetail}
+            done={pool.eligible}
+            fraction={pool.progressFraction}
+          />
+        </CollapsibleCard>
       </View>
     </AppCard>
   );
@@ -141,9 +150,10 @@ export const DriverBoostCard: React.FC<DriverBoostCardProps> = ({ status, outsta
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md },
   banner: { padding: theme.spacing.md, borderRadius: theme.radii.lg - 1 },
-  content: { padding: theme.spacing.md, paddingTop: theme.spacing.sm },
+  content: { padding: theme.spacing.md, paddingTop: 0 },
   title: { ...theme.typography.subheading, flex: 1 },
-  body: { ...theme.typography.small, marginTop: theme.spacing.sm },
+  body: { ...theme.typography.small },
+  more: { marginTop: theme.spacing.md },
   activity: { borderRadius: theme.radii.md, padding: theme.spacing.sm, marginTop: theme.spacing.sm },
   activityText: { ...theme.typography.small, ...theme.tabularNums, fontWeight: '600' },
   goal: { marginTop: theme.spacing.md },

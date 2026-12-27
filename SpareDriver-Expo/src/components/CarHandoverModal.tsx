@@ -29,6 +29,7 @@ import { theme } from '../theme';
 import { BottomSheetModal } from './BottomSheetModal';
 import { SheetScrollView } from './KeyboardAwareScrollView';
 import { IconBadge } from './IconBadge';
+import { MissingItemsHint } from './MissingItemsHint';
 import { PreTripHandoverSummary } from './PreTripHandoverSummary';
 import { PrimaryButton } from './PrimaryButton';
 import { PreTripConditionStatus, PreTripHandover, VehicleEssentialsCheck } from '../types';
@@ -37,6 +38,7 @@ import {
   MAX_MARKS_NOTE_LENGTH,
   MAX_PRE_TRIP_PHOTO_BYTES,
   PreTripHandoverDraft,
+  getMissingPreTripItems,
   validatePreTripHandoverV25,
 } from '../utils/safetySuiteUtils';
 import {
@@ -208,17 +210,27 @@ export const CarHandoverModal: React.FC<CarHandoverModalProps> = ({
   const takeMarksPhoto = () =>
     capture(() => promptForHandoverDataUri(t, MAX_PRE_TRIP_PHOTO_BYTES), setMarksPhotoUri);
 
+  const draft: PreTripHandoverDraft = {
+    driverStartSelfieUri: selfie?.uri,
+    dashboardFuelPhotoUri: dashboardUri,
+    startOdometerKm: odometer,
+    conditionStatus: condition,
+    preExistingMarksNote: marksNote,
+    preExistingMarksPhotoUri: marksPhotoUri,
+    essentialsCheck: essentials,
+  };
+  const missing = isStartFlow ? getMissingPreTripItems(draft) : [];
+  const isMissing = (...keys: typeof missing) => keys.some((key) => missing.includes(key));
+  // The start OTP is checked before this sheet opens, so step 1 is always done here.
+  const steps = [
+    { labelKey: 'hoStepOtp', done: true },
+    { labelKey: 'hoStepSelfie', done: !isMissing('hoMissSelfie') },
+    { labelKey: 'hoStepDashboard', done: !isMissing('hoMissDashboard', 'hoMissOdometer') },
+    { labelKey: 'hoStepCondition', done: !isMissing('hoMissCondition', 'hoMissMarksNote', 'hoMissDocuments') },
+  ];
+
   const handleSubmitStart = async () => {
     if (!onSubmitStart || busy) return;
-    const draft: PreTripHandoverDraft = {
-      driverStartSelfieUri: selfie?.uri,
-      dashboardFuelPhotoUri: dashboardUri,
-      startOdometerKm: odometer,
-      conditionStatus: condition,
-      preExistingMarksNote: marksNote,
-      preExistingMarksPhotoUri: marksPhotoUri,
-      essentialsCheck: essentials,
-    };
     const check = validatePreTripHandoverV25(draft);
     if (!check.ok || !selfie) {
       setErrorText(t(check.ok ? 'ptErrSelfie' : check.errorKey));
@@ -268,12 +280,32 @@ export const CarHandoverModal: React.FC<CarHandoverModalProps> = ({
 
   const hasAnyPhoto = HANDOVER_SLOTS.some(slot => Boolean(photos[slot]));
 
-  const renderStep = (step: number, titleKey: string, hintKey?: string) => (
+  const renderChecklist = () => (
+    <View style={styles.checklist} testID="pre-trip-checklist">
+      {steps.map(({ labelKey, done }, index) => {
+        const label = t(labelKey);
+        const Mark = done ? CheckCircle2 : Circle;
+        const fg = done ? colors.successSoftText : colors.textSecondary;
+        return (
+          <View
+            key={labelKey}
+            style={[styles.checkItem, { backgroundColor: done ? colors.successSoft : colors.surfaceSunken }]}
+            accessible
+            accessibilityLabel={t(done ? 'hoStepDone' : 'hoStepPending', { step: label })}
+            testID={`${labelKey}-${done ? 'done' : 'pending'}`}
+          >
+            <Mark size={16} color={fg} />
+            <Text style={[theme.typography.small, styles.flex1, { color: fg }]}>{`${index + 1}. ${label}`}</Text>
+          </View>
+        );
+      })}
+    </View>
+  );
+
+  const renderStep = (titleKey: string, hintKey?: string) => (
     <View style={styles.stepHeader}>
-      <Text style={[theme.typography.subheading, { color: colors.textPrimary }]}>{`${step}. ${t(titleKey)}`}</Text>
-      {hintKey ? (
-        <Text style={[theme.typography.small, { color: colors.textSecondary }]}>{t(hintKey)}</Text>
-      ) : null}
+      <Text style={[theme.typography.subheading, { color: colors.textPrimary }]}>{t(titleKey)}</Text>
+      {hintKey ? <Text style={[theme.typography.small, { color: colors.textSecondary }]}>{t(hintKey)}</Text> : null}
     </View>
   );
 
@@ -369,12 +401,13 @@ export const CarHandoverModal: React.FC<CarHandoverModalProps> = ({
 
           {isStartFlow ? (
             <>
-              {renderStep(1, 'ptSelfieTitle', 'ptSelfieHint')}
+              {renderChecklist()}
+              {renderStep('ptSelfieTitle', 'ptSelfieHint')}
               {renderCapture(selfie?.uri, 'ptSelfieBtn', takeSelfie, 'pre-trip-selfie', ScanFace)}
-              {renderStep(2, 'ptDashboardTitle', 'ptDashboardHint')}
+              {renderStep('ptDashboardTitle', 'ptDashboardHint')}
               {renderCapture(dashboardUri, 'ptDashboardBtn', takeDashboard, 'pre-trip-dashboard')}
               {odometerField}
-              {renderStep(3, 'ptExteriorTitle', 'ptExteriorHint')}
+              {renderStep('ptExteriorTitle', 'ptExteriorHint')}
             </>
           ) : null}
 
@@ -432,7 +465,7 @@ export const CarHandoverModal: React.FC<CarHandoverModalProps> = ({
 
           {isStartFlow ? (
             <>
-              {renderStep(4, 'ptConditionTitle')}
+              {renderStep('ptConditionTitle')}
               {CONDITION_OPTIONS.map(option => {
                 const selected = condition === option.value;
                 const Radio = selected ? CircleDot : Circle;
@@ -493,7 +526,7 @@ export const CarHandoverModal: React.FC<CarHandoverModalProps> = ({
                 </>
               ) : null}
 
-              {renderStep(5, 'ptEssentialsTitle', 'ptEssentialsHint')}
+              {renderStep('ptEssentialsTitle', 'ptEssentialsHint')}
               {ESSENTIAL_ROWS.map(({ key, labelKey }) => {
                 const on = essentials[key];
                 const Check = on ? CheckSquare : Square;
@@ -544,13 +577,14 @@ export const CarHandoverModal: React.FC<CarHandoverModalProps> = ({
                   {errorText}
                 </Text>
               ) : null}
+              <MissingItemsHint items={missing.map((key) => t(key))} style={styles.missing} testID="pre-trip-missing" />
               <PrimaryButton
                 title={t('ptSubmitBtn')}
                 onPress={handleSubmitStart}
                 icon={ShieldCheck}
                 size="lg"
                 fullWidth
-                disabled={busy}
+                disabled={busy || missing.length > 0}
                 loading={saving}
                 style={styles.submit}
                 testID="pre-trip-submit"
@@ -624,6 +658,17 @@ export const CarHandoverRow: React.FC<CarHandoverRowProps> = ({ record, onPress,
 };
 
 const styles = StyleSheet.create({
+  checklist: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.xs, marginBottom: theme.spacing.sm },
+  checkItem: {
+    flexGrow: 1,
+    flexBasis: '45%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.xs,
+    padding: theme.spacing.sm,
+    borderRadius: theme.radii.md,
+  },
+  missing: { marginTop: theme.spacing.md },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

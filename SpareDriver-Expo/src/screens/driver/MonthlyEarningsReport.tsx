@@ -33,6 +33,7 @@ import { theme } from '../../theme';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { AppCard } from '../../components/AppCard';
+import { CollapsibleCard } from '../../components/CollapsibleCard';
 import { IconBadge } from '../../components/IconBadge';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { BookingService } from '../../services/bookingService';
@@ -328,32 +329,34 @@ export const MonthlyEarningsReport = ({ navigation }: any) => {
       </View>
 
       {/* SETTLEMENT PILLS */}
-      <View style={styles.pillsWrap}>
-        <SettlementPill
-          icon={Banknote}
-          label={t('directCashUpiShort')}
-          value={summary.totalDirectCashUpiCollected}
-          bg={colors.successSoft}
-          fg={colors.successSoftText}
-        />
-        <SettlementPill
-          icon={Building2}
-          label={t('platformSettlementsShort')}
-          value={summary.totalPlatformSettlements}
-          bg={colors.primarySoft}
-          fg={colors.primarySoftText}
-        />
-        <SettlementPill
-          icon={Receipt}
-          label={t('platformFeesShort')}
-          value={summary.totalPlatformFeesDeducted}
-          bg={colors.neutralSoft}
-          fg={colors.neutralSoftText}
-        />
-        <Text style={[styles.feeNote, { color: colors.textSecondary }]}>
-          {t('reportFeePaidByCustomerNote', { fee: formatCurrency(PLATFORM_FEE), total: formatCurrency(CONFIRMATION_DEPOSIT) })}
-        </Text>
-      </View>
+      <CollapsibleCard title={t('mePaidHow')} icon={Banknote} tone="success" style={styles.block} testID="earnings-paid-how">
+        <View style={styles.pillsWrap}>
+          <SettlementPill
+            icon={Banknote}
+            label={t('directCashUpiShort')}
+            value={summary.totalDirectCashUpiCollected}
+            bg={colors.successSoft}
+            fg={colors.successSoftText}
+          />
+          <SettlementPill
+            icon={Building2}
+            label={t('platformSettlementsShort')}
+            value={summary.totalPlatformSettlements}
+            bg={colors.primarySoft}
+            fg={colors.primarySoftText}
+          />
+          <SettlementPill
+            icon={Receipt}
+            label={t('platformFeesShort')}
+            value={summary.totalPlatformFeesDeducted}
+            bg={colors.neutralSoft}
+            fg={colors.neutralSoftText}
+          />
+          <Text style={[styles.feeNote, { color: colors.textSecondary }]}>
+            {t('reportFeePaidByCustomerNote', { fee: formatCurrency(PLATFORM_FEE), total: formatCurrency(CONFIRMATION_DEPOSIT) })}
+          </Text>
+        </View>
+      </CollapsibleCard>
 
       {/* PRINT & SHARE (native Kotlin PDF hooks) */}
       <View style={styles.actionRow}>
@@ -397,56 +400,21 @@ export const MonthlyEarningsReport = ({ navigation }: any) => {
         summary.items.map(item => {
           const isComp = !!item.isLateCancelCompensation;
           return (
-            <AppCard key={item.id} variant="elevated" padding="md" style={styles.itemCard}>
-              <View style={styles.itemHeader}>
-                <View style={styles.itemHeaderText}>
-                  <Text
-                    style={[styles.itemCustomer, { color: colors.textPrimary }]}
-                    numberOfLines={1}
-                  >
-                    {item.customerName}
-                  </Text>
-                  <View style={styles.itemMetaRow}>
-                    <Clock size={12} color={colors.textSecondary} />
-                    <Text style={[styles.itemSub, { color: colors.textSecondary }]}>
-                      {item.date}
-                    </Text>
-                  </View>
-                  <View style={styles.itemMetaRow}>
-                    {item.tripType === 'outstation' ? (
-                      <Car size={12} color={colors.textSecondary} />
-                    ) : (
-                      <MapPin size={12} color={colors.textSecondary} />
-                    )}
-                    <Text style={[styles.itemSub, { color: colors.textSecondary }]}>
-                      {item.tripType === 'outstation' ? t('outstation') : t('localWithinCity')} (
-                      {item.daysCount} {item.daysCount > 1 ? t('daysPlural') : t('daySingular')})
-                    </Text>
-                  </View>
-                </View>
-                <View style={styles.itemTotalCol}>
-                  <Text style={[styles.itemTotal, { color: colors.textPrimary }]}>
-                    {formatCurrency(item.tripTotal)}
-                  </Text>
-                  <View
-                    style={[
-                      styles.statusPill,
-                      { backgroundColor: isComp ? colors.warningSoft : colors.successSoft },
-                    ]}
-                  >
-                    {isComp ? null : <CheckCircle size={12} color={colors.successSoftText} />}
-                    <Text
-                      style={[
-                        styles.statusPillText,
-                        { color: isComp ? colors.warningSoftText : colors.successSoftText },
-                      ]}
-                    >
-                      {isComp ? t('lateCancelCompBadge') : stripGlyph(t('settledCheck'))}
-                    </Text>
-                  </View>
-                </View>
-              </View>
-
+            <CollapsibleCard
+              key={item.id}
+              title={item.customerName}
+              summary={[
+                item.date,
+                `${item.tripType === 'outstation' ? t('outstation') : t('localWithinCity')} (${item.daysCount} ${
+                  item.daysCount > 1 ? t('daysPlural') : t('daySingular')
+                })`,
+                isComp ? t('lateCancelCompBadge') : stripGlyph(t('settledCheck')),
+              ].join(' · ')}
+              value={formatCurrency(item.tripTotal)}
+              icon={item.tripType === 'outstation' ? Car : MapPin}
+              tone={isComp ? 'warning' : 'success'}
+              style={styles.itemCard}
+            >
               <View style={[styles.itemBreakdown, { backgroundColor: colors.surfaceSunken }]}>
                 <View style={styles.itemCol}>
                   <Text style={[styles.itemLabel, { color: colors.textSecondary }]}>
@@ -473,7 +441,7 @@ export const MonthlyEarningsReport = ({ navigation }: any) => {
                   </Text>
                 </View>
               </View>
-            </AppCard>
+            </CollapsibleCard>
           );
         })
       )}
@@ -563,7 +531,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
 
-  pillsWrap: { gap: theme.spacing.sm, marginBottom: theme.spacing.md },
+  pillsWrap: { gap: theme.spacing.sm },
   pill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -592,33 +560,10 @@ const styles = StyleSheet.create({
   emptyDesc: { ...theme.typography.bodyMd, textAlign: 'center' },
 
   itemCard: { marginBottom: theme.spacing.sm },
-  itemHeader: { flexDirection: 'row', alignItems: 'flex-start', gap: theme.spacing.sm },
-  itemHeaderText: { flex: 1, minWidth: 0 },
-  itemCustomer: { ...theme.typography.bodyLg, fontWeight: '700' },
-  itemMetaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.spacing.xs,
-    marginTop: theme.spacing.xxs,
-  },
-  itemSub: { ...theme.typography.small, flexShrink: 1 },
-  itemTotalCol: { alignItems: 'flex-end', flexShrink: 0 },
-  itemTotal: { ...theme.typography.subheading, fontVariant: ['tabular-nums'] },
-  statusPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.spacing.xxs,
-    borderRadius: theme.radii.pill,
-    paddingHorizontal: theme.spacing.sm,
-    paddingVertical: theme.spacing.xxs,
-    marginTop: theme.spacing.xs,
-  },
-  statusPillText: { ...theme.typography.micro, fontWeight: '700' },
   itemBreakdown: {
     flexDirection: 'row',
     borderRadius: theme.radii.md,
     padding: theme.spacing.sm,
-    marginTop: theme.spacing.sm,
     gap: theme.spacing.xs,
   },
   itemCol: { flex: 1, minWidth: 0 },

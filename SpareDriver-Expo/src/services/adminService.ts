@@ -1,5 +1,5 @@
 import { getFirestore, collection, doc, getDoc, getDocs, updateDoc, query, where, writeBatch } from '@react-native-firebase/firestore';
-import { UserSummary, Report, AdminStats, DriverVerificationDocument } from '../types';
+import { Booking, UserSummary, Report, AdminStats, DriverVerificationDocument } from '../types';
 import { NotificationService } from './notificationService';
 import { getLiveDriverRatings } from './driverRatingService';
 import { CONFIRMATION_DEPOSIT, DRIVER_DEPOSIT_ADVANCE } from '../utils/pricingUtils';
@@ -218,6 +218,14 @@ export const AdminService = {
     });
   },
 
+  /** Every booking, newest first. Read-only; throws when it cannot be loaded. */
+  getAllBookings: async (): Promise<Booking[]> => {
+    const snap = await getDocs(collection(getFirestore(), 'bookings'));
+    return snap.docs
+      .map((d) => ({ ...d.data(), id: d.id }) as Booking)
+      .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+  },
+
   getStatistics: async (): Promise<AdminStats> => {
     try {
       const db = getFirestore();
@@ -251,7 +259,8 @@ export const AdminService = {
       console.error("Error getting stats:", e);
       return {
         totalUsers: 0, customers: 0, drivers: 0,
-        pendingVerifications: 0, activeBookings: 0, completedBookings: 0, openReports: 0
+        pendingVerifications: 0, activeBookings: 0, completedBookings: 0, openReports: 0,
+        loadFailed: true,
       };
     }
   }

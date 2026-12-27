@@ -38,6 +38,7 @@ import {
 import { theme } from '../../theme';
 import { AppCard } from '../../components/AppCard';
 import { IconBadge, IconBadgeTone, resolveTone } from '../../components/IconBadge';
+import { MissingItemsHint } from '../../components/MissingItemsHint';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { FormInput } from '../../components/FormInput';
 import { BottomSheetModal } from '../../components/BottomSheetModal';
@@ -545,6 +546,20 @@ export const VerificationUI = () => {
 
   const benefits = [t('d6b_benefitInstant'), t('d6b_benefitSecure'), t('d6b_benefitFree')];
 
+  const missingItems = (
+    [
+      [photoUrl, 'vuMissPortrait'],
+      [dlNumber, 'vuMissDl'],
+      [dlExpiryDate, 'vuMissExpiry'],
+      [dlVehicleClasses.length > 0, 'vuMissClasses'],
+      [dlFrontUrl, 'vuMissDlPhoto'],
+      [govIdNumber, 'vuMissGovId'],
+      [govIdFrontUrl, 'vuMissGovPhoto'],
+    ] as const
+  )
+    .filter(([value]) => !(typeof value === 'string' ? value.trim() : value))
+    .map(([, key]) => t(key));
+
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
@@ -902,6 +917,7 @@ export const VerificationUI = () => {
       </AppCard>
 
       {/* SUBMISSION / RESUBMISSION */}
+      {isEditable && <MissingItemsHint items={missingItems} style={styles.block} testID="verification-missing" />}
       {isEditable && (
         <PrimaryButton
           title={status === 'rejected' ? t('resubmitVerificationBtn') : t('submitVerificationRequest')}

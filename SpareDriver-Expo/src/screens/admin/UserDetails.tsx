@@ -119,6 +119,8 @@ export const UserDetails = ({ route, navigation }: any) => {
           </View>
         </AppCard>
 
+        {isDriver ? <OutstationFastTrackCard driverId={user.id} /> : null}
+
         <AppCard variant="elevated" style={styles.card}>
           <View style={styles.sectionHeader}>
             <IconBadge icon={Route} tone="primary" size="sm" />
@@ -139,8 +141,6 @@ export const UserDetails = ({ route, navigation }: any) => {
           {isDriver && renderRow(Star, t('ratingPrefix'), activity ? getRatingLabel(activity, t('ratingNewLabel')) : t('loading'))}
           {renderRow(Route, t('completedTripsPrefix'), activity ? String(activity.completedTrips) : t('loading'))}
         </AppCard>
-
-        {isDriver ? <OutstationFastTrackCard driverId={user.id} /> : null}
       </ScrollView>
 
       <View

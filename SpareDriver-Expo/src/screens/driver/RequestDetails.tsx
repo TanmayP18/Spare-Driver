@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View, StyleSheet, ScrollView, ActivityIndicator, TouchableOpacity, Linking } from 'react-native';
 import { AppText as Text } from '../../components/AppText';
 import { appAlert } from '../../utils/appDialog';
@@ -17,16 +17,15 @@ import {
   Repeat,
   Route,
   ShieldCheck,
-  Star,
   Timer,
-  User,
+  UserCheck,
   Utensils,
+  Wallet,
 } from 'lucide-react-native';
 import { theme } from '../../theme';
 import { BookingService } from '../../services/bookingService';
 import { CustomerService } from '../../services/customerService';
 import { Booking, PrivateTripDetails, TripLocation } from '../../types';
-import { formatRating } from '../../utils/formatters';
 import {
   computeNegotiatedBookingTotal,
   formatCurrency,
@@ -46,6 +45,7 @@ import { OUTSTATION_UNLOCK_REQUIRED } from '../../services/outstationGateService
 import { CustomerReputationSummary } from '../../types';
 import { buildPickupNavigationUrl, canViewExactTripLocation, manualLocation } from '../../utils/locationUtils';
 import { AppCard } from '../../components/AppCard';
+import { CollapsibleCard } from '../../components/CollapsibleCard';
 import { IconBadge } from '../../components/IconBadge';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { StatusBadge } from '../../components/StatusBadge';
@@ -72,6 +72,8 @@ export const RequestDetails = ({ route, navigation }: any) => {
   const [actionLoading, setActionLoading] = useState(false);
   const [showChat, setShowChat] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
+  const [consentMissed, setConsentMissed] = useState(false);
+  const scrollRef = useRef<ScrollView>(null);
   const [privateTrip, setPrivateTrip] = useState<PrivateTripDetails | null>(null);
   const [customerRep, setCustomerRep] = useState<CustomerReputationSummary | null>(null);
 
@@ -162,7 +164,8 @@ export const RequestDetails = ({ route, navigation }: any) => {
   const handleAction = async (status: 'accepted' | 'rejected') => {
     if (actionLoading) return;
     if (status === 'accepted' && !termsAccepted) {
-      appAlert(t('termsConsentRequiredTitle'), t('termsConsentRequiredBody'), undefined, { variant: 'warning' });
+      setConsentMissed(true);
+      scrollRef.current?.scrollToEnd({ animated: true });
       return;
     }
     setActionLoading(true);
@@ -225,6 +228,7 @@ export const RequestDetails = ({ route, navigation }: any) => {
   const chatEntryLabel = t(getChatEntryLabelKey(chatStatus));
   const tripFare = booking.agreedPrice || booking.estimatedRate || booking.indicativePrice || 0;
   const depositSplit = resolveBookingDepositBreakdown(booking);
+  const directBalance = Math.max(0, tripFare - depositSplit.driverSettlementAdvance);
   const isOfferPending = currentOffer?.status === 'pending' && canRespondToFareOffer(chatStatus);
 
   // Masked-route resolution (unchanged privacy rules)
@@ -249,7 +253,8 @@ export const RequestDetails = ({ route, navigation }: any) => {
     Linking.openURL(url).catch(() => appAlert(t('error'), t('couldNotOpenMaps'), undefined, { variant: 'warning' }));
   };
 
-  const specs: { key: string; icon: typeof Car; label: string; value: string }[] = [
+  type Spec = { key: string; icon: typeof Car; label: string; value: string };
+  const mainSpecs: Spec[] = [
     {
       key: 'type',
       icon: Route,
@@ -259,11 +264,12 @@ export const RequestDetails = ({ route, navigation }: any) => {
     { key: 'schedule', icon: CalendarDays, label: t('schedule'), value: dateSpanDisplay },
     { key: 'start', icon: Clock, label: t('startTime'), value: booking.estimatedPickupTime || booking.startTime || '-' },
   ];
+  const moreSpecs: Spec[] = [];
   if (booking.estimatedReturnTime) {
-    specs.push({ key: 'return', icon: Timer, label: t('estimatedReturnTime'), value: booking.estimatedReturnTime });
+    moreSpecs.push({ key: 'return', icon: Timer, label: t('estimatedReturnTime'), value: booking.estimatedReturnTime });
   }
   if (booking.tripDirection) {
-    specs.push({
+    moreSpecs.push({
       key: 'direction',
       icon: Repeat,
       label: t('tripDirectionLabel'),
@@ -271,7 +277,7 @@ export const RequestDetails = ({ route, navigation }: any) => {
     });
   }
   if (booking.vehicleType) {
-    specs.push({
+    mainSpecs.push({
       key: 'vehicle',
       icon: Car,
       label: t('vehicleTypeLabel'),
@@ -285,10 +291,10 @@ export const RequestDetails = ({ route, navigation }: any) => {
     });
   }
   if (booking.carRegistrationNumber) {
-    specs.push({ key: 'plate', icon: Car, label: t('carNumberLabel'), value: booking.carRegistrationNumber });
+    mainSpecs.push({ key: 'plate', icon: Car, label: t('carNumberLabel'), value: booking.carRegistrationNumber });
   }
   if (booking.distanceKm) {
-    specs.push({ key: 'distance', icon: Navigation, label: t('roadDistanceLabel'), value: `${booking.distanceKm} km` });
+    moreSpecs.push({ key: 'distance', icon: Navigation, label: t('roadDistanceLabel'), value: `${booking.distanceKm} km` });
   }
 
   const foodText = booking.foodArrangement
@@ -303,39 +309,66 @@ export const RequestDetails = ({ route, navigation }: any) => {
   const customerName = booking.customerSummary?.name || booking.customerName || t('customerLabel');
   const showBottomBar = !isLiveTrip && !isExpired;
 
+  const renderSpecs = (specs: Spec[]) => (
+    <View style={styles.specGrid}>
+            {specs.map(spec => {
+              const SpecIcon = spec.icon;
+              return (
+                <View key={spec.key} style={[styles.specCell, { backgroundColor: colors.surfaceSunken }]}>
+                  <View style={styles.specLabelRow}>
+                    <SpecIcon size={14} color={colors.textSecondary} />
+                    <Text style={[styles.specLabel, { color: colors.textSecondary }]}>{spec.label}</Text>
+                  </View>
+                  <Text style={[styles.specValue, { color: colors.textPrimary }]}>{spec.value}</Text>
+                </View>
+              );
+            })}
+          </View>
+  );
+
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <ScrollView
+        ref={scrollRef}
         style={styles.container}
         contentContainerStyle={[
           styles.content,
           { paddingBottom: showBottomBar ? theme.spacing.lg : theme.spacing.lg + insets.bottom },
         ]}
       >
-        {/* STATUS + CUSTOMER */}
-        <AppCard variant="elevated" padding="md" style={styles.card}>
-          <View style={styles.customerRow}>
-            <View style={[styles.avatar, { backgroundColor: colors.primarySoft }]}>
-              <User size={22} color={colors.primarySoftText} />
-            </View>
-            <View style={styles.customerInfo}>
-              <Text style={[styles.overline, { color: colors.textSecondary }]}>{t('customerProfile')}</Text>
-              <Text style={[styles.name, { color: colors.textPrimary }]} numberOfLines={1}>{customerName}</Text>
-              <View style={styles.ratingRow}>
-                {customerRep ? (
-                  <CustomerReputationBadge summary={customerRep} showTags />
-                ) : (
-                  <Text style={[styles.ratingText, { color: colors.textSecondary }]}>
-                    {t('newCustomerLabel')}
-                  </Text>
-                )}
-              </View>
-            </View>
+        {/* THE DECISION: what I earn, when, where, which car and for whom */}
+        <AppCard variant="elevated" padding="md" style={styles.card} testID="request-summary">
+          <View style={styles.payoutTop}>
+            <Text style={[styles.payoutLabel, { color: colors.textSecondary }]}>
+              {`${t('rdYouReceive')} · ${booking.agreedPrice ? t('agreedPrice') : t('indicativePrice')}`}
+            </Text>
             <StatusBadge status={booking.status} booking={booking} size="sm" />
           </View>
-          <FleetPartnerBadge booking={booking} />
-          <CustomerTrustBadges customer={booking.customerSummary} reputation={customerRep} />
-
+          <Text style={[styles.rateValue, { color: colors.textPrimary }]}>{formatCurrency(tripFare)}</Text>
+          {tripFare > 0 ? (
+            <Text style={[styles.payoutSplit, { color: colors.successSoftText, backgroundColor: colors.successSoft }]}>
+              {t('rdPayoutSplit', {
+                advance: formatCurrency(depositSplit.driverSettlementAdvance),
+                balance: formatCurrency(directBalance),
+              })}
+            </Text>
+          ) : null}
+          {isOfferPending && currentOffer && (
+            <View style={[styles.offerBanner, { backgroundColor: colors.warningSoft }]}>
+              <View style={styles.offerHeaderRow}>
+                <MessageSquare size={16} color={colors.warningSoftText} />
+                <Text style={[styles.offerTitle, { color: colors.warningSoftText }]}>
+                  {getBookingFixedAddonsTotal(booking) > 0
+                    ? `${t('pendingWageOffer')}: ${formatCurrency(currentOffer.amount)} (${t('estimatedTotalWithAllowances', { total: formatCurrency(computeNegotiatedBookingTotal(booking, currentOffer.amount)) })})`
+                    : `${t('pendingOffer')}: ${formatCurrency(currentOffer.amount)}`}
+                </Text>
+              </View>
+              <Text style={[styles.offerSub, { color: colors.warningSoftText }]}>
+                {t('pendingOfferBy', { name: currentOffer.proposedBy === 'driver' ? t('you') : t('customerLabel') })}
+                {currentOffer.note ? ` • "${currentOffer.note}"` : ''}
+              </Text>
+            </View>
+          )}
           {isExpired ? (
             <View style={[styles.inlineNotice, { backgroundColor: colors.neutralSoft }]}>
               <Clock size={16} color={colors.neutralSoftText} />
@@ -351,11 +384,12 @@ export const RequestDetails = ({ route, navigation }: any) => {
               </Text>
             </View>
           ) : null}
-        </AppCard>
 
-        {/* MASKED ROUTE TIMELINE */}
-        <AppCard variant="elevated" padding="md" style={styles.card}>
-          <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>{t('tripSummary')}</Text>
+          <View style={[styles.customerBlock, { borderTopColor: colors.borderSubtle }]}>
+            <Text style={[styles.name, { color: colors.textPrimary }]}>{customerName}</Text>
+            <FleetPartnerBadge booking={booking} />
+            <CustomerTrustBadges customer={booking.customerSummary} reputation={customerRep} />
+          </View>
 
           <View style={[styles.routeBlock, { backgroundColor: colors.surfaceSunken }]}>
             <View style={styles.routeItem}>
@@ -419,40 +453,7 @@ export const RequestDetails = ({ route, navigation }: any) => {
             </View>
           )}
 
-          {/* SPECS GRID */}
-          <View style={styles.specGrid}>
-            {specs.map(spec => {
-              const SpecIcon = spec.icon;
-              return (
-                <View key={spec.key} style={[styles.specCell, { backgroundColor: colors.surfaceSunken }]}>
-                  <View style={styles.specLabelRow}>
-                    <SpecIcon size={14} color={colors.textSecondary} />
-                    <Text style={[styles.specLabel, { color: colors.textSecondary }]}>{spec.label}</Text>
-                  </View>
-                  <Text style={[styles.specValue, { color: colors.textPrimary }]}>{spec.value}</Text>
-                </View>
-              );
-            })}
-          </View>
-
-          {foodText ? (
-            <View
-              style={[
-                styles.foodRow,
-                { backgroundColor: foodProvided ? colors.successSoft : colors.surfaceSunken },
-              ]}
-            >
-              <Utensils size={16} color={foodProvided ? colors.successSoftText : colors.textSecondary} />
-              <Text style={[styles.foodLabel, { color: foodProvided ? colors.successSoftText : colors.textSecondary }]}>
-                {t('foodArrangement')}
-              </Text>
-              <Text
-                style={[styles.foodValue, { color: foodProvided ? colors.successSoftText : colors.textPrimary }]}
-              >
-                {foodText}
-              </Text>
-            </View>
-          ) : null}
+          {renderSpecs(mainSpecs)}
         </AppCard>
 
         {/* Feature 4: Guardian Mode / Unaccompanied Car Drop Summary (read-only, zero Drop-Off OTP) */}
@@ -486,43 +487,49 @@ export const RequestDetails = ({ route, navigation }: any) => {
           </AppCard>
         )}
 
-        {/* Feature 7: Upfront Outstation & Halt Agreement (read-only) */}
-        {booking.haltAgreement && (
-          <OutstationHaltCard
-            mode="readonly"
-            agreement={booking.haltAgreement}
-            isMultiDay={Boolean(isMultiDay)}
-            locked={isHaltAgreementLocked(booking)}
-            foodAllowancePerDay={booking.rateCardSnapshot?.foodAllowancePerDay}
-            style={styles.card}
-          />
-        )}
+        {booking.haltAgreement ? (
+          <CollapsibleCard title={t('rdHaltTitle')} summary={t('rdHaltSummary')} icon={Route} style={styles.card} testID="request-halt">
+            <OutstationHaltCard
+              mode="readonly"
+              agreement={booking.haltAgreement}
+              isMultiDay={Boolean(isMultiDay)}
+              locked={isHaltAgreementLocked(booking)}
+              foodAllowancePerDay={booking.rateCardSnapshot?.foodAllowancePerDay}
+            />
+          </CollapsibleCard>
+        ) : null}
 
-        {/* PRICING & NEGOTIATION */}
-        <AppCard variant="elevated" padding="md" style={styles.card}>
-          <View style={styles.priceHeader}>
-            <Text style={[styles.sectionTitleInline, { color: colors.textPrimary }]}>{t('agreedPrice')}</Text>
-            <View
-              style={[
-                styles.priceBadge,
-                { backgroundColor: booking.agreedPrice ? colors.successSoft : colors.primarySoft },
-              ]}
-            >
-              <Text
+        {moreSpecs.length > 0 || foodText ? (
+          <CollapsibleCard title={t('rdMoreDetails')} icon={Car} style={styles.card} testID="request-more-details">
+            {renderSpecs(moreSpecs)}
+            {foodText ? (
+              <View
                 style={[
-                  styles.priceBadgeText,
-                  { color: booking.agreedPrice ? colors.successSoftText : colors.primarySoftText },
+                  styles.foodRow,
+                  { backgroundColor: foodProvided ? colors.successSoft : colors.surfaceSunken },
                 ]}
               >
-                {booking.agreedPrice ? t('agreedPrice') : t('indicativePrice')}
-              </Text>
-            </View>
-          </View>
+                <Utensils size={16} color={foodProvided ? colors.successSoftText : colors.textSecondary} />
+                <Text style={[styles.foodLabel, { color: foodProvided ? colors.successSoftText : colors.textSecondary }]}>
+                  {t('foodArrangement')}
+                </Text>
+                <Text
+                  style={[styles.foodValue, { color: foodProvided ? colors.successSoftText : colors.textPrimary }]}
+                >
+                  {foodText}
+                </Text>
+              </View>
+            ) : null}
+          </CollapsibleCard>
+        ) : null}
 
-          <Text style={[styles.rateValue, { color: colors.textPrimary }]}>
-            {formatCurrency(tripFare)}
-          </Text>
-
+        <CollapsibleCard
+          title={t('rdFareBreakdown')}
+          value={formatCurrency(tripFare)}
+          icon={Wallet}
+          style={styles.card}
+          testID="request-fare"
+        >
           <FareBreakdownRows
             t={t}
             colors={{
@@ -556,32 +563,24 @@ export const RequestDetails = ({ route, navigation }: any) => {
               audience="driver"
               tripFare={tripFare}
               {...depositSplit}
-              balanceToDriver={Math.max(0, tripFare - depositSplit.driverSettlementAdvance)}
+              balanceToDriver={directBalance}
             />
           ) : null}
+        </CollapsibleCard>
 
-          {isOfferPending && currentOffer && (
-            <View style={[styles.offerBanner, { backgroundColor: colors.warningSoft }]}>
-              <View style={styles.offerHeaderRow}>
-                <MessageSquare size={16} color={colors.warningSoftText} />
-                <Text style={[styles.offerTitle, { color: colors.warningSoftText }]}>
-                  {getBookingFixedAddonsTotal(booking) > 0
-                    ? `${t('pendingWageOffer')}: ${formatCurrency(currentOffer.amount)} (${t('estimatedTotalWithAllowances', { total: formatCurrency(computeNegotiatedBookingTotal(booking, currentOffer.amount)) })})`
-                    : `${t('pendingOffer')}: ${formatCurrency(currentOffer.amount)}`}
-                </Text>
-              </View>
-              <Text style={[styles.offerSub, { color: colors.warningSoftText }]}>
-                {t('pendingOfferBy', { name: currentOffer.proposedBy === 'driver' ? t('you') : t('customerLabel') })}
-                {currentOffer.note ? ` • "${currentOffer.note}"` : ''}
-              </Text>
-            </View>
-          )}
-        </AppCard>
+        {customerRep ? (
+          <CollapsibleCard title={t('customerProfile')} icon={UserCheck} style={styles.card} testID="request-customer">
+            <CustomerReputationBadge summary={customerRep} showTags />
+          </CollapsibleCard>
+        ) : null}
 
         {isActionable && (
           <TermsConsentRow
             checked={termsAccepted}
-            onChange={setTermsAccepted}
+            onChange={(next) => {
+              setTermsAccepted(next);
+              setConsentMissed(false);
+            }}
             style={styles.termsConsentCard}
             testID="driver-request-terms-consent"
           />
@@ -634,12 +633,29 @@ export const RequestDetails = ({ route, navigation }: any) => {
             },
           ]}
         >
+          {isActionable && !termsAccepted ? (
+            <Text
+              style={[
+                styles.consentHint,
+                consentMissed
+                  ? { color: colors.dangerSoftText, backgroundColor: colors.dangerSoft }
+                  : { color: colors.textSecondary },
+              ]}
+              accessibilityLiveRegion="polite"
+              testID="accept-consent-hint"
+            >
+              {t('termsConsentRequiredBody')}
+            </Text>
+          ) : null}
+          {/* Tappable without the tick only to point at it: handleAction never accepts without consent. */}
           <PrimaryButton
-            title={t('acceptOffer')}
+            title={t('rdAcceptRequest')}
             onPress={() => handleAction('accepted')}
-            disabled={!isActionable || actionLoading || !termsAccepted}
+            disabled={!isActionable || actionLoading}
             loading={actionLoading}
+            variant={termsAccepted ? 'primary' : 'secondary'}
             fullWidth
+            testID="accept-request"
           />
           <View style={styles.bottomRow}>
             <PrimaryButton
@@ -691,12 +707,7 @@ const styles = StyleSheet.create({
   errorBtn: { marginTop: theme.spacing.lg },
   content: { padding: theme.spacing.md },
   card: { marginBottom: theme.spacing.md },
-  customerRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm },
-  avatar: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
-  customerInfo: { flex: 1, minWidth: 0 },
-  overline: { ...theme.typography.micro, textTransform: 'uppercase', letterSpacing: 0.4 },
   name: { ...theme.typography.subheading },
-  ratingRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs, marginTop: theme.spacing.xxs },
   ratingText: { ...theme.typography.small, fontVariant: ['tabular-nums'] },
   inlineNotice: {
     flexDirection: 'row',
@@ -707,7 +718,6 @@ const styles = StyleSheet.create({
     marginTop: theme.spacing.md,
   },
   inlineNoticeText: { ...theme.typography.small, flex: 1, fontWeight: '600' },
-  sectionTitle: { ...theme.typography.subheading, marginBottom: theme.spacing.sm },
   sectionTitleInline: { ...theme.typography.subheading, flexShrink: 1 },
   routeBlock: { borderRadius: theme.radii.md, padding: theme.spacing.md },
   routeItem: { flexDirection: 'row', alignItems: 'flex-start' },
@@ -755,22 +765,19 @@ const styles = StyleSheet.create({
   },
   foodLabel: { ...theme.typography.small, flexShrink: 1, maxWidth: '48%' },
   foodValue: { ...theme.typography.small, fontWeight: '600', flex: 1, flexShrink: 1, textAlign: 'right' },
-  priceHeader: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: theme.spacing.xs,
+  rateValue: { ...theme.typography.display, ...theme.tabularNums, marginTop: theme.spacing.xs },
+  payoutTop: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing.xs },
+  payoutLabel: { ...theme.typography.label, flexShrink: 1 },
+  payoutSplit: {
+    ...theme.typography.label,
+    ...theme.tabularNums,
+    borderRadius: theme.radii.md,
+    overflow: 'hidden',
+    padding: theme.spacing.sm,
+    marginTop: theme.spacing.xs,
   },
-  priceBadge: {
-    paddingHorizontal: theme.spacing.sm,
-    paddingVertical: theme.spacing.xxs,
-    borderRadius: theme.radii.pill,
-    flexShrink: 1,
-    alignSelf: 'flex-start',
-  },
-  priceBadgeText: { ...theme.typography.micro, fontWeight: '700' },
-  rateValue: { ...theme.typography.title, fontVariant: ['tabular-nums'], marginVertical: theme.spacing.xs },
+  customerBlock: { borderTopWidth: StyleSheet.hairlineWidth, marginVertical: theme.spacing.md, paddingTop: theme.spacing.md },
+  consentHint: { ...theme.typography.small, borderRadius: theme.radii.md, overflow: 'hidden', padding: theme.spacing.xs },
   offerBanner: { borderRadius: theme.radii.md, padding: theme.spacing.sm, marginTop: theme.spacing.sm },
   offerHeaderRow: { flexDirection: 'row', alignItems: 'flex-start', gap: theme.spacing.sm },
   offerTitle: { ...theme.typography.bodyMd, fontWeight: '700', flex: 1, fontVariant: ['tabular-nums'] },

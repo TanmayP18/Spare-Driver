@@ -124,7 +124,7 @@ export const DriverSkillsEditor: React.FC<DriverSkillsEditorProps> = ({
   };
 
   return (
-    <AppCard variant="elevated" padding="md" style={styles.card}>
+    <AppCard variant="elevated" padding="md">
       <View style={styles.headerRow}>
         <IconBadge icon={Car} tone="primary" size="sm" />
         <View style={styles.headerTextCol}>
@@ -197,6 +197,7 @@ export const DriverSkillsEditor: React.FC<DriverSkillsEditorProps> = ({
         onPress={handleSave}
         loading={saving}
         disabled={saving}
+        fullWidth
         testID="skill-save-btn"
         style={styles.saveBtn}
       />
@@ -205,7 +206,6 @@ export const DriverSkillsEditor: React.FC<DriverSkillsEditorProps> = ({
 };
 
 const styles = StyleSheet.create({
-  card: { marginTop: theme.spacing.md },
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, marginBottom: theme.spacing.sm },
   headerTextCol: { flex: 1 },
   title: { ...theme.typography.subheading },
@@ -224,7 +224,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 4,
     paddingHorizontal: theme.spacing.sm,
-    paddingVertical: 7,
+    minHeight: 40,
+    paddingVertical: theme.spacing.xs,
     borderRadius: theme.radii.pill,
     borderWidth: 1,
   },

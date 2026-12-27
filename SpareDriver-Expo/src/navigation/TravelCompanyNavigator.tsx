@@ -14,6 +14,7 @@ import { BookingRequestSent } from '../screens/customer/BookingRequestSent';
 import { BookingDetails } from '../screens/customer/BookingDetails';
 import { ReplacementDriverDiscovery } from '../screens/customer/ReplacementDriverDiscovery';
 import { CustomerSafety } from '../screens/customer/CustomerSettings';
+import { AppearanceScreen } from '../screens/shared/AppearanceScreen';
 import { WriteReview } from '../screens/customer/WriteReview';
 import { ReportUser } from '../screens/customer/ReportUser';
 import { Notifications } from '../screens/customer/Notifications';
@@ -44,7 +45,7 @@ const MainTabs = () => {
       <Tab.Screen
         name="FleetGarage"
         component={FleetGarageScreen}
-        options={{ title: t('fgTitle'), tabBarLabel: renderTabLabel(t('fgTitle')), tabBarIcon: renderTabIcon(Car) }}
+        options={{ title: t('fgTitle'), tabBarLabel: renderTabLabel(t('navGarage')), tabBarIcon: renderTabIcon(Car) }}
       />
       <Tab.Screen
         name="Ledger"
@@ -86,6 +87,7 @@ export const TravelCompanyNavigator = () => {
       />
       <Stack.Screen name="Notifications" component={Notifications} options={{ title: t('notifications') }} />
       <Stack.Screen name="CustomerSafety" component={CustomerSafety} options={{ title: t('phSafetyRow') }} />
+      <Stack.Screen name="CompanyAppearance" component={AppearanceScreen} options={{ title: t('phAppearance') }} />
     </Stack.Navigator>
   );
 };

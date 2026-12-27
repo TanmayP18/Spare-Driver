@@ -9360,9 +9360,9 @@ export const translations: Translations = {
     hi: 'ट्रिप से पहले हैंडओवर',
   },
   ptModalSubtitle: {
-    en: 'Complete all 5 steps. The customer checks these details before the trip starts.',
-    mr: 'सर्व 5 टप्पे पूर्ण करा. ट्रिप सुरू होण्यापूर्वी ग्राहक हे तपशील तपासतील.',
-    hi: 'सभी 5 चरण पूरे करें। ट्रिप शुरू होने से पहले ग्राहक ये विवरण जांचेंगे।',
+    en: 'Complete each step. The customer checks these details before the trip starts.',
+    mr: 'प्रत्येक पायरी पूर्ण करा. सहल सुरू होण्यापूर्वी ग्राहक हे तपशील तपासतो.',
+    hi: 'हर चरण पूरा करें। यात्रा शुरू होने से पहले ग्राहक ये विवरण जांचता है।',
   },
   ptSelfieTitle: {
     en: 'Live driver selfie',
@@ -11659,6 +11659,471 @@ export const translations: Translations = {
     en: 'Try again',
     mr: 'पुन्हा प्रयत्न करा',
     hi: 'फिर कोशिश करें',
+  },
+  navGarage: {
+    en: 'Garage',
+    mr: 'गॅरेज',
+    hi: 'गैरेज',
+  },
+  dhAvailableToday: {
+    en: 'Available today',
+    mr: 'आज उपलब्ध',
+    hi: 'आज उपलब्ध',
+  },
+  dhAvailableOnSub: {
+    en: 'Customers can book you for today.',
+    mr: 'ग्राहक तुम्हाला आजसाठी बुक करू शकतात.',
+    hi: 'ग्राहक आपको आज के लिए बुक कर सकते हैं।',
+  },
+  dhAvailableOffSub: {
+    en: 'You are off for today. Other days are not affected.',
+    mr: 'आज तुम्ही सुट्टीवर आहात. इतर दिवसांवर परिणाम नाही.',
+    hi: 'आज आप छुट्टी पर हैं। बाकी दिनों पर असर नहीं पड़ेगा।',
+  },
+  dhOpenCalendar: {
+    en: 'My calendar',
+    mr: 'माझे कॅलेंडर',
+    hi: 'मेरा कैलेंडर',
+  },
+  dhAvailabilityFailed: {
+    en: 'Could not update your availability. Try again.',
+    mr: 'उपलब्धता बदलता आली नाही. पुन्हा प्रयत्न करा.',
+    hi: 'उपलब्धता बदली नहीं जा सकी। फिर कोशिश करें।',
+  },
+  dhRequestsWaiting: {
+    en: 'Waiting for your reply: {count}',
+    mr: 'तुमच्या उत्तराची वाट पाहत आहेत: {count}',
+    hi: 'आपके जवाब का इंतज़ार: {count}',
+  },
+  dhNoRequests: {
+    en: 'No requests right now',
+    mr: 'सध्या विनंत्या नाहीत',
+    hi: 'अभी कोई अनुरोध नहीं',
+  },
+  dhConvoyOpen: {
+    en: 'Convoy broadcasts: {count}',
+    mr: 'कॉन्व्हॉय ब्रॉडकास्ट: {count}',
+    hi: 'कॉन्वॉय ब्रॉडकास्ट: {count}',
+  },
+  dhMyRates: {
+    en: 'My Rates',
+    mr: 'माझे दर',
+    hi: 'मेरी दरें',
+  },
+  dhEarnings: {
+    en: 'Earnings',
+    mr: 'कमाई',
+    hi: 'कमाई',
+  },
+  bdMoreGoals: {
+    en: 'How to earn more',
+    mr: 'जास्त कमाई कशी करावी',
+    hi: 'ज़्यादा कमाई कैसे करें',
+  },
+  bdGoalsDone: {
+    en: '{done} of {total} goals reached',
+    mr: '{total} पैकी {done} उद्दिष्टे पूर्ण',
+    hi: '{total} में से {done} लक्ष्य पूरे',
+  },
+  brTabBookings: {
+    en: 'Booking requests',
+    mr: 'बुकिंग विनंत्या',
+    hi: 'बुकिंग अनुरोध',
+  },
+  brTabConvoy: {
+    en: 'Convoy broadcasts',
+    mr: 'कॉन्व्हॉय ब्रॉडकास्ट',
+    hi: 'कॉन्वॉय ब्रॉडकास्ट',
+  },
+  brNoConvoys: {
+    en: 'No convoy broadcasts for you right now.',
+    mr: 'सध्या तुमच्यासाठी कॉन्व्हॉय ब्रॉडकास्ट नाहीत.',
+    hi: 'अभी आपके लिए कोई कॉन्वॉय ब्रॉडकास्ट नहीं है।',
+  },
+  brConvoyUnverified: {
+    en: 'Convoy broadcasts appear here once your verification is approved.',
+    mr: 'पडताळणी मंजूर झाल्यावर कॉन्व्हॉय ब्रॉडकास्ट येथे दिसतील.',
+    hi: 'सत्यापन मंज़ूर होने पर कॉन्वॉय ब्रॉडकास्ट यहाँ दिखेंगे।',
+  },
+  rdYouReceive: {
+    en: 'You receive',
+    mr: 'तुम्हाला मिळणार',
+    hi: 'आपको मिलेंगे',
+  },
+  rdPayoutSplit: {
+    en: '{advance} advance + {balance} direct balance · 0% commission',
+    mr: '{advance} अॅडव्हान्स + {balance} थेट शिल्लक · 0% कमिशन',
+    hi: '{advance} एडवांस + {balance} सीधे बाकी · 0% कमीशन',
+  },
+  rdMoreDetails: {
+    en: 'More trip details',
+    mr: 'सहलीचा अधिक तपशील',
+    hi: 'यात्रा की और जानकारी',
+  },
+  rdFareBreakdown: {
+    en: 'Fare breakdown',
+    mr: 'भाड्याचा तपशील',
+    hi: 'किराये का विवरण',
+  },
+  rdHaltTitle: {
+    en: 'Outstation and halt terms',
+    mr: 'आउटस्टेशन आणि मुक्काम अटी',
+    hi: 'आउटस्टेशन और ठहराव की शर्तें',
+  },
+  rdHaltSummary: {
+    en: 'Read these before you accept.',
+    mr: 'स्वीकारण्यापूर्वी हे वाचा.',
+    hi: 'स्वीकार करने से पहले इन्हें पढ़ें।',
+  },
+  rdAcceptRequest: {
+    en: 'Accept Request',
+    mr: 'विनंती स्वीकारा',
+    hi: 'अनुरोध स्वीकारें',
+  },
+  baStartTrip: {
+    en: 'Start Trip',
+    mr: 'सहल सुरू करा',
+    hi: 'यात्रा शुरू करें',
+  },
+  baStartHint: {
+    en: 'Ask the customer for the start OTP, then record the car handover.',
+    mr: 'ग्राहकाकडून सुरुवातीचा OTP घ्या, नंतर कार हस्तांतरणाची नोंद करा.',
+    hi: 'ग्राहक से शुरुआती OTP लें, फिर कार हैंडओवर दर्ज करें।',
+  },
+  baEndTrip: {
+    en: 'End Trip & Handover',
+    mr: 'सहल संपवा आणि कार द्या',
+    hi: 'यात्रा समाप्त और हैंडओवर',
+  },
+  baReached: {
+    en: 'Reached Safely',
+    mr: 'सुरक्षित पोहोचलो',
+    hi: 'सुरक्षित पहुंचे',
+  },
+  baReachedDone: {
+    en: 'Arrival sent',
+    mr: 'पोहोचल्याचे कळवले',
+    hi: 'पहुंचने की सूचना भेजी',
+  },
+  baShareGps: {
+    en: 'Share Live GPS',
+    mr: 'लाईव्ह GPS शेअर करा',
+    hi: 'लाइव GPS शेयर करें',
+  },
+  baSettlement: {
+    en: 'Your payment',
+    mr: 'तुमचे पैसे',
+    hi: 'आपका भुगतान',
+  },
+  baDirectBalance: {
+    en: 'Direct from customer (cash or UPI)',
+    mr: 'थेट ग्राहकाकडून (रोख किंवा UPI)',
+    hi: 'सीधे ग्राहक से (नकद या UPI)',
+  },
+  baHelp: {
+    en: 'Cancel trip',
+    mr: 'सहल रद्द करा',
+    hi: 'यात्रा रद्द करें',
+  },
+  baHelpSub: {
+    en: 'Only if you cannot do this trip',
+    mr: 'ही सहल करणे शक्य नसेल तरच',
+    hi: 'सिर्फ़ तब जब आप यह यात्रा न कर सकें',
+  },
+  baHandoverProof: {
+    en: 'Car handover photos',
+    mr: 'कार हस्तांतरणाचे फोटो',
+    hi: 'कार हैंडओवर की फोटो',
+  },
+  hoStepOtp: {
+    en: 'OTP',
+    mr: 'OTP',
+    hi: 'OTP',
+  },
+  hoStepSelfie: {
+    en: 'Live Selfie',
+    mr: 'लाइव्ह सेल्फी',
+    hi: 'लाइव सेल्फी',
+  },
+  hoStepDashboard: {
+    en: 'Dashboard & Odo',
+    mr: 'डॅशबोर्ड आणि ओडो',
+    hi: 'डैशबोर्ड और ओडो',
+  },
+  hoStepCondition: {
+    en: 'Condition & Essentials',
+    mr: 'स्थिती आणि आवश्यक गोष्टी',
+    hi: 'स्थिति और ज़रूरी चीज़ें',
+  },
+  hoStepDone: {
+    en: '{step}: done',
+    mr: '{step}: पूर्ण',
+    hi: '{step}: पूरा',
+  },
+  hoStepPending: {
+    en: '{step}: not done',
+    mr: '{step}: बाकी',
+    hi: '{step}: बाकी',
+  },
+  hoStillNeeded: {
+    en: 'Still needed: {items}',
+    mr: 'अजून बाकी: {items}',
+    hi: 'अभी बाकी: {items}',
+  },
+  hoMissSelfie: {
+    en: 'live selfie',
+    mr: 'लाइव्ह सेल्फी',
+    hi: 'लाइव सेल्फी',
+  },
+  hoMissDashboard: {
+    en: 'dashboard photo',
+    mr: 'डॅशबोर्डचा फोटो',
+    hi: 'डैशबोर्ड की फोटो',
+  },
+  hoMissOdometer: {
+    en: 'starting odometer',
+    mr: 'सुरुवातीचे ओडोमीटर',
+    hi: 'शुरुआती ओडोमीटर',
+  },
+  hoMissCondition: {
+    en: 'car condition',
+    mr: 'कारची स्थिती',
+    hi: 'कार की स्थिति',
+  },
+  hoMissMarksNote: {
+    en: 'note about the marks',
+    mr: 'खुणांची नोंद',
+    hi: 'निशानों का विवरण',
+  },
+  hoMissDocuments: {
+    en: 'RC, Insurance and PUC check',
+    mr: 'RC, विमा आणि PUC तपासणी',
+    hi: 'RC, बीमा और PUC की जांच',
+  },
+  hoMissEndOdo: {
+    en: 'ending odometer',
+    mr: 'शेवटचे ओडोमीटर',
+    hi: 'अंतिम ओडोमीटर',
+  },
+  hoMissEndPhoto: {
+    en: 'ending dashboard photo',
+    mr: 'शेवटचा डॅशबोर्ड फोटो',
+    hi: 'अंतिम डैशबोर्ड फोटो',
+  },
+  hoMissDropOtp: {
+    en: '4-digit drop-off OTP',
+    mr: '4 अंकी ड्रॉप-ऑफ OTP',
+    hi: '4 अंकों का ड्रॉप-ऑफ OTP',
+  },
+  hoMissParking: {
+    en: 'parking proof photo',
+    mr: 'पार्किंग पुराव्याचा फोटो',
+    hi: 'पार्किंग प्रमाण की फोटो',
+  },
+  hoMissArrivalPhotos: {
+    en: 'arrival photos ({count} more)',
+    mr: 'पोहोचल्याचे फोटो (आणखी {count})',
+    hi: 'पहुंचने की फोटो ({count} और)',
+  },
+  dpWork: {
+    en: 'Work and pricing',
+    mr: 'काम आणि दर',
+    hi: 'काम और दरें',
+  },
+  dpReputation: {
+    en: 'Reputation',
+    mr: 'प्रतिष्ठा',
+    hi: 'प्रतिष्ठा',
+  },
+  dpAccount: {
+    en: 'Account and settings',
+    mr: 'खाते आणि सेटिंग्ज',
+    hi: 'खाता और सेटिंग्स',
+  },
+  dpRatesSub: {
+    en: 'Local {local} · Outstation {outstation}',
+    mr: 'लोकल {local} · आउटस्टेशन {outstation}',
+    hi: 'लोकल {local} · आउटस्टेशन {outstation}',
+  },
+  dpSkills: {
+    en: 'Driving skills and badges',
+    mr: 'ड्रायव्हिंग कौशल्ये आणि बॅज',
+    hi: 'ड्राइविंग कौशल और बैज',
+  },
+  dpActiveCount: {
+    en: '{count} active',
+    mr: '{count} सक्रिय',
+    hi: '{count} सक्रिय',
+  },
+  dpReviewsBadge: {
+    en: '{rating} · {count} reviews',
+    mr: '{rating} · {count} पुनरावलोकने',
+    hi: '{rating} · {count} समीक्षाएं',
+  },
+  dpVerification: {
+    en: 'Verification',
+    mr: 'पडताळणी',
+    hi: 'सत्यापन',
+  },
+  dpUpi: {
+    en: 'Payout UPI',
+    mr: 'पैसे मिळण्यासाठी UPI',
+    hi: 'भुगतान के लिए UPI',
+  },
+  dpUpiReady: {
+    en: 'Ready',
+    mr: 'तयार',
+    hi: 'तैयार',
+  },
+  dpUpiLocked: {
+    en: 'After verification',
+    mr: 'पडताळणीनंतर',
+    hi: 'सत्यापन के बाद',
+  },
+  vuMissPortrait: {
+    en: 'portrait photo',
+    mr: 'तुमचा फोटो',
+    hi: 'आपकी फोटो',
+  },
+  vuMissDl: {
+    en: 'licence number',
+    mr: 'परवाना क्रमांक',
+    hi: 'लाइसेंस नंबर',
+  },
+  vuMissExpiry: {
+    en: 'licence expiry date',
+    mr: 'परवान्याची मुदत',
+    hi: 'लाइसेंस की समाप्ति तिथि',
+  },
+  vuMissClasses: {
+    en: 'vehicle classes',
+    mr: 'वाहन वर्ग',
+    hi: 'वाहन श्रेणी',
+  },
+  vuMissDlPhoto: {
+    en: 'licence photo',
+    mr: 'परवान्याचा फोटो',
+    hi: 'लाइसेंस की फोटो',
+  },
+  vuMissGovId: {
+    en: 'ID number',
+    mr: 'ओळखपत्र क्रमांक',
+    hi: 'पहचान पत्र नंबर',
+  },
+  vuMissGovPhoto: {
+    en: 'ID photo',
+    mr: 'ओळखपत्राचा फोटो',
+    hi: 'पहचान पत्र की फोटो',
+  },
+  mePaidHow: {
+    en: 'How you were paid',
+    mr: 'पैसे कसे मिळाले',
+    hi: 'भुगतान कैसे मिला',
+  },
+  fdConvoyBtn: {
+    en: 'Convoy Broadcast',
+    mr: 'कॉन्व्हॉय ब्रॉडकास्ट',
+    hi: 'कॉन्वॉय ब्रॉडकास्ट',
+  },
+  fdWaiverPill: {
+    en: '{count}/{target} trips · {zero} fee at {target}',
+    mr: '{count}/{target} सहली · {target} ला {zero} शुल्क',
+    hi: '{count}/{target} यात्राएं · {target} पर {zero} शुल्क',
+  },
+  fdWaiverActive: {
+    en: '{zero} Platform Fee active this month',
+    mr: 'या महिन्यात {zero} प्लॅटफॉर्म शुल्क सुरू',
+    hi: 'इस महीने {zero} प्लेटफ़ॉर्म शुल्क लागू',
+  },
+  fdLiveGps: {
+    en: 'Live GPS',
+    mr: 'लाईव्ह GPS',
+    hi: 'लाइव GPS',
+  },
+  fdOpenTrip: {
+    en: 'Open Trip',
+    mr: 'सहल उघडा',
+    hi: 'यात्रा खोलें',
+  },
+  fdPastTitle: {
+    en: 'Past dispatches',
+    mr: 'मागील डिस्पॅच',
+    hi: 'पिछले डिस्पैच',
+  },
+  fdPastSummary: {
+    en: 'Latest {count}. The Ledger has every completed trip.',
+    mr: 'अलीकडील {count}. पूर्ण झालेल्या सर्व सहली हिशोबात आहेत.',
+    hi: 'हाल के {count}। पूरी हुई सभी यात्राएं हिसाब में हैं।',
+  },
+  tcVerificationRow: {
+    en: 'Company verification',
+    mr: 'कंपनी पडताळणी',
+    hi: 'कंपनी सत्यापन',
+  },
+  tcRejectedShort: {
+    en: 'Rejected',
+    mr: 'नाकारले',
+    hi: 'अस्वीकृत',
+  },
+  tcTrustedRow: {
+    en: 'Saved trusted drivers',
+    mr: 'जतन केलेले विश्वासू चालक',
+    hi: 'सेव किए भरोसेमंद ड्राइवर',
+  },
+  ahNeedsReview: {
+    en: 'Needs your review',
+    mr: 'तुमच्या तपासणीची गरज',
+    hi: 'आपकी समीक्षा ज़रूरी',
+  },
+  ahAllClear: {
+    en: 'Nothing is waiting for you.',
+    mr: 'तुमच्यासाठी काहीही प्रलंबित नाही.',
+    hi: 'आपके लिए कुछ भी लंबित नहीं है।',
+  },
+  ahDriverQueue: {
+    en: 'Driver verifications',
+    mr: 'चालक पडताळणी',
+    hi: 'ड्राइवर सत्यापन',
+  },
+  ahCountFailed: {
+    en: 'Not loaded',
+    mr: 'लोड झाले नाही',
+    hi: 'लोड नहीं हुआ',
+  },
+  ahManage: {
+    en: 'Manage',
+    mr: 'व्यवस्थापन',
+    hi: 'प्रबंधन',
+  },
+  ahAllBookings: {
+    en: 'All bookings',
+    mr: 'सर्व बुकिंग',
+    hi: 'सभी बुकिंग',
+  },
+  ahMinRates: {
+    en: 'Minimum rate floors',
+    mr: 'किमान दर मर्यादा',
+    hi: 'न्यूनतम दर सीमा',
+  },
+  ahSettings: {
+    en: 'Settings',
+    mr: 'सेटिंग्ज',
+    hi: 'सेटिंग्स',
+  },
+  ahLiveCount: {
+    en: 'Live ({count})',
+    mr: 'सुरू ({count})',
+    hi: 'चालू ({count})',
+  },
+  ahAllCount: {
+    en: 'All ({count})',
+    mr: 'सर्व ({count})',
+    hi: 'सभी ({count})',
+  },
+  ahBookingsEmpty: {
+    en: 'No bookings here yet.',
+    mr: 'येथे अजून बुकिंग नाहीत.',
+    hi: 'यहाँ अभी कोई बुकिंग नहीं है।',
   },
 };
 

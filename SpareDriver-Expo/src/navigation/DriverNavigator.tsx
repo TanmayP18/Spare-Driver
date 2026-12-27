@@ -16,17 +16,24 @@ import { DriverNotifications } from '../screens/driver/DriverNotifications';
 import { DriverReviews } from '../screens/driver/DriverReviews';
 import { MonthlyEarningsReport } from '../screens/driver/MonthlyEarningsReport';
 
-import { CalendarClock, Inbox, LayoutDashboard, User } from 'lucide-react-native';
+import { DriverRates, DriverSkills } from '../screens/driver/DriverSettings';
+import { AppearanceScreen } from '../screens/shared/AppearanceScreen';
+
+import { Home, Inbox, Route, User } from 'lucide-react-native';
 import { NotificationBellButton } from '../components/NotificationBellButton';
 import { renderTabIcon, renderTabLabel, useStackScreenOptions, useTabScreenOptions } from './tabBarTheme';
+import { useAppTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
+import { usePendingRequestCount } from '../hooks/usePendingRequestCount';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
 
 const DriverMainTabs = () => {
   const { t } = useLanguage();
+  const { colors } = useAppTheme();
   const baseOptions = useTabScreenOptions();
+  const pendingRequests = usePendingRequestCount();
 
   return (
     <Tab.Navigator
@@ -41,18 +48,9 @@ const DriverMainTabs = () => {
         name="Dashboard"
         component={DriverHome}
         options={{
-          tabBarLabel: renderTabLabel(t('navDashboard')),
-          headerTitle: t('navDashboard'),
-          tabBarIcon: renderTabIcon(LayoutDashboard),
-        }}
-      />
-      <Tab.Screen
-        name="Availability"
-        component={AvailabilityManager}
-        options={{
-          tabBarLabel: renderTabLabel(t('navAvailability')),
-          headerTitle: t('navAvailability'),
-          tabBarIcon: renderTabIcon(CalendarClock),
+          tabBarLabel: renderTabLabel(t('navHome')),
+          headerTitle: t('navHome'),
+          tabBarIcon: renderTabIcon(Home),
         }}
       />
       <Tab.Screen
@@ -62,6 +60,17 @@ const DriverMainTabs = () => {
           tabBarLabel: renderTabLabel(t('navRequests')),
           headerTitle: t('navRequests'),
           tabBarIcon: renderTabIcon(Inbox),
+          tabBarBadge: pendingRequests > 0 ? pendingRequests : undefined,
+          tabBarBadgeStyle: { backgroundColor: colors.danger, color: colors.textOnDanger },
+        }}
+      />
+      <Tab.Screen
+        name="Trips"
+        component={DriverBookingHistory}
+        options={{
+          tabBarLabel: renderTabLabel(t('navTrips')),
+          headerTitle: t('navTrips'),
+          tabBarIcon: renderTabIcon(Route),
         }}
       />
       <Tab.Screen
@@ -86,7 +95,10 @@ export const DriverNavigator = () => {
       <Stack.Screen name="DriverMainTabs" component={DriverMainTabs} options={{ headerShown: false }} />
       <Stack.Screen name="RequestDetails" component={RequestDetails} options={{ title: t('titleRequestDetails') }} />
       <Stack.Screen name="DriverBookingDetails" component={DriverBookingDetails} options={{ title: t('titleBookingDetails') }} />
-      <Stack.Screen name="DriverBookingHistory" component={DriverBookingHistory} options={{ title: t('titleBookingHistory') }} />
+      <Stack.Screen name="AvailabilityManager" component={AvailabilityManager} options={{ title: t('dhOpenCalendar') }} />
+      <Stack.Screen name="DriverRates" component={DriverRates} options={{ title: t('driverRateCardTitle') }} />
+      <Stack.Screen name="DriverSkills" component={DriverSkills} options={{ title: t('dpSkills') }} />
+      <Stack.Screen name="DriverAppearance" component={AppearanceScreen} options={{ title: t('phAppearance') }} />
       <Stack.Screen name="DriverNotifications" component={DriverNotifications} options={{ title: t('notifications') }} />
       <Stack.Screen name="EditDriverProfile" component={EditDriverProfile} options={{ title: t('titleEditProfile') }} />
       <Stack.Screen name="ReputationXP" component={ReputationXP} options={{ title: t('titleReputationXP') }} />

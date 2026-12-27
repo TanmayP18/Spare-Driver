@@ -2,7 +2,29 @@ import { getFirestore, collection, getDocs, doc, getDoc, setDoc, deleteDoc, quer
 import { ScheduleBlock } from '../types';
 import { createTimeInterval, blockToInterval, normalizeDateToIso, sortBlocksAscending } from '../utils/scheduleUtils';
 
+const FULL_DAY = { startTime: '00:00', endTime: '23:59' };
+
+/** The driver's own blocks that cover all of `isoDate`. Booked trips never count. */
+export const findFullDayBlocks = (blocks: ScheduleBlock[], isoDate: string): ScheduleBlock[] =>
+  blocks.filter((b) => {
+    if (b.type !== 'UNAVAILABLE') return false;
+    const { startDate, endDate } = blockToInterval(b);
+    const startsBefore = startDate < isoDate || (startDate === isoDate && b.startTime === FULL_DAY.startTime);
+    const endsAfter = endDate > isoDate || (endDate === isoDate && b.endTime === FULL_DAY.endTime);
+    return startsBefore && endsAfter;
+  });
+
+/** A block longer than one day can only be changed from the calendar, or other days would open too. */
+export const isMultiDayBlock = (block: ScheduleBlock): boolean => {
+  const { startDate, endDate } = blockToInterval(block);
+  return startDate !== endDate;
+};
+
 export const AvailabilityService = {
+  /** Blocks one whole day, as if the driver had added it in the calendar. */
+  blockFullDay: (driverId: string, isoDate: string, reason: string): Promise<ScheduleBlock> =>
+    AvailabilityService.addBlock({ driverId, type: 'UNAVAILABLE', date: isoDate, ...FULL_DAY, reason }),
+
   getDriverBlocks: async (driverId: string): Promise<ScheduleBlock[]> => {
     try {
       const db = getFirestore();

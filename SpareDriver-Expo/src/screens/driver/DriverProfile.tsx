@@ -1,84 +1,91 @@
 import React, { useEffect, useState } from 'react';
-import { View, StyleSheet, ActivityIndicator } from 'react-native';
-import { AppText as Text } from '../../components/AppText';
-import { KeyboardAvoidingContainer, KeyboardAwareScrollView } from '../../components/KeyboardAwareScrollView';
-import { appAlert } from '../../utils/appDialog';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { getAuth } from '@react-native-firebase/auth';
 import {
-  UserRound,
-  ShieldCheck,
-  ShieldAlert,
   Award,
-  Star,
+  BadgeCheck,
+  CalendarDays,
+  Car,
   FileBarChart,
-  MapPin,
+  IndianRupee,
   LogOut,
+  MapPin,
+  Palette,
   PhoneCall,
   Scale,
+  ShieldAlert,
+  ShieldCheck,
+  Star,
+  Wallet,
 } from 'lucide-react-native';
 import { theme } from '../../theme';
-import { DriverService } from '../../services/driverService';
-import { BookingService } from '../../services/bookingService';
-import { AuthService } from '../../services/authService';
-import { ReviewService } from '../../services/reviewService';
-import { DriverSummary, Review } from '../../types';
-import { DriverReviewCard } from '../../components/DriverReviewCard';
-import { SectionHeader } from '../../components/SectionHeader';
-import { AppCard } from '../../components/AppCard';
-import { PrimaryButton } from '../../components/PrimaryButton';
-import { AppearanceCustomizationCard } from '../../components/AppearanceCustomizationCard';
+import { AppText as Text } from '../../components/AppText';
 import { Avatar } from '../../components/Avatar';
-import { ProfileActionList, ProfileQuickTiles } from '../../components/ProfileActions';
-import { ProfileIdentityHeader } from '../../components/ProfileIdentityHeader';
-import { NotificationPermissionRow } from '../../components/NotificationPermissionRow';
-import { useLanguage } from '../../context/LanguageContext';
-import { useAppTheme } from '../../context/ThemeContext';
-import { TrustedContactsModal } from '../../components/TrustedContactsModal';
 import { LegalTermsModal } from '../../components/LegalTermsModal';
-import { loadTrustedContacts, MAX_TRUSTED_CONTACTS } from '../../utils/safetyShareUtils';
-import { getRatingLabel } from '../../utils/driverReviewRatings';
-import { ReputationCard, TierPill } from '../../components/ReputationCard';
-import { UpiPayoutCard } from '../../components/UpiPayoutCard';
-import { DriverRateCardEditor } from '../../components/DriverRateCardEditor';
-import { DriverSkillsEditor } from '../../components/DriverSkillsEditor';
 import { OutstationClearedBadge } from '../../components/OutstationClearedBadge';
+import { ProfileActionList } from '../../components/ProfileActions';
+import { ProfileIdentityHeader } from '../../components/ProfileIdentityHeader';
+import { TierPill } from '../../components/ReputationCard';
+import { SectionHeader } from '../../components/SectionHeader';
+import { TrustedContactsModal } from '../../components/TrustedContactsModal';
+import { useAppTheme } from '../../context/ThemeContext';
+import { useLanguage } from '../../context/LanguageContext';
+import { useAppearanceSummary } from '../../hooks/useAppearanceSummary';
+import { useLiveRateCard } from '../../hooks/useLiveRateCard';
+import { AuthService } from '../../services/authService';
+import { BookingService } from '../../services/bookingService';
+import { DriverService } from '../../services/driverService';
 import { OutstationGateService } from '../../services/outstationGateService';
+import { DriverSummary } from '../../types';
+import { appAlert } from '../../utils/appDialog';
+import { getRatingLabel } from '../../utils/driverReviewRatings';
+import { getVisibleDriverBadgeIds } from '../../utils/driverSkillBadgesUtils';
+import { formatCurrency } from '../../utils/pricingUtils';
+import { getAdminMinRates, inspectDriverRateCard } from '../../utils/rateCardUtils';
 import { buildReputationInput, computeReputation } from '../../utils/reputationEngine';
+import { MAX_TRUSTED_CONTACTS, loadTrustedContacts } from '../../utils/safetyShareUtils';
+import { isDriverVerifiedForPayouts, isValidIndianUpiId } from '../../utils/upiUtils';
 
-const TAB_BAR_CLEARANCE = 96;
-const REVIEW_PREVIEW_COUNT = 3;
-
+/** Profile hub: who I am, then one row per setting with its current value. */
 export const DriverProfile = ({ navigation }: any) => {
   const [profile, setProfile] = useState<DriverSummary | null>(null);
-  const [reviews, setReviews] = useState<Review[]>([]);
   const [outstationCleared, setOutstationCleared] = useState(false);
   const [metrics, setMetrics] = useState({
-    totalTrips: 0,
     completedTrips: 0,
     activeTrips: 0,
     completionRate: 100,
     cancelledByDriver: 0,
     recentCompletedLast30Days: 0,
   });
-  const { t } = useLanguage();
-  const { colors } = useAppTheme();
-  const insets = useSafeAreaInsets();
+  const [contactCount, setContactCount] = useState<number>();
   const [contactsOpen, setContactsOpen] = useState(false);
   const [termsOpen, setTermsOpen] = useState(false);
-  const [contactCount, setContactCount] = useState(0);
+  const { t } = useLanguage();
+  const { colors } = useAppTheme();
+  const rateCard = useLiveRateCard();
+  const appearanceSummary = useAppearanceSummary();
 
   useEffect(() => {
-    let active = true;
-    loadTrustedContacts(getAuth().currentUser?.uid)
-      .then(list => {
-        if (active) setContactCount(list.length);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
+    const load = async () => {
+      const uid = getAuth().currentUser?.uid;
+      if (!uid) return;
+      loadTrustedContacts(uid)
+        .then((list) => setContactCount(list.length))
+        .catch((e) => console.warn('Trusted contacts not loaded:', e));
+      const [driver, liveMetrics] = await Promise.all([
+        DriverService.getDriverById(uid),
+        BookingService.getDriverLiveMetrics(uid),
+      ]);
+      if (liveMetrics) setMetrics(liveMetrics);
+      if (!driver) return;
+      setProfile(driver);
+      OutstationGateService.getFromBookings(driver)
+        .then((gate) => setOutstationCleared(gate.unlocked))
+        .catch((e) => console.warn('Outstation status not loaded:', e));
     };
-  }, []);
+    load();
+    return navigation.addListener('focus', load);
+  }, [navigation]);
 
   const handleLogout = () => {
     appAlert(
@@ -86,39 +93,11 @@ export const DriverProfile = ({ navigation }: any) => {
       t('confirmLogout'),
       [
         { text: t('cancel'), style: 'cancel' },
-        {
-          text: t('logout'),
-          style: 'destructive',
-          onPress: async () => {
-            await AuthService.logout();
-          },
-        },
-      ], { variant: 'danger' },
+        { text: t('logout'), style: 'destructive', onPress: () => AuthService.logout() },
+      ],
+      { variant: 'danger' },
     );
   };
-
-  useEffect(() => {
-    const unsub = navigation.addListener('focus', async () => {
-      const auth = getAuth();
-      const uid = auth.currentUser?.uid;
-      if (uid) {
-        const [activeProfile, liveMetrics, receivedReviews] = await Promise.all([
-          DriverService.getDriverById(uid),
-          BookingService.getDriverLiveMetrics(uid),
-          ReviewService.getDriverReviews(uid),
-        ]);
-        if (activeProfile) setProfile(activeProfile);
-        if (liveMetrics) setMetrics(liveMetrics);
-        setReviews(receivedReviews);
-        if (activeProfile) {
-          OutstationGateService.getFromBookings(activeProfile)
-            .then((gate) => setOutstationCleared(gate.unlocked))
-            .catch((e) => console.warn('Outstation status not loaded:', e));
-        }
-      }
-    });
-    return unsub;
-  }, [navigation]);
 
   if (!profile) {
     return (
@@ -133,158 +112,191 @@ export const DriverProfile = ({ navigation }: any) => {
   const VerifiedIcon = isVerified ? ShieldCheck : ShieldAlert;
   const verifiedFg = isVerified ? colors.successSoftText : colors.warningSoftText;
   const area = profile.baseLocation?.area || profile.serviceArea;
-  const hasGps = !!(profile.baseLocation?.lat && profile.baseLocation?.lng);
+  const hasGps = Boolean(profile.baseLocation?.lat && profile.baseLocation?.lng);
+  const reputation = computeReputation(buildReputationInput(profile, metrics));
+  const rates = inspectDriverRateCard(profile, getAdminMinRates(rateCard)).effective;
+  const activeSkills = getVisibleDriverBadgeIds(profile.skillProfile).length;
+  const ratingLabel = getRatingLabel(profile, t('ratingNewLabel'));
+  const reviewCount = profile.reviewCount || 0;
+  const canSetUpi = isDriverVerifiedForPayouts(profile);
+  const hasUpi = canSetUpi && isValidIndianUpiId(profile.upiId || '');
+
+  const go = (route: string) => () => navigation.navigate(route);
   const goEdit = () => navigation.navigate('EditDriverProfile', { profile });
 
-  const stats = [
-    { value: String(metrics.completedTrips), label: t('tripsCompleted') },
-    { value: String(metrics.activeTrips), label: t('activeTrips') },
-    { value: `${profile.experienceYears} ${t('yearsShort')}`, label: t('yearsOfExp') },
-  ];
-
-  const goEarnings = () => navigation.navigate('MonthlyEarningsReport');
-  const goVerify = () => navigation.navigate('VerificationUI');
-  const goReviews = () => navigation.navigate('DriverReviews');
-  const goReputation = () => navigation.navigate('ReputationXP');
-  const reputation = computeReputation(buildReputationInput(profile, metrics));
-
   return (
-    <KeyboardAvoidingContainer style={[styles.container, { backgroundColor: colors.background }]}>
-      <KeyboardAwareScrollView
-        style={styles.container}
-        contentContainerStyle={[
-          styles.content,
-          { paddingTop: insets.top + theme.spacing.md, paddingBottom: insets.bottom + TAB_BAR_CLEARANCE },
-        ]}
-        keyboardShouldPersistTaps="handled"
-      >
-      <ProfileIdentityHeader
-        avatar={<Avatar name={profile.name} initials={profile.initials} photoUrl={profile.photoUrl} size={72} />}
-        name={profile.name}
-        meta={
-          area
-            ? [{ icon: MapPin, text: `${t('operatingBasePrefix')} ${area}${hasGps ? ` ${t('gpsActiveParen')}` : ''}` }]
-            : []
-        }
-        stats={stats}
-        onEdit={goEdit}
-        editLabel={t('editProfile')}
-      >
-        <View style={[styles.pill, { backgroundColor: colors.accentSoft }]}>
-          <Star size={12} color={colors.accentSoftText} fill={colors.accentSoftText} />
-          <Text style={[styles.pillText, { color: colors.accentSoftText }]}>
-            {getRatingLabel(profile, t('ratingNewLabel'))}
-          </Text>
-        </View>
-        <View style={[styles.pill, { backgroundColor: isVerified ? colors.successSoft : colors.warningSoft }]}>
-          <VerifiedIcon size={12} color={verifiedFg} strokeWidth={2.5} />
-          <Text style={[styles.pillText, { color: verifiedFg }]}>
-            {isVerified ? t('verified') : t('pendingVerification')}
-          </Text>
-        </View>
-        {outstationCleared ? <OutstationClearedBadge /> : null}
-        <TierPill tier={reputation.tier} />
-      </ProfileIdentityHeader>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <ProfileIdentityHeader
+          avatar={<Avatar name={profile.name} initials={profile.initials} photoUrl={profile.photoUrl} size={64} />}
+          name={profile.name}
+          meta={
+            area
+              ? [{ icon: MapPin, text: `${t('operatingBasePrefix')} ${area}${hasGps ? ` ${t('gpsActiveParen')}` : ''}` }]
+              : []
+          }
+          stats={[
+            { value: String(metrics.completedTrips), label: t('tripsCompleted') },
+            { value: String(metrics.activeTrips), label: t('activeTrips') },
+            { value: `${profile.experienceYears} ${t('yearsShort')}`, label: t('yearsOfExp') },
+          ]}
+          onEdit={goEdit}
+          editLabel={t('editProfile')}
+        >
+          <View style={[styles.pill, { backgroundColor: colors.accentSoft }]}>
+            <Star size={12} color={colors.accentSoftText} fill={colors.accentSoftText} />
+            <Text style={[styles.pillText, { color: colors.accentSoftText }]}>{ratingLabel}</Text>
+          </View>
+          <View style={[styles.pill, { backgroundColor: isVerified ? colors.successSoft : colors.warningSoft }]}>
+            <VerifiedIcon size={12} color={verifiedFg} strokeWidth={2.5} />
+            <Text style={[styles.pillText, { color: verifiedFg }]}>
+              {isVerified ? t('verified') : t('pendingVerification')}
+            </Text>
+          </View>
+          {outstationCleared ? <OutstationClearedBadge /> : null}
+          <TierPill tier={reputation.tier} />
+        </ProfileIdentityHeader>
 
-      <ProfileQuickTiles
-        actions={[
-          { key: 'earnings', icon: FileBarChart, tone: 'success', label: t('monthlyEarningsReport'), onPress: goEarnings },
-          { key: 'reviews', icon: Star, tone: 'accent', label: t('titleCustomerReviews'), onPress: goReviews },
-          { key: 'xp', icon: Award, tone: 'warning', label: t('titleReputationXP'), onPress: goReputation },
-          { key: 'verify', icon: ShieldCheck, tone: 'primary', label: t('titleVerificationHub'), onPress: goVerify },
-        ]}
-      />
+        <SectionHeader title={t('dpWork')} style={styles.section} />
+        <ProfileActionList
+          actions={[
+            {
+              key: 'rates',
+              icon: IndianRupee,
+              label: t('driverRateCardTitle'),
+              sub: t('dpRatesSub', { local: formatCurrency(rates.local), outstation: formatCurrency(rates.outstation) }),
+              onPress: go('DriverRates'),
+              testID: 'driver-row-rates',
+            },
+            {
+              key: 'earnings',
+              icon: FileBarChart,
+              tone: 'success',
+              label: t('monthlyEarningsReport'),
+              onPress: go('MonthlyEarningsReport'),
+              testID: 'driver-row-earnings',
+            },
+            {
+              key: 'skills',
+              icon: Car,
+              label: t('dpSkills'),
+              onPress: go('DriverSkills'),
+              badge: activeSkills > 0 ? t('dpActiveCount', { count: activeSkills }) : t('phAdd'),
+              badgeActive: activeSkills > 0,
+              testID: 'driver-row-skills',
+            },
+            {
+              key: 'calendar',
+              icon: CalendarDays,
+              label: t('dhOpenCalendar'),
+              onPress: go('AvailabilityManager'),
+              testID: 'driver-row-calendar',
+            },
+          ]}
+        />
 
-      {/* EARNINGS & PRICING */}
-      <SectionHeader title={t('profEarningsPricing')} style={styles.section} />
-      <DriverRateCardEditor driver={profile} onSaved={(updated) => setProfile(updated)} />
-      <Text style={[styles.groupLabel, { color: colors.textSecondary }]}>{t('upiPayoutSection')}</Text>
-      <UpiPayoutCard driver={profile} onVerify={goVerify} onEdit={goEdit} />
+        <SectionHeader title={t('dpReputation')} style={styles.section} />
+        <ProfileActionList
+          actions={[
+            {
+              key: 'reviews',
+              icon: Star,
+              tone: 'accent',
+              label: t('titleCustomerReviews'),
+              onPress: go('DriverReviews'),
+              badge: reviewCount > 0 ? t('dpReviewsBadge', { rating: ratingLabel, count: reviewCount }) : ratingLabel,
+              badgeActive: reviewCount > 0,
+              testID: 'driver-row-reviews',
+            },
+            {
+              key: 'xp',
+              icon: Award,
+              tone: 'warning',
+              label: t('titleReputationXP'),
+              onPress: go('ReputationXP'),
+              badge: t('d6b_scoreOutOf', { score: reputation.score }),
+              testID: 'driver-row-reputation',
+            },
+          ]}
+        />
 
-      {/* REPUTATION & SKILLS */}
-      <SectionHeader title={t('profReputationSkills')} style={styles.section} />
-      <ReputationCard reputation={reputation} />
-      <DriverSkillsEditor
-        driverId={profile.id}
-        initialProfile={profile.skillProfile}
-        endorsedBadges={profile.endorsedBadges || []}
-        nonSmokerAdminClearedAt={profile.nonSmokerAdminClearedAt}
-        onSaved={(skillProfile) => setProfile((prev) => (prev ? { ...prev, skillProfile } : prev))}
-      />
-
-      {/* RECEIVED REVIEWS (revealed only, newest first) */}
-      <SectionHeader
-        title={`${t('customerReviews')} (${reviews.length})`}
-        actionLabel={reviews.length > REVIEW_PREVIEW_COUNT ? t('viewAllReviewsAction') : undefined}
-        onAction={goReviews}
-        style={styles.section}
-      />
-      {reviews.length > 0 ? (
-        reviews.slice(0, REVIEW_PREVIEW_COUNT).map((r) => <DriverReviewCard key={r.id} review={r} />)
-      ) : (
-        <AppCard variant="outlined" padding="md">
-          <Text style={[styles.emptyText, { color: colors.textSecondary }]}>{t('noReviewsYet')}</Text>
-        </AppCard>
-      )}
-
-      {/* APP PREFERENCES */}
-      <SectionHeader title={t('profPreferences')} style={styles.section} />
-      <AppearanceCustomizationCard>
-        <NotificationPermissionRow />
-      </AppearanceCustomizationCard>
-
-      {/* ACCOUNT */}
-      <SectionHeader title={t('c5b_account')} style={styles.section} />
-      <ProfileActionList
-        actions={[
-          { key: 'edit', icon: UserRound, label: t('editProfile'), onPress: goEdit },
-          { key: 'verify', icon: ShieldCheck, tone: 'success', label: t('titleVerificationHub'), onPress: goVerify },
-          {
-            key: 'trustedContacts',
-            icon: PhoneCall,
-            label: t('safety_trustedContactsTitle'),
-            onPress: () => setContactsOpen(true),
-            badge: `${contactCount}/${MAX_TRUSTED_CONTACTS}`,
-            badgeActive: contactCount > 0,
-          },
-          {
-            key: 'terms',
-            icon: Scale,
-            tone: 'info',
-            label: t('profileTermsRowTitle'),
-            sub: t('profileTermsRowSub'),
-            onPress: () => setTermsOpen(true),
-          },
-        ]}
-      />
-
-      <PrimaryButton
-        title={t('logout')}
-        onPress={handleLogout}
-        variant="danger"
-        icon={LogOut}
-        fullWidth
-        style={styles.logoutBtn}
-      />
+        <SectionHeader title={t('dpAccount')} style={styles.section} />
+        <ProfileActionList
+          actions={[
+            {
+              key: 'verify',
+              icon: BadgeCheck,
+              tone: 'success',
+              label: t('dpVerification'),
+              onPress: go('VerificationUI'),
+              badge: isVerified ? t('verified') : t('pendingVerification'),
+              badgeActive: isVerified,
+              testID: 'driver-row-verification',
+            },
+            {
+              key: 'upi',
+              icon: Wallet,
+              tone: 'success',
+              label: t('dpUpi'),
+              onPress: canSetUpi ? goEdit : go('VerificationUI'),
+              badge: hasUpi ? t('dpUpiReady') : canSetUpi ? t('phAdd') : t('dpUpiLocked'),
+              badgeActive: hasUpi,
+              testID: 'driver-row-upi',
+            },
+            {
+              key: 'contacts',
+              icon: PhoneCall,
+              tone: 'danger',
+              label: t('safety_trustedContactsTitle'),
+              onPress: () => setContactsOpen(true),
+              badge: contactCount === undefined ? undefined : `${contactCount}/${MAX_TRUSTED_CONTACTS}`,
+              badgeActive: Boolean(contactCount),
+              testID: 'driver-row-contacts',
+            },
+            {
+              key: 'appearance',
+              icon: Palette,
+              label: t('phAppearance'),
+              sub: appearanceSummary,
+              onPress: go('DriverAppearance'),
+              testID: 'driver-row-appearance',
+            },
+            {
+              key: 'terms',
+              icon: Scale,
+              tone: 'info',
+              label: t('profileTermsRowTitle'),
+              onPress: () => setTermsOpen(true),
+              testID: 'driver-row-terms',
+            },
+            {
+              key: 'logout',
+              icon: LogOut,
+              tone: 'danger',
+              label: t('logout'),
+              onPress: handleLogout,
+              testID: 'driver-row-logout',
+            },
+          ]}
+        />
+      </ScrollView>
 
       <LegalTermsModal visible={termsOpen} onClose={() => setTermsOpen(false)} />
-
       <TrustedContactsModal
         visible={contactsOpen}
         onClose={() => setContactsOpen(false)}
-        onContactsChange={list => setContactCount(list.length)}
+        onContactsChange={(list) => setContactCount(list.length)}
       />
-      </KeyboardAwareScrollView>
-    </KeyboardAvoidingContainer>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { paddingHorizontal: theme.spacing.md },
+  content: { padding: theme.spacing.md, paddingBottom: theme.spacing.xl },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: theme.spacing.sm },
   loadingText: { ...theme.typography.bodyMd },
-  section: { marginTop: theme.spacing.lg },
+  section: { marginTop: theme.spacing.lg, marginBottom: theme.spacing.sm },
   pill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -294,11 +306,4 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
   },
   pillText: { ...theme.typography.micro, ...theme.tabularNums },
-  emptyText: { ...theme.typography.small },
-  groupLabel: {
-    ...theme.typography.label,
-    marginTop: theme.spacing.md,
-    marginBottom: theme.spacing.sm,
-  },
-  logoutBtn: { marginTop: theme.spacing.xl },
 });

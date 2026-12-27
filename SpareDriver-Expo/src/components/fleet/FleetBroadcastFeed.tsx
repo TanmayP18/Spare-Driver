@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { AppText as Text } from '../AppText';
 import { Building2, CheckCircle2, Hand } from 'lucide-react-native';
@@ -7,44 +7,22 @@ import { useLanguage } from '../../context/LanguageContext';
 import { TravelCompanyService } from '../../services/travelCompanyService';
 import { theme } from '../../theme';
 import { appAlert } from '../../utils/appDialog';
-import { FleetBroadcast, filterBroadcastsForDriver } from '../../utils/travelCompanyUtils';
+import { FleetBroadcast } from '../../utils/travelCompanyUtils';
 import { AppCard } from '../AppCard';
 import { PrimaryButton } from '../PrimaryButton';
-import { SectionHeader } from '../SectionHeader';
 import { BroadcastSummary } from './BroadcastSummary';
 
 interface FleetBroadcastFeedProps {
   driverId: string;
-  isVerified: boolean;
-  outstationCleared: boolean;
-  avoidedCompanyIds?: ReadonlySet<string>;
+  /** Already filtered for this driver, see useDriverBroadcasts. */
+  broadcasts: FleetBroadcast[];
 }
 
-/** Open convoy requirements this driver may answer, with one-tap interest. Hidden when empty. */
-export const FleetBroadcastFeed: React.FC<FleetBroadcastFeedProps> = ({
-  driverId,
-  isVerified,
-  outstationCleared,
-  avoidedCompanyIds,
-}) => {
+/** Open convoy requirements this driver may answer, with one-tap interest. */
+export const FleetBroadcastFeed: React.FC<FleetBroadcastFeedProps> = ({ driverId, broadcasts }) => {
   const { colors } = useAppTheme();
   const { t } = useLanguage();
-  const [open, setOpen] = useState<FleetBroadcast[]>([]);
   const [busyId, setBusyId] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!isVerified) {
-      setOpen([]);
-      return undefined;
-    }
-    return TravelCompanyService.subscribeOpenFleetBroadcastsForDriver(setOpen);
-  }, [isVerified]);
-
-  const visible = useMemo(
-    () => filterBroadcastsForDriver(open, { id: driverId, isVerified, outstationCleared, avoidedCompanyIds }),
-    [open, driverId, isVerified, outstationCleared, avoidedCompanyIds],
-  );
-  if (visible.length === 0) return null;
 
   const toggle = async (b: FleetBroadcast, interested: boolean) => {
     if (busyId) return;
@@ -59,9 +37,9 @@ export const FleetBroadcastFeed: React.FC<FleetBroadcastFeedProps> = ({
   };
 
   return (
-    <View style={styles.wrap} testID="fleet-broadcast-feed">
-      <SectionHeader title={t('fbDriverTitle')} subtitle={t('fbDriverSub')} />
-      {visible.map((b) => {
+    <View testID="fleet-broadcast-feed">
+      <Text style={[styles.intro, { color: colors.textSecondary }]}>{t('fbDriverSub')}</Text>
+      {broadcasts.map((b) => {
         const interested = b.interestedDriverIds.includes(driverId);
         return (
           <AppCard key={b.id} variant="elevated" padding="md" style={styles.card}>
@@ -95,7 +73,7 @@ export const FleetBroadcastFeed: React.FC<FleetBroadcastFeedProps> = ({
 };
 
 const styles = StyleSheet.create({
-  wrap: { marginBottom: theme.spacing.md, marginTop: theme.spacing.sm },
+  intro: { ...theme.typography.small, marginBottom: theme.spacing.sm },
   card: { marginBottom: theme.spacing.sm },
   companyRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs, marginBottom: theme.spacing.xs },
   company: { ...theme.typography.label, flexShrink: 1 },

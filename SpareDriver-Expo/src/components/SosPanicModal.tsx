@@ -44,6 +44,8 @@ import {
 } from '../utils/sosUtils';
 
 const GPS_TIMEOUT_MS = 5000;
+/** An already-confirmed alert waits this long for a position, then goes out without one. */
+const CONFIRMED_GPS_WAIT_MS = 3000;
 
 interface SosPanicModalProps {
   visible: boolean;
@@ -56,6 +58,8 @@ interface SosPanicModalProps {
   bookingId?: string | null;
   pickup?: string | null;
   destination?: string | null;
+  /** The slide gesture was already made on a pinned track, so the alert goes out on opening. */
+  alreadyConfirmed?: boolean;
 }
 
 type Coords = { lat: number; lng: number };
@@ -107,6 +111,7 @@ export const SosPanicModal: React.FC<SosPanicModalProps> = ({
   bookingId,
   pickup,
   destination,
+  alreadyConfirmed = false,
 }) => {
   const { colors } = useAppTheme();
   const { t } = useLanguage();
@@ -151,16 +156,20 @@ export const SosPanicModal: React.FC<SosPanicModalProps> = ({
         }
       });
     setLocating(true);
-    fetchCurrentCoords().then(c => {
+    const position = fetchCurrentCoords();
+    position.then(c => {
       if (!cancelled) {
         setCoords(c);
         setLocating(false);
       }
     });
+    if (alreadyConfirmed) {
+      sendAlertRef.current(withTimeout(position, CONFIRMED_GPS_WAIT_MS));
+    }
     return () => {
       cancelled = true;
     };
-  }, [visible, uid]);
+  }, [visible, uid, alreadyConfirmed]);
 
   const message = useMemo(
     () =>
@@ -182,13 +191,14 @@ export const SosPanicModal: React.FC<SosPanicModalProps> = ({
     [role, resolvedSender, counterpartyName, counterpartyPhone, bookingId, pickup, destination, coords, activatedAt, t],
   );
 
-  const handleActivate = useCallback(() => {
+  const sendAlert = async (position: Coords | null | Promise<Coords | null>) => {
     const now = new Date();
     setActivated(true);
     setActivatedAt(now);
     setAdminStatus('sending');
-    // Fire-and-forget: the 112 dialer and contact alerts never wait on this.
-    submitSosReport({
+    // The 112 dialer and contact alerts are usable at once and never wait on this.
+    const at = await position;
+    const result = await submitSosReport({
       role,
       reporterName: resolvedSender,
       counterpartyId,
@@ -196,15 +206,17 @@ export const SosPanicModal: React.FC<SosPanicModalProps> = ({
       bookingId,
       pickup,
       destination,
-      lat: coords?.lat,
-      lng: coords?.lng,
+      lat: at?.lat,
+      lng: at?.lng,
       timestamp: now,
-    }).then(result => {
-      if (mountedRef.current) {
-        setAdminStatus(result === 'sent' ? 'sent' : 'failed');
-      }
     });
-  }, [role, resolvedSender, counterpartyId, counterpartyName, bookingId, pickup, destination, coords]);
+    if (mountedRef.current) {
+      setAdminStatus(result === 'sent' ? 'sent' : 'failed');
+    }
+  };
+  const sendAlertRef = useRef(sendAlert);
+  sendAlertRef.current = sendAlert;
+  const handleActivate = () => sendAlert(coords);
 
   const callEmergency = useCallback(async () => {
     try {

@@ -11,8 +11,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IndianRupee, Clock, Wallet, Route, ShieldCheck, Info } from 'lucide-react-native';
 import { theme } from '../../theme';
 import { AppCard } from '../../components/AppCard';
+import { CollapsibleCard } from '../../components/CollapsibleCard';
 import { PrimaryButton } from '../../components/PrimaryButton';
-import { IconBadge, IconBadgeTone } from '../../components/IconBadge';
+import { IconBadgeTone } from '../../components/IconBadge';
 import { RateCardService, DEFAULT_STANDARD_RATE_CARD } from '../../services/rateCardService';
 import { CONFIRMATION_DEPOSIT, DRIVER_DEPOSIT_ADVANCE, PLATFORM_FEE, formatCurrency } from '../../utils/pricingUtils';
 import { FOOD_ALLOWANCE_PER_DAY, MAX_DAILY_RATE_CAP, MIN_ADMIN_FLOOR_RATE, validateAdminMinRates } from '../../utils/rateCardUtils';
@@ -235,14 +236,11 @@ export const AdminRateCard = ({ navigation }: any) => {
     icon: any,
     tone: IconBadgeTone,
     children: React.ReactNode,
+    defaultOpen = false,
   ) => (
-    <AppCard variant="elevated" style={styles.sectionCard}>
-      <View style={styles.sectionHead}>
-        <IconBadge icon={icon} tone={tone} size="sm" />
-        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>{title}</Text>
-      </View>
-      {children}
-    </AppCard>
+    <CollapsibleCard title={title} icon={icon} tone={tone} defaultOpen={defaultOpen}>
+      <View style={styles.sectionBody}>{children}</View>
+    </CollapsibleCard>
   );
 
   const footerPad = Math.max(insets.bottom, theme.spacing.md);
@@ -283,7 +281,7 @@ export const AdminRateCard = ({ navigation }: any) => {
             {renderField(t('adminMultiDayMinField'), multiDayDiscountDailyRate, setMultiDayDiscountDailyRate, String(DEFAULT_STANDARD_RATE_CARD.multiDayDiscountDailyRate))}
             {renderField(t('adminOutstationMinField'), dailyRateOutstation, setDailyRateOutstation, String(DEFAULT_STANDARD_RATE_CARD.dailyRateOutstation))}
           </>
-        ))}
+        ), true)}
 
         {renderSection(t('adminRateSec2'), Clock, 'info', (
           <>
@@ -361,9 +359,7 @@ const styles = StyleSheet.create({
   bannerSub: { fontSize: 13 },
   noticeRow: { flexDirection: 'row', gap: theme.spacing.sm, marginTop: theme.spacing.xs },
   noticeText: { flex: 1, fontSize: 13, lineHeight: 18 },
-  sectionCard: { gap: theme.spacing.sm },
-  sectionHead: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, marginBottom: theme.spacing.xs },
-  sectionTitle: { flex: 1, fontSize: 16, fontWeight: '700' },
+  sectionBody: { gap: theme.spacing.sm },
   sectionHelper: { ...theme.typography.small, marginBottom: theme.spacing.xs },
   field: { gap: theme.spacing.xs },
   fieldLabel: { fontSize: 13, fontWeight: '600' },

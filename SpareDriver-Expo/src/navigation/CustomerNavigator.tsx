@@ -13,11 +13,11 @@ import { CustomerProfile } from '../screens/customer/CustomerProfile';
 import { EditCustomerProfile } from '../screens/customer/EditCustomerProfile';
 import { MyDrivers } from '../screens/customer/MyDrivers';
 import {
-  CustomerAppearance,
   CustomerGarage,
   CustomerSafety,
   CustomerVerification,
 } from '../screens/customer/CustomerSettings';
+import { AppearanceScreen } from '../screens/shared/AppearanceScreen';
 import { BookingDetails } from '../screens/customer/BookingDetails';
 import { ReplacementDriverDiscovery } from '../screens/customer/ReplacementDriverDiscovery';
 import { WriteReview } from '../screens/customer/WriteReview';
@@ -104,7 +104,7 @@ export const CustomerNavigator = () => {
       <Stack.Screen name="CustomerGarage" component={CustomerGarage} options={{ title: t('garageTitle') }} />
       <Stack.Screen name="CustomerVerification" component={CustomerVerification} options={{ title: t('phVerification') }} />
       <Stack.Screen name="CustomerSafety" component={CustomerSafety} options={{ title: t('phSafetyRow') }} />
-      <Stack.Screen name="CustomerAppearance" component={CustomerAppearance} options={{ title: t('phAppearance') }} />
+      <Stack.Screen name="CustomerAppearance" component={AppearanceScreen} options={{ title: t('phAppearance') }} />
     </Stack.Navigator>
   );
 };

@@ -162,6 +162,33 @@ export const getPreTripPhotoUris = (booking: Partial<Booking>): (string | undefi
 ];
 
 /** Checks run in on-screen order, so the first error is the first incomplete step. */
+export type PreTripMissingKey =
+  | 'hoMissSelfie'
+  | 'hoMissDashboard'
+  | 'hoMissOdometer'
+  | 'hoMissCondition'
+  | 'hoMissMarksNote'
+  | 'hoMissDocuments';
+
+const isWholeOdometer = (raw: PreTripHandoverDraft['startOdometerKm']): boolean => {
+  const text = raw == null ? '' : String(raw).trim();
+  return /^\d+$/.test(text) && Number(text) <= MAX_ODOMETER_KM;
+};
+
+/** Everything the start handover still needs, in step order. The validator below has the final say. */
+export const getMissingPreTripItems = (draft: PreTripHandoverDraft): PreTripMissingKey[] => {
+  const missing: PreTripMissingKey[] = [];
+  if (!draft.driverStartSelfieUri) missing.push('hoMissSelfie');
+  if (!draft.dashboardFuelPhotoUri) missing.push('hoMissDashboard');
+  if (!isWholeOdometer(draft.startOdometerKm)) missing.push('hoMissOdometer');
+  if (!draft.conditionStatus) missing.push('hoMissCondition');
+  if (draft.conditionStatus === 'pre_existing_marks' && !draft.preExistingMarksNote?.trim()) {
+    missing.push('hoMissMarksNote');
+  }
+  if (draft.essentialsCheck?.rcInsurancePucPresent !== true) missing.push('hoMissDocuments');
+  return missing;
+};
+
 export const validatePreTripHandoverV25 = (draft: PreTripHandoverDraft): PreTripHandoverValidation => {
   const fail = (errorKey: PreTripHandoverErrorKey): PreTripHandoverValidation => ({ ok: false, errorKey });
 

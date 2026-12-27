@@ -5,7 +5,7 @@ import { BadgeCheck, Car, LogOut, Palette, PhoneCall, Scale, Star, Users } from 
 import { theme } from '../../theme';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { FONT_LABELS } from '../../components/AppearanceCustomizationCard';
+import { useAppearanceSummary } from '../../hooks/useAppearanceSummary';
 import { AppText as Text } from '../../components/AppText';
 import { Avatar } from '../../components/Avatar';
 import { CustomerTrustBadges } from '../../components/CustomerTrustBadges';
@@ -25,8 +25,6 @@ import { CustomerTripStats } from '../../utils/bookingLifecycleUtils';
 import { evaluateCustomerTrustTiers } from '../../utils/customerTrustUtils';
 import { loadTrustedContacts } from '../../utils/safetyShareUtils';
 
-const THEME_LABELS = { light: 'themeLight', dark: 'themeDark', system: 'themeSystem' } as const;
-
 /** Values shown on the menu rows. Undefined until loaded, so no row claims something is missing too early. */
 interface HubStatus {
   cars?: number;
@@ -41,8 +39,9 @@ export const CustomerProfile = ({ navigation }: any) => {
   const [myRating, setMyRating] = useState<CustomerReputationSummary | null>(null);
   const [status, setStatus] = useState<HubStatus>({});
   const [termsOpen, setTermsOpen] = useState(false);
-  const { t, language } = useLanguage();
-  const { colors, themeMode, fontPreset } = useAppTheme();
+  const { t } = useLanguage();
+  const { colors } = useAppTheme();
+  const appearanceSummary = useAppearanceSummary();
 
   useEffect(() => {
     const load = async () => {
@@ -184,7 +183,7 @@ export const CustomerProfile = ({ navigation }: any) => {
               key: 'appearance',
               icon: Palette,
               label: t('phAppearance'),
-              sub: [t(THEME_LABELS[themeMode]), language.toUpperCase(), t(FONT_LABELS[fontPreset])].join(' · '),
+              sub: appearanceSummary,
               onPress: () => navigation.navigate('CustomerAppearance'),
               testID: 'profile-row-appearance',
             },

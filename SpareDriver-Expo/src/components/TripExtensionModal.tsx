@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, StyleSheet, Pressable, TextInput, Platform } from 'react-native';
+import { View, StyleSheet, Platform } from 'react-native';
+import { AppText as Text, AppTextInput as TextInput } from './AppText';
 import DateTimePicker from '@react-native-community/datetimepicker';
-import { CalendarPlus, Info } from 'lucide-react-native';
+import { Info } from 'lucide-react-native';
 import { theme } from '../theme';
 import { Booking } from '../types';
 import { BottomSheetModal } from './BottomSheetModal';
@@ -10,7 +11,9 @@ import { PrimaryButton } from './PrimaryButton';
 import { useAppTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
 import { formatCurrency } from '../utils/pricingUtils';
-import { formatIsoToDisplay, parseDateToParts } from '../utils/scheduleUtils';
+import { formatIsoToDisplay } from '../utils/scheduleUtils';
+import { isoToPickerDate, pickerDateToIso } from '../utils/schedulePickerUtils';
+import { ScheduleChip, ScheduleConnector, ScheduleDateCard } from './ScheduleDateTimePicker';
 import { addDaysToIsoDate } from '../utils/tripDateGateUtils';
 import {
   MAX_EXTENSION_BONUS_AMOUNT,
@@ -26,19 +29,6 @@ interface TripExtensionModalProps {
   onSubmit: (payload: { newEndDate: string; extraBonusAmount: number; note: string }) => void;
 }
 
-function isoToLocalDate(iso: string): Date {
-  const parts = parseDateToParts(iso);
-  if (!parts) return new Date();
-  return new Date(parts.year, parts.month - 1, parts.day, 12, 0, 0);
-}
-
-function localDateToIso(dt: Date): string {
-  const y = dt.getFullYear();
-  const m = String(dt.getMonth() + 1).padStart(2, '0');
-  const d = String(dt.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
-
 export const TripExtensionModal: React.FC<TripExtensionModalProps> = ({
   visible,
   onClose,
@@ -50,7 +40,7 @@ export const TripExtensionModal: React.FC<TripExtensionModalProps> = ({
   const { t } = useLanguage();
 
   const { endIso } = resolveBookingStartEndIso(booking);
-  const baseEndIso = endIso || localDateToIso(new Date());
+  const baseEndIso = endIso || pickerDateToIso(new Date());
   const minNewEndIso = addDaysToIsoDate(baseEndIso, 1);
 
   const [newEndDate, setNewEndDate] = useState(minNewEndIso);
@@ -127,53 +117,40 @@ export const TripExtensionModal: React.FC<TripExtensionModalProps> = ({
         <View style={styles.quickRow}>
           {quickDays.map((days) => {
             const targetIso = addDaysToIsoDate(baseEndIso, days);
-            const active = newEndDate === targetIso;
             return (
-              <Pressable
+              <ScheduleChip
                 key={`ext-${days}`}
+                label={t('extQuickAddDays', { count: days })}
+                sub={formatIsoToDisplay(targetIso).split(' ').slice(0, 2).join(' ')}
+                selected={newEndDate === targetIso}
                 onPress={() => setNewEndDate(targetIso)}
-                accessibilityRole="button"
-                accessibilityState={{ selected: active }}
-                style={[
-                  styles.quickPill,
-                  {
-                    backgroundColor: active ? colors.primary : colors.surfaceSunken,
-                    borderColor: active ? colors.primary : colors.borderSubtle,
-                  },
-                ]}
-              >
-                <Text style={[styles.quickPillText, { color: active ? colors.textOnPrimary : colors.textPrimary }]}>
-                  {t('extQuickAddDays', { count: days })}
-                </Text>
-              </Pressable>
+                grow
+              />
             );
           })}
-          <Pressable
-            onPress={() => setShowPicker(true)}
-            accessibilityRole="button"
-            style={[styles.quickPill, { backgroundColor: colors.surfaceSunken, borderColor: colors.borderStrong }]}
-          >
-            <CalendarPlus size={14} color={colors.primary} />
-            <Text style={[styles.quickPillText, { color: colors.primary }]}>{t('extPickDate')}</Text>
-          </Pressable>
         </View>
 
-        <View style={[styles.selectedDateBox, { backgroundColor: colors.surfaceSunken, borderColor: colors.borderSubtle }]}>
-          <Text style={[styles.selectedDateText, theme.tabularNums, { color: colors.textPrimary }]}>
-            {`${formatIsoToDisplay(baseEndIso)}  →  ${formatIsoToDisplay(newEndDate)}`}
-          </Text>
+        <View style={styles.dateCards}>
+          <ScheduleDateCard label={t('schedCurrentEnd')} iso={baseEndIso} />
+          <ScheduleDateCard
+            label={t('extSelectNewEndDate')}
+            iso={newEndDate}
+            onPress={() => setShowPicker(true)}
+            testID="extension-new-end"
+          />
         </View>
+        {quote ? <ScheduleConnector label={t('extQuickAddDays', { count: quote.addedDays })} /> : null}
 
         {showPicker && (
           <DateTimePicker
-            value={isoToLocalDate(newEndDate)}
+            value={isoToPickerDate(newEndDate)}
             mode="date"
             display={Platform.OS === 'ios' ? 'spinner' : 'default'}
-            minimumDate={isoToLocalDate(minNewEndIso)}
+            minimumDate={isoToPickerDate(minNewEndIso)}
             onChange={(_event, selectedDate) => {
               setShowPicker(false);
               if (selectedDate) {
-                setNewEndDate(localDateToIso(selectedDate));
+                setNewEndDate(pickerDateToIso(selectedDate));
               }
             }}
           />
@@ -305,26 +282,8 @@ const styles = StyleSheet.create({
   subtitle: { ...theme.typography.small, marginBottom: theme.spacing.md },
   label: { ...theme.typography.label, marginBottom: theme.spacing.xs },
   sectionGap: { marginTop: theme.spacing.md },
-  quickRow: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.xs },
-  quickPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.spacing.xxs,
-    paddingHorizontal: theme.spacing.sm + 2,
-    paddingVertical: theme.spacing.xs + 2,
-    borderRadius: theme.radii.pill,
-    borderWidth: 1,
-    minHeight: 36,
-  },
-  quickPillText: { ...theme.typography.small, fontWeight: '600' },
-  selectedDateBox: {
-    marginTop: theme.spacing.sm,
-    padding: theme.spacing.sm,
-    borderRadius: theme.radii.md,
-    borderWidth: 1,
-    alignItems: 'center',
-  },
-  selectedDateText: { ...theme.typography.label, fontWeight: '700' },
+  quickRow: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm },
+  dateCards: { flexDirection: 'row', gap: theme.spacing.sm, marginTop: theme.spacing.sm + 4 },
   inputWrap: {
     flexDirection: 'row',
     alignItems: 'center',

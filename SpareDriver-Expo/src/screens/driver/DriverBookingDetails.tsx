@@ -1,15 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
-  Text,
   StyleSheet,
   ScrollView,
   ActivityIndicator,
   Image,
   TouchableOpacity,
   Linking,
-  TextInput,
 } from 'react-native';
+import { AppText as Text, AppTextInput as TextInput } from '../../components/AppText';
 import { appAlert } from '../../utils/appDialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getAuth } from '@react-native-firebase/auth';

@@ -1,13 +1,13 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import {
   View,
-  Text,
   StyleSheet,
   ScrollView,
   TouchableOpacity,
   ActivityIndicator,
   RefreshControl,
 } from 'react-native';
+import { AppText as Text } from '../../components/AppText';
 import { appAlert } from '../../utils/appDialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {

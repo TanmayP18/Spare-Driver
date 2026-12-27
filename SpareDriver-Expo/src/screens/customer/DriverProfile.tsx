@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import {
   View,
-  Text,
   StyleSheet,
   ScrollView,
   ActivityIndicator,
   Pressable,
 } from 'react-native';
+import { AppText as Text } from '../../components/AppText';
 import { appAlert } from '../../utils/appDialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {

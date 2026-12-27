@@ -1,10 +1,13 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, Pressable, ScrollView } from 'react-native';
+import { View, StyleSheet, Pressable, ScrollView } from 'react-native';
+import { AppText as Text } from '../../components/AppText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowLeft, Building2, CarFront, CheckCircle2, ChevronRight, UserRound, LucideIcon } from 'lucide-react-native';
 import { theme } from '../../theme';
 import { AppCard } from '../../components/AppCard';
 import { IconBadge } from '../../components/IconBadge';
+import { GradientSurface } from '../../components/GradientSurface';
+import { Logo } from '../../components/Logo';
 import { LanguageSelector } from '../../components/LanguageSelector';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAppTheme } from '../../context/ThemeContext';
@@ -123,6 +126,10 @@ export const RegisterRoleScreen = ({ navigation, route, pendingGoogleUser }: any
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        <GradientSurface preset="hero" style={styles.brand}>
+          <Logo />
+          <Text style={[styles.brandTagline, { color: colors.textOnHeroMuted }]}>{t('authTagline')}</Text>
+        </GradientSurface>
         <Text style={[styles.title, { color: colors.textPrimary }]}>{t('joinSpareDriver')}</Text>
         <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
           {activePendingProfile
@@ -192,6 +199,8 @@ export const RegisterRoleScreen = ({ navigation, route, pendingGoogleUser }: any
 };
 
 const styles = StyleSheet.create({
+  brand: { alignItems: 'center', padding: theme.spacing.md, marginBottom: theme.spacing.lg },
+  brandTagline: { ...theme.typography.small, textAlign: 'center', marginTop: theme.spacing.sm },
   container: { flex: 1 },
   header: {
     flexDirection: 'row',

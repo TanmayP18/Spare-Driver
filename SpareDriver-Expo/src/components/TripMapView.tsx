@@ -1,5 +1,6 @@
 import React, { useRef, useEffect } from 'react';
-import { View, Text, StyleSheet, StyleProp, ViewStyle, Platform } from 'react-native';
+import { View, StyleSheet, StyleProp, ViewStyle, Platform } from 'react-native';
+import { AppText as Text } from './AppText';
 import MapView, { Marker, Circle, Callout, Polyline, PROVIDER_GOOGLE, Region } from 'react-native-maps';
 import { MapPin, Navigation, Clock, Route, Users } from 'lucide-react-native';
 import { theme, makeShadow } from '../theme';

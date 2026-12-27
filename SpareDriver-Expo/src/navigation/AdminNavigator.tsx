@@ -16,7 +16,7 @@ import { TravelCompanyVerificationsScreen } from '../screens/admin/TravelCompany
 import { useLanguage } from '../context/LanguageContext';
 
 import { ChartColumn, Flag, LayoutDashboard, ShieldCheck, Users } from 'lucide-react-native';
-import { renderTabIcon, useStackScreenOptions, useTabScreenOptions } from './tabBarTheme';
+import { renderTabIcon, renderTabLabel, useStackScreenOptions, useTabScreenOptions } from './tabBarTheme';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -30,7 +30,7 @@ const AdminMainTabs = () => {
         name="Dashboard"
         component={AdminHome}
         options={{
-          tabBarLabel: t('adminTabDashboard'),
+          tabBarLabel: renderTabLabel(t('adminTabDashboard')),
           headerTitle: t('adminDashboard'),
           tabBarIcon: renderTabIcon(LayoutDashboard),
         }}
@@ -39,7 +39,7 @@ const AdminMainTabs = () => {
         name="Verify"
         component={VerificationQueue}
         options={{
-          tabBarLabel: t('adminTabVerify'),
+          tabBarLabel: renderTabLabel(t('adminTabVerify')),
           headerTitle: t('titleVerificationQueue'),
           tabBarIcon: renderTabIcon(ShieldCheck),
         }}
@@ -48,7 +48,7 @@ const AdminMainTabs = () => {
         name="Reports"
         component={ReportsList}
         options={{
-          tabBarLabel: t('adminTabReports'),
+          tabBarLabel: renderTabLabel(t('adminTabReports')),
           headerTitle: t('titleAdminReports'),
           tabBarIcon: renderTabIcon(Flag),
         }}
@@ -57,7 +57,7 @@ const AdminMainTabs = () => {
         name="Users"
         component={UserManagement}
         options={{
-          tabBarLabel: t('adminTabUsers'),
+          tabBarLabel: renderTabLabel(t('adminTabUsers')),
           headerTitle: t('titleUserManagement'),
           tabBarIcon: renderTabIcon(Users),
         }}
@@ -66,7 +66,7 @@ const AdminMainTabs = () => {
         name="Stats"
         component={AdminStatistics}
         options={{
-          tabBarLabel: t('adminTabStats'),
+          tabBarLabel: renderTabLabel(t('adminTabStats')),
           headerTitle: t('platformAnalytics'),
           tabBarIcon: renderTabIcon(ChartColumn),
         }}

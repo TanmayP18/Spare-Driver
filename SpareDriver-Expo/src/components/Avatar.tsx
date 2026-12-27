@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ViewStyle, Image } from 'react-native';
+import { View, StyleSheet, ViewStyle, Image } from 'react-native';
+import { AppText as Text } from './AppText';
 import { useAppTheme } from '../context/ThemeContext';
 
 interface AvatarProps {

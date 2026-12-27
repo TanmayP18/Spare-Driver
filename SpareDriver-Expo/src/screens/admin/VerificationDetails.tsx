@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Image, TextInput, Pressable } from 'react-native';
+import { View, StyleSheet, ScrollView, ActivityIndicator, Image, Pressable } from 'react-native';
+import { AppText as Text, AppTextInput as TextInput } from '../../components/AppText';
 import { appAlert } from '../../utils/appDialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Camera, CreditCard, IdCard, ShieldCheck, XCircle, CheckCircle2, Info } from 'lucide-react-native';

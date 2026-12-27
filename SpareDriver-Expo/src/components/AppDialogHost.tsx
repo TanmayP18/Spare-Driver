@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { AppText as Text } from './AppText';
 import { AlertCircle, AlertTriangle, CheckCircle2, HelpCircle, Info } from 'lucide-react-native';
 import type { LucideIcon } from 'lucide-react-native';
 import { useAppTheme } from '../context/ThemeContext';

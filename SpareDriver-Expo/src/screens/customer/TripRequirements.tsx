@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { View, StyleSheet, Text, TouchableOpacity, Platform, TextInput } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Platform } from 'react-native';
+import { AppText as Text, AppTextInput as TextInput } from '../../components/AppText';
 import { KeyboardAvoidingContainer, KeyboardAwareScrollView } from '../../components/KeyboardAwareScrollView';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { appAlert } from '../../utils/appDialog';
@@ -9,7 +10,6 @@ import {
   ArrowDown,
   ArrowRight,
   ArrowUp,
-  Calendar,
   ChevronDown,
   ChevronUp,
   Car,
@@ -45,6 +45,8 @@ import { UserPrivateService } from '../../services/userPrivateService';
 import { TravelCompanyService } from '../../services/travelCompanyService';
 import { useTravelCompany } from '../../hooks/useTravelCompany';
 import { hasOverlappingFleetVehicleBooking } from '../../utils/travelCompanyUtils';
+import { isoToPickerDate, pickerDateToIso } from '../../utils/schedulePickerUtils';
+import { ScheduleDateTimePicker } from '../../components/ScheduleDateTimePicker';
 import { parseBookingCalendarDate } from '../../utils/bookingLifecycleUtils';
 import { SavedGarageCar, garageVehicleTypeToBooking } from '../../utils/customerTrustUtils';
 import {
@@ -199,9 +201,6 @@ export const TripRequirements = ({ route, navigation }: any) => {
     return navigation.addListener('focus', loadDefaults);
   }, [navigation, company === null]);
 
-  const [showDatePicker, setShowDatePicker] = useState(false);
-  const [showEndDatePicker, setShowEndDatePicker] = useState(false);
-  const [showTimePicker, setShowTimePicker] = useState(false);
   const [showReturnTimePicker, setShowReturnTimePicker] = useState(false);
   const [showOptionalFields, setShowOptionalFields] = useState(false);
 
@@ -339,32 +338,6 @@ export const TripRequirements = ({ route, navigation }: any) => {
   const resolvedCarModel = garageCar
     ? garageCar.carModel
     : isOtherCar ? sanitizeCustomCarModel(customCarModel) : selectedCar?.label ?? '';
-
-  const onDateChange = (event: DateTimePickerEvent, selectedDate?: Date) => {
-    const currentDate = selectedDate || date;
-    setShowDatePicker(Platform.OS === 'ios');
-    if (currentDate) {
-      setDate(currentDate);
-      if (errors.date) setErrors({ ...errors, date: null });
-    }
-  };
-
-  const onEndDateChange = (event: DateTimePickerEvent, selectedDate?: Date) => {
-    const currentDate = selectedDate || endDate;
-    setShowEndDatePicker(Platform.OS === 'ios');
-    if (currentDate) {
-      setEndDate(currentDate);
-      if (errors.endDate) setErrors({ ...errors, endDate: null });
-    }
-  };
-
-  const onTimeChange = (event: DateTimePickerEvent, selectedTime?: Date) => {
-    const currentTime = selectedTime || time;
-    setShowTimePicker(Platform.OS === 'ios');
-    if (currentTime) {
-      setTime(currentTime);
-    }
-  };
 
   const onReturnTimeChange = (event: DateTimePickerEvent, selectedTime?: Date) => {
     const currentTime = selectedTime || returnTime;
@@ -1016,83 +989,26 @@ export const TripRequirements = ({ route, navigation }: any) => {
             </View>
           </View>
 
-          <View style={styles.tileRow}>
-            {renderPickerTile(
-              <Calendar size={18} color={colors.primary} />,
-              isMultiDay ? `${t('startDate')} *` : `${t('date')} *`,
-              date ? formatDateDisplay(date) : null,
-              isMultiDay ? t('startDate') : t('date'),
-              () => setShowDatePicker(true),
-              errors.date,
-            )}
-            {isMultiDay
-              ? renderPickerTile(
-                  <Calendar size={18} color={colors.primary} />,
-                  `${t('endDate')} *`,
-                  endDate ? formatDateDisplay(endDate) : null,
-                  t('endDate'),
-                  () => setShowEndDatePicker(true),
-                  errors.endDate,
-                )
-              : renderPickerTile(
-                  <Clock size={18} color={colors.primary} />,
-                  t('startTime'),
-                  time ? formatTimeDisplay(time) : null,
-                  '09:00 AM',
-                  () => setShowTimePicker(true),
-                )}
-          </View>
-
-          {isMultiDay ? (
-            <View style={styles.tileRow}>
-              {renderPickerTile(
-                <Clock size={18} color={colors.primary} />,
-                t('startTime'),
-                time ? formatTimeDisplay(time) : null,
-                '09:00 AM',
-                () => setShowTimePicker(true),
-              )}
-              <View style={styles.tileCol} />
-            </View>
-          ) : null}
-
-          {showDatePicker && (
-            <DateTimePicker
-              value={date || new Date()}
-              mode="date"
-              display="default"
-              onChange={onDateChange}
-              minimumDate={new Date()}
-            />
-          )}
-
-          {isMultiDay && showEndDatePicker && (
-            <DateTimePicker
-              value={endDate || date || new Date()}
-              mode="date"
-              display="default"
-              onChange={onEndDateChange}
-              minimumDate={date || new Date()}
-            />
-          )}
-
-          {showTimePicker && (
-            <DateTimePicker
-              value={time || new Date()}
-              mode="time"
-              display="default"
-              onChange={onTimeChange}
-            />
-          )}
-
-          {date ? (
-            <View style={[styles.daysSummary, { backgroundColor: colors.primarySoft }]}>
-              <Calendar size={14} color={colors.primarySoftText} />
-              <Text style={[styles.daysSummaryText, { color: colors.primarySoftText }]}>
-                {computedDays} {computedDays === 1 ? (t('day') || 'Day') : (t('days') || 'Days')} ({t('basicRatePerDay')})
-              </Text>
-            </View>
-          ) : null}
+          <ScheduleDateTimePicker
+            startIso={date ? pickerDateToIso(date) : null}
+            onChangeStart={(iso) => {
+              setDate(isoToPickerDate(iso));
+              if (errors.date) setErrors({ ...errors, date: null });
+            }}
+            startLabel={isMultiDay ? `${t('startDate')} *` : `${t('date')} *`}
+            startError={errors.date}
+            multiDay={isMultiDay}
+            endIso={endDate ? pickerDateToIso(endDate) : null}
+            onChangeEnd={(iso) => {
+              setEndDate(isoToPickerDate(iso));
+              if (errors.endDate) setErrors({ ...errors, endDate: null });
+            }}
+            endLabel={`${t('endDate')} *`}
+            endError={errors.endDate}
+            time={time}
+            onChangeTime={setTime}
+            defaultTimeLabel="09:00 AM"
+          />
 
           {startsSoon ? (
             <View style={[styles.warningBox, { backgroundColor: colors.warningSoft, borderColor: colors.warning }]}>
@@ -1432,17 +1348,6 @@ const styles = StyleSheet.create({
   },
   tileText: { ...theme.typography.bodyMd, ...theme.tabularNums, flex: 1 },
   errorText: { ...theme.typography.small, marginTop: 4 },
-  daysSummary: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: theme.radii.pill,
-    marginBottom: theme.spacing.sm,
-  },
-  daysSummaryText: { ...theme.typography.small, ...theme.tabularNums, fontWeight: '600' },
   dutyRow: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.xs, marginBottom: theme.spacing.sm },
   warningBox: {
     flexDirection: 'row',

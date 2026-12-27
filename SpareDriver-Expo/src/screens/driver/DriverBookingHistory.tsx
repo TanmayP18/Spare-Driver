@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { View, FlatList, StyleSheet, Text, TouchableOpacity, ActivityIndicator, RefreshControl } from 'react-native';
+import { View, FlatList, StyleSheet, TouchableOpacity, ActivityIndicator, RefreshControl } from 'react-native';
+import { AppText as Text } from '../../components/AppText';
 import { Calendar, ChevronRight, FileText, MapPin, MessageCircle } from 'lucide-react-native';
 import { theme } from '../../theme';
 import { BookingService } from '../../services/bookingService';

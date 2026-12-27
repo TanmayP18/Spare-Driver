@@ -1,8 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
+import { AppText as Text } from '../../components/AppText';
 import { Car, CheckCircle2, Clock, Radio, Send, UserCheck, XCircle } from 'lucide-react-native';
 import { AppCard } from '../../components/AppCard';
 import { Avatar } from '../../components/Avatar';
+import { GradientSurface } from '../../components/GradientSurface';
+import { FleetPartnerBadge } from '../../components/fleet/FleetPartnerBadge';
 import { IconBadge } from '../../components/IconBadge';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { SectionHeader } from '../../components/SectionHeader';
@@ -16,7 +19,7 @@ import { useTravelCompany } from '../../hooks/useTravelCompany';
 import { BookingService } from '../../services/bookingService';
 import { DriverService } from '../../services/driverService';
 import { TravelCompanyService } from '../../services/travelCompanyService';
-import { theme } from '../../theme';
+import { makeShadow, theme } from '../../theme';
 import type { Booking, DriverSummary } from '../../types';
 import { appAlert } from '../../utils/appDialog';
 import { isActiveBooking } from '../../utils/bookingLifecycleUtils';
@@ -139,7 +142,24 @@ export const FleetDispatchDashboard = ({ navigation }: any) => {
   return (
     <View style={[styles.flex, { backgroundColor: colors.background }]}>
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={[styles.company, { color: colors.textPrimary }]}>{company.companyName}</Text>
+        <GradientSurface preset="hero" style={[styles.hero, makeShadow(2, colors.shadow)]}>
+          <Text style={[styles.company, { color: colors.textOnHero }]}>{company.companyName}</Text>
+          {verified ? <FleetPartnerBadge booking={{ isTravelCompanyBooking: true }} /> : null}
+          <View style={styles.heroStats}>
+            {[
+              { label: t('fdActiveCars'), value: activeCars.length },
+              { label: t('fdOpenBroadcasts'), value: broadcasts.length },
+            ].map((stat) => (
+              <View
+                key={stat.label}
+                style={[styles.heroStat, { backgroundColor: colors.gradientChip, borderColor: colors.gradientChipBorder }]}
+              >
+                <Text style={[styles.heroValue, { color: colors.textOnHero }]}>{stat.value}</Text>
+                <Text style={[styles.small, { color: colors.textOnHeroMuted }]}>{stat.label}</Text>
+              </View>
+            ))}
+          </View>
+        </GradientSurface>
 
         {verified ? null : (
           <View
@@ -256,7 +276,11 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   content: { padding: theme.spacing.md, paddingBottom: theme.spacing.xl },
-  company: { ...theme.typography.title, marginBottom: theme.spacing.md },
+  hero: { padding: theme.spacing.md + 4, marginBottom: theme.spacing.md },
+  company: { ...theme.typography.title },
+  heroStats: { flexDirection: 'row', gap: theme.spacing.sm, marginTop: theme.spacing.md },
+  heroStat: { flex: 1, borderWidth: 1, borderRadius: theme.radii.md, padding: theme.spacing.sm + 4 },
+  heroValue: { ...theme.typography.title, ...theme.tabularNums },
   gap: { marginBottom: theme.spacing.md },
   banner: {
     flexDirection: 'row',

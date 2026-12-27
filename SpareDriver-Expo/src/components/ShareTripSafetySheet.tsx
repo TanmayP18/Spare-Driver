@@ -5,9 +5,9 @@ import {
   Pressable,
   Share,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
+import { AppText as Text } from './AppText';
 import * as Location from 'expo-location';
 import { getAuth } from '@react-native-firebase/auth';
 import {

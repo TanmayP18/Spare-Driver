@@ -81,9 +81,25 @@ Every pair is at or above WCAG AA (4.5:1) in both modes.
 - **Chrome:** `tabBar`, `tabIndicator`, `tabActive`, `tabInactive`, `overlay` (the sheet backdrop) and `shadow`.
 - **Ratings:** `starActive` and `starInactive`.
 
+### 2.4 Gradients
+
+Gradient stops live only in `colors.gradients` in `src/theme/index.ts`. Draw them with `GradientSurface`, or with `GradientBackdrop` as the first child of an existing view. Both use `react-native-svg`.
+
+| Preset | Text token | Use |
+|---|---|---|
+| `hero` | `textOnHero` / `textOnHeroMuted` | Login hero, home and profile headers |
+| `primaryCta` | `textOnPrimary` | Primary buttons, selected date and time chips |
+| `emeraldTrust` | `textOnTrust` | Verified, protection and 0% commission banners |
+| `goldPartner` | `textOnGold` | Rebook banner and the one CTA on a hero (`PrimaryButton variant="gold"`) |
+| `cardSubtle` | `textPrimary` / `textSecondary` | `AppCard variant="featured"` |
+
+Every pair is at least 4.5:1 against every stop, and `__tests__/uiRedesignUtils.test.ts` checks this. Pills and icons on a gradient use `gradientChip` and `gradientChipBorder`.
+
 ## 3. Typography
 
-The app uses the system font: Roboto on Android, SF on iOS. It has full Devanagari coverage and adds nothing to the bundle. Every line height is at least 1.35× the font size so that Marathi and Hindi matras are not clipped.
+Import text as `AppText as Text` and `AppTextInput as TextInput` from `src/components/AppText.tsx`, never from `react-native`. They apply the font style (Modern Sans, Classic Serif, Crisp Technical) and text size (0.94, 1, 1.08) that the user picks in `AppearanceCustomizationCard`.
+
+The default is the system font: Roboto on Android, SF on iOS. It has full Devanagari coverage and adds nothing to the bundle. Every line height is at least 1.35× the font size so that Marathi and Hindi matras are not clipped.
 
 | Token | Size / line height | Weight | Use |
 |---|---|---|---|
@@ -150,14 +166,17 @@ The design target is 360dp wide, the most common Tier-2 Android width. Verify at
 
 | Component | Purpose | Key props |
 |---|---|---|
-| `PrimaryButton` | All buttons | `variant` primary/secondary/outline/ghost/danger, `size` sm/md/lg, `icon`, `loading`, `fullWidth` |
-| `AppCard` | Card surfaces, optionally pressable | `variant` elevated/outlined/tinted, `padding`, `selected`, `onPress` |
+| `PrimaryButton` | All buttons | `variant` primary/gold/secondary/outline/ghost/danger, `size` sm/md/lg, `icon`, `loading`, `fullWidth` |
+| `AppCard` | Card surfaces, optionally pressable | `variant` elevated/featured/outlined/tinted, `padding`, `selected`, `onPress` |
 | `IconBadge` | Lucide icon in a tonal circle or rounded square | `icon`, `tone`, `size`, `shape`, `solid` |
 | `StatusBadge` | Booking status chip (soft pair) | `status`, `booking`, `size` |
 | `SectionHeader` | Section title with an optional action link | `title`, `subtitle`, `actionLabel`, `onAction` |
 | `BottomSheetModal` | Slide-up sheet with a backdrop, handle and safe-area padding | `visible`, `onClose`, `title`, `subtitle`, `dismissOnBackdrop` |
 | `LanguageSelector` / `LanguagePickerSheet` | Language pill or row that opens a sheet | `compact` |
 | `ThemeSelector` | Light/Dark/System segmented radiogroup | `compact` |
+| `ScheduleDateTimePicker` | Trip dates and pickup time | `startIso`, `endIso`, `multiDay`, `time` |
+| `ProfileIdentityHeader`, `ProfileActionList`, `ProfileQuickTiles` | Profile screens | `stats`, `actions` |
+| `AppearanceCustomizationCard` | Theme, language, font style and text size | `children` for extra rows |
 
 ### 6.3 Patterns for Tasks 2 to 7
 

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Linking, Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
+import { Linking, Pressable, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
+import { AppText as Text } from './AppText';
 import { ChevronRight, MessageCircle, ShieldPlus } from 'lucide-react-native';
 import { useAppTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';

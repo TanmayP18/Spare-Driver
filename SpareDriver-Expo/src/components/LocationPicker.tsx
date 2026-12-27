@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, StyleSheet, Pressable, ActivityIndicator, TextInput } from 'react-native';
+import { View, StyleSheet, Pressable, ActivityIndicator } from 'react-native';
+import { AppText as Text, AppTextInput as TextInput } from './AppText';
 import { AlertCircle, Crosshair, LocateFixed, Map as MapIcon, MapPin, PencilLine, Search, X } from 'lucide-react-native';
 import { theme, makeShadow } from '../theme';
 import { FormInput } from './FormInput';

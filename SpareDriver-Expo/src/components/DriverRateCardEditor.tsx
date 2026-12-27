@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, StyleSheet, TextInput } from 'react-native';
+import { View, StyleSheet } from 'react-native';
+import { AppText as Text, AppTextInput as TextInput } from './AppText';
 import { IndianRupee, Info, Lock } from 'lucide-react-native';
 import { theme } from '../theme';
 import { AppCard } from './AppCard';

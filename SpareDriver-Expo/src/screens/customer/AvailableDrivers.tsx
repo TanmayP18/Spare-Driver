@@ -3,12 +3,11 @@ import {
   View,
   FlatList,
   StyleSheet,
-  Text,
   ActivityIndicator,
   Pressable,
   ScrollView,
-  TextInput,
 } from 'react-native';
+import { AppText as Text, AppTextInput as TextInput } from '../../components/AppText';
 import {
   ArrowRight,
   Compass,
@@ -538,9 +537,14 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
                   <Text style={{ ...theme.typography.small, fontWeight: '700', color: colors.textPrimary }} numberOfLines={1}>
                     {pref.name}
                   </Text>
-                  <Text style={{ ...theme.typography.micro, color: colors.textSecondary }}>
-                    {pref.reviewCount > 0 ? `★ ${getRatingLabel(pref, t('newLabel'))}` : t('newLabel')}
-                  </Text>
+                  <View style={styles.prefRating}>
+                    {pref.reviewCount > 0 ? (
+                      <Star size={12} color={colors.starActive} fill={colors.starActive} />
+                    ) : null}
+                    <Text style={{ ...theme.typography.micro, color: colors.textSecondary }}>
+                      {pref.reviewCount > 0 ? getRatingLabel(pref, t('newLabel')) : t('newLabel')}
+                    </Text>
+                  </View>
                 </View>
               </View>
               <View
@@ -715,6 +719,7 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
 };
 
 const styles = StyleSheet.create({
+  prefRating: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   outstationPill: {
     flexDirection: 'row',
     alignItems: 'center',

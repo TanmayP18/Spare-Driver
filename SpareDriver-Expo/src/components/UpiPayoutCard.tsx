@@ -1,5 +1,6 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AppText as Text } from './AppText';
 import { CheckCircle2, ChevronRight, IndianRupee, Lock } from 'lucide-react-native';
 import { theme } from '../theme';
 import { AppCard } from './AppCard';

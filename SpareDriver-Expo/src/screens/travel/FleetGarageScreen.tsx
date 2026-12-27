@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
+import { AppText as Text } from '../../components/AppText';
 import { getAuth } from '@react-native-firebase/auth';
 import { Car, Plus } from 'lucide-react-native';
 import { AppCard } from '../../components/AppCard';

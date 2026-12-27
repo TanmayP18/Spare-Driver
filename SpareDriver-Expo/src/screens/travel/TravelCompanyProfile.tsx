@@ -1,28 +1,34 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-import { BadgeCheck, Building2, ChevronRight, Clock, Heart, LogOut, LucideIcon, Scale, XCircle } from 'lucide-react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { AppText as Text } from '../../components/AppText';
+import { BadgeCheck, Building2, Car, ChevronRight, Clock, Heart, LogOut, LucideIcon, Scale, XCircle } from 'lucide-react-native';
 import { AppCard } from '../../components/AppCard';
+import { AppearanceCustomizationCard } from '../../components/AppearanceCustomizationCard';
+import { FleetPartnerBadge } from '../../components/fleet/FleetPartnerBadge';
 import { Avatar } from '../../components/Avatar';
 import { BottomSheetModal } from '../../components/BottomSheetModal';
 import { EmergencyContactCard } from '../../components/EmergencyContactCard';
 import { FormInput } from '../../components/FormInput';
 import { IconBadge, IconBadgeTone, resolveTone } from '../../components/IconBadge';
 import { KeyboardAvoidingContainer, KeyboardAwareScrollView, SheetScrollView } from '../../components/KeyboardAwareScrollView';
-import { LanguageSelector } from '../../components/LanguageSelector';
 import { LegalTermsModal } from '../../components/LegalTermsModal';
 import { NotificationPermissionRow } from '../../components/NotificationPermissionRow';
 import { PrimaryButton } from '../../components/PrimaryButton';
-import { ThemeSelector } from '../../components/ThemeSelector';
+import { ProfileActionList } from '../../components/ProfileActions';
+import { ProfileIdentityHeader } from '../../components/ProfileIdentityHeader';
+import { SectionHeader } from '../../components/SectionHeader';
 import { BusinessDocPicker } from '../../components/fleet/BusinessDocPicker';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { useTravelCompany } from '../../hooks/useTravelCompany';
 import { AuthService } from '../../services/authService';
+import { BookingService } from '../../services/bookingService';
 import { DriverService } from '../../services/driverService';
 import { PreferredDriversService } from '../../services/preferredDriversService';
 import { TravelCompanyService } from '../../services/travelCompanyService';
 import { theme } from '../../theme';
 import type { DriverSummary } from '../../types';
+import type { CustomerTripStats } from '../../utils/bookingLifecycleUtils';
 import { appAlert } from '../../utils/appDialog';
 import {
   BusinessDocType,
@@ -51,6 +57,7 @@ export const TravelCompanyProfile = ({ navigation }: any) => {
   const [errorKey, setErrorKey] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [trusted, setTrusted] = useState<DriverSummary[]>([]);
+  const [tripStats, setTripStats] = useState<CustomerTripStats | null>(null);
   const [trustedOpen, setTrustedOpen] = useState(false);
   const [termsOpen, setTermsOpen] = useState(false);
 
@@ -59,6 +66,9 @@ export const TravelCompanyProfile = ({ navigation }: any) => {
     TravelCompanyService.getTravelCompanyVerification(uid)
       .then(setRecord)
       .catch((e) => console.warn('Company verification not loaded:', e));
+    BookingService.getCustomerTripStats(uid).then((stats) => {
+      if (stats) setTripStats(stats);
+    });
     PreferredDriversService.getPreferredDriverIds(uid)
       .then((ids) => Promise.all(ids.map((id) => DriverService.getDriverById(id).catch(() => undefined))))
       .then((found) => setTrusted(found.filter((d): d is DriverSummary => !!d)));
@@ -154,31 +164,23 @@ export const TravelCompanyProfile = ({ navigation }: any) => {
     { label: t('tcCity'), value: company.cityArea },
     { label: t('tcFleetSize'), value: String(company.fleetSize) },
   ];
-  const linkRow = (icon: LucideIcon, title: string, onPress: () => void, testID?: string) => (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={title}
-      testID={testID}
-      style={({ pressed }) => [styles.link, pressed && { backgroundColor: colors.surfaceSunken }]}
-    >
-      <IconBadge icon={icon} tone="primary" size="sm" />
-      <Text style={[styles.linkText, { color: colors.textPrimary }]}>{title}</Text>
-      <ChevronRight size={20} color={colors.textSecondary} />
-    </Pressable>
-  );
-
   return (
     <KeyboardAvoidingContainer style={[styles.flex, { backgroundColor: colors.background }]}>
       <KeyboardAwareScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
-        <AppCard variant="elevated" padding="lg">
-          <View style={styles.hero}>
-            <IconBadge icon={Building2} tone="primary" size="lg" />
-            <View style={styles.flex}>
-              <Text style={[styles.name, { color: colors.textPrimary }]}>{company.companyName}</Text>
-              <Text style={[styles.small, { color: colors.textSecondary }]}>{t('travelCompanyLabel')}</Text>
-            </View>
-          </View>
+        <ProfileIdentityHeader
+          avatar={<IconBadge icon={Building2} tone="primary" size="lg" shape="circle" />}
+          name={company.companyName}
+          subtitle={t('travelCompanyLabel')}
+          stats={[
+            { value: String(tripStats?.total ?? '–'), label: t('totalLabel') },
+            { value: String(tripStats?.completed ?? '–'), label: t('completedLabel') },
+            { value: String(company.fleetSize), label: t('tcFleetSize') },
+          ]}
+        >
+          {status === 'approved' ? <FleetPartnerBadge booking={{ isTravelCompanyBooking: true }} style={styles.badge} /> : null}
+        </ProfileIdentityHeader>
+
+        <AppCard variant="featured" padding="md" style={styles.gapTop}>
           <View style={[styles.status, { backgroundColor: tone.bg }]} testID={`company-status-${status}`}>
             <meta.icon size={20} color={tone.fg} />
             <View style={styles.flex}>
@@ -191,7 +193,7 @@ export const TravelCompanyProfile = ({ navigation }: any) => {
           ) : null}
         </AppCard>
 
-        <Text style={[styles.group, { color: colors.textSecondary }]}>{t('tcDetailsTitle')}</Text>
+        <SectionHeader title={t('tcDetailsTitle')} style={styles.section} />
         <AppCard variant="elevated" padding="md">
           {details.map(({ label, value }) => (
             <View key={label} style={styles.detail}>
@@ -201,25 +203,41 @@ export const TravelCompanyProfile = ({ navigation }: any) => {
           ))}
         </AppCard>
 
-        <Text style={[styles.group, { color: colors.textSecondary }]}>{t('c5b_appearanceLanguage')}</Text>
-        <AppCard variant="elevated" padding="md">
-          <Text style={[styles.label, styles.gapBottom, { color: colors.textPrimary }]}>{t('theme')}</Text>
-          <ThemeSelector />
-          <View style={styles.language}>
-            <Text style={[styles.label, { color: colors.textPrimary }]}>{t('language')}</Text>
-            <LanguageSelector compact />
-          </View>
+        <SectionHeader title={t('profPreferences')} style={styles.section} />
+        <AppearanceCustomizationCard>
           <NotificationPermissionRow />
-        </AppCard>
+        </AppearanceCustomizationCard>
 
-        <Text style={[styles.group, { color: colors.textSecondary }]}>{t('ecSectionLabel')}</Text>
+        <SectionHeader title={t('ecSectionLabel')} style={styles.section} />
         <EmergencyContactCard />
 
-        <Text style={[styles.group, { color: colors.textSecondary }]}>{t('c5b_account')}</Text>
-        <AppCard variant="elevated" padding="none">
-          {linkRow(Heart, t('tcTrustedDrivers', { count: trusted.length }), () => setTrustedOpen(true), 'company-trusted-drivers')}
-          {linkRow(Scale, t('profileTermsRowTitle'), () => setTermsOpen(true))}
-        </AppCard>
+        <SectionHeader title={t('c5b_account')} style={styles.section} />
+        <ProfileActionList
+          actions={[
+            {
+              key: 'garage',
+              icon: Car,
+              label: t('fgTitle'),
+              onPress: () => navigation.navigate('FleetGarage'),
+            },
+            {
+              key: 'trusted',
+              icon: Heart,
+              tone: 'danger',
+              label: t('tcTrustedDrivers', { count: trusted.length }),
+              onPress: () => setTrustedOpen(true),
+              testID: 'company-trusted-drivers',
+            },
+            {
+              key: 'terms',
+              icon: Scale,
+              tone: 'info',
+              label: t('profileTermsRowTitle'),
+              sub: t('profileTermsRowSub'),
+              onPress: () => setTermsOpen(true),
+            },
+          ]}
+        />
 
         <PrimaryButton title={t('logout')} variant="danger" icon={LogOut} fullWidth onPress={logout} style={styles.logout} />
       </KeyboardAwareScrollView>
@@ -298,11 +316,10 @@ export const TravelCompanyProfile = ({ navigation }: any) => {
 };
 
 const styles = StyleSheet.create({
+  badge: { marginTop: 0 },
   flex: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   content: { padding: theme.spacing.md, paddingBottom: theme.spacing.xl },
-  hero: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md },
-  name: { ...theme.typography.heading },
   small: { ...theme.typography.small },
   label: { ...theme.typography.label },
   body: { ...theme.typography.bodyMd, marginBottom: theme.spacing.md },
@@ -311,19 +328,11 @@ const styles = StyleSheet.create({
     gap: theme.spacing.sm,
     padding: theme.spacing.md,
     borderRadius: theme.radii.md,
-    marginTop: theme.spacing.md,
   },
   gapTop: { marginTop: theme.spacing.md },
-  gapBottom: { marginBottom: theme.spacing.sm },
-  group: { ...theme.typography.label, marginTop: theme.spacing.lg, marginBottom: theme.spacing.sm },
+  section: { marginTop: theme.spacing.lg },
   detail: { paddingVertical: theme.spacing.xs },
   detailValue: { ...theme.typography.bodyMd },
-  language: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginVertical: theme.spacing.md,
-  },
   link: {
     flexDirection: 'row',
     alignItems: 'center',

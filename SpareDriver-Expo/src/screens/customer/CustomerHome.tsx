@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, StatusBar } from 'react-native';
+import { View, StyleSheet, ScrollView, StatusBar } from 'react-native';
+import { AppText as Text } from '../../components/AppText';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   ArrowRight,
@@ -13,7 +14,8 @@ import {
   Users,
 } from 'lucide-react-native';
 import { getAuth } from '@react-native-firebase/auth';
-import { theme } from '../../theme';
+import { makeShadow, theme } from '../../theme';
+import { GradientSurface } from '../../components/GradientSurface';
 import { AppCard } from '../../components/AppCard';
 import { Avatar } from '../../components/Avatar';
 import { PrimaryButton } from '../../components/PrimaryButton';
@@ -72,20 +74,6 @@ export const CustomerHome = ({ navigation }: any) => {
 
   const firstName = name.trim().split(/\s+/)[0] || t('customerLabel');
 
-  // Brand hero surface: deep navy in both modes; foregrounds are fixed light
-  // tones chosen for >= 4.5:1 contrast against it.
-  const hero = {
-    bg: isDark ? '#0F1A33' : '#1E3A8A',
-    border: isDark ? 'rgba(147,197,253,0.18)' : 'transparent',
-    title: '#FFFFFF',
-    body: '#DBEAFE',
-    eyebrow: '#BFDBFE',
-    pillBg: 'rgba(255,255,255,0.12)',
-    pillBorder: 'rgba(255,255,255,0.18)',
-    pillText: '#EFF6FF',
-    iconBg: 'rgba(255,255,255,0.14)',
-  };
-
   const trustPills = [
     { key: 'verified', icon: BadgeCheck, label: t('home3_trustVerified') },
     { key: 'rates', icon: IndianRupee, label: t('home3_trustRates') },
@@ -114,14 +102,14 @@ export const CustomerHome = ({ navigation }: any) => {
         </View>
 
         {/* HERO */}
-        <View style={[styles.hero, { backgroundColor: hero.bg, borderColor: hero.border }]}>
+        <GradientSurface preset="hero" style={[styles.hero, makeShadow(2, colors.shadow)]}>
           <View style={styles.heroTop}>
-            <View style={[styles.heroIcon, { backgroundColor: hero.iconBg }]}>
-              <CarFront size={22} color={hero.title} strokeWidth={2} />
+            <View style={[styles.heroIcon, { backgroundColor: colors.gradientChip }]}>
+              <CarFront size={22} color={colors.textOnHero} strokeWidth={2} />
             </View>
             <View style={styles.heroTexts}>
-              <Text style={[styles.heroTitle, { color: hero.title }]}>{t('bookASpareDriver')}</Text>
-              <Text style={[styles.heroBody, { color: hero.body }]}>{t('hireVerifiedProfessional')}</Text>
+              <Text style={[styles.heroTitle, { color: colors.textOnHero }]}>{t('bookASpareDriver')}</Text>
+              <Text style={[styles.heroBody, { color: colors.textOnHeroMuted }]}>{t('hireVerifiedProfessional')}</Text>
             </View>
           </View>
 
@@ -129,9 +117,9 @@ export const CustomerHome = ({ navigation }: any) => {
             {trustPills.map(p => {
               const Icon = p.icon;
               return (
-                <View key={p.key} style={[styles.pill, { backgroundColor: hero.pillBg, borderColor: hero.pillBorder }]}>
-                  <Icon size={13} color={hero.eyebrow} strokeWidth={2.2} />
-                  <Text style={[styles.pillText, { color: hero.pillText }]}>
+                <View key={p.key} style={[styles.pill, { backgroundColor: colors.gradientChip, borderColor: colors.gradientChipBorder }]}>
+                  <Icon size={13} color={colors.gradients.goldPartner[0]} strokeWidth={2.2} />
+                  <Text style={[styles.pillText, { color: colors.textOnHero }]}>
                     {p.label}
                   </Text>
                 </View>
@@ -143,10 +131,11 @@ export const CustomerHome = ({ navigation }: any) => {
             title={t('findADriver')}
             onPress={() => navigation.navigate('TripRequirements')}
             icon={ArrowRight}
+            variant="gold"
             size="lg"
             fullWidth
           />
-        </View>
+        </GradientSurface>
 
         {retention ? <LoyaltyProgressNote loyalty={retention.loyalty} style={styles.loyalty} /> : null}
 
@@ -284,7 +273,6 @@ const styles = StyleSheet.create({
   },
   hero: {
     borderRadius: theme.radii.xl,
-    borderWidth: 1,
     padding: theme.spacing.md + 4,
     marginBottom: theme.spacing.lg,
   },

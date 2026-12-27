@@ -1,17 +1,16 @@
 import React, { useEffect, useMemo, useState, useRef } from 'react';
 import {
   View,
-  Text,
   StyleSheet,
   Modal,
   FlatList,
   ScrollView,
-  TextInput,
   Pressable,
   ActivityIndicator,
   Platform,
   Keyboard,
 } from 'react-native';
+import { AppText as Text, AppTextInput as TextInput } from './AppText';
 import { appAlert } from '../utils/appDialog';
 import {
   ArrowLeft,

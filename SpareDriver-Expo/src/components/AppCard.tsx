@@ -9,8 +9,9 @@ import {
 } from 'react-native';
 import { useAppTheme } from '../context/ThemeContext';
 import { theme, makeShadow } from '../theme';
+import { GradientBackdrop } from './GradientSurface';
 
-export type AppCardVariant = 'elevated' | 'outlined' | 'tinted';
+export type AppCardVariant = 'elevated' | 'featured' | 'outlined' | 'tinted';
 
 interface AppCardProps {
   children: React.ReactNode;
@@ -34,6 +35,7 @@ const PAD = { none: 0, sm: 12, md: 16, lg: 20 } as const;
 /**
  * The base surface for every grouped block of content.
  * - elevated: surface + level-1 shadow (default content card)
+ * - featured: elevated, with the soft cardSubtle gradient (one or two key cards per screen)
  * - outlined: surface + subtle border, no shadow (lists, dense screens)
  * - tinted:   surfaceTinted, no border (highlight / info blocks)
  * Text inside should use textPrimary/textSecondary, which pass AA on all three.
@@ -69,7 +71,7 @@ export const AppCard: React.FC<AppCardProps> = ({
       : {
           backgroundColor: colors.surface,
           borderColor: colors.borderSubtle,
-          ...makeShadow(1, colors.shadow),
+          ...makeShadow(2, colors.shadow),
         };
 
   const selectedStyle: ViewStyle | null = selected
@@ -83,10 +85,19 @@ export const AppCard: React.FC<AppCardProps> = ({
     selectedStyle,
   ];
 
+  const content = (
+    <>
+      {variant === 'featured' ? (
+        <GradientBackdrop preset="cardSubtle" style={{ borderRadius: theme.radii.lg - 1 }} />
+      ) : null}
+      {children}
+    </>
+  );
+
   if (!onPress && !onLongPress) {
     return (
       <View style={[...body, style]} testID={testID}>
-        {children}
+        {content}
       </View>
     );
   }
@@ -106,7 +117,7 @@ export const AppCard: React.FC<AppCardProps> = ({
         testID={testID}
         style={[...body, styles.fill, disabled && styles.disabled]}
       >
-        {children}
+        {content}
       </Pressable>
     </Animated.View>
   );

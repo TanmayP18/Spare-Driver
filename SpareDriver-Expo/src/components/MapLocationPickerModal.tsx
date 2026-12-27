@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Modal, View, Text, StyleSheet, Pressable, ActivityIndicator, Platform } from 'react-native';
+import { Modal, View, StyleSheet, Pressable, ActivityIndicator, Platform } from 'react-native';
+import { AppText as Text } from './AppText';
 import MapView, { PROVIDER_GOOGLE, Region, MapPressEvent } from 'react-native-maps';
 import * as Location from 'expo-location';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

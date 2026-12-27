@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
+import { AppText as Text } from './AppText';
 import { ChevronDown, ChevronRight, Languages } from 'lucide-react-native';
 import { useLanguage } from '../context/LanguageContext';
 import { useAppTheme } from '../context/ThemeContext';

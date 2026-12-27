@@ -5583,16 +5583,6 @@ export const translations: Translations = {
     mr: 'नमस्ते',
     hi: 'नमस्ते',
   },
-  authV2_trustVerified: {
-    en: 'Verified drivers',
-    mr: 'सत्यापित ड्रायव्हर',
-    hi: 'सत्यापित ड्राइवर',
-  },
-  authV2_trustSecure: {
-    en: 'Secure payments',
-    mr: 'सुरक्षित पेमेंट',
-    hi: 'सुरक्षित भुगतान',
-  },
   authV2_showPassword: {
     en: 'Show password',
     mr: 'पासवर्ड दाखवा',
@@ -11308,6 +11298,131 @@ export const translations: Translations = {
     en: 'Fleet Partner Perk: {fee} Platform Fee Waived (You pay {advance} Driver Advance only)',
     mr: 'फ्लीट पार्टनर लाभ: {fee} प्लॅटफॉर्म शुल्क माफ (तुम्ही फक्त {advance} चालक आगाऊ रक्कम भरता)',
     hi: 'फ़्लीट पार्टनर लाभ: {fee} प्लेटफ़ॉर्म शुल्क माफ़ (आप केवल {advance} ड्राइवर एडवांस देते हैं)',
+  },
+  schedToday: {
+    en: 'Today',
+    mr: 'आज',
+    hi: 'आज',
+  },
+  schedTomorrow: {
+    en: 'Tomorrow',
+    mr: 'उद्या',
+    hi: 'कल',
+  },
+  schedWeekend: {
+    en: 'Weekend',
+    mr: 'वीकेंड',
+    hi: 'वीकेंड',
+  },
+  schedPickDate: {
+    en: 'Pick a date',
+    mr: 'तारीख निवडा',
+    hi: 'तारीख चुनें',
+  },
+  schedSameDay: {
+    en: 'Same-Day',
+    mr: 'त्याच दिवशी',
+    hi: 'उसी दिन',
+  },
+  schedCustomTime: {
+    en: 'Custom...',
+    mr: 'इतर वेळ...',
+    hi: 'अन्य समय...',
+  },
+  schedCurrentEnd: {
+    en: 'Current end date',
+    mr: 'सध्याची शेवटची तारीख',
+    hi: 'मौजूदा अंतिम तारीख',
+  },
+  fontStyleLabel: {
+    en: 'Font style',
+    mr: 'फॉन्ट शैली',
+    hi: 'फ़ॉन्ट शैली',
+  },
+  fontModern: {
+    en: 'Modern Sans',
+    mr: 'मॉडर्न सॅन्स',
+    hi: 'मॉडर्न सैन्स',
+  },
+  fontEditorial: {
+    en: 'Classic Serif',
+    mr: 'क्लासिक सेरिफ',
+    hi: 'क्लासिक सेरिफ़',
+  },
+  fontTechnical: {
+    en: 'Crisp Technical',
+    mr: 'क्रिस्प टेक्निकल',
+    hi: 'क्रिस्प टेक्निकल',
+  },
+  textSizeLabel: {
+    en: 'Text size',
+    mr: 'अक्षरांचा आकार',
+    hi: 'टेक्स्ट का आकार',
+  },
+  textSizeCompact: {
+    en: 'Compact',
+    mr: 'लहान',
+    hi: 'छोटा',
+  },
+  textSizeStandard: {
+    en: 'Standard',
+    mr: 'सामान्य',
+    hi: 'सामान्य',
+  },
+  textSizeComfortable: {
+    en: 'Comfortable',
+    mr: 'मोठा',
+    hi: 'बड़ा',
+  },
+  appearancePreview: {
+    en: 'Changes apply across the whole app right away.',
+    mr: 'बदल संपूर्ण अ‍ॅपमध्ये लगेच लागू होतात.',
+    hi: 'बदलाव पूरे ऐप में तुरंत लागू होते हैं।',
+  },
+  authTagline: {
+    en: 'Verified Freelance Drivers · 0% Commission',
+    mr: 'सत्यापित फ्रीलान्स ड्रायव्हर · 0% कमिशन',
+    hi: 'सत्यापित फ़्रीलांस ड्राइवर · 0% कमीशन',
+  },
+  authTrustDl: {
+    en: 'Commercial DL Verified',
+    mr: 'कमर्शियल DL सत्यापित',
+    hi: 'कमर्शियल DL सत्यापित',
+  },
+  authTrustGps: {
+    en: 'Live GPS',
+    mr: 'लाइव्ह GPS',
+    hi: 'लाइव GPS',
+  },
+  authTrustFee: {
+    en: 'Flat {fee} Fee',
+    mr: 'फक्त {fee} शुल्क',
+    hi: 'सिर्फ़ {fee} शुल्क',
+  },
+  profEarningsPricing: {
+    en: 'Earnings & Pricing',
+    mr: 'कमाई आणि दर',
+    hi: 'कमाई और दरें',
+  },
+  profReputationSkills: {
+    en: 'Reputation & Skills',
+    mr: 'प्रतिष्ठा आणि कौशल्ये',
+    hi: 'प्रतिष्ठा और कौशल',
+  },
+  profPreferences: {
+    en: 'App Preferences',
+    mr: 'अ‍ॅप प्राधान्ये',
+    hi: 'ऐप प्राथमिकताएं',
+  },
+  fdOpenBroadcasts: {
+    en: 'Open broadcasts',
+    mr: 'खुले ब्रॉडकास्ट',
+    hi: 'खुले ब्रॉडकास्ट',
+  },
+  fdActiveCars: {
+    en: 'Active cars',
+    mr: 'सक्रिय कार',
+    hi: 'सक्रिय कारें',
   },
 };
 

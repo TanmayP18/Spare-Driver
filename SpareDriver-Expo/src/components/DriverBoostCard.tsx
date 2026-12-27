@@ -1,5 +1,6 @@
 import React from 'react';
-import { StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
+import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
+import { AppText as Text } from './AppText';
 import { Building2, CheckCircle2, Compass, LucideIcon, Sparkles, TrendingUp } from 'lucide-react-native';
 import { useAppTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -14,6 +15,7 @@ import { OutstationEligibility } from '../utils/outstationGateUtils';
 import { outstationNeedsText, outstationProgressText } from '../utils/outstationProgressText';
 import { formatCurrency } from '../utils/pricingUtils';
 import { AppCard } from './AppCard';
+import { GradientSurface } from './GradientSurface';
 import { IconBadge } from './IconBadge';
 
 interface DriverBoostCardProps {
@@ -96,44 +98,50 @@ export const DriverBoostCard: React.FC<DriverBoostCardProps> = ({ status, outsta
     : t('bdStillNeeded', { needs: poolNeeds.join(', ') });
 
   return (
-    <AppCard variant="elevated" padding="md" style={style} testID="driver-boost-card">
-      <View style={styles.header}>
-        <IconBadge icon={TrendingUp} tone="success" size="md" />
-        <Text style={[styles.title, { color: colors.textPrimary }]}>{t('bdTitle')}</Text>
+    <AppCard variant="featured" padding="none" style={style} testID="driver-boost-card">
+      <GradientSurface preset="emeraldTrust" style={styles.banner}>
+        <View style={styles.header}>
+          <TrendingUp size={22} color={colors.textOnTrust} />
+          <Text style={[styles.title, { color: colors.textOnTrust }]}>{t('bdTitle')}</Text>
+        </View>
+        <Text style={[styles.body, { color: colors.textOnTrust }]}>{t('bdBody', { zero: formatCurrency(0) })}</Text>
+      </GradientSurface>
+      <View style={styles.content}>
+        <View style={[styles.activity, { backgroundColor: colors.successSoft }]}>
+          <Text style={[styles.activityText, { color: colors.successSoftText }]}>
+            {t('bdRecentTrips', { count: status.recentTripsLast30Days })}
+          </Text>
+        </View>
+        <Goal
+          icon={Compass}
+          title={t(outstation.unlocked ? 'ogClearedBadge' : 'ogCardTitle')}
+          detail={outstationDetail}
+          done={outstation.unlocked}
+          fraction={status.outstation.progressFraction}
+        />
+        <Goal
+          icon={Sparkles}
+          title={t('bdSpotlightTitle')}
+          detail={spotlightDetail}
+          done={aiSpotlight.eligible}
+          fraction={aiSpotlight.progressFraction}
+        />
+        <Goal
+          icon={Building2}
+          title={t('bdPoolTitle')}
+          detail={poolDetail}
+          done={pool.eligible}
+          fraction={pool.progressFraction}
+        />
       </View>
-      <Text style={[styles.body, { color: colors.textSecondary }]}>{t('bdBody', { zero: formatCurrency(0) })}</Text>
-      <View style={[styles.activity, { backgroundColor: colors.successSoft }]}>
-        <Text style={[styles.activityText, { color: colors.successSoftText }]}>
-          {t('bdRecentTrips', { count: status.recentTripsLast30Days })}
-        </Text>
-      </View>
-      <Goal
-        icon={Compass}
-        title={t(outstation.unlocked ? 'ogClearedBadge' : 'ogCardTitle')}
-        detail={outstationDetail}
-        done={outstation.unlocked}
-        fraction={status.outstation.progressFraction}
-      />
-      <Goal
-        icon={Sparkles}
-        title={t('bdSpotlightTitle')}
-        detail={spotlightDetail}
-        done={aiSpotlight.eligible}
-        fraction={aiSpotlight.progressFraction}
-      />
-      <Goal
-        icon={Building2}
-        title={t('bdPoolTitle')}
-        detail={poolDetail}
-        done={pool.eligible}
-        fraction={pool.progressFraction}
-      />
     </AppCard>
   );
 };
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md },
+  banner: { padding: theme.spacing.md, borderRadius: theme.radii.lg - 1 },
+  content: { padding: theme.spacing.md, paddingTop: theme.spacing.sm },
   title: { ...theme.typography.subheading, flex: 1 },
   body: { ...theme.typography.small, marginTop: theme.spacing.sm },
   activity: { borderRadius: theme.radii.md, padding: theme.spacing.sm, marginTop: theme.spacing.sm },

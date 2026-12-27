@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
+import { AppText as Text } from './AppText';
 import { TranslationKey } from '../i18n/translations';
 import { VehicleType } from '../types';
 import { Gift } from 'lucide-react-native';

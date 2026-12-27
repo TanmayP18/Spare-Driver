@@ -3,10 +3,9 @@ import {
   ActivityIndicator,
   Pressable,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
+import { AppText as Text, AppTextInput as TextInput } from './AppText';
 import { getAuth } from '@react-native-firebase/auth';
 import { ShieldCheck, Trash2, UserCheck, UserPlus } from 'lucide-react-native';
 import { BottomSheetModal } from './BottomSheetModal';

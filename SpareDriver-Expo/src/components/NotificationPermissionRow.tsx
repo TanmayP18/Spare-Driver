@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { AppState, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AppState, Linking, Pressable, StyleSheet, View } from 'react-native';
+import { AppText as Text } from './AppText';
 import { BellRing } from 'lucide-react-native';
 import { theme } from '../theme';
 import { useLanguage } from '../context/LanguageContext';

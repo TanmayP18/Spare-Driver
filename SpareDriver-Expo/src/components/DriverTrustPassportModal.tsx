@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
+import { ActivityIndicator, Pressable, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
+import { AppText as Text } from './AppText';
 import { BadgeCheck, ChevronRight, Compass, Fingerprint, IndianRupee, LucideIcon, Route } from 'lucide-react-native';
 import { useAppTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -7,6 +8,7 @@ import { TrustPassport, getTrustPassport } from '../services/trustPassportServic
 import { theme } from '../theme';
 import { BottomSheetModal } from './BottomSheetModal';
 import { DriverSkillBadgesRow } from './DriverSkillBadgesRow';
+import { GradientSurface } from './GradientSurface';
 import { IconBadge, IconBadgeTone } from './IconBadge';
 import { SheetScrollView } from './KeyboardAwareScrollView';
 
@@ -62,9 +64,18 @@ export const DriverTrustPassportModal: React.FC<DriverTrustPassportModalProps> =
   const cleared = passport?.driver.outstationCleared === true;
 
   return (
-    <BottomSheetModal visible={visible} onClose={onClose} title={t('passportTitle')} subtitle={driverName} testID="trust-passport-modal">
+    <BottomSheetModal visible={visible} onClose={onClose} title={t('passportTitle')} testID="trust-passport-modal">
       {passport ? (
         <SheetScrollView>
+          <GradientSurface preset={verified ? 'emeraldTrust' : 'hero'} style={styles.banner}>
+            <Fingerprint size={28} color={colors.textOnTrust} />
+            <View style={styles.flex}>
+              <Text style={[styles.bannerName, { color: colors.textOnTrust }]}>{driverName}</Text>
+              <Text style={[styles.label, { color: colors.textOnTrust }]}>
+                {t(verified ? 'verified' : 'passportPending')}
+              </Text>
+            </View>
+          </GradientSurface>
           <PassportRow
             icon={BadgeCheck}
             tone={verified ? 'success' : 'warning'}
@@ -139,6 +150,15 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   flex: { flex: 1 },
+  banner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.md,
+    padding: theme.spacing.md,
+    marginBottom: theme.spacing.sm,
+    borderRadius: theme.radii.lg,
+  },
+  bannerName: { ...theme.typography.heading },
   label: { ...theme.typography.small },
   value: { ...theme.typography.label, ...theme.tabularNums },
   skillsLabel: { marginTop: theme.spacing.md, marginBottom: theme.spacing.xs },

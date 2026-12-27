@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, StyleSheet, FlatList, ActivityIndicator, RefreshControl, Pressable } from 'react-native';
+import { View, StyleSheet, FlatList, ActivityIndicator, RefreshControl, Pressable } from 'react-native';
+import { AppText as Text } from '../../components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ShieldCheck, ChevronRight, Clock } from 'lucide-react-native';
 import { theme } from '../../theme';

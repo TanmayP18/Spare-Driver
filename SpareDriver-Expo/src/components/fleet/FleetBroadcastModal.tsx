@@ -1,14 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
-import { CalendarDays, Radio } from 'lucide-react-native';
+import { StyleSheet, View } from 'react-native';
+import { AppText as Text } from '../AppText';
+import { Radio } from 'lucide-react-native';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { PreferredDriversService } from '../../services/preferredDriversService';
 import { TravelCompanyService } from '../../services/travelCompanyService';
 import { theme } from '../../theme';
 import { appAlert } from '../../utils/appDialog';
-import { formatIsoToDisplay } from '../../utils/scheduleUtils';
 import {
   FleetBroadcastAudience,
   MAX_BROADCAST_AREA_LENGTH,
@@ -23,6 +22,7 @@ import { FormInput } from '../FormInput';
 import { SheetScrollView } from '../KeyboardAwareScrollView';
 import { OptionChips } from '../OptionChips';
 import { PrimaryButton } from '../PrimaryButton';
+import { ScheduleDateTimePicker } from '../ScheduleDateTimePicker';
 
 interface FleetBroadcastModalProps {
   visible: boolean;
@@ -43,12 +43,6 @@ const EMPTY = {
   audience: 'outstation_pool' as FleetBroadcastAudience,
 };
 
-const pad = (n: number) => String(n).padStart(2, '0');
-const toIso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const fromIso = (iso: string) => {
-  const [y, m, d] = iso.split('-').map(Number);
-  return y && m && d ? new Date(y, m - 1, d) : new Date();
-};
 const digits = (text: string) => text.replace(/[^0-9]/g, '');
 
 /** Posts one requirement for several cars and drivers. */
@@ -56,7 +50,6 @@ export const FleetBroadcastModal: React.FC<FleetBroadcastModalProps> = ({ visibl
   const { colors } = useAppTheme();
   const { t } = useLanguage();
   const [form, setForm] = useState(EMPTY);
-  const [picker, setPicker] = useState<'startDate' | 'endDate' | null>(null);
   const [preferredIds, setPreferredIds] = useState<string[]>([]);
   const [errorKey, setErrorKey] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -65,7 +58,6 @@ export const FleetBroadcastModal: React.FC<FleetBroadcastModalProps> = ({ visibl
     if (!visible) return;
     setForm(EMPTY);
     setErrorKey(null);
-    setPicker(null);
     PreferredDriversService.getPreferredDriverIds(company.id).then((ids) => {
       setPreferredIds(ids);
       if (ids.length > 0) setForm((prev) => ({ ...prev, audience: 'preferred' }));
@@ -75,15 +67,6 @@ export const FleetBroadcastModal: React.FC<FleetBroadcastModalProps> = ({ visibl
   const patch = (next: Partial<typeof EMPTY>) => {
     setErrorKey(null);
     setForm((prev) => ({ ...prev, ...next }));
-  };
-
-  const onDate = (event: DateTimePickerEvent, date?: Date) => {
-    const field = picker;
-    if (Platform.OS !== 'ios') setPicker(null);
-    if (event.type === 'dismissed' || !date || !field) return;
-    const iso = toIso(date);
-    if (field === 'startDate') patch({ startDate: iso, endDate: form.endDate < iso ? iso : form.endDate });
-    else patch({ endDate: iso });
   };
 
   const submit = async () => {
@@ -116,23 +99,6 @@ export const FleetBroadcastModal: React.FC<FleetBroadcastModalProps> = ({ visibl
     }
   };
 
-  const renderDate = (field: 'startDate' | 'endDate') => (
-    <View style={styles.flex}>
-      <Text style={[styles.label, { color: colors.textSecondary }]}>{t(field)}</Text>
-      <Pressable
-        onPress={() => setPicker(field)}
-        accessibilityRole="button"
-        accessibilityLabel={t(field)}
-        style={[styles.date, { backgroundColor: colors.inputBackground, borderColor: colors.border }]}
-      >
-        <CalendarDays size={16} color={colors.primary} />
-        <Text style={[styles.dateText, { color: form[field] ? colors.inputText : colors.inputPlaceholder }]}>
-          {form[field] ? formatIsoToDisplay(form[field]) : t(field)}
-        </Text>
-      </Pressable>
-    </View>
-  );
-
   return (
     <BottomSheetModal visible={visible} onClose={onClose} title={t('fbModalTitle')} subtitle={t('fbModalSub')}>
       <SheetScrollView>
@@ -161,18 +127,17 @@ export const FleetBroadcastModal: React.FC<FleetBroadcastModalProps> = ({ visibl
             containerStyle={styles.flex}
           />
         </View>
-        <View style={[styles.row, styles.gap]}>
-          {renderDate('startDate')}
-          {renderDate('endDate')}
-        </View>
-        {picker ? (
-          <DateTimePicker
-            value={fromIso(form[picker] || form.startDate)}
-            mode="date"
-            minimumDate={picker === 'endDate' && form.startDate ? fromIso(form.startDate) : new Date()}
-            onChange={onDate}
+        <View style={styles.gap}>
+          <ScheduleDateTimePicker
+            startIso={form.startDate || null}
+            onChangeStart={(iso) => patch({ startDate: iso, endDate: form.endDate < iso ? iso : form.endDate })}
+            startLabel={t('startDate')}
+            multiDay
+            endIso={form.endDate || null}
+            onChangeEnd={(iso) => patch({ endDate: iso })}
+            endLabel={t('endDate')}
           />
-        ) : null}
+        </View>
         <OptionChips
           label={t('tripType')}
           options={[
@@ -229,16 +194,5 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   row: { flexDirection: 'row', gap: theme.spacing.sm },
   gap: { marginBottom: theme.spacing.md },
-  label: { ...theme.typography.small, marginBottom: theme.spacing.xs },
-  date: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.spacing.sm,
-    minHeight: theme.minTouch,
-    borderWidth: 1,
-    borderRadius: theme.radii.md,
-    paddingHorizontal: theme.spacing.md,
-  },
-  dateText: { ...theme.typography.bodyMd, flexShrink: 1 },
   error: { ...theme.typography.small, marginBottom: theme.spacing.sm },
 });

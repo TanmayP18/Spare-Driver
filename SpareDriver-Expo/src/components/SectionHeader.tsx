@@ -3,10 +3,10 @@ import {
   Pressable,
   StyleProp,
   StyleSheet,
-  Text,
   View,
   ViewStyle,
 } from 'react-native';
+import { AppText as Text } from './AppText';
 import { ChevronRight } from 'lucide-react-native';
 import { useAppTheme } from '../context/ThemeContext';
 import { theme } from '../theme';
@@ -34,6 +34,7 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({
 
   return (
     <View style={[styles.row, style]} testID={testID}>
+      <View style={[styles.marker, { backgroundColor: colors.accent }]} />
       <View style={styles.texts}>
         <Text
           style={[styles.title, { color: colors.textPrimary }]}
@@ -70,10 +71,16 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({
 const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
-    alignItems: 'flex-end',
+    alignItems: 'center',
     justifyContent: 'space-between',
-    gap: theme.spacing.md,
+    gap: theme.spacing.sm,
     marginBottom: theme.spacing.sm + 4,
+  },
+  marker: {
+    width: 4,
+    height: 18,
+    borderRadius: theme.radii.pill,
+    flexShrink: 0,
   },
   texts: {
     flex: 1,
@@ -81,6 +88,7 @@ const styles = StyleSheet.create({
   },
   title: {
     ...theme.typography.subheading,
+    fontWeight: '700',
   },
   subtitle: {
     ...theme.typography.small,

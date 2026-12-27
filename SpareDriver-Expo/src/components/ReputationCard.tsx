@@ -1,5 +1,6 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { AppText as Text } from './AppText';
 import { Award, CheckCircle2, Lightbulb, Sparkles, Star } from 'lucide-react-native';
 import { theme } from '../theme';
 import type { ColorPalette } from '../theme';

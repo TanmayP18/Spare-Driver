@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, RefreshControl, ActivityIndicator } from 'react-native';
+import { View, StyleSheet, ScrollView, RefreshControl, ActivityIndicator } from 'react-native';
+import { AppText as Text } from '../../components/AppText';
 import { appAlert } from '../../utils/appDialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -16,7 +17,7 @@ import {
   Car,
   LucideIcon,
 } from 'lucide-react-native';
-import { theme } from '../../theme';
+import { makeShadow, theme } from '../../theme';
 import { AdminService } from '../../services/adminService';
 import { CustomerVerificationService } from '../../services/customerVerificationService';
 import { TravelCompanyService } from '../../services/travelCompanyService';
@@ -26,7 +27,8 @@ import { AppCard } from '../../components/AppCard';
 import { IconBadge, IconBadgeTone } from '../../components/IconBadge';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { SectionHeader } from '../../components/SectionHeader';
-import { ThemeSelector } from '../../components/ThemeSelector';
+import { AppearanceCustomizationCard } from '../../components/AppearanceCustomizationCard';
+import { GradientSurface } from '../../components/GradientSurface';
 import { LanguageSelector } from '../../components/LanguageSelector';
 import { AuthService } from '../../services/authService';
 import { useAppTheme } from '../../context/ThemeContext';
@@ -92,11 +94,6 @@ export const AdminHome = ({ navigation }: any) => {
     );
   }
 
-  const navyBg = colors.primary;
-  const onNavy = colors.textOnPrimary;
-  const onNavySub = `${colors.textOnPrimary}D1`;
-  const navyChip = `${colors.textOnPrimary}24`;
-
   const kpis: { key: string; value: number; label: string; icon: LucideIcon; tone: IconBadgeTone; alert: boolean }[] = [
     { key: 'users', value: stats.totalUsers, label: t('totalUsersLabel'), icon: Users, tone: 'primary', alert: false },
     { key: 'trips', value: stats.activeBookings, label: t('activeTripsLabel'), icon: Navigation, tone: 'info', alert: false },
@@ -148,28 +145,28 @@ export const AdminHome = ({ navigation }: any) => {
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
     >
       {/* NAVY OPS HEADER */}
-      <View style={[styles.hero, { backgroundColor: navyBg }]}>
+      <GradientSurface preset="hero" style={[styles.hero, makeShadow(2, colors.shadow)]}>
         <View style={styles.heroTop}>
-          <View style={[styles.heroIcon, { backgroundColor: navyChip }]}>
-            <BarChart3 size={22} color={onNavy} />
+          <View style={[styles.heroIcon, { backgroundColor: colors.gradientChip }]}>
+            <BarChart3 size={22} color={colors.textOnHero} />
           </View>
           <View style={styles.heroTextWrap}>
-            <Text style={[styles.heroTitle, { color: onNavy }]}>
+            <Text style={[styles.heroTitle, { color: colors.textOnHero }]}>
               {t('adminDashboard')}
             </Text>
-            <Text style={[styles.heroSub, { color: onNavySub }]}>
+            <Text style={[styles.heroSub, { color: colors.textOnHeroMuted }]}>
               {t('overviewHeading')}
             </Text>
           </View>
         </View>
         <View style={styles.heroBottom}>
-          <View style={[styles.statusPill, { backgroundColor: navyChip }]}>
-            <Activity size={14} color={onNavy} />
-            <Text style={[styles.statusPillText, { color: onNavy }]}>{t('a7_systemLive')}</Text>
+          <View style={[styles.statusPill, { backgroundColor: colors.gradientChip }]}>
+            <Activity size={14} color={colors.textOnHero} />
+            <Text style={[styles.statusPillText, { color: colors.textOnHero }]}>{t('a7_systemLive')}</Text>
           </View>
           <LanguageSelector compact />
         </View>
-      </View>
+      </GradientSurface>
 
       {/* KPI GRID */}
       <View style={styles.grid}>
@@ -267,14 +264,8 @@ export const AdminHome = ({ navigation }: any) => {
       </View>
 
       {/* PREFERENCES */}
-      <SectionHeader title={t('theme')} />
-      <View style={styles.block}>
-        <ThemeSelector />
-      </View>
-      <SectionHeader title={t('language')} />
-      <View style={styles.block}>
-        <LanguageSelector />
-      </View>
+      <SectionHeader title={t('profPreferences')} />
+      <AppearanceCustomizationCard />
 
       <PrimaryButton
         title={t('logout')}
@@ -349,5 +340,5 @@ const styles = StyleSheet.create({
   actionCard: { marginBottom: theme.spacing.sm },
   actionRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   actionTitle: { flex: 1, fontSize: 15, fontWeight: '600' },
-  logout: { marginTop: theme.spacing.sm },
+  logout: { marginTop: theme.spacing.lg },
 });

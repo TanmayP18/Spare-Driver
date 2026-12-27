@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { AppText as Text } from '../../components/AppText';
 import { getAuth } from '@react-native-firebase/auth';
 import { ChevronLeft, ChevronRight, ReceiptText } from 'lucide-react-native';
 import { AppCard } from '../../components/AppCard';

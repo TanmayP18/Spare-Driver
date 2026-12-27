@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, FlatList, StyleSheet, Text, ActivityIndicator, Pressable } from 'react-native';
+import { View, FlatList, StyleSheet, ActivityIndicator, Pressable } from 'react-native';
+import { AppText as Text } from '../../components/AppText';
 import { appAlert } from '../../utils/appDialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Bell, BellOff, Car, CreditCard, ShieldAlert, CheckCircle2, CheckCheck } from 'lucide-react-native';

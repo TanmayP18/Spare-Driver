@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, RefreshControl, TouchableOpacity, Image } from 'react-native';
+import { View, StyleSheet, ScrollView, RefreshControl, TouchableOpacity } from 'react-native';
+import { AppText as Text } from '../../components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   ShieldCheck,
@@ -16,7 +17,9 @@ import {
   CalendarCheck,
   Wallet,
 } from 'lucide-react-native';
-import { theme } from '../../theme';
+import { makeShadow, theme } from '../../theme';
+import { Avatar } from '../../components/Avatar';
+import { GradientBackdrop, GradientSurface } from '../../components/GradientSurface';
 import { BookingService } from '../../services/bookingService';
 import { TwoWayReviewService } from '../../services/twoWayReviewService';
 import { canDriverAcceptBookingMode } from '../../utils/bookingModeUtils';
@@ -66,7 +69,7 @@ export const DriverHome = ({ navigation }: any) => {
   const [outstationGate, setOutstationGate] = useState<OutstationEligibility | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
-  const { colors, isDark } = useAppTheme();
+  const { colors } = useAppTheme();
   const { t } = useLanguage();
   const rateCard = useLiveRateCard();
   const insets = useSafeAreaInsets();
@@ -127,10 +130,6 @@ export const DriverHome = ({ navigation }: any) => {
   const newRequests = pendingItems.filter((b) => b.status === 'requested');
   const activeNegotiations = pendingItems.filter((b) => b.status === 'negotiating');
   const isVerified = profile.verificationStatus === 'verified';
-  const navyBg = isDark ? '#0F1A33' : '#1E3A8A';
-  const navyText = '#FFFFFF';
-  const navySubText = 'rgba(255,255,255,0.82)';
-
   const kpis = [
     {
       key: 'rating',
@@ -193,16 +192,10 @@ export const DriverHome = ({ navigation }: any) => {
       }
     >
       {/* HEADER */}
-      <View style={styles.header}>
-        <View style={[styles.avatar, { backgroundColor: colors.primarySoft }]}>
-          {profile.photoUrl ? (
-            <Image source={{ uri: profile.photoUrl }} style={styles.avatarImg} />
-          ) : (
-            <Text style={[styles.avatarText, { color: colors.primarySoftText }]}>{profile.initials}</Text>
-          )}
-        </View>
+      <GradientSurface preset="hero" style={[styles.header, makeShadow(2, colors.shadow)]}>
+        <Avatar name={profile.name} initials={profile.initials} photoUrl={profile.photoUrl} size={56} />
         <View style={styles.headerText}>
-          <Text style={[styles.greeting, { color: colors.textPrimary }]}>
+          <Text style={[styles.greeting, { color: colors.textOnHero }]}>
             {t('driverGreeting', { name: profile.name })}
           </Text>
           <View style={styles.pillRow}>
@@ -220,13 +213,13 @@ export const DriverHome = ({ navigation }: any) => {
                 {isVerified ? t('verified') : t('pendingVerification')}
               </Text>
             </View>
-            <View style={[styles.pill, { backgroundColor: colors.neutralSoft }]}>
-              <View style={[styles.dot, { backgroundColor: colors.success }]} />
-              <Text style={[styles.pillText, { color: colors.neutralSoftText }]}>{t('availableStatus')}</Text>
+            <View style={[styles.pill, { backgroundColor: colors.gradientChip }]}>
+              <View style={[styles.dot, { backgroundColor: colors.gradients.goldPartner[0] }]} />
+              <Text style={[styles.pillText, { color: colors.textOnHero }]}>{t('availableStatus')}</Text>
             </View>
           </View>
         </View>
-      </View>
+      </GradientSurface>
 
       {/* KPI GRID */}
       <View style={styles.kpiGrid}>
@@ -269,25 +262,26 @@ export const DriverHome = ({ navigation }: any) => {
       <TouchableOpacity
         activeOpacity={0.85}
         onPress={() => navigation.navigate('MonthlyEarningsReport')}
-        style={[styles.navyCard, { backgroundColor: navyBg }]}
+        style={[styles.navyCard, { backgroundColor: colors.gradients.emeraldTrust[1] }, makeShadow(2, colors.shadow)]}
         accessibilityRole="button"
         accessibilityLabel={t('monthlyEarningsReport')}
       >
-        <View style={[styles.navyIcon, { backgroundColor: 'rgba(255,255,255,0.14)' }]}>
-          <FileSpreadsheet size={22} color={navyText} />
+        <GradientBackdrop preset="emeraldTrust" sheen style={styles.navyFill} />
+        <View style={[styles.navyIcon, { backgroundColor: colors.gradientChip }]}>
+          <FileSpreadsheet size={22} color={colors.textOnTrust} />
         </View>
         <View style={styles.navyTextWrap}>
           <View style={styles.navyTitleRow}>
-            <IndianRupee size={14} color={navyText} />
-            <Text style={[styles.navyTitle, { color: navyText }]}>
+            <IndianRupee size={14} color={colors.textOnTrust} />
+            <Text style={[styles.navyTitle, { color: colors.textOnTrust }]}>
               {t('monthlyEarningsReport')}
             </Text>
           </View>
-          <Text style={[styles.navySub, { color: navySubText }]}>
+          <Text style={[styles.navySub, { color: colors.textOnTrust }]}>
             {t('monthlyReportCardSub', { food: formatCurrency(rateCard.foodAllowancePerDay) })}
           </Text>
         </View>
-        <ChevronRight size={20} color={navyText} />
+        <ChevronRight size={20} color={colors.textOnTrust} />
       </TouchableOpacity>
 
       {/* ACTIVE TRIP */}
@@ -444,17 +438,13 @@ const styles = StyleSheet.create({
   boostCard: { marginTop: theme.spacing.md },
   container: { flex: 1 },
   content: { paddingHorizontal: theme.spacing.md, paddingBottom: 96 },
-  header: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md, marginBottom: theme.spacing.lg },
-  avatar: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+  header: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
+    gap: theme.spacing.md,
+    padding: theme.spacing.md,
+    marginBottom: theme.spacing.md,
   },
-  avatarImg: { width: 56, height: 56 },
-  avatarText: { ...theme.typography.heading },
   headerText: { flex: 1 },
   greeting: { ...theme.typography.title },
   pillRow: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.xs, marginTop: theme.spacing.xs },
@@ -483,6 +473,7 @@ const styles = StyleSheet.create({
     marginTop: theme.spacing.lg,
     minHeight: theme.minTouch,
   },
+  navyFill: { borderRadius: theme.radii.lg },
   navyIcon: { width: 44, height: 44, borderRadius: theme.radii.md, alignItems: 'center', justifyContent: 'center' },
   navyTextWrap: { flex: 1 },
   navyTitleRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xxs },

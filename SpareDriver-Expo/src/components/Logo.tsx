@@ -1,127 +1,53 @@
 import React from 'react';
-import { View, Text, StyleSheet, ViewStyle } from 'react-native';
-import { CarFront } from 'lucide-react-native';
+import { Image, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import { useAppTheme } from '../context/ThemeContext';
+import { makeShadow, theme } from '../theme';
+import { AppText as Text } from './AppText';
+
+const LOGO = require('../../assets/icon.png');
 
 interface LogoProps {
-  size?: 'small' | 'medium' | 'large';
-  /** Overrides the mark tile and wordmark color. */
-  color?: string;
+  size?: 'medium' | 'large';
   vertical?: boolean;
-  /** Render for a dark/navy hero: light wordmark, amber mark. */
-  onDark?: boolean;
-  style?: ViewStyle;
+  style?: StyleProp<ViewStyle>;
 }
 
 const SIZES = {
-  small: { tile: 32, icon: 18, text: 16, radius: 9, dot: 7 },
-  medium: { tile: 44, icon: 24, text: 22, radius: 12, dot: 9 },
-  large: { tile: 64, icon: 34, text: 28, radius: 18, dot: 12 },
+  medium: { mark: 52, text: 22 },
+  large: { mark: 88, text: 28 },
 } as const;
 
-export const Logo: React.FC<LogoProps> = ({
-  size = 'medium',
-  color,
-  vertical = false,
-  onDark = false,
-  style,
-}) => {
-  const { colors, isDark } = useAppTheme();
-  const s = SIZES[size];
-
-  // Mark: amber tile on dark heroes, navy (primary) tile elsewhere.
-  const tileBg = color || (onDark ? colors.accent : colors.primary);
-  const iconColor = color
-    ? colors.textOnPrimary
-    : onDark
-      ? colors.textOnAccent
-      : colors.textOnPrimary;
-  const dotColor = onDark ? colors.textOnAccent : colors.accent;
-
-  const wordColor =
-    color ||
-    (onDark
-      ? isDark
-        ? colors.textPrimary
-        : colors.textOnPrimary
-      : isDark
-        ? colors.textPrimary
-        : colors.primary);
-  // Amber second word only on dark heroes, where it has enough contrast.
-  const accentWordColor = !color && onDark ? colors.accent : wordColor;
-
+/** The Spare Driver emblem and wordmark, for use on a hero gradient. */
+export const Logo: React.FC<LogoProps> = ({ size = 'medium', vertical = false, style }) => {
+  const { colors } = useAppTheme();
+  const { mark, text } = SIZES[size];
+  const radius = Math.round(mark * 0.26);
   return (
     <View
       style={[styles.container, vertical && styles.vertical, style]}
+      accessible
       accessibilityRole="image"
       accessibilityLabel="Spare Driver"
     >
       <View
         style={[
-          styles.tile,
-          {
-            width: s.tile,
-            height: s.tile,
-            borderRadius: s.radius,
-            backgroundColor: tileBg,
-          },
+          styles.ring,
+          { borderRadius: radius + 4, borderColor: colors.gradientChipBorder, backgroundColor: colors.gradients.hero[0] },
+          makeShadow(3, colors.shadow),
         ]}
       >
-        <CarFront size={s.icon} color={iconColor} strokeWidth={2.2} />
-        <View
-          style={[
-            styles.dot,
-            {
-              width: s.dot,
-              height: s.dot,
-              borderRadius: s.dot / 2,
-              backgroundColor: dotColor,
-              borderColor: tileBg,
-            },
-          ]}
-        />
+        <Image source={LOGO} style={{ width: mark, height: mark, borderRadius: radius }} />
       </View>
-      <Text
-        style={[
-          styles.word,
-          { fontSize: s.text, color: wordColor },
-          vertical ? styles.wordVertical : styles.wordHorizontal,
-        ]}
-        numberOfLines={1}
-      >
-        Spare<Text style={{ color: accentWordColor }}> Driver</Text>
+      <Text style={[styles.word, { fontSize: text, color: colors.textOnHero }]}>
+        Spare<Text style={{ color: colors.gradients.goldPartner[0] }}> Driver</Text>
       </Text>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  vertical: {
-    flexDirection: 'column',
-  },
-  tile: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  dot: {
-    position: 'absolute',
-    top: -2,
-    right: -2,
-    borderWidth: 2,
-  },
-  word: {
-    fontWeight: '800',
-    letterSpacing: -0.3,
-  },
-  wordHorizontal: {
-    marginLeft: 10,
-  },
-  wordVertical: {
-    marginTop: 12,
-  },
+  container: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm + 4 },
+  vertical: { flexDirection: 'column' },
+  ring: { borderWidth: 2, padding: 2 },
+  word: { fontWeight: '800', letterSpacing: -0.3, flexShrink: 1 },
 });

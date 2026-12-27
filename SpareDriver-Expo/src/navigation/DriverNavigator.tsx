@@ -18,7 +18,7 @@ import { MonthlyEarningsReport } from '../screens/driver/MonthlyEarningsReport';
 
 import { CalendarClock, Inbox, LayoutDashboard, User } from 'lucide-react-native';
 import { NotificationBellButton } from '../components/NotificationBellButton';
-import { renderTabIcon, useStackScreenOptions, useTabScreenOptions } from './tabBarTheme';
+import { renderTabIcon, renderTabLabel, useStackScreenOptions, useTabScreenOptions } from './tabBarTheme';
 import { useLanguage } from '../context/LanguageContext';
 
 const Stack = createNativeStackNavigator();
@@ -41,7 +41,7 @@ const DriverMainTabs = () => {
         name="Dashboard"
         component={DriverHome}
         options={{
-          tabBarLabel: t('navDashboard'),
+          tabBarLabel: renderTabLabel(t('navDashboard')),
           headerTitle: t('navDashboard'),
           tabBarIcon: renderTabIcon(LayoutDashboard),
         }}
@@ -50,7 +50,7 @@ const DriverMainTabs = () => {
         name="Availability"
         component={AvailabilityManager}
         options={{
-          tabBarLabel: t('navAvailability'),
+          tabBarLabel: renderTabLabel(t('navAvailability')),
           headerTitle: t('navAvailability'),
           tabBarIcon: renderTabIcon(CalendarClock),
         }}
@@ -59,7 +59,7 @@ const DriverMainTabs = () => {
         name="Requests"
         component={BookingRequests}
         options={{
-          tabBarLabel: t('navRequests'),
+          tabBarLabel: renderTabLabel(t('navRequests')),
           headerTitle: t('navRequests'),
           tabBarIcon: renderTabIcon(Inbox),
         }}
@@ -68,7 +68,7 @@ const DriverMainTabs = () => {
         name="Profile"
         component={DriverProfile}
         options={{
-          tabBarLabel: t('navProfile'),
+          tabBarLabel: renderTabLabel(t('navProfile')),
           headerTitle: t('navProfile'),
           tabBarIcon: renderTabIcon(User),
         }}

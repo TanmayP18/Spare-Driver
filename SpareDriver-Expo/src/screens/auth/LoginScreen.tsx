@@ -1,13 +1,12 @@
 import React, { useState } from 'react';
 import {
   View,
-  Text,
   StyleSheet,
-  TextInput,
   TextInputProps,
   Pressable,
   ActivityIndicator,
 } from 'react-native';
+import { AppText as Text, AppTextInput as TextInput } from '../../components/AppText';
 import { KeyboardAvoidingContainer, KeyboardAwareScrollView } from '../../components/KeyboardAwareScrollView';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -15,12 +14,17 @@ import {
   Lock,
   Eye,
   EyeOff,
-  ShieldCheck,
+  MapPin,
+  IndianRupee,
   BadgeCheck,
   AlertCircle,
   LucideIcon,
 } from 'lucide-react-native';
 import { theme, makeShadow } from '../../theme';
+import { StatusBar } from 'expo-status-bar';
+import { useIsFocused } from '@react-navigation/native';
+import { GradientSurface } from '../../components/GradientSurface';
+import { PLATFORM_FEE, formatCurrency } from '../../utils/pricingUtils';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { Logo } from '../../components/Logo';
 import { AuthService, mapEmailAuthError, mapGoogleSignInError } from '../../services/authService';
@@ -270,11 +274,9 @@ export const LoginScreen = ({ navigation }: any) => {
   const [error, setError] = useState('');
 
   const { t } = useLanguage();
-  const { colors, isDark } = useAppTheme();
+  const { colors } = useAppTheme();
+  const isFocused = useIsFocused();
   const insets = useSafeAreaInsets();
-
-  const heroBg = isDark ? '#0F1A33' : '#1E3A8A';
-  const heroFg = isDark ? colors.textPrimary : colors.textOnPrimary;
 
   const handleLogin = async () => {
     const cleanEmail = email.trim();
@@ -314,45 +316,40 @@ export const LoginScreen = ({ navigation }: any) => {
   };
 
   const trustChips = [
-    { icon: BadgeCheck, label: t('authV2_trustVerified') },
-    { icon: ShieldCheck, label: t('authV2_trustSecure') },
+    { icon: BadgeCheck, label: t('authTrustDl') },
+    { icon: MapPin, label: t('authTrustGps') },
+    { icon: IndianRupee, label: t('authTrustFee', { fee: formatCurrency(PLATFORM_FEE) }) },
   ];
 
   return (
     <KeyboardAvoidingContainer
       style={[styles.container, { backgroundColor: colors.background }]}
     >
+      {/* The hero stays dark in both themes. Unmounting on blur restores the app's own status bar. */}
+      {isFocused ? <StatusBar style="light" /> : null}
       <KeyboardAwareScrollView
         contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + theme.spacing.lg }]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        {/* Navy hero */}
-        <View
-          style={[
-            styles.hero,
-            { backgroundColor: heroBg, paddingTop: insets.top + theme.spacing.sm },
-          ]}
-        >
+        <GradientSurface preset="hero" style={[styles.hero, { paddingTop: insets.top + theme.spacing.sm }]}>
           <View style={styles.heroTopRow}>
             <LanguageSelector compact />
           </View>
-          <Logo size="large" vertical onDark />
+          <Logo size="large" vertical />
+          <Text style={[styles.tagline, { color: colors.textOnHeroMuted }]}>{t('authTagline')}</Text>
           <View style={styles.chipRow}>
-            {trustChips.map(chip => {
-              const ChipIcon = chip.icon;
-              return (
-                <View
-                  key={chip.label}
-                  style={[styles.chip, { backgroundColor: 'rgba(255,255,255,0.12)' }]}
-                >
-                  <ChipIcon size={14} color={colors.accent} />
-                  <Text style={[styles.chipText, { color: heroFg }]}>{chip.label}</Text>
-                </View>
-              );
-            })}
+            {trustChips.map(({ icon: ChipIcon, label }) => (
+              <View
+                key={label}
+                style={[styles.chip, { backgroundColor: colors.gradientChip, borderColor: colors.gradientChipBorder }]}
+              >
+                <ChipIcon size={13} color={colors.gradients.goldPartner[0]} />
+                <Text style={[styles.chipText, { color: colors.textOnHero }]}>{label}</Text>
+              </View>
+            ))}
           </View>
-        </View>
+        </GradientSurface>
 
         {/* Elevated sign-in card */}
         <View
@@ -441,31 +438,38 @@ const styles = StyleSheet.create({
     flexGrow: 1,
   },
   hero: {
-    paddingHorizontal: theme.spacing.lg,
+    paddingHorizontal: theme.spacing.md,
     paddingBottom: theme.spacing.xxl + theme.spacing.lg,
-    borderBottomLeftRadius: theme.radii.sheet + 8,
-    borderBottomRightRadius: theme.radii.sheet + 8,
+    borderRadius: theme.radii.sheet + 8,
+    borderTopLeftRadius: 0,
+    borderTopRightRadius: 0,
     alignItems: 'center',
   },
   heroTopRow: {
     alignSelf: 'stretch',
     flexDirection: 'row',
     justifyContent: 'flex-end',
-    marginBottom: theme.spacing.md,
+    marginBottom: theme.spacing.sm,
+  },
+  tagline: {
+    ...theme.typography.bodyMd,
+    textAlign: 'center',
+    marginTop: theme.spacing.xs,
   },
   chipRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'center',
-    gap: theme.spacing.sm,
-    marginTop: theme.spacing.lg,
+    gap: theme.spacing.xs + 2,
+    marginTop: theme.spacing.md,
   },
   chip: {
+    borderWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: theme.spacing.xs + 2,
-    paddingHorizontal: theme.spacing.sm + 4,
-    paddingVertical: theme.spacing.xs + 2,
+    paddingHorizontal: theme.spacing.sm + 2,
+    paddingVertical: theme.spacing.xs,
     borderRadius: theme.radii.pill,
   },
   chipText: {

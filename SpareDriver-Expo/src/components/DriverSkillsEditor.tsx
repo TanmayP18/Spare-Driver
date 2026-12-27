@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Switch, TouchableOpacity, View } from 'react-native';
+import { AppText as Text } from './AppText';
 import { AlertTriangle, BadgeCheck, Car, CigaretteOff, Compass } from 'lucide-react-native';
 import { doc, getFirestore, updateDoc } from '@react-native-firebase/firestore';
 import { useAppTheme } from '../context/ThemeContext';

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Keyboard, Pressable, StyleSheet, View } from 'react-native';
+import { AppText as Text } from './AppText';
 import { ArrowRight, ChevronDown, ChevronUp, Lock } from 'lucide-react-native';
 import { theme } from '../theme';
 import { useAppTheme } from '../context/ThemeContext';

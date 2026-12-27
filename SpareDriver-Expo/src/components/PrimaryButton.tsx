@@ -2,7 +2,6 @@ import React, { useRef } from 'react';
 import {
   Animated,
   Pressable,
-  Text,
   StyleSheet,
   View,
   ActivityIndicator,
@@ -10,15 +9,18 @@ import {
   TextStyle,
   StyleProp,
 } from 'react-native';
+import { AppText as Text } from './AppText';
 import type { LucideIcon } from 'lucide-react-native';
 import { theme } from '../theme';
 import { useAppTheme } from '../context/ThemeContext';
+import { GradientBackdrop } from './GradientSurface';
 
 export type PrimaryButtonVariant =
   | 'primary'
   | 'secondary'
   | 'outline'
   | 'ghost'
+  | 'gold'
   | 'danger';
 
 export type PrimaryButtonSize = 'md' | 'lg' | 'sm';
@@ -136,6 +138,10 @@ export const PrimaryButton: React.FC<PrimaryButtonProps> = ({
       bg = 'transparent';
       fg = colors.primarySoftText;
       break;
+    case 'gold':
+      bg = colors.accent;
+      fg = colors.textOnGold;
+      break;
     case 'danger':
       bg = colors.danger;
       fg = colors.textOnDanger;
@@ -154,6 +160,15 @@ export const PrimaryButton: React.FC<PrimaryButtonProps> = ({
 
   const fontSize = size === 'sm' ? 14 : 16;
   const { outer, inner } = splitLayoutStyle(style);
+  // A caller that sets its own fill keeps it.
+  const gradient =
+    disabled || inner.backgroundColor
+      ? null
+      : variant === 'primary'
+      ? 'primaryCta'
+      : variant === 'gold'
+      ? 'goldPartner'
+      : null;
 
   return (
     <Animated.View
@@ -184,6 +199,9 @@ export const PrimaryButton: React.FC<PrimaryButtonProps> = ({
           inner,
         ]}
       >
+        {gradient ? (
+          <GradientBackdrop preset={gradient} style={{ borderRadius: inner.borderRadius ?? theme.radii.md }} />
+        ) : null}
         {loading ? (
           <ActivityIndicator color={fg} size="small" />
         ) : (

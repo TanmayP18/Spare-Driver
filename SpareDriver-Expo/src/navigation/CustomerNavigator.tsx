@@ -17,7 +17,7 @@ import { WriteReview } from '../screens/customer/WriteReview';
 import { ReportUser } from '../screens/customer/ReportUser';
 import { ClipboardList, House, User } from 'lucide-react-native';
 import { NotificationBellButton } from '../components/NotificationBellButton';
-import { renderTabIcon, useStackScreenOptions, useTabScreenOptions } from './tabBarTheme';
+import { renderTabIcon, renderTabLabel, useStackScreenOptions, useTabScreenOptions } from './tabBarTheme';
 import { useLanguage } from '../context/LanguageContext';
 
 const Stack = createNativeStackNavigator();
@@ -40,7 +40,7 @@ const MainTabs = () => {
         name="Home"
         component={CustomerHome}
         options={{
-          tabBarLabel: t('navHome'),
+          tabBarLabel: renderTabLabel(t('navHome')),
           headerTitle: t('appName'),
           tabBarIcon: renderTabIcon(House),
         }}
@@ -49,7 +49,7 @@ const MainTabs = () => {
         name="Bookings"
         component={BookingHistory}
         options={{
-          tabBarLabel: t('navBookings'),
+          tabBarLabel: renderTabLabel(t('navBookings')),
           headerTitle: t('navBookings'),
           tabBarIcon: renderTabIcon(ClipboardList),
         }}
@@ -58,7 +58,7 @@ const MainTabs = () => {
         name="Profile"
         component={CustomerProfile}
         options={{
-          tabBarLabel: t('navProfile'),
+          tabBarLabel: renderTabLabel(t('navProfile')),
           headerTitle: t('navProfile'),
           tabBarIcon: renderTabIcon(User),
         }}

@@ -18,7 +18,7 @@ import { ReportUser } from '../screens/customer/ReportUser';
 import { Notifications } from '../screens/customer/Notifications';
 import { NotificationBellButton } from '../components/NotificationBellButton';
 import { useLanguage } from '../context/LanguageContext';
-import { renderTabIcon, useStackScreenOptions, useTabScreenOptions } from './tabBarTheme';
+import { renderTabIcon, renderTabLabel, useStackScreenOptions, useTabScreenOptions } from './tabBarTheme';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -38,22 +38,22 @@ const MainTabs = () => {
       <Tab.Screen
         name="Dispatch"
         component={FleetDispatchDashboard}
-        options={{ title: t('navDispatch'), tabBarIcon: renderTabIcon(LayoutDashboard) }}
+        options={{ title: t('navDispatch'), tabBarLabel: renderTabLabel(t('navDispatch')), tabBarIcon: renderTabIcon(LayoutDashboard) }}
       />
       <Tab.Screen
         name="FleetGarage"
         component={FleetGarageScreen}
-        options={{ title: t('fgTitle'), tabBarIcon: renderTabIcon(Car) }}
+        options={{ title: t('fgTitle'), tabBarLabel: renderTabLabel(t('fgTitle')), tabBarIcon: renderTabIcon(Car) }}
       />
       <Tab.Screen
         name="Ledger"
         component={FleetLedgerScreen}
-        options={{ title: t('navLedger'), tabBarIcon: renderTabIcon(ReceiptText) }}
+        options={{ title: t('navLedger'), tabBarLabel: renderTabLabel(t('navLedger')), tabBarIcon: renderTabIcon(ReceiptText) }}
       />
       <Tab.Screen
         name="Profile"
         component={TravelCompanyProfile}
-        options={{ title: t('navProfile'), tabBarIcon: renderTabIcon(Building2) }}
+        options={{ title: t('navProfile'), tabBarLabel: renderTabLabel(t('navProfile')), tabBarIcon: renderTabIcon(Building2) }}
       />
     </Tab.Navigator>
   );

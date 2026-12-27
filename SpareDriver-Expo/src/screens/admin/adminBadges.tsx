@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
+import { AppText as Text } from '../../components/AppText';
 import { theme } from '../../theme';
 import { Report, ReportStatus } from '../../types';
 import { resolveTone, IconBadgeTone } from '../../components/IconBadge';

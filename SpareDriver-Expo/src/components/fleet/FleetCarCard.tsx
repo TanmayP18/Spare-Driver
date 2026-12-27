@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Linking, Share, StyleSheet, Text, View } from 'react-native';
+import { Linking, Share, StyleSheet, View } from 'react-native';
+import { AppText as Text } from '../AppText';
 import { CalendarDays, Car, LucideIcon, Navigation, Share2, User, Users } from 'lucide-react-native';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';

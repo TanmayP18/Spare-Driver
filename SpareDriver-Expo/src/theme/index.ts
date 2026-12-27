@@ -1,5 +1,27 @@
 export type ThemeMode = 'light' | 'dark' | 'system';
 
+/** Ordered colour stops, drawn top-left to bottom-right by GradientSurface. */
+export type GradientStops = readonly [string, string, ...string[]];
+
+/**
+ * Executive gradients. Text on them uses the paired token, which meets
+ * WCAG AA (>= 4.5:1) against every stop:
+ *   hero         -> textOnHero / textOnHeroMuted
+ *   primaryCta   -> textOnPrimary
+ *   emeraldTrust -> textOnTrust
+ *   goldPartner  -> textOnGold
+ *   cardSubtle   -> textPrimary / textSecondary
+ */
+export interface GradientPalette {
+  hero: GradientStops;
+  primaryCta: GradientStops;
+  emeraldTrust: GradientStops;
+  goldPartner: GradientStops;
+  cardSubtle: GradientStops;
+}
+
+export type GradientPreset = keyof GradientPalette;
+
 /**
  * Spare Driver colour contract.
  *
@@ -82,6 +104,16 @@ export interface ColorPalette {
   tabActive: string;
   tabInactive: string;
   shadow: string;
+
+  // ---- Gradients + their paired foregrounds ----
+  gradients: GradientPalette;
+  textOnHero: string;
+  textOnHeroMuted: string;
+  textOnTrust: string;
+  textOnGold: string;
+  /** Translucent chip fill and outline for pills and icons that sit on a gradient. */
+  gradientChip: string;
+  gradientChipBorder: string;
 }
 
 export const lightColors: ColorPalette = {
@@ -144,6 +176,20 @@ export const lightColors: ColorPalette = {
   tabActive: '#1E3A8A',
   tabInactive: '#475569',
   shadow: '#0F172A',
+
+  gradients: {
+    hero: ['#172554', '#1E3A8A', '#1D4ED8'],
+    primaryCta: ['#1E3A8A', '#1D4ED8', '#4338CA'],
+    emeraldTrust: ['#064E3B', '#047857', '#0F766E'],
+    goldPartner: ['#FCD34D', '#F59E0B', '#E08E0B'],
+    cardSubtle: ['#FFFFFF', '#F8FAFF', '#EDF3FF'],
+  },
+  textOnHero: '#FFFFFF',
+  textOnHeroMuted: '#DBEAFE',
+  textOnTrust: '#FFFFFF',
+  textOnGold: '#1C1917',
+  gradientChip: 'rgba(255, 255, 255, 0.14)',
+  gradientChipBorder: 'rgba(255, 255, 255, 0.24)',
 };
 
 export const darkColors: ColorPalette = {
@@ -206,6 +252,20 @@ export const darkColors: ColorPalette = {
   tabActive: '#93C5FD',
   tabInactive: '#94A3B8',
   shadow: '#000000',
+
+  gradients: {
+    hero: ['#0B1530', '#16295A', '#1E40AF'],
+    primaryCta: ['#93C5FD', '#60A5FA', '#818CF8'],
+    emeraldTrust: ['#053B2D', '#065F46', '#115E59'],
+    goldPartner: ['#FBBF24', '#F59E0B', '#D97706'],
+    cardSubtle: ['#273449', '#1E293B', '#1A2338'],
+  },
+  textOnHero: '#FFFFFF',
+  textOnHeroMuted: '#DBEAFE',
+  textOnTrust: '#FFFFFF',
+  textOnGold: '#1C1917',
+  gradientChip: 'rgba(255, 255, 255, 0.12)',
+  gradientChipBorder: 'rgba(255, 255, 255, 0.2)',
 };
 
 const sharedThemeMetrics = {

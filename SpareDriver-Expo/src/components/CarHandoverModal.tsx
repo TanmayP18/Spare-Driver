@@ -4,11 +4,10 @@ import {
   Pressable,
   StyleProp,
   StyleSheet,
-  Text,
-  TextInput,
   View,
   ViewStyle,
 } from 'react-native';
+import { AppText as Text, AppTextInput as TextInput } from './AppText';
 import { appAlert } from '../utils/appDialog';
 import * as ImagePicker from 'expo-image-picker';
 import {

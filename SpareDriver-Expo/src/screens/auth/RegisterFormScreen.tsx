@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, Pressable, TextInput } from 'react-native';
+import { View, StyleSheet, Pressable } from 'react-native';
+import { AppText as Text, AppTextInput as TextInput } from '../../components/AppText';
 import { KeyboardAvoidingContainer, KeyboardAwareScrollView } from '../../components/KeyboardAwareScrollView';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
@@ -25,6 +26,8 @@ import {
 import { theme } from '../../theme';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { AuthService, mapEmailAuthError } from '../../services/authService';
+import { GradientSurface } from '../../components/GradientSurface';
+import { Logo } from '../../components/Logo';
 import { LanguageSelector } from '../../components/LanguageSelector';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAppTheme } from '../../context/ThemeContext';
@@ -304,6 +307,10 @@ export const RegisterFormScreen = ({ route, navigation, pendingGoogleUser }: any
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
+          <GradientSurface preset="hero" style={styles.brand}>
+            <Logo />
+            <Text style={[styles.brandTagline, { color: colors.textOnHeroMuted }]}>{t('authTagline')}</Text>
+          </GradientSurface>
           <View style={[styles.rolePill, { backgroundColor: pillBg }]}>
             <RoleIcon size={16} color={pillFg} />
             <Text style={[styles.rolePillText, { color: pillFg }]}>
@@ -586,6 +593,8 @@ export const RegisterFormScreen = ({ route, navigation, pendingGoogleUser }: any
 };
 
 const styles = StyleSheet.create({
+  brand: { alignItems: 'center', padding: theme.spacing.md, marginBottom: theme.spacing.lg },
+  brandTagline: { ...theme.typography.small, textAlign: 'center', marginTop: theme.spacing.sm },
   container: { flex: 1 },
   header: {
     flexDirection: 'row',

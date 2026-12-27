@@ -54,6 +54,9 @@ import { createSingleFlight } from '../../utils/submitGuard';
 import { bookingSubmitErrorKey } from '../../utils/bookingRequest';
 import { TermsConsentRow } from '../../components/TermsConsentRow';
 import { evaluateCustomerLoyalty } from '../../utils/retentionAndLoyaltyUtils';
+import { VolumeWaiverNote } from '../../components/fleet/VolumeWaiverNote';
+import { TravelCompanyService } from '../../services/travelCompanyService';
+import { TravelVolumeWaiver, evaluateTravelVolumeWaiver } from '../../utils/travelCompanyUtils';
 import { LoyaltyProgressNote } from '../../components/LoyaltyProgressNote';
 import { ProtectedBookingStrip } from '../../components/ProtectedBookingStrip';
 import { buildCustomerConsentFields } from '../../utils/legalTermsContent';
@@ -77,8 +80,16 @@ export const BookingReview = ({ route, navigation }: any) => {
 
   // undefined while loading, null when it could not be read (no reward is promised then).
   const [completedTrips, setCompletedTrips] = useState<number | null | undefined>(undefined);
+  // Travel companies earn the monthly volume waiver instead of the 5th-trip reward.
+  const isFleetBooking = searchParams.isTravelCompanyBooking === true;
+  const [volumeWaiver, setVolumeWaiver] = useState<TravelVolumeWaiver | null>(null);
   const loadCompletedTrips = async () => {
     const uid = getAuth().currentUser?.uid;
+    if (isFleetBooking) {
+      const mine = uid ? await TravelCompanyService.getCompanyBookings(uid).catch(() => null) : null;
+      setVolumeWaiver(uid && mine ? evaluateTravelVolumeWaiver(mine, uid) : null);
+      return;
+    }
     const stats = uid ? await BookingService.getCustomerTripStats(uid) : null;
     setCompletedTrips(stats ? stats.completed : null);
   };
@@ -86,7 +97,7 @@ export const BookingReview = ({ route, navigation }: any) => {
     loadCompletedTrips();
   }, []);
   const loyalty = typeof completedTrips === 'number' ? evaluateCustomerLoyalty(completedTrips) : null;
-  const platformFeeWaived = loyalty?.isNextTripFeeWaived === true;
+  const platformFeeWaived = isFleetBooking ? volumeWaiver?.feeWaived === true : loyalty?.isNextTripFeeWaived === true;
 
   const { colors } = useAppTheme();
   const { t } = useLanguage();
@@ -282,6 +293,13 @@ export const BookingReview = ({ route, navigation }: any) => {
               }
             : {}),
           ...(platformFeeWaived ? { platformFeeWaived: true } : {}),
+          ...(isFleetBooking
+            ? {
+                isTravelCompanyBooking: true,
+                companyName: searchParams.companyName,
+                fleetVehicleId: searchParams.fleetVehicleId,
+              }
+            : {}),
           bookingMode,
           ...(bookingMode === 'guardian' && guardianDetails ? { guardianDetails } : {}),
           ...(isCarDrop && carDropDetails
@@ -368,6 +386,10 @@ export const BookingReview = ({ route, navigation }: any) => {
   }
   if (resolvedDistanceKm !== undefined) {
     summaryRows.push({ label: t('roadDistanceLabel'), value: t('approxKm', { km: resolvedDistanceKm }) });
+  }
+
+  if (isFleetBooking && bookingMode === 'guardian' && guardianDetails) {
+    summaryRows.push({ label: t('fdEndClient'), value: guardianDetails.passengerName });
   }
 
   const ctaTitle =
@@ -561,7 +583,9 @@ export const BookingReview = ({ route, navigation }: any) => {
             totalDeposit={deposit.totalDeposit}
             balanceToDriver={deposit.balanceToDriver}
             loyaltyFeeWaived={platformFeeWaived}
+            isVolumeWaiver={isFleetBooking}
           />
+          {volumeWaiver ? <VolumeWaiverNote waiver={volumeWaiver} style={styles.loyalty} /> : null}
           {loyalty && !platformFeeWaived ? <LoyaltyProgressNote loyalty={loyalty} style={styles.loyalty} /> : null}
           <Text style={[styles.escrowNote, { color: colors.textSecondary }]}>{t('bk5_escrowWhen', { amount: formatCurrency(deposit.totalDeposit) })}</Text>
         </AppCard>
@@ -633,6 +657,7 @@ export const BookingReview = ({ route, navigation }: any) => {
         <TermsConsentRow
           checked={termsAccepted}
           onChange={setTermsAccepted}
+          addendum={isFleetBooking ? t('tcCommercialClause') : undefined}
           style={styles.termsConsentRow}
           testID="booking-review-terms-consent"
         />

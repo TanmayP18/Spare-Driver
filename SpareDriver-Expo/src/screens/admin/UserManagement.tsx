@@ -94,7 +94,7 @@ export const UserManagement = ({ navigation }: any) => {
                     </Text>
                     <View style={styles.pillRow}>
                       <AdminPill
-                        label={item.role.toUpperCase()}
+                        label={item.role.replace('_', ' ').toUpperCase()}
                         tone={isDriver ? 'success' : 'info'}
                       />
                       <AdminPill

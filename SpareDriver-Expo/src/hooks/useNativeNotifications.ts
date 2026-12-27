@@ -16,11 +16,17 @@ import { formatNotification } from '../utils/notificationLocalization';
 
 type TapData = { bookingId?: string; role?: string } | undefined;
 
-/** Routes a notification tap to the booking (or the notifications inbox) for the given role. */
-export function navigateForNotificationTap(role: NotificationRole, data: TapData): boolean {
+/**
+ * Routes a notification tap to the booking (or the notifications inbox) for the given role.
+ * Travel companies book as customers but have their own root navigator.
+ */
+export function navigateForNotificationTap(
+  role: NotificationRole,
+  data: TapData,
+  root: string = role === 'driver' ? 'DriverApp' : 'CustomerApp',
+): boolean {
   if (!navigationRef.isReady()) return false;
   const bookingId = typeof data?.bookingId === 'string' && data.bookingId ? data.bookingId : undefined;
-  const root = role === 'driver' ? 'DriverApp' : 'CustomerApp';
   if (bookingId) {
     navigationRef.navigate(root, {
       screen: role === 'driver' ? 'DriverBookingDetails' : 'BookingDetails',
@@ -46,7 +52,10 @@ export function useNativeNotifications(
   tRef.current = t;
   const bookingsRef = useRef<ReminderSourceBooking[] | null>(null);
 
-  const activeRole: NotificationRole | null = role === 'customer' || role === 'driver' ? role : null;
+  const isCompany = role === 'travel_company';
+  const activeRole: NotificationRole | null =
+    role === 'customer' || role === 'driver' ? role : isCompany ? 'customer' : null;
+  const root = isCompany ? 'TravelCompanyApp' : undefined;
 
   useEffect(() => {
     if (!uid || !activeRole) return;
@@ -83,8 +92,8 @@ export function useNativeNotifications(
     // Taps while the app is running or backgrounded.
     const responseSub = Notifications.addNotificationResponseReceivedListener(response => {
       const data = response?.notification?.request?.content?.data as TapData;
-      if (!navigateForNotificationTap(activeRole, data)) {
-        setTimeout(() => navigateForNotificationTap(activeRole, data), 600);
+      if (!navigateForNotificationTap(activeRole, data, root)) {
+        setTimeout(() => navigateForNotificationTap(activeRole, data, root), 600);
       }
     });
 
@@ -97,7 +106,7 @@ export function useNativeNotifications(
         let attempts = 0;
         const tryNavigate = () => {
           if (cancelled) return;
-          if (navigateForNotificationTap(activeRole, data)) {
+          if (navigateForNotificationTap(activeRole, data, root)) {
             try { Notifications.clearLastNotificationResponse?.(); } catch {}
             return;
           }
@@ -114,7 +123,7 @@ export function useNativeNotifications(
       unsubBookings();
       responseSub.remove();
     };
-  }, [uid, activeRole]);
+  }, [uid, activeRole, root]);
 
   // Language changed: rebuild reminder copy (signature changes trigger reschedule).
   useEffect(() => {

@@ -96,6 +96,7 @@ import { isBlindReviewRevealed, isTripEligibleForReviewAndReputation } from '../
 import { isHaltAgreementLocked } from '../../utils/haltAgreementUtils';
 import { buildWhatsAppDeepLink, buildWhatsAppShareText } from '../../utils/bookingModeUtils';
 import { buildLiveTrackingUrl } from '../../utils/liveTrackingUtils';
+import { TRAVEL_VOLUME_WAIVER_REASON } from '../../utils/travelCompanyUtils';
 import { CalendarPlus } from 'lucide-react-native';
 
 const BookingDetailsPreferredRow = ({ driverId }: { driverId: string }) => {
@@ -607,7 +608,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
       setShowExtensionModal(false);
       appAlert(t('success'), t('extRequestSentSuccess'), undefined, { variant: 'success' });
     } catch (e: any) {
-      appAlert(t('error'), e?.message || t('extErrGeneric'), undefined, { variant: 'danger' });
+      appAlert(t('error'), e?.code === 'fleet_vehicle_busy' ? t('fdCarBusyMessage') : e?.message || t('extErrGeneric'), undefined, { variant: 'danger' });
     } finally {
       setActionLoading(false);
     }
@@ -1040,6 +1041,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
               totalDeposit={depositAmt}
               balanceToDriver={collectRemaining}
               loyaltyFeeWaived={booking.platformFeeWaived === true}
+              isVolumeWaiver={booking.loyaltyWaiverReason === TRAVEL_VOLUME_WAIVER_REASON}
             />
 
             <TouchableOpacity

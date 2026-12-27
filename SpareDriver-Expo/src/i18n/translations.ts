@@ -10654,6 +10654,661 @@ export const translations: Translations = {
     mr: 'पूर्णता दर {rate}% → {required}%',
     hi: 'पूर्णता दर {rate}% → {required}%',
   },
+  travelCompanyLabel: {
+    en: 'Travel Company',
+    mr: 'ट्रॅव्हल कंपनी',
+    hi: 'ट्रैवल कंपनी',
+  },
+  iAmTravelCompany: {
+    en: 'I run a Travel Company',
+    mr: 'माझी ट्रॅव्हल कंपनी आहे',
+    hi: 'मेरी ट्रैवल कंपनी है',
+  },
+  tcCreateAccount: {
+    en: 'Create Travel Company Account',
+    mr: 'ट्रॅव्हल कंपनी खाते तयार करा',
+    hi: 'ट्रैवल कंपनी खाता बनाएँ',
+  },
+  tcBenefit1: {
+    en: 'Dispatch several cars on the same day',
+    mr: 'एकाच दिवशी अनेक गाड्या पाठवा',
+    hi: 'एक ही दिन कई गाड़ियाँ भेजें',
+  },
+  tcBenefit2: {
+    en: 'Save your whole fleet and see it on one live board',
+    mr: 'तुमचा संपूर्ण ताफा जतन करा आणि एका लाईव्ह बोर्डवर पहा',
+    hi: 'अपनी सभी गाड़ियाँ सेव करें और एक लाइव बोर्ड पर देखें',
+  },
+  tcBenefit3: {
+    en: 'No platform fee after 10 completed trips in a month',
+    mr: 'महिन्यात 10 पूर्ण ट्रिपनंतर प्लॅटफॉर्म शुल्क नाही',
+    hi: 'महीने में 10 पूरी ट्रिप के बाद प्लेटफ़ॉर्म शुल्क नहीं',
+  },
+  tcCompanyName: {
+    en: 'Company Name',
+    mr: 'कंपनीचे नाव',
+    hi: 'कंपनी का नाम',
+  },
+  tcCompanyPlaceholder: {
+    en: 'e.g. Panchganga Travels',
+    mr: 'उदा. पंचगंगा ट्रॅव्हल्स',
+    hi: 'जैसे पंचगंगा ट्रैवल्स',
+  },
+  tcContactName: {
+    en: 'Contact Person Name',
+    mr: 'संपर्क व्यक्तीचे नाव',
+    hi: 'संपर्क व्यक्ति का नाम',
+  },
+  tcCity: {
+    en: 'City / Operating Area',
+    mr: 'शहर / कामाचे क्षेत्र',
+    hi: 'शहर / कार्य क्षेत्र',
+  },
+  tcCityPlaceholder: {
+    en: 'e.g. Kolhapur',
+    mr: 'उदा. कोल्हापूर',
+    hi: 'जैसे कोल्हापुर',
+  },
+  tcFleetSize: {
+    en: 'Fleet Size (number of cars)',
+    mr: 'ताफ्याचा आकार (गाड्यांची संख्या)',
+    hi: 'गाड़ियों की संख्या',
+  },
+  tcDocLabel: {
+    en: 'Business verification document (any one)',
+    mr: 'व्यवसाय पडताळणी कागदपत्र (कोणतेही एक)',
+    hi: 'व्यवसाय सत्यापन दस्तावेज़ (कोई एक)',
+  },
+  tcDoc_visiting_card: {
+    en: 'Visiting Card',
+    mr: 'व्हिजिटिंग कार्ड',
+    hi: 'विज़िटिंग कार्ड',
+  },
+  tcDoc_shop_act_gumasta: {
+    en: 'Shop Act / Gumasta',
+    mr: 'शॉप अ‍ॅक्ट / गुमास्ता',
+    hi: 'शॉप एक्ट / गुमास्ता',
+  },
+  tcDoc_gst_certificate: {
+    en: 'GST Certificate',
+    mr: 'GST प्रमाणपत्र',
+    hi: 'GST प्रमाणपत्र',
+  },
+  tcNoAadhaar: {
+    en: 'No Aadhaar required.',
+    mr: 'आधारची गरज नाही.',
+    hi: 'आधार की ज़रूरत नहीं।',
+  },
+  tcErrCompanyName: {
+    en: 'Enter your company name.',
+    mr: 'तुमच्या कंपनीचे नाव टाका.',
+    hi: 'अपनी कंपनी का नाम दर्ज करें।',
+  },
+  tcErrContactName: {
+    en: 'Enter the contact person\'s name.',
+    mr: 'संपर्क व्यक्तीचे नाव टाका.',
+    hi: 'संपर्क व्यक्ति का नाम दर्ज करें।',
+  },
+  tcErrCity: {
+    en: 'Enter your city or operating area.',
+    mr: 'तुमचे शहर किंवा कामाचे क्षेत्र टाका.',
+    hi: 'अपना शहर या कार्य क्षेत्र दर्ज करें।',
+  },
+  tcErrFleetSize: {
+    en: 'Enter how many cars you run (1 or more).',
+    mr: 'तुमच्याकडे किती गाड्या आहेत ते टाका (1 किंवा अधिक).',
+    hi: 'आपके पास कितनी गाड़ियाँ हैं दर्ज करें (1 या अधिक)।',
+  },
+  tcErrDocType: {
+    en: 'Choose which business document you are uploading.',
+    mr: 'तुम्ही कोणते व्यवसाय कागदपत्र अपलोड करत आहात ते निवडा.',
+    hi: 'आप कौन सा व्यवसाय दस्तावेज़ अपलोड कर रहे हैं, चुनें।',
+  },
+  tcErrDocPhoto: {
+    en: 'Add a clear photo of your business document.',
+    mr: 'तुमच्या व्यवसाय कागदपत्राचा स्पष्ट फोटो जोडा.',
+    hi: 'अपने व्यवसाय दस्तावेज़ की साफ़ फ़ोटो जोड़ें।',
+  },
+  tcPendingTitle: {
+    en: 'Verification pending',
+    mr: 'पडताळणी प्रलंबित',
+    hi: 'सत्यापन लंबित',
+  },
+  tcPendingBody: {
+    en: 'Our admin is reviewing your business document. You can add cars to Fleet Garage now. Dispatch and broadcasts unlock after approval.',
+    mr: 'आमचे अ‍ॅडमिन तुमचे व्यवसाय कागदपत्र तपासत आहेत. तुम्ही आताच फ्लीट गॅरेजमध्ये गाड्या जोडू शकता. मंजुरीनंतर डिस्पॅच आणि ब्रॉडकास्ट सुरू होतील.',
+    hi: 'हमारे एडमिन आपका व्यवसाय दस्तावेज़ जाँच रहे हैं। आप अभी फ़्लीट गैरेज में गाड़ियाँ जोड़ सकते हैं। मंज़ूरी के बाद डिस्पैच और ब्रॉडकास्ट चालू होंगे।',
+  },
+  tcRejectedTitle: {
+    en: 'Verification not approved',
+    mr: 'पडताळणी मंजूर झाली नाही',
+    hi: 'सत्यापन मंज़ूर नहीं हुआ',
+  },
+  tcRejectedBody: {
+    en: 'Check the reason in Profile and upload a new document.',
+    mr: 'प्रोफाइलमध्ये कारण पहा आणि नवीन कागदपत्र अपलोड करा.',
+    hi: 'प्रोफ़ाइल में कारण देखें और नया दस्तावेज़ अपलोड करें।',
+  },
+  tcRejectedReason: {
+    en: 'Reason: {reason}',
+    mr: 'कारण: {reason}',
+    hi: 'कारण: {reason}',
+  },
+  tcResubmitBtn: {
+    en: 'Upload New Document',
+    mr: 'नवीन कागदपत्र अपलोड करा',
+    hi: 'नया दस्तावेज़ अपलोड करें',
+  },
+  tcVerifiedTitle: {
+    en: 'Verified Travel Company',
+    mr: 'सत्यापित ट्रॅव्हल कंपनी',
+    hi: 'सत्यापित ट्रैवल कंपनी',
+  },
+  tcVerifiedBody: {
+    en: 'You can dispatch cars and broadcast multi-car needs.',
+    mr: 'तुम्ही गाड्या पाठवू शकता आणि अनेक गाड्यांची गरज ब्रॉडकास्ट करू शकता.',
+    hi: 'आप गाड़ियाँ भेज सकते हैं और कई गाड़ियों की ज़रूरत ब्रॉडकास्ट कर सकते हैं।',
+  },
+  tcDetailsTitle: {
+    en: 'Company details',
+    mr: 'कंपनीचे तपशील',
+    hi: 'कंपनी का विवरण',
+  },
+  tcTrustedDrivers: {
+    en: 'Saved trusted drivers ({count})',
+    mr: 'जतन केलेले विश्वासू चालक ({count})',
+    hi: 'सेव किए गए भरोसेमंद ड्राइवर ({count})',
+  },
+  tcTrustedEmpty: {
+    en: 'No saved drivers yet. Save a driver from their profile to find them here.',
+    mr: 'अजून जतन केलेले चालक नाहीत. चालकाच्या प्रोफाइलमधून त्यांना जतन करा.',
+    hi: 'अभी कोई सेव किया ड्राइवर नहीं। ड्राइवर की प्रोफ़ाइल से उन्हें सेव करें।',
+  },
+  tcCommercialClause: {
+    en: 'Travel company clause: Our company alone is responsible for commercial vehicle permits, vehicle and passenger insurance, and passenger compliance for this trip.',
+    mr: 'ट्रॅव्हल कंपनी कलम: या ट्रिपसाठी व्यावसायिक वाहन परवाने, वाहन व प्रवासी विमा आणि प्रवाशांसंबंधी नियमांचे पालन याची संपूर्ण जबाबदारी फक्त आमच्या कंपनीची आहे.',
+    hi: 'ट्रैवल कंपनी शर्त: इस ट्रिप के लिए कमर्शियल वाहन परमिट, वाहन व यात्री बीमा और यात्रियों से जुड़े नियमों के पालन की पूरी ज़िम्मेदारी केवल हमारी कंपनी की है।',
+  },
+  tcaTitle: {
+    en: 'Travel Company Verifications',
+    mr: 'ट्रॅव्हल कंपनी पडताळणी',
+    hi: 'ट्रैवल कंपनी सत्यापन',
+  },
+  tcaPolicy: {
+    en: 'Accept only a Visiting Card, Shop Act / Gumasta or GST Certificate that matches the company name. Reject any Aadhaar upload.',
+    mr: 'कंपनीच्या नावाशी जुळणारे व्हिजिटिंग कार्ड, शॉप अ‍ॅक्ट / गुमास्ता किंवा GST प्रमाणपत्रच स्वीकारा. आधार अपलोड नाकारा.',
+    hi: 'कंपनी के नाम से मेल खाता विज़िटिंग कार्ड, शॉप एक्ट / गुमास्ता या GST प्रमाणपत्र ही स्वीकारें। आधार अपलोड अस्वीकार करें।',
+  },
+  tcaApproveBody: {
+    en: '{name} will be able to dispatch cars and broadcast to drivers.',
+    mr: '{name} गाड्या पाठवू शकतील आणि चालकांना ब्रॉडकास्ट करू शकतील.',
+    hi: '{name} गाड़ियाँ भेज सकेंगे और ड्राइवरों को ब्रॉडकास्ट कर सकेंगे।',
+  },
+  tcaRejectSub: {
+    en: 'The company sees this reason and can upload again.',
+    mr: 'कंपनीला हे कारण दिसते आणि ते पुन्हा अपलोड करू शकतात.',
+    hi: 'कंपनी को यह कारण दिखता है और वे फिर अपलोड कर सकते हैं।',
+  },
+  tcaReasonWrongDoc: {
+    en: 'Not an accepted business document',
+    mr: 'स्वीकार्य व्यवसाय कागदपत्र नाही',
+    hi: 'स्वीकार्य व्यवसाय दस्तावेज़ नहीं है',
+  },
+  notif_tc_verif_title: {
+    en: 'Travel company verification',
+    mr: 'ट्रॅव्हल कंपनी पडताळणी',
+    hi: 'ट्रैवल कंपनी सत्यापन',
+  },
+  notif_tc_verif_approved_body: {
+    en: 'Your company is verified. You can dispatch cars now.',
+    mr: 'तुमची कंपनी सत्यापित झाली. तुम्ही आता गाड्या पाठवू शकता.',
+    hi: 'आपकी कंपनी सत्यापित हो गई। अब आप गाड़ियाँ भेज सकते हैं।',
+  },
+  notif_tc_verif_rejected_body: {
+    en: 'Your business document was not approved: {reason}. Upload a new one from Profile.',
+    mr: 'तुमचे व्यवसाय कागदपत्र मंजूर झाले नाही: {reason}. प्रोफाइलमधून नवीन अपलोड करा.',
+    hi: 'आपका व्यवसाय दस्तावेज़ मंज़ूर नहीं हुआ: {reason}। प्रोफ़ाइल से नया अपलोड करें।',
+  },
+  navDispatch: {
+    en: 'Dispatch',
+    mr: 'डिस्पॅच',
+    hi: 'डिस्पैच',
+  },
+  navLedger: {
+    en: 'Ledger',
+    mr: 'हिशोब',
+    hi: 'हिसाब',
+  },
+  fdDispatchBtn: {
+    en: 'Dispatch a Car',
+    mr: 'गाडी पाठवा',
+    hi: 'गाड़ी भेजें',
+  },
+  fdBroadcastBtn: {
+    en: 'Broadcast Multi-Car Need',
+    mr: 'अनेक गाड्यांची गरज ब्रॉडकास्ट करा',
+    hi: 'कई गाड़ियों की ज़रूरत ब्रॉडकास्ट करें',
+  },
+  fdLiveTitle: {
+    en: 'Live fleet ({count})',
+    mr: 'लाईव्ह ताफा ({count})',
+    hi: 'लाइव फ़्लीट ({count})',
+  },
+  fdEmpty: {
+    en: 'No cars are out or awaiting a driver right now.',
+    mr: 'सध्या कोणतीही गाडी ट्रिपवर किंवा चालकाच्या प्रतीक्षेत नाही.',
+    hi: 'अभी कोई गाड़ी ट्रिप पर या ड्राइवर के इंतज़ार में नहीं है।',
+  },
+  fdDriver: {
+    en: 'Driver',
+    mr: 'चालक',
+    hi: 'ड्राइवर',
+  },
+  fdEndClient: {
+    en: 'End client',
+    mr: 'अंतिम ग्राहक',
+    hi: 'अंतिम ग्राहक',
+  },
+  fdEndClientHint: {
+    en: 'End-client details',
+    mr: 'अंतिम ग्राहकाचे तपशील',
+    hi: 'अंतिम ग्राहक का विवरण',
+  },
+  fdDates: {
+    en: 'Dates',
+    mr: 'तारखा',
+    hi: 'तारीखें',
+  },
+  fdGpsOpen: {
+    en: 'Open Live GPS',
+    mr: 'लाईव्ह GPS उघडा',
+    hi: 'लाइव GPS खोलें',
+  },
+  fdGpsShare: {
+    en: 'Share',
+    mr: 'शेअर करा',
+    hi: 'शेयर करें',
+  },
+  fdGpsWaiting: {
+    en: 'Live GPS not started',
+    mr: 'लाईव्ह GPS सुरू नाही',
+    hi: 'लाइव GPS शुरू नहीं हुआ',
+  },
+  fdGpsOffTitle: {
+    en: 'Driver is not sharing yet',
+    mr: 'चालक अजून लोकेशन शेअर करत नाही',
+    hi: 'ड्राइवर अभी लोकेशन शेयर नहीं कर रहा',
+  },
+  fdGpsOffBody: {
+    en: 'The live map opens here once the driver starts live location sharing for this trip.',
+    mr: 'चालकाने या ट्रिपसाठी लाईव्ह लोकेशन सुरू केल्यावर नकाशा येथे उघडेल.',
+    hi: 'ड्राइवर इस ट्रिप के लिए लाइव लोकेशन शुरू करेगा तो नक्शा यहाँ खुलेगा।',
+  },
+  fdGpsOpenFailed: {
+    en: 'Could not open the live map. Please try again.',
+    mr: 'लाईव्ह नकाशा उघडता आला नाही. पुन्हा प्रयत्न करा.',
+    hi: 'लाइव नक्शा नहीं खुला। फिर कोशिश करें।',
+  },
+  fdGpsShareMsg: {
+    en: 'Live location of {car}: {url}',
+    mr: '{car} चे लाईव्ह लोकेशन: {url}',
+    hi: '{car} की लाइव लोकेशन: {url}',
+  },
+  fdLockedTitle: {
+    en: 'Dispatch is locked',
+    mr: 'डिस्पॅच लॉक आहे',
+    hi: 'डिस्पैच लॉक है',
+  },
+  fdLockedBody: {
+    en: 'You can dispatch cars after our admin approves your business document.',
+    mr: 'आमच्या अ‍ॅडमिनने तुमचे व्यवसाय कागदपत्र मंजूर केल्यावर तुम्ही गाड्या पाठवू शकता.',
+    hi: 'हमारे एडमिन आपका व्यवसाय दस्तावेज़ मंज़ूर करेंगे, उसके बाद आप गाड़ियाँ भेज सकते हैं।',
+  },
+  fdSelectCarTitle: {
+    en: 'Select Fleet Vehicle',
+    mr: 'ताफ्यातील गाडी निवडा',
+    hi: 'फ़्लीट की गाड़ी चुनें',
+  },
+  fdSelectCarBody: {
+    en: 'Choose which of your cars this driver will drive.',
+    mr: 'हा चालक तुमची कोणती गाडी चालवेल ते निवडा.',
+    hi: 'यह ड्राइवर आपकी कौन सी गाड़ी चलाएगा, चुनें।',
+  },
+  fdBusyTag: {
+    en: 'On another trip',
+    mr: 'दुसऱ्या ट्रिपवर',
+    hi: 'दूसरी ट्रिप पर',
+  },
+  fdCarBusy: {
+    en: 'This car is busy',
+    mr: 'ही गाडी व्यस्त आहे',
+    hi: 'यह गाड़ी व्यस्त है',
+  },
+  fdCarBusyMessage: {
+    en: 'This car already has an active booking on these dates. Choose another car or other dates.',
+    mr: 'या तारखांना या गाडीचे आधीच सक्रिय बुकिंग आहे. दुसरी गाडी किंवा इतर तारखा निवडा.',
+    hi: 'इन तारीखों पर इस गाड़ी की पहले से सक्रिय बुकिंग है। दूसरी गाड़ी या अन्य तारीखें चुनें।',
+  },
+  fdPoolToggle: {
+    en: 'Outstation & Bulk Pool',
+    mr: 'आउटस्टेशन आणि बल्क पूल',
+    hi: 'आउटस्टेशन और बल्क पूल',
+  },
+  fgTitle: {
+    en: 'Fleet Garage',
+    mr: 'फ्लीट गॅरेज',
+    hi: 'फ़्लीट गैरेज',
+  },
+  fgSub: {
+    en: 'Cars saved: {count}. Add as many as you run.',
+    mr: 'जतन केलेल्या गाड्या: {count}. तुमच्या सर्व गाड्या जोडा.',
+    hi: 'सेव की गई गाड़ियाँ: {count}। अपनी सभी गाड़ियाँ जोड़ें।',
+  },
+  fgAddBtn: {
+    en: 'Add Car',
+    mr: 'गाडी जोडा',
+    hi: 'गाड़ी जोड़ें',
+  },
+  fgEmpty: {
+    en: 'No cars saved yet. Add your first car to dispatch it.',
+    mr: 'अजून गाडी जतन केलेली नाही. पाठवण्यासाठी पहिली गाडी जोडा.',
+    hi: 'अभी कोई गाड़ी सेव नहीं है। भेजने के लिए पहली गाड़ी जोड़ें।',
+  },
+  fgLoadFailed: {
+    en: 'Could not load your cars. Check your internet and open this tab again.',
+    mr: 'गाड्या लोड झाल्या नाहीत. इंटरनेट तपासा आणि हा टॅब पुन्हा उघडा.',
+    hi: 'गाड़ियाँ लोड नहीं हुईं। इंटरनेट जाँचें और यह टैब फिर खोलें।',
+  },
+  fgDeleteBusy: {
+    en: 'This car has an active booking. You can remove it after the trip ends.',
+    mr: 'या गाडीचे सक्रिय बुकिंग आहे. ट्रिप संपल्यानंतर ती काढू शकता.',
+    hi: 'इस गाड़ी की सक्रिय बुकिंग है। ट्रिप खत्म होने के बाद इसे हटा सकते हैं।',
+  },
+  fgNicknameLabel: {
+    en: 'Nickname (optional)',
+    mr: 'टोपणनाव (ऐच्छिक)',
+    hi: 'उपनाम (वैकल्पिक)',
+  },
+  fgNicknamePlaceholder: {
+    en: 'e.g. Airport Innova',
+    mr: 'उदा. एअरपोर्ट इनोव्हा',
+    hi: 'जैसे एयरपोर्ट इनोवा',
+  },
+  fbModalTitle: {
+    en: 'Broadcast Multi-Car Need',
+    mr: 'अनेक गाड्यांची गरज ब्रॉडकास्ट करा',
+    hi: 'कई गाड़ियों की ज़रूरत ब्रॉडकास्ट करें',
+  },
+  fbModalSub: {
+    en: 'Interested drivers appear on your Dispatch board.',
+    mr: 'इच्छुक चालक तुमच्या डिस्पॅच बोर्डवर दिसतील.',
+    hi: 'इच्छुक ड्राइवर आपके डिस्पैच बोर्ड पर दिखेंगे।',
+  },
+  fbTitleLabel: {
+    en: 'Title',
+    mr: 'शीर्षक',
+    hi: 'शीर्षक',
+  },
+  fbTitlePlaceholder: {
+    en: 'e.g. Wedding convoy to Pune',
+    mr: 'उदा. पुण्यासाठी लग्नाचा ताफा',
+    hi: 'जैसे पुणे के लिए शादी का काफ़िला',
+  },
+  fbDriversLabel: {
+    en: 'Drivers needed',
+    mr: 'हवे असलेले चालक',
+    hi: 'ज़रूरी ड्राइवर',
+  },
+  fbCarsLabel: {
+    en: 'Cars',
+    mr: 'गाड्या',
+    hi: 'गाड़ियाँ',
+  },
+  fbPickupLabel: {
+    en: 'Pickup area',
+    mr: 'पिकअप क्षेत्र',
+    hi: 'पिकअप क्षेत्र',
+  },
+  fbDropLabel: {
+    en: 'Drop area',
+    mr: 'ड्रॉप क्षेत्र',
+    hi: 'ड्रॉप क्षेत्र',
+  },
+  fbNotesLabel: {
+    en: 'Notes (optional)',
+    mr: 'नोंदी (ऐच्छिक)',
+    hi: 'नोट्स (वैकल्पिक)',
+  },
+  fbAudienceLabel: {
+    en: 'Send to',
+    mr: 'कोणाला पाठवायचे',
+    hi: 'किसे भेजें',
+  },
+  fbAudience_preferred: {
+    en: 'My trusted drivers ({count})',
+    mr: 'माझे विश्वासू चालक ({count})',
+    hi: 'मेरे भरोसेमंद ड्राइवर ({count})',
+  },
+  fbAudience_outstation_pool: {
+    en: 'Outstation-Cleared drivers',
+    mr: 'आउटस्टेशन-मंजूर चालक',
+    hi: 'आउटस्टेशन-मंज़ूर ड्राइवर',
+  },
+  fbPostBtn: {
+    en: 'Post Broadcast',
+    mr: 'ब्रॉडकास्ट पोस्ट करा',
+    hi: 'ब्रॉडकास्ट पोस्ट करें',
+  },
+  fbPostFailed: {
+    en: 'Could not post the broadcast. Please try again.',
+    mr: 'ब्रॉडकास्ट पोस्ट झाले नाही. पुन्हा प्रयत्न करा.',
+    hi: 'ब्रॉडकास्ट पोस्ट नहीं हुआ। फिर कोशिश करें।',
+  },
+  fbErrTitle: {
+    en: 'Enter a short title.',
+    mr: 'एक लहान शीर्षक टाका.',
+    hi: 'एक छोटा शीर्षक दर्ज करें।',
+  },
+  fbErrDrivers: {
+    en: 'Enter 1 to 20 drivers and 1 to 20 cars.',
+    mr: '1 ते 20 चालक आणि 1 ते 20 गाड्या टाका.',
+    hi: '1 से 20 ड्राइवर और 1 से 20 गाड़ियाँ दर्ज करें।',
+  },
+  fbErrDates: {
+    en: 'Choose valid start and end dates.',
+    mr: 'योग्य सुरुवात आणि शेवटच्या तारखा निवडा.',
+    hi: 'सही शुरू और समाप्ति तारीखें चुनें।',
+  },
+  fbErrAreas: {
+    en: 'Enter the pickup and drop areas.',
+    mr: 'पिकअप आणि ड्रॉप क्षेत्र टाका.',
+    hi: 'पिकअप और ड्रॉप क्षेत्र दर्ज करें।',
+  },
+  fbErrTripType: {
+    en: 'Choose Local or Outstation.',
+    mr: 'लोकल किंवा आउटस्टेशन निवडा.',
+    hi: 'लोकल या आउटस्टेशन चुनें।',
+  },
+  fbErrNoPreferred: {
+    en: 'You have no saved drivers yet. Send to Outstation-Cleared drivers instead.',
+    mr: 'तुमचे जतन केलेले चालक नाहीत. आउटस्टेशन-मंजूर चालकांना पाठवा.',
+    hi: 'आपके सेव किए ड्राइवर नहीं हैं। आउटस्टेशन-मंज़ूर ड्राइवरों को भेजें।',
+  },
+  fbOpenTitle: {
+    en: 'Open broadcasts',
+    mr: 'सुरू असलेले ब्रॉडकास्ट',
+    hi: 'चालू ब्रॉडकास्ट',
+  },
+  fbCounts: {
+    en: 'Cars: {cars} · Drivers needed: {drivers}',
+    mr: 'गाड्या: {cars} · हवे असलेले चालक: {drivers}',
+    hi: 'गाड़ियाँ: {cars} · ज़रूरी ड्राइवर: {drivers}',
+  },
+  fbInterestedCount: {
+    en: 'Interested drivers: {count}',
+    mr: 'इच्छुक चालक: {count}',
+    hi: 'इच्छुक ड्राइवर: {count}',
+  },
+  fbDispatchToDriver: {
+    en: 'Dispatch to Driver',
+    mr: 'या चालकाला गाडी द्या',
+    hi: 'इस ड्राइवर को गाड़ी दें',
+  },
+  fbDispatched: {
+    en: 'Car assigned for these dates',
+    mr: 'या तारखांसाठी गाडी दिली आहे',
+    hi: 'इन तारीखों के लिए गाड़ी दी गई है',
+  },
+  fbCloseTitle: {
+    en: 'Close broadcast?',
+    mr: 'ब्रॉडकास्ट बंद करायचे?',
+    hi: 'ब्रॉडकास्ट बंद करें?',
+  },
+  fbCloseBody: {
+    en: 'Drivers will no longer see it. Bookings already made are not affected.',
+    mr: 'चालकांना ते दिसणार नाही. आधी केलेल्या बुकिंगवर परिणाम होणार नाही.',
+    hi: 'ड्राइवरों को यह नहीं दिखेगा। पहले की गई बुकिंग पर असर नहीं होगा।',
+  },
+  fbCloseBtn: {
+    en: 'Close Broadcast',
+    mr: 'ब्रॉडकास्ट बंद करा',
+    hi: 'ब्रॉडकास्ट बंद करें',
+  },
+  fbCloseFailed: {
+    en: 'Could not close the broadcast. Please try again.',
+    mr: 'ब्रॉडकास्ट बंद झाले नाही. पुन्हा प्रयत्न करा.',
+    hi: 'ब्रॉडकास्ट बंद नहीं हुआ। फिर कोशिश करें।',
+  },
+  fbDriverTitle: {
+    en: 'Fleet partner requirements',
+    mr: 'फ्लीट पार्टनरच्या गरजा',
+    hi: 'फ़्लीट पार्टनर की ज़रूरतें',
+  },
+  fbDriverSub: {
+    en: 'Travel companies looking for several drivers',
+    mr: 'अनेक चालक शोधणाऱ्या ट्रॅव्हल कंपन्या',
+    hi: 'कई ड्राइवर ढूँढ रही ट्रैवल कंपनियाँ',
+  },
+  fbExpressInterest: {
+    en: 'Express Interest',
+    mr: 'इच्छुक आहे असे कळवा',
+    hi: 'रुचि बताएँ',
+  },
+  fbInterestSent: {
+    en: 'Interest sent. The company can now book you.',
+    mr: 'तुमची इच्छा कळवली. कंपनी आता तुम्हाला बुक करू शकते.',
+    hi: 'आपकी रुचि भेज दी गई। कंपनी अब आपको बुक कर सकती है।',
+  },
+  fbWithdraw: {
+    en: 'Withdraw interest',
+    mr: 'इच्छा मागे घ्या',
+    hi: 'रुचि वापस लें',
+  },
+  fbInterestFailed: {
+    en: 'Could not update your interest. Please try again.',
+    mr: 'तुमची इच्छा अपडेट झाली नाही. पुन्हा प्रयत्न करा.',
+    hi: 'आपकी रुचि अपडेट नहीं हुई। फिर कोशिश करें।',
+  },
+  fpBadge: {
+    en: 'Fleet Partner',
+    mr: 'फ्लीट पार्टनर',
+    hi: 'फ़्लीट पार्टनर',
+  },
+  fpGpsDisclosure: {
+    en: 'When you share live location for this trip, {company} can also see it and forward it to the passenger.',
+    mr: 'या ट्रिपसाठी तुम्ही लाईव्ह लोकेशन शेअर केल्यावर {company} ते पाहू शकते आणि प्रवाशाला पाठवू शकते.',
+    hi: 'इस ट्रिप के लिए लाइव लोकेशन शेयर करने पर {company} भी उसे देख सकती है और यात्री को भेज सकती है।',
+  },
+  flPrevMonth: {
+    en: 'Previous month',
+    mr: 'मागील महिना',
+    hi: 'पिछला महीना',
+  },
+  flNextMonth: {
+    en: 'Next month',
+    mr: 'पुढील महिना',
+    hi: 'अगला महीना',
+  },
+  flTotalsTitle: {
+    en: 'Monthly totals',
+    mr: 'महिन्याची एकूण रक्कम',
+    hi: 'महीने का कुल',
+  },
+  flCompletedTrips: {
+    en: 'Completed trips',
+    mr: 'पूर्ण ट्रिप',
+    hi: 'पूरी ट्रिप',
+  },
+  flTotalAdvances: {
+    en: 'Total advances paid',
+    mr: 'एकूण दिलेली आगाऊ रक्कम',
+    hi: 'कुल दिया गया एडवांस',
+  },
+  flTotalFees: {
+    en: 'Total platform fees',
+    mr: 'एकूण प्लॅटफॉर्म शुल्क',
+    hi: 'कुल प्लेटफ़ॉर्म शुल्क',
+  },
+  flFeeSavings: {
+    en: 'Fee waiver savings',
+    mr: 'शुल्क माफीची बचत',
+    hi: 'शुल्क माफ़ी की बचत',
+  },
+  flTotalBalances: {
+    en: 'Total direct driver balances',
+    mr: 'चालकांना थेट दिलेली एकूण शिल्लक',
+    hi: 'ड्राइवरों को सीधे दिया कुल बैलेंस',
+  },
+  flTotalSpend: {
+    en: 'Total monthly spend',
+    mr: 'महिन्याचा एकूण खर्च',
+    hi: 'महीने का कुल खर्च',
+  },
+  flTripFare: {
+    en: 'Trip fare',
+    mr: 'ट्रिप भाडे',
+    hi: 'ट्रिप किराया',
+  },
+  flAdvancePaid: {
+    en: 'Advance paid',
+    mr: 'दिलेली आगाऊ रक्कम',
+    hi: 'दिया गया एडवांस',
+  },
+  flPlatformFee: {
+    en: 'Platform fee',
+    mr: 'प्लॅटफॉर्म शुल्क',
+    hi: 'प्लेटफ़ॉर्म शुल्क',
+  },
+  flFeeWaived: {
+    en: '{zero} (Waived)',
+    mr: '{zero} (माफ)',
+    hi: '{zero} (माफ़)',
+  },
+  flDriverBalance: {
+    en: 'Direct driver balance',
+    mr: 'चालकाला थेट शिल्लक',
+    hi: 'ड्राइवर को सीधा बैलेंस',
+  },
+  flEmpty: {
+    en: 'No completed trips in this month.',
+    mr: 'या महिन्यात पूर्ण ट्रिप नाहीत.',
+    hi: 'इस महीने कोई पूरी ट्रिप नहीं।',
+  },
+  tvProgress: {
+    en: '{count}/{target} trips this month. {remaining} more for {zero} Platform Fee.',
+    mr: 'या महिन्यात {count}/{target} ट्रिप. {zero} प्लॅटफॉर्म शुल्कासाठी आणखी {remaining}.',
+    hi: 'इस महीने {count}/{target} ट्रिप। {zero} प्लेटफ़ॉर्म शुल्क के लिए {remaining} और।',
+  },
+  tvPerkActive: {
+    en: 'Partner Perk Active: {zero} Platform Fee this month!',
+    mr: 'पार्टनर लाभ सुरू: या महिन्यात {zero} प्लॅटफॉर्म शुल्क!',
+    hi: 'पार्टनर लाभ चालू: इस महीने {zero} प्लेटफ़ॉर्म शुल्क!',
+  },
+  tvRewardRow: {
+    en: 'Fleet Partner Perk: {fee} Platform Fee Waived (You pay {advance} Driver Advance only)',
+    mr: 'फ्लीट पार्टनर लाभ: {fee} प्लॅटफॉर्म शुल्क माफ (तुम्ही फक्त {advance} चालक आगाऊ रक्कम भरता)',
+    hi: 'फ़्लीट पार्टनर लाभ: {fee} प्लेटफ़ॉर्म शुल्क माफ़ (आप केवल {advance} ड्राइवर एडवांस देते हैं)',
+  },
 };
 
 export type TranslationKey = keyof typeof translations & string;

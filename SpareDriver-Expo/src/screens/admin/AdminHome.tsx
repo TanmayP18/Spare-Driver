@@ -12,12 +12,14 @@ import {
   LogOut,
   Activity,
   BarChart3,
+  Building2,
   Car,
   LucideIcon,
 } from 'lucide-react-native';
 import { theme } from '../../theme';
 import { AdminService } from '../../services/adminService';
 import { CustomerVerificationService } from '../../services/customerVerificationService';
+import { TravelCompanyService } from '../../services/travelCompanyService';
 import { useLiveRateCard } from '../../hooks/useLiveRateCard';
 import { AdminStats } from '../../types';
 import { AppCard } from '../../components/AppCard';
@@ -34,6 +36,7 @@ import { formatCurrency } from '../../utils/pricingUtils';
 export const AdminHome = ({ navigation }: any) => {
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [ownerDocsPending, setOwnerDocsPending] = useState(0);
+  const [companiesPending, setCompaniesPending] = useState(0);
   const rateCard = useLiveRateCard();
   const [refreshing, setRefreshing] = useState(false);
 
@@ -45,6 +48,9 @@ export const AdminHome = ({ navigation }: any) => {
     CustomerVerificationService.getPendingCount()
       .then(setOwnerDocsPending)
       .catch((e) => console.warn('Owner verification count not loaded:', e));
+    TravelCompanyService.getPendingVerificationCount()
+      .then(setCompaniesPending)
+      .catch((e) => console.warn('Travel company count not loaded:', e));
     try {
       setStats(await AdminService.getStatistics());
     } catch (e) {
@@ -122,6 +128,14 @@ export const AdminHome = ({ navigation }: any) => {
       tone: 'success',
       route: 'CustomerVerifications',
       note: ownerDocsPending > 0 ? t('covPendingCount', { count: ownerDocsPending }) : undefined,
+    },
+    {
+      key: 'companies',
+      title: t('tcaTitle'),
+      icon: Building2,
+      tone: 'primary',
+      route: 'TravelCompanyVerifications',
+      note: companiesPending > 0 ? t('covPendingCount', { count: companiesPending }) : undefined,
     },
     { key: 'reports', title: t('reviewReports'), icon: Flag, tone: 'danger', route: 'ReportsList' },
     { key: 'users', title: t('manageUsers'), icon: Users, tone: 'info', route: 'UserManagement' },

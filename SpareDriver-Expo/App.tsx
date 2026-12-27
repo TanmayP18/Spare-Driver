@@ -16,6 +16,7 @@ import {
 } from './src/services/authService';
 import { CustomerNavigator } from './src/navigation/CustomerNavigator';
 import { DriverNavigator } from './src/navigation/DriverNavigator';
+import { TravelCompanyNavigator } from './src/navigation/TravelCompanyNavigator';
 import { AdminNavigator } from './src/navigation/AdminNavigator';
 import { LanguageProvider, useLanguage } from './src/context/LanguageContext';
 import { ThemeProvider, useAppTheme } from './src/context/ThemeContext';
@@ -215,6 +216,8 @@ function MainNavigation(): React.JSX.Element {
           <RootStack.Screen name="CustomerApp" component={CustomerNavigator} />
         ) : role === 'driver' ? (
           <RootStack.Screen name="DriverApp" component={DriverNavigator} />
+        ) : role === 'travel_company' ? (
+          <RootStack.Screen name="TravelCompanyApp" component={TravelCompanyNavigator} />
         ) : role === 'admin' ? (
           <RootStack.Screen name="AdminApp" component={AdminNavigator} />
         ) : null}

@@ -32,17 +32,23 @@ service cloud.firestore {
               // verification metadata (SRS FR-M10-07): written by the submission path or by admins
               'verificationSubmittedAt', 'verificationConsentAt', 'verificationProvider',
               'verificationMethod', 'verificationReference', 'verifiedAt', 'verificationReviewedAt',
-              'verificationReviewedBy', 'verificationRejectionReason'].concat(adminOnlyUserFields());
+              'verificationReviewedBy', 'verificationRejectionReason']
+              .concat(adminOnlyUserFields()).concat(travelCompanyLockedFields());
     }
     // V2.5: trust decisions only Admin may record. Never allowed on signup or self-update.
     function adminOnlyUserFields() {
       return ['outstationFastTrackApproved', 'outstationFastTrackAt', 'outstationFastTrackBy',
               'customerOwnerVerified'];
     }
+    // V2.5: Admin decides whether a travel company is verified and under which business name.
+    function travelCompanyLockedFields() {
+      return ['travelCompanyVerified', 'companyName'];
+    }
 
     function validNewUser(userId) {
       let d = request.resource.data;
-      return d.role in ['customer', 'driver']
+      return validNewTravelCompanyFields(d)
+        && d.role in ['customer', 'driver', 'travel_company']
         && d.get('id', userId) == userId
         && d.get('status', 'active') == 'active'
         && d.get('verificationStatus', 'unverified') in ['unverified', 'pending']
@@ -52,6 +58,21 @@ service cloud.firestore {
         && d.get('level', 1) == 1
         && !d.keys().hasAny(adminOnlyUserFields())
         && !d.keys().hasAny(['emergencyContact', 'savedCars', 'defaultPickupArea']);
+    }
+
+    // A travel company always starts unverified and pending; other roles carry no company fields.
+    function validNewTravelCompanyFields(d) {
+      return d.get('role', '') == 'travel_company'
+        ? (d.get('travelCompanyVerified', false) == false
+            && d.get('verificationStatus', '') == 'pending'
+            && validCompanyDetails(d))
+        : !d.keys().hasAny(travelCompanyLockedFields());
+    }
+    function validCompanyDetails(d) {
+      return d.companyName is string && d.companyName.size() > 0 && d.companyName.size() <= 80
+        && d.contactPersonName is string && d.contactPersonName.size() > 0 && d.contactPersonName.size() <= 80
+        && d.cityArea is string && d.cityArea.size() > 0 && d.cityArea.size() <= 80
+        && d.fleetSize is int && d.fleetSize >= 1 && d.fleetSize <= 9999;
     }
 
     function verificationDocPath(uid, type) {
@@ -147,6 +168,8 @@ service cloud.firestore {
         (me() == userId
           && request.resource.data.role == resource.data.role
           && !changed().hasAny(privilegedUserFields())
+          // The display name of a travel company is the business name Admin reviewed.
+          && (resource.data.role != 'travel_company' || !changed().hasAny(['name']))
           && !changed().hasAny(['endorsedBadges', 'nonSmokerAdminClearedAt'])
           && validDriverRateCardUpdate()
           && legacyEmergencyContactOnlyCleared()
@@ -184,6 +207,11 @@ service cloud.firestore {
         allow create, update: if signedIn() && (me() == userId || isAdmin())
           && (docId != 'garage' || validPrivateGarage());
       }
+
+      // V2.5: Travel Company Fleet Garage. Number plates stay private to the company and Admin.
+      match /fleet_vehicles/{vehicleId} {
+        allow read, write: if signedIn() && (me() == userId || isAdmin());
+      }
     }
 
     // ---------- customer owner verification (V2.5 Level 2 badge) ----------
@@ -207,6 +235,92 @@ service cloud.firestore {
                         && validOwnerVerificationSubmission(userId))
                     || isAdmin();
       allow delete: if isAdmin();
+    }
+
+    // ---------- travel company verification (V2.5 fleet partner role) ----------
+    // One business document photo, never Aadhaar. Private to the company and Admin.
+    function validTravelCompanySubmission(userId) {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['uid', 'companyName', 'contactPersonName', 'phone', 'cityArea', 'fleetSize',
+                               'docType', 'photoUri', 'status', 'submittedAt'])
+        && d.uid == userId
+        && d.status == 'pending'
+        && d.docType in ['visiting_card', 'shop_act_gumasta', 'gst_certificate']
+        && d.photoUri is string && d.photoUri.size() <= 136600 && d.photoUri[0:11] == 'data:image/'
+        && d.phone is string && d.phone.size() <= 20
+        && d.submittedAt is string
+        && validCompanyDetails(d)
+        // getAfter: registration writes the profile and this record in one batch.
+        && getAfter(userPath(userId)).data.role == 'travel_company';
+    }
+    match /travel_company_verifications/{userId} {
+      allow get: if signedIn() && (me() == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if signedIn() && me() == userId && validTravelCompanySubmission(userId);
+      allow update: if (signedIn() && me() == userId && resource.data.status != 'approved'
+                        && validTravelCompanySubmission(userId))
+                    || isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // ---------- fleet broadcasts (V2.5 multi-car convoy requirements) ----------
+    function myRole() { return get(userPath(me())).data.get('role', ''); }
+    function isVerifiedTravelCompany() {
+      return myRole() == 'travel_company'
+        && get(userPath(me())).data.get('travelCompanyVerified', false) == true;
+    }
+    function validBroadcast(d) {
+      return d.keys().hasOnly(['companyId', 'companyName', 'title', 'driversNeeded', 'carCount', 'startDate', 'endDate',
+                               'pickupArea', 'dropArea', 'tripType', 'notes', 'audience', 'targetDriverIds',
+                               'interestedDriverIds', 'status', 'createdAt', 'updatedAt'])
+        && d.companyId == me()
+        && d.companyName == get(userPath(me())).data.companyName
+        && d.title is string && d.title.size() > 0 && d.title.size() <= 80
+        && d.driversNeeded is int && d.driversNeeded >= 1 && d.driversNeeded <= 20
+        && d.carCount is int && d.carCount >= 1 && d.carCount <= 20
+        && d.startDate is string && d.startDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && d.endDate is string && d.endDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && d.endDate >= d.startDate
+        && d.pickupArea is string && d.pickupArea.size() > 0 && d.pickupArea.size() <= 120
+        && d.dropArea is string && d.dropArea.size() > 0 && d.dropArea.size() <= 120
+        && d.tripType in ['local', 'outstation']
+        && d.notes is string && d.notes.size() <= 300
+        && d.audience in ['preferred', 'outstation_pool']
+        && d.targetDriverIds is list && d.targetDriverIds.size() <= 25
+        && d.status in ['open', 'closed']
+        && d.createdAt is string && d.updatedAt is string;
+    }
+    // A driver may add or remove only their own uid, exactly once.
+    function togglesOwnInterest() {
+      let before = resource.data.interestedDriverIds;
+      let after = request.resource.data.interestedDriverIds;
+      return changed().hasOnly(['interestedDriverIds'])
+        && after is list
+        && ((!(me() in before) && after == before.concat([me()]))
+            || (me() in before && after == before.removeAll([me()])));
+    }
+    match /fleet_broadcasts/{broadcastId} {
+      allow read: if signedIn() && (
+        resource.data.companyId == me()
+        || (resource.data.status == 'open' && myRole() == 'driver')
+        || isAdmin()
+      );
+      allow create: if signedIn() && isVerifiedTravelCompany()
+        && validBroadcast(request.resource.data)
+        && request.resource.data.status == 'open'
+        && request.resource.data.interestedDriverIds == [];
+      allow update: if signedIn() && (
+        (resource.data.companyId == me()
+          && isVerifiedTravelCompany()
+          && !changed().hasAny(['companyId', 'companyName', 'interestedDriverIds', 'createdAt'])
+          && validBroadcast(request.resource.data))
+        || (myRole() == 'driver'
+          && resource.data.status == 'open'
+          && (resource.data.audience != 'preferred' || me() in resource.data.targetDriverIds)
+          && togglesOwnInterest())
+        || isAdmin()
+      );
+      allow delete: if signedIn() && (resource.data.companyId == me() || isAdmin());
     }
 
     // ---------- trip credits (V2.5 public proof of completed trips) ----------
@@ -341,6 +455,7 @@ service cloud.firestore {
         && get(userPath(b.driverId)).data.get('status', 'active') == 'active'
         && b.status == 'requested'
         && !b.keys().hasAny(tripSafetyFields())
+        && validTravelCompanyBooking(b)
         && validLoyaltyWaiver(b)
         && !('agreedPrice' in b)
         && !('agreedDriverWage' in b)
@@ -397,6 +512,18 @@ service cloud.firestore {
         && (!('dropoffOtp' in b) || (b.dropoffOtp is string && b.dropoffOtp.matches('^[0-9]{4}$')));
     }
 
+    // V2.5: a travel company books only as a verified company, under its reviewed name, and for a car
+    // in its own Fleet Garage. No other role may use these fields.
+    function validTravelCompanyBooking(b) {
+      return myRole() == 'travel_company'
+        ? (b.get('isTravelCompanyBooking', false) == true
+            && isVerifiedTravelCompany()
+            && b.companyName == get(userPath(me())).data.companyName
+            && b.fleetVehicleId is string && b.fleetVehicleId.size() > 0 && b.fleetVehicleId.size() <= 128
+            && exists(/databases/$(database)/documents/users/$(me())/fleet_vehicles/$(b.fleetVehicleId)))
+        : !b.keys().hasAny(['isTravelCompanyBooking', 'companyName', 'fleetVehicleId']);
+    }
+
     // V2.5 deposit: up to 200 driver advance plus a flat 10 platform fee. The fee is 0 only on a
     // booking created with the loyalty waiver; the driver's advance never changes because of it.
     function validDepositSplit(before, after) {
@@ -410,7 +537,8 @@ service cloud.firestore {
     function validLoyaltyWaiver(b) {
       return b.get('platformFeeWaived', false) is bool
         && (b.get('platformFeeWaived', false) == true
-            ? b.get('loyaltyWaiverReason', '') == 'fifth_trip_milestone'
+            ? b.get('loyaltyWaiverReason', '') == (b.get('isTravelCompanyBooking', false) == true
+                ? 'travel_partner_monthly_volume' : 'fifth_trip_milestone')
             : !('loyaltyWaiverReason' in b))
         && (!b.keys().hasAny(['platformFeeAmount', 'driverSettlementAmount', 'confirmationDepositAmount'])
             || validDepositSplit(b, b));
@@ -775,7 +903,8 @@ service cloud.firestore {
         // Each branch in this group already requires one of these statuses. Checking first keeps
         // active-trip updates under Firestore's limit of 1000 evaluated expressions per request.
         (resource.data.status in ['requested', 'negotiating', 'awaiting_confirmation_payment']
-          && !changed().hasAny(tripSafetyFields().concat(['carRegistrationNumber', 'platformFeeWaived', 'loyaltyWaiverReason'])) && (
+          && !changed().hasAny(tripSafetyFields().concat(['carRegistrationNumber', 'platformFeeWaived', 'loyaltyWaiverReason',
+                'isTravelCompanyBooking', 'companyName', 'fleetVehicleId'])) && (
           driverAcceptsStandard()
           || partyAcceptsOffer()
           || partyRejectsOffer()
@@ -807,6 +936,21 @@ service cloud.firestore {
           && me() == get(bookingPath(bookingId)).data.customerId
           && get(bookingPath(bookingId)).data.status in ['requested', 'negotiating'];
         allow delete: if false;
+      }
+
+      // V2.5: the driver's active live-share link for a fleet booking. Written by the driver only while
+      // they share, so the travel company can open the car's map; removed when sharing stops.
+      match /live_share/driver {
+        allow read: if signedIn() && (isParticipant(get(bookingPath(bookingId)).data) || isAdmin());
+        allow create, update: if signedIn()
+          && get(bookingPath(bookingId)).data.driverId == me()
+          && get(bookingPath(bookingId)).data.get('isTravelCompanyBooking', false) == true
+          && get(bookingPath(bookingId)).data.status in ['accepted', 'in_progress']
+          && request.resource.data.keys().hasOnly(['ownerUid', 'token', 'updatedAt'])
+          && request.resource.data.ownerUid == me()
+          && request.resource.data.token is string && request.resource.data.token.matches('^[A-Za-z0-9]{32}$')
+          && request.resource.data.updatedAt is string;
+        allow delete: if signedIn() && (get(bookingPath(bookingId)).data.driverId == me() || isAdmin());
       }
 
       // Booking messages (chat & negotiation history).
@@ -1018,7 +1162,7 @@ service cloud.firestore {
         && phone.matches('^[6-9][0-9]{9}$')
         && !exists(/databases/$(database)/documents/phone_registry/$(phone))
         && request.resource.data.keys().hasOnly(['role', 'createdAt'])
-        && request.resource.data.role in ['driver', 'customer']
+        && request.resource.data.role in ['driver', 'customer', 'travel_company']
         && request.resource.data.createdAt is string;
       allow update, delete: if false;
     }

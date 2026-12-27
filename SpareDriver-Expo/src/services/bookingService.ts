@@ -4,6 +4,7 @@ import { NotificationService } from './notificationService';
 import { ReportService } from './reportService';
 import { OutstationGateService } from './outstationGateService';
 import { TripCreditService } from './tripCreditService';
+import { TravelCompanyService } from './travelCompanyService';
 import { 
   getFirestore, 
   collection, 
@@ -63,6 +64,11 @@ import { bookingLocationFields, privateTripDocument } from '../utils/locationUti
 import { FEATURES } from '../config/features';
 import { CustomerTripStats, isActiveBooking, isBookingExpired, summarizeCustomerTrips } from '../utils/bookingLifecycleUtils';
 import { LOYALTY_WAIVER_REASON, evaluateCustomerLoyalty } from '../utils/retentionAndLoyaltyUtils';
+import {
+  TRAVEL_VOLUME_WAIVER_REASON,
+  evaluateTravelVolumeWaiver,
+  hasOverlappingFleetVehicleBooking,
+} from '../utils/travelCompanyUtils';
 import { summarizeDriverTripActivity } from '../utils/reputationEngine';
 import { canEndTripToday, canStartTripToday } from '../utils/tripDateGateUtils';
 import {
@@ -392,9 +398,13 @@ export const BookingService = {
       });
 
       // 2. Check for idempotency and duplicate requests
+      const isFleetBooking = request.isTravelCompanyBooking === true;
       let mine: Booking[] = [];
       try {
-        mine = await BookingService.getOwnBookingsFromServer(customerId);
+        // A fleet booking must not go ahead unchecked, so its read throws on failure.
+        mine = isFleetBooking
+          ? await TravelCompanyService.getCompanyBookings(customerId)
+          : await BookingService.getOwnBookingsFromServer(customerId);
         const alreadySaved = mine.find(b => b.id === bookingRef.id);
         if (alreadySaved) return alreadySaved;
         const duplicate = findDuplicateRequest({ ...request, customerId, id: bookingRef.id }, mine);
@@ -404,16 +414,25 @@ export const BookingService = {
             { existingBookingId: duplicate.id }
           );
         }
+        // Different cars may run on the same dates; one car cannot be on two trips.
+        if (
+          request.fleetVehicleId &&
+          hasOverlappingFleetVehicleBooking(mine, request.fleetVehicleId, interval.startDate, interval.endDate)
+        ) {
+          throw new BookingRuleError('fleet_vehicle_busy', 'This car already has a trip on these dates.');
+        }
       } catch (dupErr) {
-        if (dupErr instanceof BookingRuleError) throw dupErr;
+        if (dupErr instanceof BookingRuleError || isFleetBooking) throw dupErr;
       }
 
       // Loyalty: the count is taken again here because the reviewed one may be out of date. An
       // empty list means the read failed, since a waived customer has completed trips.
-      const earnsWaiver = evaluateCustomerLoyalty(
-        summarizeCustomerTrips(mine.map((b) => healBookingStatus({ ...b }))).completed
-      ).isNextTripFeeWaived;
-      const platformFeeWaived = mine.length > 0 ? earnsWaiver : request.platformFeeWaived === true;
+      // Travel companies earn the monthly volume waiver instead of the 5th-trip one.
+      const healed = mine.map((b) => healBookingStatus({ ...b }));
+      const earnsWaiver = isFleetBooking
+        ? evaluateTravelVolumeWaiver(healed, customerId).feeWaived
+        : evaluateCustomerLoyalty(summarizeCustomerTrips(healed).completed).isNextTripFeeWaived;
+      const platformFeeWaived = mine.length > 0 || isFleetBooking ? earnsWaiver : request.platformFeeWaived === true;
       if (request.platformFeeWaived === true && !platformFeeWaived) {
         throw new BookingRuleError(
           'loyalty_changed',
@@ -472,7 +491,11 @@ export const BookingService = {
         indicativePrice: price,
         estimatedRate: price,
         platformFeeWaived: platformFeeWaived ? true : undefined,
-        loyaltyWaiverReason: platformFeeWaived ? LOYALTY_WAIVER_REASON : undefined,
+        loyaltyWaiverReason: !platformFeeWaived
+          ? undefined
+          : isFleetBooking
+          ? TRAVEL_VOLUME_WAIVER_REASON
+          : LOYALTY_WAIVER_REASON,
         replacementAttemptCount: bookingData.isReplacement ? (bookingData.replacementAttemptCount || 0) : 0,
         startDate: request.startDate || interval.startDate,
         endDate: request.endDate || interval.endDate,
@@ -1641,6 +1664,12 @@ export const BookingService = {
       const quoteRes = calculateTripExtensionQuote(b, payload.newEndDate, payload.extraBonusAmount ?? 0);
       if (!quoteRes.ok) {
         throw new BookingRuleError(`extension_${quoteRes.error}`, `Cannot extend trip: ${quoteRes.error}`);
+      }
+      if (b.fleetVehicleId) {
+        const others = (await TravelCompanyService.getCompanyBookings(uid)).filter((o) => o.id !== b.id);
+        if (hasOverlappingFleetVehicleBooking(others, b.fleetVehicleId, b.startDate || b.date, payload.newEndDate)) {
+          throw new BookingRuleError('fleet_vehicle_busy', 'This car already has a trip on these dates.');
+        }
       }
 
       const nowIso = new Date().toISOString();

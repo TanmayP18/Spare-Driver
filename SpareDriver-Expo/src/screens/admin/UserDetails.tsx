@@ -101,7 +101,7 @@ export const UserDetails = ({ route, navigation }: any) => {
                 {user.name}
               </Text>
               <View style={styles.pillRow}>
-                <AdminPill label={user.role.toUpperCase()} tone={isDriver ? 'success' : 'info'} />
+                <AdminPill label={user.role.replace('_', ' ').toUpperCase()} tone={isDriver ? 'success' : 'info'} />
                 <AdminPill
                   label={isActive ? t('a7_active') : t('a7_suspended')}
                   tone={isActive ? 'success' : 'danger'}

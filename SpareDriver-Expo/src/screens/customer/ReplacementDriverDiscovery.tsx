@@ -14,6 +14,7 @@ import { DriverSummary, PrivateTripDetails, TripLocation } from '../../types';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { manualLocation } from '../../utils/locationUtils';
+import { pickFleetBookingFields } from '../../utils/retentionAndLoyaltyUtils';
 import { resolveBookingDepositBreakdown } from '../../utils/pricingUtils';
 import { MAX_REPLACEMENT_ATTEMPTS } from '../../utils/bookingStateMachine';
 
@@ -210,6 +211,10 @@ export const ReplacementDriverDiscovery = ({ route, navigation }: any) => {
                           originalBooking.destination
                         )
                       : undefined),
+                  ...pickFleetBookingFields(originalBooking),
+                  ...(originalBooking.isTravelCompanyBooking
+                    ? { bookingMode: originalBooking.bookingMode, guardianDetails: originalBooking.guardianDetails }
+                    : {}),
                   isReplacement: true,
                   originalBookingId: originalBooking.id,
                   replacementAttemptCount: attemptCount,

@@ -7,7 +7,7 @@ import {
   GoogleAuthProvider,
   signInWithCredential,
 } from '@react-native-firebase/auth';
-import { getFirestore, doc, getDoc, setDoc } from '@react-native-firebase/firestore';
+import { getFirestore, doc, getDoc, setDoc, writeBatch } from '@react-native-firebase/firestore';
 import {
   GoogleSignin,
   isErrorWithCode,
@@ -15,6 +15,8 @@ import {
   statusCodes,
 } from '@react-native-google-signin/google-signin';
 import { normalizeResetEmail } from '../utils/forgotPasswordUtils';
+import { BusinessDocType, TravelCompanyVerificationDoc } from '../utils/travelCompanyUtils';
+import { RegistrationRole } from '../types';
 
 /** Normalises an Indian mobile number to 10 digits (`^[6-9]\d{9}$`) without native imports. */
 export function normalizeIndianPhone(raw: string | null | undefined): string | null {
@@ -27,28 +29,28 @@ export function normalizeIndianPhone(raw: string | null | undefined): string | n
 
 /** Privacy-safe non-PII record stored under `phone_registry/{normalizedPhone}`. */
 export interface PhoneRegistryRecord {
-  role: 'customer' | 'driver';
+  role: RegistrationRole;
   createdAt: string;
 }
 
 /** Pure check: blocks any new signup when a normalized phone already holds a role. */
 export function checkPhoneRegistryConflict(
   existingRole: unknown,
-  _requestedRole: 'customer' | 'driver'
-): { blocked: boolean; existingRole?: 'customer' | 'driver' } {
-  if (existingRole === 'customer' || existingRole === 'driver') {
+  _requestedRole: RegistrationRole
+): { blocked: boolean; existingRole?: RegistrationRole } {
+  if (existingRole === 'customer' || existingRole === 'driver' || existingRole === 'travel_company') {
     return { blocked: true, existingRole };
   }
   return { blocked: false };
 }
 
-function createPhoneRegisteredError(existingRole: 'customer' | 'driver'): Error & {
+function createPhoneRegisteredError(existingRole: RegistrationRole): Error & {
   code: string;
-  existingRole: 'customer' | 'driver';
+  existingRole: RegistrationRole;
 } {
   const err = new Error(
-    `This mobile number is already registered as a ${existingRole}. Each mobile number can only hold one role.`
-  ) as Error & { code: string; existingRole: 'customer' | 'driver' };
+    `This mobile number is already registered as a ${existingRole.replace('_', ' ')}. Each mobile number can only hold one role.`
+  ) as Error & { code: string; existingRole: RegistrationRole };
   err.code = 'auth/phone-already-registered';
   err.existingRole = existingRole;
   return err;
@@ -125,12 +127,31 @@ export function resolveAuthProfileSnapshot(params: {
   };
 }
 
+export interface TravelCompanyRegistration {
+  companyName: string;
+  contactPersonName: string;
+  cityArea: string;
+  fleetSize: number;
+  docType: BusinessDocType;
+  docPhotoUri: string;
+}
+
+export interface RegistrationProfileData {
+  fullName: string;
+  phone: string;
+  experience?: number;
+  basicRate?: number;
+  phoneVerified?: boolean;
+  /** Required when the role is `travel_company`. */
+  company?: TravelCompanyRegistration;
+}
+
 /** Builds a users/{uid} document payload compliant with Firestore validNewUser() rules. */
 export function buildUserProfilePayload(
   uid: string,
   email: string,
-  role: 'customer' | 'driver',
-  data: { fullName: string; phone: string; experience?: number; basicRate?: number; phoneVerified?: boolean }
+  role: RegistrationRole,
+  data: RegistrationProfileData
 ): Record<string, any> {
   const baseDoc: Record<string, any> = {
     id: uid,
@@ -159,7 +180,67 @@ export function buildUserProfilePayload(
       verificationStatus: 'unverified',
     };
   }
+  if (role === 'travel_company') {
+    if (!data.company) throw new Error('Company details are required.');
+    const { companyName, contactPersonName, cityArea, fleetSize } = data.company;
+    return {
+      ...baseDoc,
+      // Shared screens show `name`, so a company appears under its business name.
+      name: companyName.trim(),
+      companyName: companyName.trim(),
+      contactPersonName: contactPersonName.trim(),
+      cityArea: cityArea.trim(),
+      fleetSize,
+      travelCompanyVerified: false,
+      verificationStatus: 'pending',
+    };
+  }
   return baseDoc;
+}
+
+/** Builds the private travel_company_verifications/{uid} record that Admin reviews. */
+export function buildTravelCompanyVerification(
+  uid: string,
+  phone: string,
+  company: TravelCompanyRegistration
+): TravelCompanyVerificationDoc {
+  return {
+    uid,
+    companyName: company.companyName.trim(),
+    contactPersonName: company.contactPersonName.trim(),
+    phone,
+    cityArea: company.cityArea.trim(),
+    fleetSize: company.fleetSize,
+    docType: company.docType,
+    photoUri: company.docPhotoUri,
+    status: 'pending',
+    submittedAt: new Date().toISOString(),
+  };
+}
+
+/** Profile, phone lock and business document are saved together, or not at all. */
+async function saveTravelCompanyAccount(
+  uid: string,
+  email: string,
+  normalizedPhone: string | null,
+  data: RegistrationProfileData
+): Promise<void> {
+  if (!data.company) throw new Error('Company details are required.');
+  const db = getFirestore();
+  const batch = writeBatch(db);
+  batch.set(doc(db, 'users', uid), buildUserProfilePayload(uid, email, 'travel_company', data));
+  batch.set(
+    doc(db, 'travel_company_verifications', uid),
+    buildTravelCompanyVerification(uid, data.phone, data.company)
+  );
+  if (normalizedPhone) {
+    const registryPayload: PhoneRegistryRecord = {
+      role: 'travel_company',
+      createdAt: new Date().toISOString(),
+    };
+    batch.set(doc(db, 'phone_registry', normalizedPhone), registryPayload);
+  }
+  await batch.commit();
 }
 
 /** Maps Firebase Auth & Firestore profile write errors into localized translation keys. */
@@ -271,7 +352,7 @@ export const AuthService = {
    */
   checkPhoneRegistered: async (
     rawPhone: string
-  ): Promise<{ registered: boolean; role?: 'customer' | 'driver'; normalizedPhone: string | null }> => {
+  ): Promise<{ registered: boolean; role?: RegistrationRole; normalizedPhone: string | null }> => {
     const normalizedPhone = normalizeIndianPhone(rawPhone);
     if (!normalizedPhone) return { registered: false, normalizedPhone: null };
     const db = getFirestore();
@@ -364,6 +445,38 @@ export const AuthService = {
     }
   },
 
+  registerTravelCompany: async (
+    data: RegistrationProfileData & { email: string; password: string }
+  ): Promise<void> => {
+    const auth = getAuth();
+    const cleanEmail = data.email.trim().toLowerCase();
+    const normalizedPhone = normalizeIndianPhone(data.phone);
+    if (normalizedPhone) {
+      const check = await AuthService.checkPhoneRegistered(normalizedPhone);
+      if (check.registered && check.role) {
+        throw createPhoneRegisteredError(check.role);
+      }
+    }
+    emailSignupInFlight = true;
+    let createdUser: any = null;
+    try {
+      const creds = await createUserWithEmailAndPassword(auth, cleanEmail, data.password);
+      createdUser = creds.user;
+      await saveTravelCompanyAccount(creds.user.uid, cleanEmail, normalizedPhone, data);
+    } catch (e) {
+      if (createdUser) {
+        try {
+          await createdUser.delete();
+        } catch {
+          await signOut(auth).catch(() => {});
+        }
+      }
+      throw e;
+    } finally {
+      emailSignupInFlight = false;
+    }
+  },
+
   signInWithGoogle: async (): Promise<GoogleSignInResult> => {
     configureGoogleSignIn();
     await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
@@ -410,8 +523,8 @@ export const AuthService = {
   },
 
   completeGoogleRegistration: async (
-    role: 'customer' | 'driver',
-    data: { fullName: string; phone: string; experience?: number; basicRate?: number; phoneVerified?: boolean }
+    role: RegistrationRole,
+    data: RegistrationProfileData
   ): Promise<void> => {
     const auth = getAuth();
     const currentUser = auth.currentUser;
@@ -425,6 +538,11 @@ export const AuthService = {
       if (check.registered && check.role) {
         throw createPhoneRegisteredError(check.role);
       }
+    }
+
+    if (role === 'travel_company') {
+      await saveTravelCompanyAccount(currentUser.uid, currentUser.email || '', normalizedPhone, data);
+      return;
     }
 
     const db = getFirestore();

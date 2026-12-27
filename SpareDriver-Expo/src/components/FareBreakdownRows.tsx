@@ -260,6 +260,8 @@ export interface UpfrontPaymentBreakdownProps {
   balanceToDriver: number;
   /** The platform fee was waived as the every-5th-trip loyalty reward. */
   loyaltyFeeWaived?: boolean;
+  /** The waiver is a travel company's monthly volume perk, not the 5th-trip reward. */
+  isVolumeWaiver?: boolean;
 }
 
 /**
@@ -275,6 +277,7 @@ export const UpfrontPaymentBreakdown: React.FC<UpfrontPaymentBreakdownProps> = (
   totalDeposit,
   balanceToDriver,
   loyaltyFeeWaived = false,
+  isVolumeWaiver = false,
 }) => {
   const { colors } = useAppTheme();
   const isCustomer = audience === 'customer';
@@ -334,7 +337,7 @@ export const UpfrontPaymentBreakdown: React.FC<UpfrontPaymentBreakdownProps> = (
         <View style={[styles.rewardRow, { backgroundColor: colors.success }]} testID="loyalty-reward-row">
           <Gift size={18} color={colors.textOnSuccess} />
           <Text style={[styles.rewardText, { color: colors.textOnSuccess }]}>
-            {t('loyaltyRewardRow', { fee: formatCurrency(PLATFORM_FEE), advance: formatCurrency(driverSettlementAdvance) })}
+            {t(isVolumeWaiver ? 'tvRewardRow' : 'loyaltyRewardRow', { fee: formatCurrency(PLATFORM_FEE), advance: formatCurrency(driverSettlementAdvance) })}
           </Text>
         </View>
       ) : null}

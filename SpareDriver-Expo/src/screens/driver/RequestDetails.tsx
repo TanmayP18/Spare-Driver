@@ -40,6 +40,7 @@ import { formatIsoToDisplay } from '../../utils/scheduleUtils';
 import { TwoWayReviewService } from '../../services/twoWayReviewService';
 import { CustomerReputationBadge } from '../../components/CustomerReputationBadge';
 import { CustomerTrustBadges } from '../../components/CustomerTrustBadges';
+import { FleetPartnerBadge } from '../../components/fleet/FleetPartnerBadge';
 import { OUTSTATION_UNLOCK_REQUIRED } from '../../services/outstationGateService';
 import { CustomerReputationSummary } from '../../types';
 import { buildPickupNavigationUrl, canViewExactTripLocation, manualLocation } from '../../utils/locationUtils';
@@ -331,6 +332,7 @@ export const RequestDetails = ({ route, navigation }: any) => {
             </View>
             <StatusBadge status={booking.status} booking={booking} size="sm" />
           </View>
+          <FleetPartnerBadge booking={booking} />
           <CustomerTrustBadges customer={booking.customerSummary} reputation={customerRep} />
 
           {isExpired ? (

@@ -9,6 +9,8 @@ import { DriverService } from '../../services/driverService';
 import { canDriverAcceptBookingMode } from '../../utils/bookingModeUtils';
 import { CustomerReputationBadge } from '../../components/CustomerReputationBadge';
 import { CustomerTrustBadges } from '../../components/CustomerTrustBadges';
+import { FleetPartnerBadge } from '../../components/fleet/FleetPartnerBadge';
+import { FleetBroadcastFeed } from '../../components/fleet/FleetBroadcastFeed';
 import { OutstationGateService } from '../../services/outstationGateService';
 import { isOutstationBookingType } from '../../utils/outstationGateUtils';
 import { Booking, CustomerReputationSummary } from '../../types';
@@ -31,6 +33,7 @@ export const BookingRequests = ({ navigation }: any) => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [filterTab, setFilterTab] = useState<FilterTab>('all');
+  const [broadcastAccess, setBroadcastAccess] = useState({ driverId: '', isVerified: false, outstationCleared: false });
   const [avoidedCustomerIds, setAvoidedCustomerIds] = useState<Set<string>>(new Set());
   const [customerReps, setCustomerReps] = useState<Record<string, CustomerReputationSummary>>({});
 
@@ -49,6 +52,11 @@ export const BookingRequests = ({ navigation }: any) => {
       ]);
       setAvoidedCustomerIds(avoided);
       const gate = drv ? await OutstationGateService.getFromBookings(drv).catch(() => null) : null;
+      setBroadcastAccess({
+        driverId: uid,
+        isVerified: drv?.verificationStatus === 'verified',
+        outstationCleared: gate?.unlocked === true,
+      });
       // Silently omit requests from avoided customers, unverified Car Drop requests, and Outstation
       // requests the driver has not unlocked.
       const visible = reqs.filter(
@@ -172,6 +180,7 @@ export const BookingRequests = ({ navigation }: any) => {
           </View>
         </View>
 
+        <FleetPartnerBadge booking={item} />
         <CustomerTrustBadges customer={item.customerSummary} reputation={customerReps[item.customerId]} />
 
         {/* MASKED ROUTE */}
@@ -275,6 +284,7 @@ export const BookingRequests = ({ navigation }: any) => {
             />
           }
           ListHeaderComponent={
+            <>
             <AppCard
               variant="tinted"
               padding="md"
@@ -290,6 +300,8 @@ export const BookingRequests = ({ navigation }: any) => {
                 <ChevronRight size={18} color={colors.textSecondary} />
               </View>
             </AppCard>
+            <FleetBroadcastFeed {...broadcastAccess} avoidedCompanyIds={avoidedCustomerIds} />
+            </>
           }
           renderItem={renderItem}
           ListEmptyComponent={

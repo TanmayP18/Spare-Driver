@@ -56,6 +56,8 @@ import { PrimaryButton } from '../../components/PrimaryButton';
 import { BookingChatModal } from '../../components/BookingChatModal';
 import { ShareTripSafetySheet } from '../../components/ShareTripSafetySheet';
 import { LiveSharingBanner } from '../../components/LiveSharingBanner';
+import { FleetPartnerBadge } from '../../components/fleet/FleetPartnerBadge';
+import { FleetLiveShareSync } from '../../components/fleet/FleetLiveShareSync';
 import { SosPanicModal } from '../../components/SosPanicModal';
 import { StartTripOtpModal } from '../../components/StartTripOtpModal';
 import { SafetyCheckInBanner } from '../../components/SafetyCheckInBanner';
@@ -795,6 +797,9 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
           bookingStatus={booking.status}
           onShare={() => setShowShareTrip(true)}
         />
+        {booking.isTravelCompanyBooking ? (
+          <FleetLiveShareSync booking={booking} driverUid={booking.driverId} />
+        ) : null}
         {/* Hero */}
         <AppCard variant="elevated" padding="lg" style={styles.card}>
           <View style={styles.heroTop}>
@@ -803,6 +808,7 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
               #{booking.id.substring(0, 8)}
             </Text>
           </View>
+          <FleetPartnerBadge booking={booking} />
           <Text style={[styles.heroName, { color: colors.textPrimary }]} numberOfLines={2}>
             {customerName}
           </Text>

@@ -52,6 +52,8 @@ import { BottomSheetModal } from '../../components/BottomSheetModal';
 import { SheetScrollView } from '../../components/KeyboardAwareScrollView';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { useTravelCompany } from '../../hooks/useTravelCompany';
+import { isTravelPoolDriver } from '../../utils/travelCompanyUtils';
 
 type SortKey = 'recommended' | 'distance' | 'rating' | 'experience' | 'rate';
 
@@ -82,6 +84,9 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
   const [verifOnly, setVerifOnly] = useState(false);
   const [maxBudgetInput, setMaxBudgetInput] = useState('');
   const [appliedFilterCount, setAppliedFilterCount] = useState(0);
+  // Verified travel companies can narrow the list to the Outstation & Bulk Pool.
+  const company = useTravelCompany();
+  const [poolOnly, setPoolOnly] = useState(false);
 
   const { colors } = useAppTheme();
   const { t } = useLanguage();
@@ -154,6 +159,7 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
     verif: boolean,
     budgetStr: string = maxBudgetInput,
     minE: number = minExp,
+    pool: boolean = poolOnly,
   ) => {
     const parsedBudget = budgetStr.trim() ? parseFloat(budgetStr) : undefined;
     const maxBudget =
@@ -172,6 +178,7 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
     if (minR > 0) result = result.filter(d => d.avgRating >= minR);
     if (verif) result = result.filter(d => d.verificationStatus === 'verified');
     if (minE > 0) result = result.filter(d => (d.experienceYears || 0) >= minE);
+    if (pool) result = result.filter(isTravelPoolDriver);
 
     // AI ranking (Bayesian-smoothed, max 2 badges) over the filtered set
     result = rankDriversWithAiRecommendation(result, { radiusKm: 10 });
@@ -208,6 +215,12 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
     applyFiltersAndSort(drivers, nextSort, minRating, verifOnly, maxBudgetInput, minExp);
   };
 
+  const togglePool = () => {
+    const next = !poolOnly;
+    setPoolOnly(next);
+    applyFiltersAndSort(drivers, sortBy, minRating, verifOnly, maxBudgetInput, minExp, next);
+  };
+
   const handleApplyFilters = () => {
     applyFiltersAndSort(drivers, sortBy, minRating, verifOnly, maxBudgetInput, minExp);
     setShowFilter(false);
@@ -219,7 +232,8 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
     setMinExp(0);
     setVerifOnly(false);
     setMaxBudgetInput('');
-    applyFiltersAndSort(drivers, 'recommended', 0, false, '', 0);
+    setPoolOnly(false);
+    applyFiltersAndSort(drivers, 'recommended', 0, false, '', 0, false);
     setShowFilter(false);
   };
 
@@ -341,6 +355,9 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.sortStrip}
       >
+        {company?.travelCompanyVerified
+          ? renderChip('travel-pool', t('fdPoolToggle'), poolOnly, togglePool)
+          : null}
         {sortPills.map(pill =>
           renderChip(pill.id, pill.label, sortBy === pill.id, () => handleQuickSort(pill.id)),
         )}
@@ -602,7 +619,7 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
                 ? t('noDriversWithin10KmDesc', { area: pickupLabel })
                 : t('tryAdjustingDateTime')}
             </Text>
-            {appliedFilterCount > 0 ? (
+            {appliedFilterCount > 0 || poolOnly ? (
               <PrimaryButton
                 title={t('reset')}
                 variant="outline"

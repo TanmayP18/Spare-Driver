@@ -9,6 +9,8 @@ import { LegalTermsModal } from './LegalTermsModal';
 interface Props {
   checked: boolean;
   onChange: (next: boolean) => void;
+  /** Extra clause covered by the same tick, e.g. the commercial clause for travel companies. */
+  addendum?: string;
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }
@@ -17,7 +19,7 @@ interface Props {
  * Mandatory consent checkbox for the Intermediary Terms & Liability Disclaimer.
  * "Read Full Terms" opens the full sheet; agreeing there ticks the box.
  */
-export const TermsConsentRow: React.FC<Props> = ({ checked, onChange, style, testID }) => {
+export const TermsConsentRow: React.FC<Props> = ({ checked, onChange, addendum, style, testID }) => {
   const { colors } = useAppTheme();
   const { t } = useLanguage();
   const [termsOpen, setTermsOpen] = useState(false);
@@ -28,7 +30,7 @@ export const TermsConsentRow: React.FC<Props> = ({ checked, onChange, style, tes
         testID={testID}
         accessibilityRole="checkbox"
         accessibilityState={{ checked }}
-        accessibilityLabel={t('termsConsentLabel')}
+        accessibilityLabel={[t('termsConsentLabel'), addendum].filter(Boolean).join(' ')}
         onPress={() => onChange(!checked)}
         style={({ pressed }) => [
           styles.row,
@@ -57,6 +59,9 @@ export const TermsConsentRow: React.FC<Props> = ({ checked, onChange, style, tes
           <Text style={[theme.typography.small, styles.body, { color: colors.textSecondary }]}>
             {t('termsConsentLabel')}
           </Text>
+          {addendum ? (
+            <Text style={[theme.typography.small, styles.addendum, { color: colors.textPrimary }]}>{addendum}</Text>
+          ) : null}
         </View>
       </Pressable>
 
@@ -104,6 +109,10 @@ const styles = StyleSheet.create({
   },
   copy: {
     flex: 1,
+  },
+  addendum: {
+    marginTop: theme.spacing.sm,
+    fontWeight: '600',
   },
   body: {
     marginTop: theme.spacing.xxs,

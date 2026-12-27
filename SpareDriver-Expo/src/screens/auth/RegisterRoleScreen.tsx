@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, Pressable, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ArrowLeft, CarFront, CheckCircle2, ChevronRight, UserRound, LucideIcon } from 'lucide-react-native';
+import { ArrowLeft, Building2, CarFront, CheckCircle2, ChevronRight, UserRound, LucideIcon } from 'lucide-react-native';
 import { theme } from '../../theme';
 import { AppCard } from '../../components/AppCard';
 import { IconBadge } from '../../components/IconBadge';
@@ -9,9 +9,8 @@ import { LanguageSelector } from '../../components/LanguageSelector';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAppTheme } from '../../context/ThemeContext';
 import { AuthService, GoogleUserPrefill, mapGoogleSignInError } from '../../services/authService';
+import type { RegistrationRole } from '../../types';
 import { AuthErrorBanner, GoogleButton, OrDivider } from './LoginScreen';
-
-type Role = 'customer' | 'driver';
 
 export const RegisterRoleScreen = ({ navigation, route, pendingGoogleUser }: any) => {
   const { t } = useLanguage();
@@ -24,7 +23,7 @@ export const RegisterRoleScreen = ({ navigation, route, pendingGoogleUser }: any
   const isGoogleConnected = activePendingProfile?.authProvider === 'google' || (!activePendingProfile?.authProvider && Boolean(route?.params?.googleUser));
   const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState('');
-  const [selectedRole, setSelectedRole] = useState<Role | null>(null);
+  const [selectedRole, setSelectedRole] = useState<RegistrationRole | null>(null);
 
   const handleGoogleSignUp = async () => {
     if (googleLoading) return;
@@ -60,7 +59,7 @@ export const RegisterRoleScreen = ({ navigation, route, pendingGoogleUser }: any
     }
   };
 
-  const handleSelectRole = (role: Role) => {
+  const handleSelectRole = (role: RegistrationRole) => {
     setSelectedRole(role);
     navigation.navigate('RegisterForm', {
       role,
@@ -69,7 +68,7 @@ export const RegisterRoleScreen = ({ navigation, route, pendingGoogleUser }: any
   };
 
   const renderRoleCard = (
-    role: Role,
+    role: RegistrationRole,
     icon: LucideIcon,
     tone: 'primary' | 'accent',
     title: string,
@@ -165,6 +164,12 @@ export const RegisterRoleScreen = ({ navigation, route, pendingGoogleUser }: any
           [t('authV2_driverBenefit1'), t('authV2_driverBenefit2'), t('authV2_driverBenefit3')],
           t('authV2_zeroOnboardingFee'),
         )}
+
+        {renderRoleCard('travel_company', Building2, 'primary', t('iAmTravelCompany'), [
+          t('tcBenefit1'),
+          t('tcBenefit2'),
+          t('tcBenefit3'),
+        ])}
 
         {!activePendingProfile && (
           <>

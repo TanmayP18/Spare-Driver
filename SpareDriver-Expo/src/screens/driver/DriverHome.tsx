@@ -32,6 +32,8 @@ import { Booking, DriverSummary } from '../../types';
 import { AppCard } from '../../components/AppCard';
 import { IconBadge } from '../../components/IconBadge';
 import { SectionHeader } from '../../components/SectionHeader';
+import { FleetPartnerBadge } from '../../components/fleet/FleetPartnerBadge';
+import { FleetBroadcastFeed } from '../../components/fleet/FleetBroadcastFeed';
 import { StatusBadge } from '../../components/StatusBadge';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { getAuth } from '@react-native-firebase/auth';
@@ -60,6 +62,7 @@ export const DriverHome = ({ navigation }: any) => {
     recentCompletedLast30Days: 0,
     uniqueCustomerCount: 0,
   });
+  const [avoidedCustomerIds, setAvoidedCustomerIds] = useState<Set<string>>(new Set());
   const [outstationGate, setOutstationGate] = useState<OutstationEligibility | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -84,6 +87,7 @@ export const DriverHome = ({ navigation }: any) => {
         OutstationGateService.getFromBookings(activeProfile).catch(() => null),
       ]);
       setOutstationGate(gate);
+      setAvoidedCustomerIds(avoided);
       // Expired requests, avoided customers, unverified Car Drop requests, and Outstation requests
       // the driver has not unlocked are silently omitted.
       setPendingItems(
@@ -343,6 +347,13 @@ export const DriverHome = ({ navigation }: any) => {
         renderEmpty(CalendarCheck, t('noUpcomingTrips'))
       )}
 
+      <FleetBroadcastFeed
+        driverId={profile.id}
+        isVerified={isVerified}
+        outstationCleared={outstationGate?.unlocked === true}
+        avoidedCompanyIds={avoidedCustomerIds}
+      />
+
       {/* PENDING REQUESTS */}
       <SectionHeader title={t('pendingRequestsSection')} style={styles.sectionHeader} />
       {(newRequests.length > 0 || activeNegotiations.length > 0) && (
@@ -400,6 +411,7 @@ export const DriverHome = ({ navigation }: any) => {
                 <View style={styles.badgeRow}>
                   <StatusBadge status={item.status} booking={item} size="sm" />
                 </View>
+                <FleetPartnerBadge booking={item} />
                 <View style={styles.metaRow}>
                   <CalendarDays size={14} color={colors.textSecondary} />
                   <Text style={[styles.metaText, { color: colors.textSecondary }]}>

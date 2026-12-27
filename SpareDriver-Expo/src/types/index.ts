@@ -1,5 +1,10 @@
 import type { SavedGarageCar } from '../utils/customerTrustUtils';
 
+/** One permanent role per mobile number (phone_registry). */
+export type UserRole = 'customer' | 'driver' | 'travel_company' | 'admin';
+/** Roles a person can pick at sign-up. */
+export type RegistrationRole = Exclude<UserRole, 'admin'>;
+
 export type VehicleType = 'hatchback' | 'sedan' | 'suv_muv' | 'luxury';
 export type TransmissionType = 'manual' | 'automatic';
 export type TripDirection = 'round_trip' | 'one_way';
@@ -393,7 +398,7 @@ export interface Booking {
   escrowStatus?: EscrowStatus;
   confirmationDepositAmount?: number;
   platformFeeAmount?: number;
-  /** V2.5 loyalty: this is the customer's 5th, 10th, 15th... trip, so no platform fee is charged. */
+  /** No platform fee: a customer's 5th, 10th... trip, or a travel company past its monthly volume. */
   platformFeeWaived?: boolean;
   loyaltyWaiverReason?: string;
   driverSettlementAmount?: number;
@@ -427,6 +432,11 @@ export interface Booking {
   guardianDetails?: GuardianDetails;
   carDropDetails?: CarDropDetails;
   dropoffOtp?: string;
+  // V2.5 Travel Company fleet partner bookings (absent on Car Owner bookings)
+  isTravelCompanyBooking?: boolean;
+  companyName?: string;
+  /** `users/{customerId}/fleet_vehicles/{fleetVehicleId}`: the company car this driver is sent for. */
+  fleetVehicleId?: string;
   // V2.5 Safety Suite & Two-Sided Pre-Trip Handover (absent on older bookings)
   driverStartSelfie?: DriverStartSelfie;
   preTripHandover?: PreTripHandover;
@@ -659,13 +669,14 @@ export interface Report {
 export interface UserSummary {
   id: string;
   name: string;
-  role: 'customer' | 'driver';
+  role: UserRole;
   status: 'active' | 'suspended';
   verificationStatus?: 'verified' | 'pending' | 'rejected' | 'unverified';
   rating?: number;
   completedTrips: number;
   outstationFastTrackApproved?: boolean;
   customerOwnerVerified?: boolean;
+  travelCompanyVerified?: boolean;
 }
 
 export interface AdminStats {

@@ -29,7 +29,7 @@ import { FormInput } from '../../components/FormInput';
 import { LocationPicker } from '../../components/LocationPicker';
 import { AppCard } from '../../components/AppCard';
 import { IconBadge } from '../../components/IconBadge';
-import { StandardRateCard, TransmissionType, TripDirection, TripLocation, VehicleType, BookingMode, GuardianDetails, CarDropDetails } from '../../types';
+import { Booking, StandardRateCard, TransmissionType, TripDirection, TripLocation, VehicleType, BookingMode, GuardianDetails, CarDropDetails } from '../../types';
 import { BookingModeSelector } from '../../components/BookingModeSelector';
 import { validateCarDropDetails, validateGuardianDetails } from '../../utils/bookingModeUtils';
 import { PrimaryButton } from '../../components/PrimaryButton';
@@ -42,6 +42,10 @@ import { useLanguage } from '../../context/LanguageContext';
 import { useKeyboardHeight } from '../../hooks/useKeyboardHeight';
 import { getAuth } from '@react-native-firebase/auth';
 import { UserPrivateService } from '../../services/userPrivateService';
+import { TravelCompanyService } from '../../services/travelCompanyService';
+import { useTravelCompany } from '../../hooks/useTravelCompany';
+import { hasOverlappingFleetVehicleBooking } from '../../utils/travelCompanyUtils';
+import { parseBookingCalendarDate } from '../../utils/bookingLifecycleUtils';
 import { SavedGarageCar, garageVehicleTypeToBooking } from '../../utils/customerTrustUtils';
 import {
   CAR_SIZE_OPTIONS,
@@ -79,18 +83,26 @@ const ROAD_DISTANCE_DEBOUNCE_MS = 600;
 const CAR_CHIPS_WHEN_IDLE = 12;
 
 export const TripRequirements = ({ route, navigation }: any) => {
-  const [tripType, setTripType] = useState<'local' | 'outstation'>('local');
-  const [pickup, setPickup] = useState<TripLocation | undefined>(undefined);
+  // Trip details from a convoy broadcast, when a company dispatches to an interested driver.
+  const prefill = route.params?.fleetPrefill;
+  const prefillStart = parseBookingCalendarDate(prefill?.startDate);
+  const prefillEnd = parseBookingCalendarDate(prefill?.endDate);
+  const [tripType, setTripType] = useState<'local' | 'outstation'>(prefill?.tripType ?? 'local');
+  const [pickup, setPickup] = useState<TripLocation | undefined>(
+    prefill?.pickupArea ? manualLocation(prefill.pickupArea) : undefined,
+  );
   const [stops, setStops] = useState<Array<{ id: string; location?: TripLocation }>>([]);
-  const [destinationPlace, setDestinationPlace] = useState<TripLocation | undefined>(undefined);
-  const [isMultiDay, setIsMultiDay] = useState(false);
+  const [destinationPlace, setDestinationPlace] = useState<TripLocation | undefined>(
+    prefill?.dropArea ? manualLocation(prefill.dropArea) : undefined,
+  );
+  const [isMultiDay, setIsMultiDay] = useState(Boolean(prefill && prefill.endDate > prefill.startDate));
   // Rebook shortcut: YYYY-MM-DD from a quick date chip, read as a local calendar day.
   const [date, setDate] = useState<Date | null>(() => {
     const [y, m, d] = String(route.params?.rebook?.dateIso ?? '').split('-').map(Number);
-    return y && m && d ? new Date(y, m - 1, d) : null;
+    return y && m && d ? new Date(y, m - 1, d) : prefillStart;
   });
   const rebookDefaultsPending = useRef(Boolean(route.params?.rebook));
-  const [endDate, setEndDate] = useState<Date | null>(null);
+  const [endDate, setEndDate] = useState<Date | null>(prefillEnd);
 
   const [time, setTime] = useState<Date | null>(null);
   const [returnTime, setReturnTime] = useState<Date | null>(null);
@@ -144,8 +156,28 @@ export const TripRequirements = ({ route, navigation }: any) => {
     };
   }, []);
 
+  // ── Travel company: pick a fleet car, and send the end-client's details with it ──────────
+  const company = useTravelCompany();
+  const companyId = company?.id;
+  const [companyBookings, setCompanyBookings] = useState<Booking[]>([]);
+  useEffect(() => {
+    if (!companyId) return undefined;
+    setBookingMode('guardian');
+    const loadFleet = () => {
+      TravelCompanyService.listFleetVehicles(companyId)
+        .then(setGarage)
+        .catch((e) => console.warn('Fleet cars not loaded:', e));
+      TravelCompanyService.getCompanyBookings(companyId)
+        .then(setCompanyBookings)
+        .catch((e) => console.warn('Fleet bookings not loaded:', e));
+    };
+    loadFleet();
+    return navigation.addListener('focus', loadFleet);
+  }, [companyId, navigation]);
+
   // Reload on focus so a car just added in Profile appears here.
   useEffect(() => {
+    if (company !== null) return undefined;
     const loadDefaults = async () => {
       const uid = getAuth().currentUser?.uid;
       const saved = uid ? await UserPrivateService.getPrivateGarage(uid).catch(() => null) : null;
@@ -165,7 +197,7 @@ export const TripRequirements = ({ route, navigation }: any) => {
     };
     loadDefaults();
     return navigation.addListener('focus', loadDefaults);
-  }, [navigation]);
+  }, [navigation, company === null]);
 
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [showEndDatePicker, setShowEndDatePicker] = useState(false);
@@ -258,6 +290,11 @@ export const TripRequirements = ({ route, navigation }: any) => {
   const selectedCar = findCarModelById(selectedCarId);
 
   const garageCar = garage.find((c) => c.id === garageCarId);
+
+  const tripStartLabel = date ? formatDateDisplay(date) : '';
+  const tripEndLabel = isMultiDay && endDate ? formatDateDisplay(endDate) : tripStartLabel;
+  const isFleetCarBusy = (carId: string) =>
+    !!company && hasOverlappingFleetVehicleBooking(companyBookings, carId, tripStartLabel, tripEndLabel);
 
   const prefillPickup = (area: string) => {
     setPickup(manualLocation(area));
@@ -423,6 +460,21 @@ export const TripRequirements = ({ route, navigation }: any) => {
 
     setErrors({});
 
+    if (company) {
+      if (!company.travelCompanyVerified) {
+        appAlert(t('fdLockedTitle'), t('fdLockedBody'), undefined, { variant: 'warning' });
+        return;
+      }
+      if (!garageCar) {
+        appAlert(t('fdSelectCarTitle'), t('fdSelectCarBody'), undefined, { variant: 'warning' });
+        return;
+      }
+      if (isFleetCarBusy(garageCar.id)) {
+        appAlert(t('fdCarBusy'), t('fdCarBusyMessage'), undefined, { variant: 'warning' });
+        return;
+      }
+    }
+
     if (bookingMode === 'guardian') {
       const gCheck = validateGuardianDetails(guardianDetails);
       if (!gCheck.valid && gCheck.errorKey) {
@@ -472,6 +524,9 @@ export const TripRequirements = ({ route, navigation }: any) => {
       distanceKm: roadDistance ? roadDistance.distanceKm : undefined,
       ...(resolvedCarModel ? { carModel: resolvedCarModel } : {}),
       ...(garageCar ? { carRegistrationNumber: garageCar.registrationNumber } : {}),
+      ...(company && garageCar
+        ? { isTravelCompanyBooking: true, companyName: company.companyName, fleetVehicleId: garageCar.id }
+        : {}),
       foodArrangement,
       foodAllowanceAmount: foodAllowanceNum,
       bookingMode,
@@ -618,6 +673,17 @@ export const TripRequirements = ({ route, navigation }: any) => {
       {error ? <Text style={[styles.errorText, { color: colors.danger }]}>{error}</Text> : null}
     </View>
   );
+
+  if (company && !company.travelCompanyVerified) {
+    return (
+      <View style={[styles.container, styles.lockedWrap, { backgroundColor: colors.background }]} testID="dispatch-locked">
+        <IconBadge icon={Lock} tone="warning" size="lg" />
+        <Text style={[styles.title, styles.lockedText, { color: colors.textPrimary }]}>{t('fdLockedTitle')}</Text>
+        <Text style={[styles.subtitle, styles.lockedText, { color: colors.textSecondary }]}>{t('fdLockedBody')}</Text>
+        <PrimaryButton title={t('back')} variant="outline" onPress={() => navigation.goBack()} />
+      </View>
+    );
+  }
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={['left', 'right']}>
@@ -798,21 +864,47 @@ export const TripRequirements = ({ route, navigation }: any) => {
           <View style={styles.carHeaderRow}>
             <Car size={18} color={colors.primary} />
             <Text style={[styles.cardTitle, styles.cardTitleInline, { color: colors.textPrimary }]}>
-              {t('selectYourCar')}
+              {t(company ? 'fdSelectCarTitle' : 'selectYourCar')}
             </Text>
           </View>
           {garage.length > 0 ? (
             <View style={styles.garageBlock} testID="garage-car-chips">
-              <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>{t('garageFromTitle')}</Text>
+              <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
+                {t(company ? 'fgTitle' : 'garageFromTitle')}
+              </Text>
               <View style={styles.chipWrap}>
-                {garage.map((car) =>
-                  renderChip(car.id, `${car.carModel} · ${car.registrationNumber}`, garageCarId === car.id, () =>
-                    selectGarageCar(car),
-                  ),
-                )}
+                {garage.map((car) => {
+                  const busy = isFleetCarBusy(car.id);
+                  const label = `${car.carModel} · ${car.registrationNumber}`;
+                  return renderChip(
+                    car.id,
+                    busy ? `${label} · ${t('fdBusyTag')}` : label,
+                    garageCarId === car.id && !busy,
+                    () =>
+                      busy
+                        ? appAlert(t('fdCarBusy'), t('fdCarBusyMessage'), undefined, { variant: 'warning' })
+                        : selectGarageCar(car),
+                  );
+                })}
               </View>
             </View>
           ) : null}
+          {company ? (
+            garage.length === 0 ? (
+              <View style={styles.garageBlock}>
+                <Text style={[styles.hintText, { color: colors.textSecondary }]}>{t('fgEmpty')}</Text>
+                <PrimaryButton
+                  title={t('fgAddBtn')}
+                  variant="outline"
+                  size="sm"
+                  icon={Plus}
+                  onPress={() => navigation.navigate('MainTabs', { screen: 'FleetGarage' })}
+                  style={styles.fleetAddBtn}
+                />
+              </View>
+            ) : null
+          ) : (
+          <>
           <View
             style={[styles.searchBox, { backgroundColor: colors.surfaceSunken, borderColor: colors.borderSubtle }]}
           >
@@ -869,9 +961,12 @@ export const TripRequirements = ({ route, navigation }: any) => {
               {keyboardVisible ? <View style={{ height: keyboardHeight / 2 }} /> : null}
             </View>
           ) : null}
+          </>
+          )}
         </AppCard>
 
-        {/* VEHICLE + TRANSMISSION */}
+        {/* VEHICLE + TRANSMISSION (a fleet car already carries both) */}
+        {company ? null : (
         <View style={styles.pairRow}>
           <View style={styles.pairCol}>
             <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>{t('vehicleTypeLabel')}</Text>
@@ -892,6 +987,7 @@ export const TripRequirements = ({ route, navigation }: any) => {
             </View>
           </View>
         </View>
+        )}
 
         {/* SCHEDULE CARD */}
         <AppCard variant="elevated" padding="md" style={styles.cardGap}>
@@ -1008,6 +1104,9 @@ export const TripRequirements = ({ route, navigation }: any) => {
 
         {/* FOOD ARRANGEMENT */}
         {/* Booking Mode Selector (V2 Sprint 5: Self / Guardian / Unaccompanied Car Drop) */}
+        {company ? (
+          <Text style={[styles.sectionHeading, { color: colors.textPrimary }]}>{t('fdEndClientHint')}</Text>
+        ) : null}
         <BookingModeSelector
           mode={bookingMode}
           onModeChange={setBookingMode}
@@ -1178,6 +1277,7 @@ export const TripRequirements = ({ route, navigation }: any) => {
         <PrimaryButton
           title={t('findAvailableDrivers')}
           onPress={handleSearch}
+          disabled={company === undefined}
           size="lg"
           fullWidth
           icon={ArrowRight}
@@ -1190,6 +1290,9 @@ export const TripRequirements = ({ route, navigation }: any) => {
 
 const styles = StyleSheet.create({
   garageBlock: { marginBottom: theme.spacing.md },
+  fleetAddBtn: { marginTop: theme.spacing.sm, alignSelf: 'flex-start' },
+  lockedWrap: { alignItems: 'center', justifyContent: 'center', padding: theme.spacing.lg, gap: theme.spacing.md },
+  lockedText: { textAlign: 'center', marginBottom: 0 },
   container: { flex: 1 },
   content: { padding: theme.spacing.md },
   title: { ...theme.typography.title },

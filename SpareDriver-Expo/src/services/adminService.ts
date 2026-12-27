@@ -227,7 +227,7 @@ export const AdminService = {
       const totalUsers = users.length;
       const customers = users.filter(u => u.role === 'customer').length;
       const drivers = users.filter(u => u.role === 'driver').length;
-      const pendingVerifications = users.filter(u => u.verificationStatus === 'pending').length;
+      const pendingVerifications = users.filter(u => u.role === 'driver' && u.verificationStatus === 'pending').length;
 
       const bookingsSnap = await getDocs(collection(db, 'bookings'));
       const bookings = bookingsSnap.docs.map(d => d.data());

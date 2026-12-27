@@ -110,6 +110,18 @@ export function isEligibleForPriorityBackupAssist(
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+/** Keeps a repeated or replacement request on the same company car. Empty for Car Owner bookings. */
+export const pickFleetBookingFields = (
+  booking: Partial<Booking>
+): Partial<Pick<Booking, 'isTravelCompanyBooking' | 'companyName' | 'fleetVehicleId'>> =>
+  booking.isTravelCompanyBooking
+    ? {
+        isTravelCompanyBooking: true,
+        companyName: booking.companyName,
+        fleetVehicleId: booking.fleetVehicleId,
+      }
+    : {};
+
 /**
  * Search params that repeat an existing booking on AvailableDrivers, so nothing is typed again.
  * Returns null once the trip dates are over. If the trip has already begun, it starts today.
@@ -166,6 +178,7 @@ export function buildSearchParamsFromBooking(
     bookingMode: booking.bookingMode || ('self' as const),
     guardianDetails: booking.guardianDetails,
     carDropDetails: booking.carDropDetails,
+    ...pickFleetBookingFields(booking),
   };
 }
 

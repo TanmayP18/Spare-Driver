@@ -12,6 +12,7 @@ import { UserDetails } from '../screens/admin/UserDetails';
 import { AdminStatistics } from '../screens/admin/AdminStatistics';
 import { AdminRateCard } from '../screens/admin/AdminRateCard';
 import { CustomerVerifications } from '../screens/admin/CustomerVerifications';
+import { TravelCompanyVerificationsScreen } from '../screens/admin/TravelCompanyVerificationsScreen';
 import { useLanguage } from '../context/LanguageContext';
 
 import { ChartColumn, Flag, LayoutDashboard, ShieldCheck, Users } from 'lucide-react-native';
@@ -83,6 +84,11 @@ export const AdminNavigator = () => {
       <Stack.Screen name="VerificationQueue" component={VerificationQueue} options={{ title: t('titleVerificationQueue') }} />
       <Stack.Screen name="VerificationDetails" component={VerificationDetails} options={{ title: t('titleReviewDriver') }} />
       <Stack.Screen name="CustomerVerifications" component={CustomerVerifications} options={{ title: t('covTitle') }} />
+      <Stack.Screen
+        name="TravelCompanyVerifications"
+        component={TravelCompanyVerificationsScreen}
+        options={{ title: t('tcaTitle') }}
+      />
       <Stack.Screen name="ReportsList" component={ReportsList} options={{ title: t('titleAdminReports') }} />
       <Stack.Screen name="ReportDetails" component={ReportDetails} options={{ title: t('titleReportDetails') }} />
       <Stack.Screen name="UserManagement" component={UserManagement} options={{ title: t('titleUserManagement') }} />

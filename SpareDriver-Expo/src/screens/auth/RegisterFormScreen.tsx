@@ -8,12 +8,14 @@ import {
   BadgeCheck,
   Bell,
   Briefcase,
+  Building2,
   CarFront,
   CheckCircle2,
   Info,
   KeyRound,
   Lock,
   Mail,
+  MapPin,
   Phone,
   Send,
   ShieldCheck,
@@ -28,6 +30,12 @@ import { useLanguage } from '../../context/LanguageContext';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLiveRateCard } from '../../hooks/useLiveRateCard';
 import { formatCurrency } from '../../utils/pricingUtils';
+import { BusinessDocPicker } from '../../components/fleet/BusinessDocPicker';
+import {
+  BusinessDocType,
+  MAX_COMPANY_FIELD_LENGTH,
+  validateTravelCompanyOnboarding,
+} from '../../utils/travelCompanyUtils';
 import { AuthInput, AuthErrorBanner } from './LoginScreen';
 import {
   OTP_LENGTH,
@@ -39,6 +47,11 @@ import {
   verifyRegistrationOtp,
 } from '../../utils/phoneOtpService';
 
+const ROLE_LABEL_KEYS: Record<string, string> = {
+  driver: 'driverLabel',
+  travel_company: 'travelCompanyLabel',
+};
+
 export const RegisterFormScreen = ({ route, navigation, pendingGoogleUser }: any) => {
   const { role } = route.params;
   const googleUser = route.params?.googleUser || pendingGoogleUser || null;
@@ -46,6 +59,7 @@ export const RegisterFormScreen = ({ route, navigation, pendingGoogleUser }: any
   const isGoogleConnected =
     googleUser?.authProvider === 'google' || (!googleUser?.authProvider && Boolean(route.params?.googleUser));
   const isDriver = role === 'driver';
+  const isCompany = role === 'travel_company';
 
   const [fullName, setFullName] = useState(googleUser?.displayName || '');
   const [email, setEmail] = useState(googleUser?.email || '');
@@ -53,6 +67,11 @@ export const RegisterFormScreen = ({ route, navigation, pendingGoogleUser }: any
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [experience, setExperience] = useState('');
+  const [companyName, setCompanyName] = useState('');
+  const [cityArea, setCityArea] = useState('');
+  const [fleetSize, setFleetSize] = useState('');
+  const [docType, setDocType] = useState<BusinessDocType | null>(null);
+  const [docPhotoUri, setDocPhotoUri] = useState<string | null>(null);
 
   useEffect(() => {
     if (googleUser) {
@@ -113,7 +132,7 @@ export const RegisterFormScreen = ({ route, navigation, pendingGoogleUser }: any
       try {
         const regCheck = await AuthService.checkPhoneRegistered(phone);
         if (regCheck.registered && regCheck.role) {
-          const roleLabel = regCheck.role === 'driver' ? t('driverLabel') : t('customerLabel');
+          const roleLabel = t(ROLE_LABEL_KEYS[regCheck.role] ?? 'customerLabel');
           setOtpErrorText(t('authErrorPhoneAlreadyRegistered', { role: roleLabel }));
           return;
         }
@@ -186,16 +205,45 @@ export const RegisterFormScreen = ({ route, navigation, pendingGoogleUser }: any
       }
     }
 
+    if (isCompany) {
+      const check = validateTravelCompanyOnboarding({
+        companyName,
+        contactPersonName: trimmedName,
+        cityArea,
+        fleetSize: Number(fleetSize),
+        docType,
+        docPhotoUri,
+      });
+      if (!check.valid) {
+        setError(t(check.errorKey));
+        return;
+      }
+    }
+    const roleData = isDriver
+      ? { experience: parsedExp }
+      : isCompany && docType && docPhotoUri
+      ? {
+          company: {
+            companyName: companyName.trim(),
+            contactPersonName: trimmedName,
+            cityArea: cityArea.trim(),
+            fleetSize: Number(fleetSize),
+            docType,
+            docPhotoUri,
+          },
+        }
+      : {};
+
     try {
       setLoading(true);
       setError('');
 
       if (isProfileCompletion) {
-        await AuthService.completeGoogleRegistration(isDriver ? 'driver' : 'customer', {
+        await AuthService.completeGoogleRegistration(role, {
           fullName: trimmedName,
           phone: '+91' + mobileClean,
           phoneVerified: true,
-          ...(isDriver ? { experience: parsedExp } : {}),
+          ...roleData,
         });
         return;
       }
@@ -206,18 +254,20 @@ export const RegisterFormScreen = ({ route, navigation, pendingGoogleUser }: any
         phone: '+91' + mobileClean,
         phoneVerified: true,
         password,
-        ...(isDriver ? { experience: parsedExp } : {}),
+        ...roleData,
       };
 
       if (isDriver) {
         await AuthService.registerDriver(data);
+      } else if (isCompany) {
+        await AuthService.registerTravelCompany(data);
       } else {
         await AuthService.registerCustomer(data);
       }
     } catch (e: any) {
       const mapped = mapEmailAuthError(e);
       if (e?.code === 'auth/phone-already-registered') {
-        const roleLabel = e?.existingRole === 'driver' ? t('driverLabel') : t('customerLabel');
+        const roleLabel = t(ROLE_LABEL_KEYS[e?.existingRole] ?? 'customerLabel');
         setError(t('authErrorPhoneAlreadyRegistered', { role: roleLabel }));
       } else {
         setError(t(mapped.translationKey as any));
@@ -227,7 +277,7 @@ export const RegisterFormScreen = ({ route, navigation, pendingGoogleUser }: any
     }
   };
 
-  const RoleIcon = isDriver ? CarFront : UserRound;
+  const RoleIcon = isDriver ? CarFront : isCompany ? Building2 : UserRound;
   const pillBg = isDriver ? colors.accentSoft : colors.primarySoft;
   const pillFg = isDriver ? colors.accentSoftText : colors.primarySoftText;
 
@@ -257,12 +307,16 @@ export const RegisterFormScreen = ({ route, navigation, pendingGoogleUser }: any
           <View style={[styles.rolePill, { backgroundColor: pillBg }]}>
             <RoleIcon size={16} color={pillFg} />
             <Text style={[styles.rolePillText, { color: pillFg }]}>
-              {isDriver ? t('iAmDriver') : t('iNeedDriver')}
+              {isDriver ? t('iAmDriver') : isCompany ? t('iAmTravelCompany') : t('iNeedDriver')}
             </Text>
           </View>
 
           <Text style={[styles.title, { color: colors.textPrimary }]}>
-            {isDriver ? t('createDriverAccount') : t('createCustomerAccount')}
+            {isDriver
+              ? t('createDriverAccount')
+              : isCompany
+              ? t('tcCreateAccount')
+              : t('createCustomerAccount')}
           </Text>
 
           {isProfileCompletion && (
@@ -281,8 +335,19 @@ export const RegisterFormScreen = ({ route, navigation, pendingGoogleUser }: any
 
           <AuthErrorBanner message={error} />
 
+          {isCompany ? (
+            <AuthInput
+              label={t('tcCompanyName')}
+              icon={Building2}
+              placeholder={t('tcCompanyPlaceholder')}
+              value={companyName}
+              onChangeText={setCompanyName}
+              maxLength={MAX_COMPANY_FIELD_LENGTH}
+              testID="register-company-name"
+            />
+          ) : null}
           <AuthInput
-            label={t('fullName')}
+            label={isCompany ? t('tcContactName') : t('fullName')}
             icon={User}
             placeholder={t('exampleNamePlaceholder')}
             value={fullName}
@@ -445,6 +510,36 @@ export const RegisterFormScreen = ({ route, navigation, pendingGoogleUser }: any
                   </Text>
                 </View>
               </View>
+            </>
+          )}
+
+          {isCompany && (
+            <>
+              <AuthInput
+                label={t('tcCity')}
+                icon={MapPin}
+                placeholder={t('tcCityPlaceholder')}
+                value={cityArea}
+                onChangeText={setCityArea}
+                maxLength={MAX_COMPANY_FIELD_LENGTH}
+                testID="register-company-city"
+              />
+              <AuthInput
+                label={t('tcFleetSize')}
+                icon={CarFront}
+                placeholder="10"
+                value={fleetSize}
+                onChangeText={(text) => setFleetSize(text.replace(/[^0-9]/g, ''))}
+                keyboardType="number-pad"
+                maxLength={4}
+                testID="register-company-fleet"
+              />
+              <BusinessDocPicker
+                docType={docType}
+                photoUri={docPhotoUri}
+                onChangeType={setDocType}
+                onChangePhoto={setDocPhotoUri}
+              />
             </>
           )}
 

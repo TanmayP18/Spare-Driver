@@ -25,6 +25,8 @@ export const DriverService = {
       tripType?: 'local' | 'outstation';
       vehicleType?: VehicleType;
       maxBudget?: number;
+      /** Lets a screen tell a failed search apart from "no drivers". */
+      throwOnError?: boolean;
     }
   ): Promise<DriverSummary[]> => {
     try {
@@ -147,6 +149,7 @@ export const DriverService = {
       });
     } catch (e) {
       console.error("Error fetching drivers", e);
+      if (recommendationOptions?.throwOnError) throw e;
       return [];
     }
   },

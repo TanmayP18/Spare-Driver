@@ -22,7 +22,8 @@ export const NotificationService = {
     }
   },
 
-  getUserNotifications: async (uid: string): Promise<Notification[]> => {
+  /** `throwOnError` lets a screen tell a failed read apart from an empty list. */
+  getUserNotifications: async (uid: string, options?: { throwOnError?: boolean }): Promise<Notification[]> => {
     try {
       const db = getFirestore();
       const q = query(
@@ -36,6 +37,7 @@ export const NotificationService = {
       return notifications.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
     } catch (e) {
       console.error("Error getting user notifications:", e);
+      if (options?.throwOnError) throw e;
       return [];
     }
   },

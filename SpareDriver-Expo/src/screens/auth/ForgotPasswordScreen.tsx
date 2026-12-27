@@ -2,14 +2,13 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { View, StyleSheet, Pressable } from 'react-native';
 import { AppText as Text } from '../../components/AppText';
 import { KeyboardAvoidingContainer, KeyboardAwareScrollView } from '../../components/KeyboardAwareScrollView';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { ArrowLeft, KeyRound, Mail, CheckCircle2, Info, AlertCircle, LogIn } from 'lucide-react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { KeyRound, Mail, CheckCircle2, Info, AlertCircle, LogIn } from 'lucide-react-native';
 import { theme } from '../../theme';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { AppCard } from '../../components/AppCard';
-import { IconBadge } from '../../components/IconBadge';
+import { AUTH_HERO_OVERLAP, AuthHero } from '../../components/AuthHero';
 import { AuthService } from '../../services/authService';
-import { LanguageSelector } from '../../components/LanguageSelector';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAppTheme } from '../../context/ThemeContext';
 import { AuthInput, AuthErrorBanner } from './LoginScreen';
@@ -19,6 +18,8 @@ import {
   mapPasswordResetError,
   normalizeResetEmail,
 } from '../../utils/forgotPasswordUtils';
+
+const STEP_KEYS = ['s1ForgotStep1', 's1ForgotStep2', 's1ForgotStep3'] as const;
 
 export const ForgotPasswordScreen = ({ navigation, route }: any) => {
   const initialEmail = typeof route?.params?.email === 'string' ? route.params.email : '';
@@ -32,6 +33,7 @@ export const ForgotPasswordScreen = ({ navigation, route }: any) => {
 
   const { t } = useLanguage();
   const { colors } = useAppTheme();
+  const insets = useSafeAreaInsets();
 
   const secondsLeft = useMemo(() => getResendSecondsLeft(lastSentAt, now), [lastSentAt, now]);
 
@@ -114,32 +116,21 @@ export const ForgotPasswordScreen = ({ navigation, route }: any) => {
     : t('sendResetLink');
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={['top', 'bottom']}>
-      <KeyboardAvoidingContainer style={styles.container}>
-        <View style={styles.header}>
-          <Pressable
-            onPress={goToLogin}
-            hitSlop={theme.hitSlop}
-            accessibilityRole="button"
-            accessibilityLabel={t('backToLogin')}
-            style={[styles.backIcon, { backgroundColor: colors.surfaceSunken }]}
-          >
-            <ArrowLeft size={22} color={colors.textPrimary} />
-          </Pressable>
-          <LanguageSelector compact />
-        </View>
+    <KeyboardAvoidingContainer style={[styles.container, { backgroundColor: colors.background }]}>
+      <KeyboardAwareScrollView
+        contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + theme.spacing.lg }]}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        <AuthHero
+          icon={KeyRound}
+          title={t('resetPassword')}
+          subtitle={t('resetPasswordSub')}
+          onBack={goToLogin}
+          backLabel={t('backToLogin')}
+        />
 
-        <KeyboardAwareScrollView
-          contentContainerStyle={styles.scroll}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          <View style={styles.hero}>
-            <IconBadge icon={KeyRound} tone="primary" size="lg" />
-            <Text style={[styles.title, { color: colors.textPrimary }]}>{t('resetPassword')}</Text>
-            <Text style={[styles.subtitle, { color: colors.textSecondary }]}>{t('resetPasswordSub')}</Text>
-          </View>
-
+        <AppCard variant="elevated" padding="lg" style={styles.card}>
           <AuthErrorBanner message={sendErrorKey ? t(sendErrorKey) : ''} />
 
           {sentTo ? (
@@ -214,37 +205,40 @@ export const ForgotPasswordScreen = ({ navigation, route }: any) => {
               <Text style={[styles.linkText, { color: colors.primarySoftText }]}>{t('backToLogin')}</Text>
             </Pressable>
           )}
-        </KeyboardAwareScrollView>
-      </KeyboardAvoidingContainer>
-    </SafeAreaView>
+        </AppCard>
+
+        {/* What happens next, for someone who has never reset a password. */}
+        <View style={styles.steps}>
+          {STEP_KEYS.map((key, i) => {
+            const done = i === 0 && Boolean(sentTo);
+            return (
+              <View key={key} style={styles.stepRow}>
+                <View style={[styles.stepDot, { backgroundColor: done ? colors.successSoft : colors.primarySoft }]}>
+                  {done ? (
+                    <CheckCircle2 size={16} color={colors.successSoftText} />
+                  ) : (
+                    <Text style={[styles.stepNumber, { color: colors.primarySoftText }]}>{i + 1}</Text>
+                  )}
+                </View>
+                <Text style={[styles.stepText, { color: colors.textSecondary }]}>{t(key)}</Text>
+              </View>
+            );
+          })}
+        </View>
+      </KeyboardAwareScrollView>
+    </KeyboardAvoidingContainer>
   );
 };
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: theme.spacing.md,
-    paddingTop: theme.spacing.sm,
-  },
-  backIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  scroll: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    paddingHorizontal: theme.spacing.lg,
-    paddingVertical: theme.spacing.xl,
-  },
-  hero: { alignItems: 'center', marginBottom: theme.spacing.lg },
-  title: { ...theme.typography.title, textAlign: 'center', marginTop: theme.spacing.md },
-  subtitle: { ...theme.typography.bodyMd, textAlign: 'center', marginTop: theme.spacing.xs },
+  scroll: { flexGrow: 1 },
+  card: { marginTop: -AUTH_HERO_OVERLAP, marginHorizontal: theme.spacing.md },
+  steps: { marginTop: theme.spacing.lg, marginHorizontal: theme.spacing.lg, gap: theme.spacing.md },
+  stepRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md },
+  stepDot: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  stepNumber: { ...theme.typography.label },
+  stepText: { ...theme.typography.bodyMd, flex: 1 },
   successCard: { marginBottom: theme.spacing.md },
   successRow: { flexDirection: 'row', alignItems: 'flex-start', gap: theme.spacing.md },
   successIcon: {

@@ -1,5 +1,5 @@
 import { DailyRateCard, DriverSummary, StandardRateCard } from '../types';
-import { calculateDaysCount, DEFAULT_STANDARD_RATE_CARD } from './pricingUtils';
+import { calculateDaysCount, DEFAULT_STANDARD_RATE_CARD, resolveDailyRateTier } from './pricingUtils';
 
 export { CONFIRMATION_DEPOSIT, DRIVER_DEPOSIT_ADVANCE, PLATFORM_FEE } from './pricingUtils';
 
@@ -295,7 +295,7 @@ export function buildDailyRateTiers(
   if (trip) {
     const start = trip.startDate || trip.date;
     const days = trip.daysCount || (start ? calculateDaysCount(start, trip.endDate) : 1);
-    active = days > 1 ? 'multiDay' : trip.tripType === 'outstation' ? 'outstation' : 'local';
+    active = resolveDailyRateTier(trip.tripType, days);
   }
   return (['local', 'multiDay', 'outstation'] as const).map((tier) => ({
     tier,
@@ -313,6 +313,5 @@ export function getResolvedDailyRateForTrip(
   options: { tripType?: 'local' | 'outstation'; daysCount?: number } = {}
 ): number {
   const resolved = resolveDriverRateCard(driver, getAdminMinRates(adminRateCard));
-  if ((options.daysCount ?? 1) > 1) return resolved.multiDay;
-  return options.tripType === 'outstation' ? resolved.outstation : resolved.local;
+  return resolved[resolveDailyRateTier(options.tripType, options.daysCount)];
 }

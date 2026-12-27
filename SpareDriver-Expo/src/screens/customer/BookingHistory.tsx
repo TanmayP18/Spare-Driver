@@ -1,15 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { View, FlatList, StyleSheet, ActivityIndicator, Pressable, RefreshControl } from 'react-native';
 import { AppText as Text } from '../../components/AppText';
-import { ClipboardList, History } from 'lucide-react-native';
+import { CarFront, History } from 'lucide-react-native';
 import { theme } from '../../theme';
+import { appAlert } from '../../utils/appDialog';
 import { BookingService } from '../../services/bookingService';
 import { PreferredDriversService } from '../../services/preferredDriversService';
 import { PreferredDriverHeart } from '../../components/PreferredDriverHeart';
 import { Booking } from '../../types';
 import { BookingCard } from '../../components/BookingCard';
-import { PrimaryButton } from '../../components/PrimaryButton';
-import { IconBadge } from '../../components/IconBadge';
+import { EmptyState, LoadFailedState } from '../../components/EmptyState';
 import { sortBookingsAscending, sortBookingsDescending } from '../../utils/scheduleUtils';
 import { getAuth } from '@react-native-firebase/auth';
 import { useAppTheme } from '../../context/ThemeContext';
@@ -20,6 +20,7 @@ import { isActiveBooking } from '../../utils/bookingLifecycleUtils';
 export const BookingHistory = ({ navigation }: any) => {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [activeTab, setActiveTab] = useState<'active' | 'history'>('active');
   const [preferredIds, setPreferredIds] = useState<string[]>([]);
@@ -32,14 +33,16 @@ export const BookingHistory = ({ navigation }: any) => {
     try {
       if (uid) {
         const [results, pref] = await Promise.all([
-          BookingService.getCustomerBookings(uid),
+          BookingService.getCustomerBookings(uid, { throwOnError: true }),
           PreferredDriversService.getPreferredDriverIds(uid),
         ]);
         setBookings(results);
         setPreferredIds(pref);
+        setLoadFailed(false);
       }
     } catch (e) {
       console.warn('Bookings not loaded:', e);
+      setLoadFailed(true);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -65,8 +68,10 @@ export const BookingHistory = ({ navigation }: any) => {
     ? sortBookingsAscending(filtered)
     : sortBookingsDescending(filtered);
 
-  const renderPill = (key: 'active' | 'history', label: string) => {
+  const activeCount = bookings.filter((b) => isActiveBooking(b)).length;
+  const renderPill = (key: 'active' | 'history', name: string, count: number) => {
     const isActive = activeTab === key;
+    const label = count > 0 ? `${name} (${count})` : name;
     return (
       <Pressable
         key={key}
@@ -93,8 +98,8 @@ export const BookingHistory = ({ navigation }: any) => {
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={[styles.filterBar, { backgroundColor: colors.background }]} accessibilityRole="tablist">
-        {renderPill('active', t('tabActiveBookings'))}
-        {renderPill('history', t('tabBookingHistory'))}
+        {renderPill('active', t('tabActiveBookings'), activeCount)}
+        {renderPill('history', t('tabBookingHistory'), bookings.length - activeCount)}
       </View>
 
       {loading && bookings.length === 0 ? (
@@ -108,7 +113,7 @@ export const BookingHistory = ({ navigation }: any) => {
           keyExtractor={(item) => item.id}
           contentContainerStyle={[
             styles.list,
-                        displayedBookings.length === 0 && styles.listEmpty,
+            displayedBookings.length === 0 && styles.listEmpty,
           ]}
           refreshControl={
             <RefreshControl
@@ -135,7 +140,9 @@ export const BookingHistory = ({ navigation }: any) => {
                       try {
                         const res = await PreferredDriversService.togglePreferredDriver(uid, item.driverId);
                         setPreferredIds(res.ids);
-                      } catch {}
+                      } catch {
+                        appAlert(t('error'), t('prefDriverSaveFailed'), undefined, { variant: 'warning' });
+                      }
                     }}
                   />
                 ) : undefined
@@ -143,26 +150,20 @@ export const BookingHistory = ({ navigation }: any) => {
             />
           )}
           ListEmptyComponent={
-            <View style={styles.empty}>
-              <IconBadge
-                icon={activeTab === 'active' ? ClipboardList : History}
-                tone="neutral"
-                size="lg"
+            loadFailed ? (
+              <LoadFailedState onRetry={onRefresh} />
+            ) : activeTab === 'active' ? (
+              <EmptyState
+                icon={CarFront}
+                title={t(bookings.length === 0 ? 's1TripsEmptyTitle' : 'noActiveBookings')}
+                body={t('s1TripsEmptyBody')}
+                actionLabel={t(bookings.length === 0 ? 's1TripsEmptyCta' : 'findADriver')}
+                onAction={() => navigation.navigate('TripRequirements')}
+                testID="trips-empty"
               />
-              <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>
-                {activeTab === 'active' ? t('noActiveBookings') : t('noHistoryYet')}
-              </Text>
-              <Text style={[styles.emptyHint, { color: colors.textSecondary }]}>
-                {t('c5b_bookingsEmptyHint')}
-              </Text>
-              {activeTab === 'active' ? (
-                <PrimaryButton
-                  title={t('findADriver')}
-                  onPress={() => navigation.navigate('TripRequirements')}
-                  style={styles.emptyCta}
-                />
-              ) : null}
-            </View>
+            ) : (
+              <EmptyState icon={History} tone="info" title={t('noHistoryYet')} body={t('s1HistoryEmptyBody')} />
+            )
           }
         />
       )}
@@ -181,7 +182,7 @@ const styles = StyleSheet.create({
   },
   pill: {
     flex: 1,
-    minHeight: 40,
+    minHeight: theme.minTouch,
     borderRadius: theme.radii.pill,
     paddingHorizontal: theme.spacing.md,
     alignItems: 'center',
@@ -189,17 +190,7 @@ const styles = StyleSheet.create({
   },
   pillText: { ...theme.typography.label, textAlign: 'center' },
   list: { paddingHorizontal: theme.spacing.md, paddingTop: theme.spacing.sm, paddingBottom: theme.spacing.xl },
-  listEmpty: { flexGrow: 1 },
+  listEmpty: { flexGrow: 1, justifyContent: 'center' },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   loadingText: { ...theme.typography.bodyMd, marginTop: theme.spacing.sm },
-  empty: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: theme.spacing.xl,
-    paddingVertical: theme.spacing.xxl,
-  },
-  emptyCta: { marginTop: theme.spacing.md },
-  emptyTitle: { ...theme.typography.subheading, marginTop: theme.spacing.md, textAlign: 'center' },
-  emptyHint: { ...theme.typography.bodyMd, marginTop: theme.spacing.xs, textAlign: 'center' },
 });

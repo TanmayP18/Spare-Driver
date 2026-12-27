@@ -361,6 +361,23 @@ export function calculateOutstationFatigueSurcharge(_params: {
   return 0;
 }
 
+/** Which of the three daily rates bills a trip. */
+export type DailyRateTierKey = 'local' | 'multiDay' | 'outstation';
+
+/**
+ * Single source of truth for the daily rate tier.
+ *
+ *   Outstation, any number of days -> outstation
+ *   Local, 1 day                   -> local
+ *   Local, 2 or more days          -> multiDay
+ *
+ * The multi-day rate is a local rate: an Outstation trip never drops to it because it is longer.
+ */
+export function resolveDailyRateTier(tripType?: string | null, daysCount?: number | null): DailyRateTierKey {
+  if (tripType === 'outstation') return 'outstation';
+  return (Number(daysCount) || 1) > 1 ? 'multiDay' : 'local';
+}
+
 export interface HybridBookingBreakdownParams {
   tripType: 'local' | 'outstation';
   daysCount: number;
@@ -407,7 +424,7 @@ export interface HybridBookingBreakdown {
 /**
  * Computes the complete Phase 4A Hybrid Pricing Breakdown.
  * - Compulsory ₹800/day local minimum (no sub-₹800 4h slab)
- * - Outstation ₹1,000/day, Multi-day ₹900/day × daysCount
+ * - Outstation ₹1,000/day for any number of days; Local trips of 2+ days ₹900/day
  * - Vehicle class multiplier applied strictly to Base Driver Wage
  * - Overtime (> standardDutyHours on 1-day trips)
  * - Night allowance is no longer charged (always 0; nightCount kept as informational)
@@ -419,7 +436,7 @@ export function calculateHybridBookingBreakdown(
   params: HybridBookingBreakdownParams
 ): HybridBookingBreakdown {
   const days = Math.max(1, firstAmount(params.daysCount));
-  const isOutstation = params.tripType === 'outstation';
+  const tier = resolveDailyRateTier(params.tripType, days);
 
   const localRate = firstAmount(params.dailyRateLocal, params.rateCard?.dailyRateLocal, DEFAULT_RATES.DAILY_LOCAL);
   const outstationRate = firstAmount(
@@ -428,8 +445,8 @@ export function calculateHybridBookingBreakdown(
     DEFAULT_RATES.DAILY_OUTSTATION
   );
 
-  let selectedRate = isOutstation ? outstationRate : localRate;
-  if (days > 1) {
+  let selectedRate = tier === 'outstation' ? outstationRate : localRate;
+  if (tier === 'multiDay') {
     const multiDayRate = firstAmount(params.multiDayDailyRate, params.rateCard?.multiDayDiscountDailyRate);
     if (multiDayRate > 0) {
       selectedRate = multiDayRate;

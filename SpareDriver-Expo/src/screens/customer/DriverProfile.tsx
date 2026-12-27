@@ -23,7 +23,7 @@ import {
   Star,
   UserRound,
 } from 'lucide-react-native';
-import { theme } from '../../theme';
+import { makeShadow, theme } from '../../theme';
 import { DriverService } from '../../services/driverService';
 import { ReviewService } from '../../services/reviewService';
 import { ReferenceService } from '../../services/referenceService';
@@ -48,6 +48,7 @@ import { DriverReviewCard, StarRow } from '../../components/DriverReviewCard';
 import { Avatar } from '../../components/Avatar';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { AppCard } from '../../components/AppCard';
+import { GradientSurface } from '../../components/GradientSurface';
 import { IconBadge } from '../../components/IconBadge';
 import { SectionHeader } from '../../components/SectionHeader';
 import { LoadState } from '../../components/SettingsPage';
@@ -220,7 +221,7 @@ export const DriverProfile = ({ route, navigation }: any) => {
         showsVerticalScrollIndicator={false}
       >
         {/* HERO */}
-        <AppCard variant="elevated" padding="lg" style={styles.heroCard}>
+        <GradientSurface preset="hero" style={[styles.heroCard, makeShadow(2, colors.shadow)]}>
           <View style={styles.heartCorner}>
             <PreferredDriverHeart
               compact
@@ -234,8 +235,8 @@ export const DriverProfile = ({ route, navigation }: any) => {
                 try {
                   const res = await PreferredDriversService.togglePreferredDriver(uid, driverId);
                   setIsPreferred(res.saved);
-                } catch (err: any) {
-                  appAlert(t('error'), err?.message || t('prefDriverSaveFailed'), undefined, { variant: 'warning' });
+                } catch {
+                  appAlert(t('error'), t('prefDriverSaveFailed'), undefined, { variant: 'warning' });
                 } finally {
                   setPrefBusy(false);
                 }
@@ -246,7 +247,7 @@ export const DriverProfile = ({ route, navigation }: any) => {
             <View
               style={[
                 styles.avatarRing,
-                { borderColor: isVerified ? colors.success : colors.borderSubtle },
+                { borderColor: isVerified ? colors.success : colors.gradientChipBorder },
               ]}
             >
               <Avatar initials={driver.initials} name={driver.name} photoUrl={driver.photoUrl} size={88} />
@@ -259,12 +260,12 @@ export const DriverProfile = ({ route, navigation }: any) => {
                 ]}
                 accessibilityLabel={t('verified')}
               >
-                <ShieldCheck size={14} color={colors.textOnPrimary} />
+                <ShieldCheck size={14} color={colors.textOnSuccess} />
               </View>
             )}
           </View>
 
-          <Text style={[styles.heroName, { color: colors.textPrimary }]} numberOfLines={2}>
+          <Text style={[styles.heroName, { color: colors.textOnHero }]} numberOfLines={2}>
             {driver.name}
           </Text>
 
@@ -283,21 +284,20 @@ export const DriverProfile = ({ route, navigation }: any) => {
             <TrustPassportChip driverId={driver.id} driverName={driver.name} />
           </View>
           {aiReason ? (
-            <Text style={[styles.aiReason, { color: colors.textSecondary }]}>
+            <Text style={[styles.aiReason, { color: colors.textOnHeroMuted }]}>
               {aiReason}
             </Text>
           ) : null}
 
           {locality ? (
             <View style={styles.localityRow}>
-              <MapPin size={14} color={colors.textSecondary} />
-              <Text style={[styles.localityText, { color: colors.textSecondary }]} numberOfLines={1}>
+              <MapPin size={14} color={colors.textOnHeroMuted} />
+              <Text style={[styles.localityText, { color: colors.textOnHeroMuted }]} numberOfLines={1}>
                 {locality}
               </Text>
             </View>
           ) : null}
-
-        </AppCard>
+        </GradientSurface>
 
         {/* KPI TILES */}
         <View style={styles.kpiRow}>
@@ -610,7 +610,7 @@ const styles = StyleSheet.create({
   skillsWrap: { marginTop: theme.spacing.sm },
   dlRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, marginTop: theme.spacing.md },
   dlText: { ...theme.typography.small, flex: 1 },
-  heroCard: { alignItems: 'center', marginBottom: theme.spacing.md },
+  heroCard: { alignItems: 'center', padding: theme.spacing.md + 4, marginBottom: theme.spacing.md },
   avatarWrap: { marginBottom: theme.spacing.md },
   avatarRing: { borderWidth: 3, borderRadius: 999, padding: 3 },
   verifiedBadge: {

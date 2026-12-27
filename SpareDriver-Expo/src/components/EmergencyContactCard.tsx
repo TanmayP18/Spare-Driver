@@ -24,6 +24,8 @@ export const EmergencyContactCard: React.FC = () => {
   const { t } = useLanguage();
   const [contact, setContact] = useState<EmergencyContact | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -34,6 +36,7 @@ export const EmergencyContactCard: React.FC = () => {
   useEffect(() => {
     if (!uid) return undefined;
     let active = true;
+    setLoadFailed(false);
     UserPrivateService.getEmergencyContact(uid)
       .then(saved => {
         if (!active) return;
@@ -41,12 +44,13 @@ export const EmergencyContactCard: React.FC = () => {
         setLoaded(true);
       })
       .catch(() => {
-        if (active) setLoaded(true);
+        // Editing stays off: saving now could overwrite a contact that simply did not load.
+        if (active) setLoadFailed(true);
       });
     return () => {
       active = false;
     };
-  }, [uid]);
+  }, [uid, attempt]);
 
   const openEditor = () => {
     setName(contact?.name || '');
@@ -99,17 +103,17 @@ export const EmergencyContactCard: React.FC = () => {
           <View style={styles.flex}>
             <Text style={[theme.typography.subheading, { color: colors.textPrimary }]}>{t('ecTitle')}</Text>
             <Text style={[theme.typography.small, { color: colors.textSecondary }]}>
-              {contact ? `${contact.name} · ${formatIndianPhone(contact.phone)}` : t('ecSubtitle')}
+              {contact ? `${contact.name} · ${formatIndianPhone(contact.phone)}` : t(loadFailed ? 'phLoadFailed' : 'ecSubtitle')}
             </Text>
           </View>
         </View>
         <View style={styles.actions}>
           <PrimaryButton
-            title={t(contact ? 'ecEditBtn' : 'ecAddBtn')}
+            title={t(loadFailed ? 'uxRetry' : contact ? 'ecEditBtn' : 'ecAddBtn')}
             variant="outline"
             size="sm"
-            onPress={openEditor}
-            disabled={!loaded || saving}
+            onPress={loadFailed ? () => setAttempt((n) => n + 1) : openEditor}
+            disabled={(!loaded && !loadFailed) || saving}
             fullWidth
             style={styles.flex}
             testID="emergency-contact-edit"

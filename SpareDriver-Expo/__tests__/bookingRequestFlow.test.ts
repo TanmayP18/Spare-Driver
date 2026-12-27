@@ -70,6 +70,8 @@ const mockCollection = jest.fn((_db: any, name: string) => ({ name }));
 const mockQuery = jest.fn((coll: any, whereClause: any) => ({ coll, whereClause }));
 const mockWhere = jest.fn((field: string, op: string, val: any) => ({ field, op, val }));
 
+const mockGetDocsFromServer = jest.fn((queryObj: any) => mockGetDocs(queryObj));
+
 jest.mock('@react-native-firebase/firestore', () => ({
   getFirestore: jest.fn(() => ({})),
   collection: (db: unknown, name: string) => mockCollection(db, name),
@@ -77,6 +79,7 @@ jest.mock('@react-native-firebase/firestore', () => ({
   setDoc: (docRef: any, data: any) => mockSetDoc(docRef, data),
   getDoc: (docRef: any) => mockGetDoc(docRef),
   getDocs: (queryObj: any) => mockGetDocs(queryObj),
+  getDocsFromServer: (queryObj: any) => mockGetDocsFromServer(queryObj),
   updateDoc: jest.fn(),
   query: (coll: any, whereClause: any) => mockQuery(coll, whereClause),
   where: (field: string, op: string, val: any) => mockWhere(field, op, val),
@@ -510,6 +513,42 @@ describe('Booking Request Critical Bug Fix & Flow Verification', () => {
       // Crucial verification: button is NOT stuck on "Sending request..."
       expect(isSubmitting).toBe(false);
       expect(isSubmittingRef.current).toBe(false);
+    });
+  });
+
+  describe('a booking write that hangs', () => {
+    const payload = {
+      customerId: 'customer_uid_100',
+      driverId: 'drv_slow',
+      date: '25 Dec 2030',
+      startTime: '09:00 AM',
+      durationHours: 8,
+      pickupLocation: 'Shahupuri',
+      tripType: 'local',
+      rateCardSnapshot: DEFAULT_STANDARD_RATE_CARD,
+    } as Omit<Booking, 'id' | 'status'>;
+    const send = (requestId: string) =>
+      BookingService.createBookingRequest(payload, { requestId, writeTimeoutMs: 20 });
+    const hangOnce = (saveFirst: boolean) =>
+      mockSetDoc.mockImplementationOnce((ref: any, data: any) => {
+        if (saveFirst) mockDocsMap.set(ref.id, data);
+        return new Promise(() => {});
+      });
+
+    test('ends with "not saved" when the server does not have it', async () => {
+      hangOnce(false);
+      await expect(send('slow_1')).rejects.toMatchObject({ code: 'booking_not_saved' });
+    });
+
+    test('succeeds when the server has it after all', async () => {
+      hangOnce(true);
+      await expect(send('slow_2')).resolves.toMatchObject({ id: 'slow_2', status: 'requested' });
+    });
+
+    test('says the outcome is unknown when the server cannot be reached, never "not saved"', async () => {
+      hangOnce(false);
+      mockGetDocsFromServer.mockRejectedValueOnce(new Error('offline')).mockRejectedValueOnce(new Error('offline'));
+      await expect(send('slow_3')).rejects.toMatchObject({ code: 'booking_outcome_unknown' });
     });
   });
 

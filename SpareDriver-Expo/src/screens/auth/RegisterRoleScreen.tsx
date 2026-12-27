@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import { View, StyleSheet, Pressable, ScrollView } from 'react-native';
 import { AppText as Text } from '../../components/AppText';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { ArrowLeft, Building2, CarFront, CheckCircle2, ChevronRight, UserRound, LucideIcon } from 'lucide-react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Building2, CarFront, CheckCircle2, ChevronRight, UserPlus, UserRound, LucideIcon } from 'lucide-react-native';
 import { theme } from '../../theme';
 import { AppCard } from '../../components/AppCard';
 import { IconBadge } from '../../components/IconBadge';
-import { LanguageSelector } from '../../components/LanguageSelector';
+import { AUTH_HERO_OVERLAP, AuthHero } from '../../components/AuthHero';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAppTheme } from '../../context/ThemeContext';
 import { AuthService, GoogleUserPrefill, mapGoogleSignInError } from '../../services/authService';
@@ -16,6 +16,7 @@ import { AuthErrorBanner, GoogleButton, OrDivider } from './LoginScreen';
 export const RegisterRoleScreen = ({ navigation, route, pendingGoogleUser }: any) => {
   const { t } = useLanguage();
   const { colors } = useAppTheme();
+  const insets = useSafeAreaInsets();
 
   const [googleUserState, setGoogleUserState] = useState<GoogleUserPrefill | null>(
     route?.params?.googleUser || pendingGoogleUser || null
@@ -102,103 +103,80 @@ export const RegisterRoleScreen = ({ navigation, route, pendingGoogleUser }: any
   );
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={['top', 'bottom']}>
-      <View style={styles.header}>
-        <Pressable
-          onPress={handleBackToLogin}
-          hitSlop={theme.hitSlop}
-          accessibilityRole="button"
-          accessibilityLabel={t('backToLogin')}
-          style={[styles.backIcon, { backgroundColor: colors.surfaceSunken }]}
-        >
-          <ArrowLeft size={22} color={colors.textPrimary} />
-        </Pressable>
-        <LanguageSelector compact />
-      </View>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <ScrollView
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + theme.spacing.lg }]}
+        showsVerticalScrollIndicator={false}
+      >
+        <AuthHero
+          icon={UserPlus}
+          title={t('joinSpareDriver')}
+          subtitle={
+            activePendingProfile
+              ? isGoogleConnected
+                ? t('googleChooseRoleHint')
+                : t('incompleteProfileChooseRoleHint')
+              : t('howToUseApp')
+          }
+          onBack={handleBackToLogin}
+          backLabel={t('backToLogin')}
+        />
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        <Text style={[styles.title, { color: colors.textPrimary }]}>{t('joinSpareDriver')}</Text>
-        <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-          {activePendingProfile
-            ? isGoogleConnected
-              ? t('googleChooseRoleHint')
-              : t('incompleteProfileChooseRoleHint')
-            : t('howToUseApp')}
-        </Text>
-
-        {activePendingProfile ? (
-          <View style={[styles.connectedBanner, { backgroundColor: colors.surfaceTinted, borderColor: colors.borderSubtle }]}>
-            <CheckCircle2 size={20} color={colors.success} />
-            <View style={styles.connectedTextWrap}>
-              <Text style={[styles.connectedName, { color: colors.textPrimary }]} numberOfLines={1}>
-                {activePendingProfile.displayName || activePendingProfile.email}
-              </Text>
-              {activePendingProfile.email && activePendingProfile.displayName && activePendingProfile.displayName !== activePendingProfile.email ? (
-                <Text style={[styles.connectedEmail, { color: colors.textSecondary }]} numberOfLines={1}>
-                  {activePendingProfile.email}
+        <View style={styles.body}>
+          {activePendingProfile ? (
+            <View style={[styles.connectedBanner, { backgroundColor: colors.surfaceTinted, borderColor: colors.borderSubtle }]}>
+              <CheckCircle2 size={20} color={colors.success} />
+              <View style={styles.connectedTextWrap}>
+                <Text style={[styles.connectedName, { color: colors.textPrimary }]} numberOfLines={1}>
+                  {activePendingProfile.displayName || activePendingProfile.email}
                 </Text>
-              ) : null}
+                {activePendingProfile.email && activePendingProfile.displayName && activePendingProfile.displayName !== activePendingProfile.email ? (
+                  <Text style={[styles.connectedEmail, { color: colors.textSecondary }]} numberOfLines={1}>
+                    {activePendingProfile.email}
+                  </Text>
+                ) : null}
+              </View>
             </View>
-          </View>
-        ) : null}
+          ) : null}
 
-        <AuthErrorBanner message={error} />
+          <AuthErrorBanner message={error} />
 
-        {renderRoleCard('customer', UserRound, 'primary', t('iNeedDriver'), t('authV2_customerBenefit1'))}
-        {renderRoleCard(
-          'driver',
-          CarFront,
-          'accent',
-          t('iAmDriver'),
-          t('authV2_driverBenefit1'),
-          t('authV2_zeroOnboardingFee'),
-        )}
-        {renderRoleCard('travel_company', Building2, 'primary', t('iAmTravelCompany'), t('tcBenefit1'))}
+          {renderRoleCard('customer', UserRound, 'primary', t('iNeedDriver'), t('authV2_customerBenefit1'))}
+          {renderRoleCard(
+            'driver',
+            CarFront,
+            'accent',
+            t('iAmDriver'),
+            t('authV2_driverBenefit1'),
+            t('authV2_zeroOnboardingFee'),
+          )}
+          {renderRoleCard('travel_company', Building2, 'primary', t('iAmTravelCompany'), t('tcBenefit1'))}
 
-        {!activePendingProfile && (
-          <>
-            <OrDivider label={t('orDivider')} />
-            <GoogleButton
-              title={googleLoading ? t('signingIn') : t('continueWithGoogle')}
-              onPress={handleGoogleSignUp}
-              loading={googleLoading}
-              disabled={googleLoading}
-            />
-          </>
-        )}
+          {!activePendingProfile && (
+            <>
+              <OrDivider label={t('orDivider')} />
+              <GoogleButton
+                title={googleLoading ? t('signingIn') : t('continueWithGoogle')}
+                onPress={handleGoogleSignUp}
+                loading={googleLoading}
+                disabled={googleLoading}
+              />
+            </>
+          )}
 
-        <Pressable onPress={handleBackToLogin} hitSlop={theme.hitSlop} accessibilityRole="link" style={styles.backLink}>
-          <Text style={[styles.linkText, { color: colors.primarySoftText }]}>{t('backToLogin')}</Text>
-        </Pressable>
+          <Pressable onPress={handleBackToLogin} hitSlop={theme.hitSlop} accessibilityRole="link" style={styles.backLink}>
+            <Text style={[styles.linkText, { color: colors.primarySoftText }]}>{t('backToLogin')}</Text>
+          </Pressable>
+        </View>
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: theme.spacing.md,
-    paddingTop: theme.spacing.sm,
-  },
-  backIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  scrollContent: {
-    flexGrow: 1,
-    paddingHorizontal: theme.spacing.lg,
-    paddingTop: theme.spacing.lg,
-    paddingBottom: theme.spacing.xl,
-  },
-  title: { ...theme.typography.title, marginBottom: theme.spacing.xs },
-  subtitle: { ...theme.typography.bodyMd, marginBottom: theme.spacing.lg },
+  scrollContent: { flexGrow: 1 },
+  body: { marginTop: -AUTH_HERO_OVERLAP, paddingHorizontal: theme.spacing.md },
   connectedBanner: {
     flexDirection: 'row',
     alignItems: 'center',

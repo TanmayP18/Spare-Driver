@@ -569,7 +569,8 @@ describe('tripEstimate', () => {
     );
     expect(full).toMatchObject({ daysCount: 2, durationHours: 16, isOutstation: true });
     expect(full.breakdown.foodAllowanceAmount).toBe(0);
-    expect(full.distanceKm).toBeGreaterThan(190);
+    // Coordinates alone give no distance: a straight line is never shown or priced.
+    expect(full.distanceKm).toBeUndefined();
     const dated = Estimate.estimateTripFromSearchParams({ date: '2026-12-30', distanceKm: 12, daysCount: 3 }, DEFAULT_STANDARD_RATE_CARD);
     expect(dated).toMatchObject({ distanceKm: 12, durationHours: 24 });
   });

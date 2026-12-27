@@ -91,7 +91,7 @@ describe('End-to-End Booking Lifecycle & Pricing Verification', () => {
       expect(advance).toBe(300); // 20% of 1500
     });
 
-    test('Outstation Multi-Day (3 Days): 3×₹900 (discounted) + 3×₹500 food + 2 nights (₹0) + 2 hrs overtime', () => {
+    test('Outstation Multi-Day (3 Days): 3×₹1,000 (outstation rate) + 3×₹500 food + 2 nights (₹0) + 2 hrs overtime', () => {
       const days = calculateDaysCount('2026-10-25', '2026-10-27');
       expect(days).toBe(3);
 
@@ -112,19 +112,19 @@ describe('End-to-End Booking Lifecycle & Pricing Verification', () => {
         nightCount: 2,
         extraHours: 2,
       });
-      // 3 * 900 = 2700 + 1500 food + 0 night + 200 overtime = 4400
-      expect(total).toBe(4400);
+      // 3 * 1000 = 3000 + 1500 food + 0 night + 200 overtime = 4700
+      expect(total).toBe(4700);
 
       const advance = calculateAdvanceDeposit(total, undefined, DEFAULT_STANDARD_RATE_CARD);
-      expect(advance).toBe(880); // 20% of 4400
+      expect(advance).toBe(940); // 20% of 4700
     });
 
     test('Zero Double-Counting: Ensuring food allowance is added exactly once', () => {
       const days = 3;
-      const baseDaysCost = days * (DEFAULT_STANDARD_RATE_CARD.multiDayDiscountDailyRate || 900); // 2700
+      const baseDaysCost = days * DEFAULT_STANDARD_RATE_CARD.dailyRateOutstation; // 3000
       const foodTotal = calculateFoodAllowance(days); // 1500 (3 * 500)
 
-      // When passing daily food allowance rate explicitly (₹500/day), total is 3*900 + 3*500 = 4200
+      // When passing daily food allowance rate explicitly (₹500/day), total is 3*1000 + 3*500 = 4500
       const totalExplicit = calculateIndicativePrice({
         tripType: 'outstation',
         daysCount: days,
@@ -133,7 +133,7 @@ describe('End-to-End Booking Lifecycle & Pricing Verification', () => {
         foodAllowanceAmount: 500,
       });
       expect(totalExplicit).toBe(baseDaysCost + foodTotal);
-      expect(totalExplicit).toBe(4200);
+      expect(totalExplicit).toBe(4500);
 
       // Without passing foodAllowanceAmount, it resolves from rateCard.foodAllowancePerDay (500)
       const totalImplicit = calculateIndicativePrice({
@@ -142,7 +142,7 @@ describe('End-to-End Booking Lifecycle & Pricing Verification', () => {
         rateCard: DEFAULT_STANDARD_RATE_CARD,
         foodArrangement: 'allowance',
       });
-      expect(totalImplicit).toBe(4200);
+      expect(totalImplicit).toBe(4500);
       expect(totalImplicit).toBe(totalExplicit);
     });
 

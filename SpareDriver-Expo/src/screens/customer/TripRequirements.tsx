@@ -281,9 +281,18 @@ export const TripRequirements = ({ route, navigation }: any) => {
   );
   const localLocked = outstationRule.mustBeOutstation;
 
+  // Remembers that the route, not the customer, chose Outstation. When the route becomes local
+  // again the trip goes back to Local, so nobody keeps paying the Outstation rate by accident.
+  const autoOutstation = useRef(false);
   useEffect(() => {
-    if (localLocked && tripType !== 'outstation') setTripType('outstation');
-  }, [localLocked, tripType]);
+    if (localLocked && tripType !== 'outstation') {
+      autoOutstation.current = true;
+      setTripType('outstation');
+    } else if (!localLocked && autoOutstation.current && !roadLoading) {
+      autoOutstation.current = false;
+      setTripType('local');
+    }
+  }, [localLocked, tripType, roadLoading]);
 
   // ── Car model picker ──────────────────────────────────────────────────────
   const carMatches = useMemo(() => {
@@ -385,6 +394,8 @@ export const TripRequirements = ({ route, navigation }: any) => {
   };
 
   const handleSearch = () => {
+    // The road distance decides Local or Outstation, so the trip cannot continue without it.
+    if (roadLoading) return;
     const newErrors: any = {};
 
     if (!pickup) {
@@ -413,6 +424,11 @@ export const TripRequirements = ({ route, navigation }: any) => {
       selected.setHours(0, 0, 0, 0);
       if (selected < today) {
         newErrors.date = t('bookingDatePastError');
+      } else if (selected.getTime() === today.getTime()) {
+        // No time picked means 9:00 AM, which may already be over today.
+        const startAt = new Date(date);
+        startAt.setHours(time ? time.getHours() : 9, time ? time.getMinutes() : 0, 59, 999);
+        if (startAt.getTime() < Date.now()) newErrors.date = t('s1StartTimePast');
       }
     }
 
@@ -1023,7 +1039,10 @@ export const TripRequirements = ({ route, navigation }: any) => {
             endLabel={`${t('endDate')} *`}
             endError={errors.endDate}
             time={time}
-            onChangeTime={setTime}
+            onChangeTime={(next) => {
+              setTime(next);
+              if (errors.date) setErrors({ ...errors, date: null });
+            }}
             defaultTimeLabel="09:00 AM"
           />
 
@@ -1129,7 +1148,6 @@ export const TripRequirements = ({ route, navigation }: any) => {
                   '--:--',
                   () => setShowReturnTimePicker(true),
                 )}
-                <View style={styles.tileCol} />
               </View>
 
               {showReturnTimePicker && (
@@ -1199,9 +1217,15 @@ export const TripRequirements = ({ route, navigation }: any) => {
           </Text>
         )}
         <PrimaryButton
-          title={t(route.params?.preselectedDriver ? 'uxContinue' : 'findAvailableDrivers')}
+          title={t(
+            roadLoading
+              ? 'calculatingRoadDistance'
+              : route.params?.preselectedDriver
+              ? 'uxContinue'
+              : 'findAvailableDrivers',
+          )}
           onPress={handleSearch}
-          disabled={company === undefined}
+          disabled={company === undefined || roadLoading}
           size="lg"
           fullWidth
           icon={ArrowRight}

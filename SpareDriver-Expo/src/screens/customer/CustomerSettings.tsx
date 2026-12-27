@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { getAuth } from '@react-native-firebase/auth';
-import { ShieldCheck } from 'lucide-react-native';
+import { BadgeCheck, CarFront, HeartHandshake, ShieldCheck } from 'lucide-react-native';
 import { theme } from '../../theme';
 import { useLanguage } from '../../context/LanguageContext';
 import { AccountTrustCard } from '../../components/AccountTrustCard';
@@ -9,6 +9,7 @@ import { BookingDefaultsCard } from '../../components/BookingDefaultsCard';
 import { EmergencyContactCard } from '../../components/EmergencyContactCard';
 import { MyGarageSection } from '../../components/MyGarageSection';
 import { ProfileActionList } from '../../components/ProfileActions';
+import { ScreenHero } from '../../components/ScreenHero';
 import { SectionHeader } from '../../components/SectionHeader';
 import { LoadState, SettingsPage, useLoaded } from '../../components/SettingsPage';
 import { TrustedContactsModal } from '../../components/TrustedContactsModal';
@@ -28,6 +29,7 @@ export const CustomerGarage = () => {
     <SettingsPage>
       {garage && uid ? (
         <>
+          <ScreenHero icon={CarFront} title={t('s1GarageHeroTitle')} subtitle={t('s1GarageHeroSub')} />
           <MyGarageSection
             uid={uid}
             cars={garage.savedCars}
@@ -59,11 +61,20 @@ const loadTrust = async (
 
 /** The three trust levels, including the optional RC / DL upload. */
 export const CustomerVerification = () => {
+  const { t } = useLanguage();
   const { data, failed, reload } = useLoaded(loadTrust);
   return (
     <SettingsPage>
       {data ? (
-        <AccountTrustCard profile={data.profile} reputation={data.reputation} />
+        <>
+          <ScreenHero
+            icon={BadgeCheck}
+            preset="emeraldTrust"
+            title={t('s1VerifyHeroTitle')}
+            subtitle={t('s1VerifyHeroSub')}
+          />
+          <AccountTrustCard profile={data.profile} reputation={data.reputation} />
+        </>
       ) : (
         <LoadState failed={failed} onRetry={reload} />
       )}
@@ -91,6 +102,12 @@ export const CustomerSafety = () => {
 
   return (
     <SettingsPage>
+      <ScreenHero
+        icon={HeartHandshake}
+        preset="emeraldTrust"
+        title={t('s1SafetyHeroTitle')}
+        subtitle={t('s1SafetyHeroSub')}
+      />
       <EmergencyContactCard />
       <View style={styles.section}>
         <ProfileActionList

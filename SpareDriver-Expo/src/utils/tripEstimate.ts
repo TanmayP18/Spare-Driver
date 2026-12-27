@@ -1,10 +1,9 @@
-import { DriverSummary, StandardRateCard, TransmissionType, TripDirection, TripLocation, VehicleType } from '../types';
+import { DriverSummary, StandardRateCard, TransmissionType, TripDirection, VehicleType } from '../types';
 import {
   calculateDaysCount,
   calculateHybridBookingBreakdown,
   HybridBookingBreakdown,
 } from './pricingUtils';
-import { calculateMultiStopDistanceKm, roundDistanceKm } from './locationUtils';
 import { buildDriverRateCardSnapshot } from './rateCardUtils';
 
 /**
@@ -33,10 +32,6 @@ export function estimateTripFromSearchParams(
 ): TripEstimate {
   const effectiveRateCard = driver ? buildDriverRateCardSnapshot(driver, rateCard) : rateCard;
   const params = searchParams || {};
-  const pickup: TripLocation | undefined = params.pickup;
-  const stops: TripLocation[] = Array.isArray(params.stops) ? params.stops : [];
-  const destinationPlace: TripLocation | undefined = params.destinationPlace;
-  const straightLineKm = calculateMultiStopDistanceKm(pickup, stops, destinationPlace) ?? undefined;
 
   const isOutstation = params.tripType === 'outstation';
   const startDate = params.startDate || params.date;
@@ -48,8 +43,9 @@ export function estimateTripFromSearchParams(
   const foodArrangement: 'allowance' | 'provided_by_customer' =
     params.foodArrangement === 'provided_by_customer' ? 'provided_by_customer' : 'allowance';
   const durationHours = parseInt(params.duration, 10) || daysCount * 8;
-  const distanceKm =
-    params.distanceKm || (straightLineKm !== undefined ? roundDistanceKm(straightLineKm) : undefined);
+  // Only a measured road distance counts, exactly as on BookingReview. Never a straight line.
+  const distanceKm: number | undefined =
+    typeof params.distanceKm === 'number' && params.distanceKm > 0 ? params.distanceKm : undefined;
 
   const breakdown = calculateHybridBookingBreakdown({
     tripType: params.tripType || 'local',

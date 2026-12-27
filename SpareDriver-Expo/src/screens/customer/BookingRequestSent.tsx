@@ -1,5 +1,5 @@
-import React from 'react';
-import { View, StyleSheet, ScrollView } from 'react-native';
+import React, { useCallback } from 'react';
+import { BackHandler, View, StyleSheet, ScrollView } from 'react-native';
 import { AppText as Text } from '../../components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -12,10 +12,12 @@ import {
   UserCheck,
   Wallet,
 } from 'lucide-react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { theme } from '../../theme';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { AppCard } from '../../components/AppCard';
 import { IconBadge } from '../../components/IconBadge';
+import { ScreenHero } from '../../components/ScreenHero';
 import { StatusBadge } from '../../components/StatusBadge';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -49,18 +51,31 @@ export const BookingRequestSent = ({ route, navigation }: any) => {
       routes: [{ name: 'MainTabs' }],
     });
 
+  // Back goes home: behind this screen is the review form of a request that was already sent.
+  useFocusEffect(
+    useCallback(() => {
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        goHome();
+        return true;
+      });
+      return () => sub.remove();
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []),
+  );
+
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
       <ScrollView
         style={styles.flex}
-        contentContainerStyle={[styles.content, { paddingTop: insets.top + theme.spacing.xl }]}
+        contentContainerStyle={[styles.content, { paddingTop: insets.top + theme.spacing.md }]}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.hero}>
-          <IconBadge icon={CheckCircle2} tone="success" size="lg" />
-          <Text style={[styles.title, { color: colors.textPrimary }]}>{t('requestSentTitle')}</Text>
-          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>{t('waitingDriverAccept')}</Text>
-        </View>
+        <ScreenHero
+          icon={CheckCircle2}
+          preset="emeraldTrust"
+          title={t('requestSentTitle')}
+          subtitle={t('waitingDriverAccept')}
+        />
 
         <AppCard variant="elevated" padding="md" style={styles.cardGap}>
           <View style={styles.summaryHead}>
@@ -145,10 +160,7 @@ export const BookingRequestSent = ({ route, navigation }: any) => {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   flex: { flex: 1 },
-  content: { paddingHorizontal: theme.spacing.lg, paddingBottom: theme.spacing.lg },
-  hero: { alignItems: 'center', marginBottom: theme.spacing.xl, gap: theme.spacing.sm },
-  title: { ...theme.typography.title, textAlign: 'center', marginTop: theme.spacing.sm },
-  subtitle: { ...theme.typography.bodyMd, textAlign: 'center' },
+  content: { paddingHorizontal: theme.spacing.md, paddingBottom: theme.spacing.lg },
   cardGap: { marginBottom: theme.spacing.md },
   summaryHead: {
     flexDirection: 'row',

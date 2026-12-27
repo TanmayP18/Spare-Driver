@@ -9,10 +9,14 @@ import { theme } from '../../theme';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { AppCard } from '../../components/AppCard';
 import { IconBadge } from '../../components/IconBadge';
+import { ScreenHero } from '../../components/ScreenHero';
 import { ReportService } from '../../services/reportService';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { createSubmitLock } from '../../utils/submitGuard';
+
+/** Firestore refuses a shorter description, but the field is optional, so the reason fills in. */
+const MIN_REPORT_DETAILS = 5;
 
 const CATEGORIES: { id: 'misconduct' | 'incorrect_info' | 'unprofessional' | 'other'; labelKey: string; icon: any }[] = [
   { id: 'misconduct', labelKey: 'catMisconduct', icon: UserX },
@@ -22,7 +26,7 @@ const CATEGORIES: { id: 'misconduct' | 'incorrect_info' | 'unprofessional' | 'ot
 ];
 
 export const ReportUser = ({ route, navigation }: any) => {
-  const { reportedUserId } = route.params;
+  const { reportedUserId, bookingId } = route.params;
   const [selectedCategory, setSelectedCategory] = useState<'misconduct' | 'incorrect_info' | 'unprofessional' | 'other' | null>(null);
   const [description, setDescription] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -40,20 +44,22 @@ export const ReportUser = ({ route, navigation }: any) => {
     }
     if (!submitLock.acquire()) return;
     setSubmitting(true);
+    const details = description.trim();
     try {
       await ReportService.submitReport({
         reportedUserId,
         category: selectedCategory,
-        description
+        description: details.length >= MIN_REPORT_DETAILS ? details : `Reason: ${selectedCategory}. ${details}`.trim(),
+        ...(bookingId ? { bookingId } : {}),
       });
       appAlert(
-        t('success') || 'Report Submitted',
+        t('success'),
         t('reportSubmittedSuccess'),
-        [{ text: t('ok') || 'OK', onPress: () => navigation.goBack() }],
+        [{ text: t('ok'), onPress: () => navigation.goBack() }],
         { variant: 'success' }
       );
-    } catch (e: any) {
-      appAlert(t('error') || 'Error', t('reportSubmitError'), undefined, { variant: 'danger' });
+    } catch {
+      appAlert(t('error'), t('reportSubmitError'), undefined, { variant: 'danger' });
       submitLock.release();
       setSubmitting(false);
     }
@@ -67,15 +73,7 @@ export const ReportUser = ({ route, navigation }: any) => {
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + theme.spacing.xl }]}
         keyboardShouldPersistTaps="handled"
       >
-        <AppCard variant="tinted" padding="md">
-          <View style={styles.headerRow}>
-            <IconBadge icon={ShieldAlert} tone="danger" size="lg" />
-            <View style={styles.headerText}>
-              <Text style={[styles.title, { color: colors.textPrimary }]}>{t('reportUser')}</Text>
-              <Text style={[styles.subtitle, { color: colors.textSecondary }]}>{t('reportConfidential')}</Text>
-            </View>
-          </View>
-        </AppCard>
+        <ScreenHero icon={ShieldAlert} title={t('reportUser')} subtitle={t('reportConfidential')} />
 
         <View style={styles.categories}>
           {CATEGORIES.map(cat => {
@@ -120,6 +118,7 @@ export const ReportUser = ({ route, navigation }: any) => {
           onChangeText={setDescription}
           multiline
           numberOfLines={4}
+          maxLength={1000}
           style={[
             styles.detailsInput,
             { backgroundColor: colors.surfaceSunken, color: colors.textPrimary, borderColor: colors.borderSubtle },
@@ -148,11 +147,7 @@ export const ReportUser = ({ route, navigation }: any) => {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   content: { padding: theme.spacing.md },
-  headerRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md },
-  headerText: { flex: 1 },
-  title: { ...theme.typography.heading },
-  subtitle: { ...theme.typography.bodyMd, marginTop: theme.spacing.xxs },
-  categories: { marginTop: theme.spacing.lg, gap: theme.spacing.sm },
+  categories: { gap: theme.spacing.sm },
   reasonCard: {},
   reasonRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md },
   reasonText: { ...theme.typography.bodyLg, flex: 1 },

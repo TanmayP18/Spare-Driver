@@ -3,12 +3,15 @@ import { View, FlatList, StyleSheet, ActivityIndicator, Pressable } from 'react-
 import { AppText as Text } from '../../components/AppText';
 import { appAlert } from '../../utils/appDialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Bell, BellOff, Car, CreditCard, ShieldAlert, CheckCircle2, CheckCheck } from 'lucide-react-native';
+import { Bell, BellRing, Car, CreditCard, ShieldAlert, CheckCircle2, CheckCheck } from 'lucide-react-native';
 import { theme } from '../../theme';
 import { NotificationService } from '../../services/notificationService';
 import { Notification } from '../../types';
 import { AppCard } from '../../components/AppCard';
 import { IconBadge } from '../../components/IconBadge';
+import { EmptyState, LoadFailedState } from '../../components/EmptyState';
+import { ScreenHero } from '../../components/ScreenHero';
+import { formatIstDateTime } from '../../utils/istFormat';
 import { getAuth } from '@react-native-firebase/auth';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -39,6 +42,7 @@ const getCategory = (type: string = ''): { icon: any; tone: Tone } => {
 export const Notifications = ({ navigation }: any) => {
   const [notifications, setNotifications] = React.useState<Notification[]>([]);
   const [loading, setLoading] = React.useState(true);
+  const [loadFailed, setLoadFailed] = React.useState(false);
 
   const { colors } = useAppTheme();
   const { t } = useLanguage();
@@ -48,11 +52,13 @@ export const Notifications = ({ navigation }: any) => {
     const uid = getAuth().currentUser?.uid;
     try {
       if (uid) {
-        const data = await NotificationService.getUserNotifications(uid);
+        const data = await NotificationService.getUserNotifications(uid, { throwOnError: true });
         setNotifications(data);
+        setLoadFailed(false);
       }
     } catch (e) {
       console.warn('Notifications not loaded:', e);
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -66,16 +72,16 @@ export const Notifications = ({ navigation }: any) => {
 
   const handleMarkAll = async () => {
     const uid = getAuth().currentUser?.uid;
-    if (uid) {
-      await NotificationService.markAllAsRead(uid);
-      fetchNotifs();
-    }
+    if (!uid) return;
+    await NotificationService.markAllAsRead(uid).catch((e) => console.warn('Notifications not marked read:', e));
+    fetchNotifs();
   };
 
-  const handlePress = async (notif: Notification) => {
+  const handlePress = (notif: Notification) => {
     if (!notif.read) {
-      await NotificationService.markAsRead(notif.id);
-      fetchNotifs();
+      // Never waited for: with no network the write hangs, and the tap must still open the trip.
+      setNotifications((prev) => prev.map((n) => (n.id === notif.id ? { ...n, read: true } : n)));
+      NotificationService.markAsRead(notif.id);
     }
 
     // Functional Notification Navigation
@@ -100,31 +106,43 @@ export const Notifications = ({ navigation }: any) => {
     );
   }
 
-  const hasUnread = notifications.some((n) => !n.read);
+  const unreadCount = notifications.filter((n) => !n.read).length;
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background, }]}>
-      {hasUnread && (
-      <View style={styles.headerRow}>
-          <Pressable
-            onPress={handleMarkAll}
-            hitSlop={theme.hitSlop}
-            accessibilityRole="button"
-            accessibilityLabel={t('markAllAsRead')}
-            style={({ pressed }) => [
-              styles.markAllBtn,
-              { backgroundColor: colors.primarySoft, opacity: pressed ? 0.8 : 1 },
-            ]}
-          >
-            <CheckCheck size={16} color={colors.primarySoftText} strokeWidth={2.25} />
-            <Text style={[styles.markAll, { color: colors.primarySoftText }]}>{t('markAllAsRead')}</Text>
-          </Pressable>
-      </View>
-      )}
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       <FlatList
         data={notifications}
         keyExtractor={(item) => item.id}
-        contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + BOTTOM_CLEARANCE }]}
+        ListHeaderComponent={
+          notifications.length > 0 ? (
+            <ScreenHero
+              icon={unreadCount > 0 ? BellRing : CheckCheck}
+              title={unreadCount > 0 ? t('s1NotifUnread', { count: unreadCount }) : t('s1NotifCaughtUp')}
+              subtitle={t('c5b_emptyNotificationsHint')}
+            >
+              {unreadCount > 0 ? (
+                <Pressable
+                  onPress={handleMarkAll}
+                  hitSlop={theme.hitSlop}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('markAllAsRead')}
+                  style={({ pressed }) => [
+                    styles.markAllBtn,
+                    {
+                      backgroundColor: colors.gradientChip,
+                      borderColor: colors.gradientChipBorder,
+                      opacity: pressed ? 0.8 : 1,
+                    },
+                  ]}
+                >
+                  <CheckCheck size={16} color={colors.textOnHero} strokeWidth={2.25} />
+                  <Text style={[styles.markAll, { color: colors.textOnHero }]}>{t('markAllAsRead')}</Text>
+                </Pressable>
+              ) : null}
+            </ScreenHero>
+          ) : null
+        }
+        contentContainerStyle={[styles.list, notifications.length === 0 && styles.listEmpty, { paddingBottom: insets.bottom + BOTTOM_CLEARANCE }]}
         renderItem={({ item }) => {
           const { title, message } = formatNotification(item, t);
           const actionHint = getNotificationActionHint(item, t, 'customer');
@@ -155,7 +173,7 @@ export const Notifications = ({ navigation }: any) => {
                   <Text style={[styles.message, { color: colors.textSecondary }]}>{message}</Text>
                   <View style={styles.metaRow}>
                     <Text style={[styles.time, { color: colors.textSecondary }]}>
-                      {new Date(item.createdAt).toLocaleDateString()}
+                      {formatIstDateTime(item.createdAt)}
                     </Text>
                     {actionHint ? (
                       <Text style={[styles.tapToView, { color: colors.primary }]}>{actionHint}</Text>
@@ -167,13 +185,18 @@ export const Notifications = ({ navigation }: any) => {
           );
         }}
         ListEmptyComponent={
-          <View style={styles.emptyWrap}>
-            <IconBadge icon={BellOff} tone="neutral" size="lg" />
-            <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>{t('noNotifications')}</Text>
-            <Text style={[styles.emptyHint, { color: colors.textSecondary }]}>
-              {t('c5b_emptyNotificationsHint')}
-            </Text>
-          </View>
+          loadFailed ? (
+            <LoadFailedState onRetry={fetchNotifs} />
+          ) : (
+            <EmptyState
+              icon={BellRing}
+              title={t('noNotifications')}
+              body={t('c5b_emptyNotificationsHint')}
+              actionLabel={t('findADriver')}
+              onAction={() => navigation.navigate('TripRequirements')}
+              testID="notifications-empty"
+            />
+          )
         }
       />
     </View>
@@ -182,14 +205,6 @@ export const Notifications = ({ navigation }: any) => {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  headerRow: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    alignItems: 'center',
-    paddingHorizontal: theme.spacing.md,
-    paddingVertical: theme.spacing.md,
-    gap: theme.spacing.sm,
-  },
   markAllBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -197,9 +212,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.spacing.md,
     paddingVertical: theme.spacing.sm,
     borderRadius: theme.radii.pill,
+    borderWidth: 1,
+    alignSelf: 'flex-start',
+    marginTop: theme.spacing.md,
   },
   markAll: { ...theme.typography.label },
-  list: { paddingHorizontal: theme.spacing.md },
+  list: { padding: theme.spacing.md },
+  listEmpty: { flexGrow: 1, justifyContent: 'center' },
   card: { marginBottom: theme.spacing.sm },
   itemRow: { flexDirection: 'row', alignItems: 'flex-start', gap: theme.spacing.md },
   itemBody: { flex: 1 },
@@ -217,8 +236,5 @@ const styles = StyleSheet.create({
   },
   time: { ...theme.typography.small },
   tapToView: { ...theme.typography.small, fontWeight: '600', flexShrink: 1, textAlign: 'right' },
-  emptyWrap: { alignItems: 'center', paddingTop: theme.spacing.xxl, paddingHorizontal: theme.spacing.lg },
-  emptyTitle: { ...theme.typography.subheading, marginTop: theme.spacing.md, textAlign: 'center' },
-  emptyHint: { ...theme.typography.bodyMd, marginTop: theme.spacing.xs, textAlign: 'center' },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
 });

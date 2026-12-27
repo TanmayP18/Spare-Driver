@@ -1,11 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { BackHandler, ScrollView, View, StyleSheet, Pressable } from 'react-native';
+import { BackHandler, ScrollView, View, StyleSheet } from 'react-native';
 import { AppText as Text, AppTextInput as TextInput } from '../../components/AppText';
 import { KeyboardAvoidingContainer, KeyboardAwareScrollView } from '../../components/KeyboardAwareScrollView';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   AlertCircle,
-  ArrowLeft,
   BadgeCheck,
   Bell,
   Briefcase,
@@ -26,7 +25,8 @@ import {
 import { theme } from '../../theme';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { AuthService, mapEmailAuthError } from '../../services/authService';
-import { LanguageSelector } from '../../components/LanguageSelector';
+import { AppCard } from '../../components/AppCard';
+import { AUTH_HERO_OVERLAP, AuthHero } from '../../components/AuthHero';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLiveRateCard } from '../../hooks/useLiveRateCard';
@@ -112,6 +112,7 @@ export const RegisterFormScreen = ({ route, navigation, pendingGoogleUser }: any
   const { t } = useLanguage();
   const rateCard = useLiveRateCard();
   const { colors } = useAppTheme();
+  const insets = useSafeAreaInsets();
 
   // ── Mobile OTP verification ────────────────────────────────────────────
   const [otpCode, setOtpCode] = useState('');
@@ -225,7 +226,7 @@ export const RegisterFormScreen = ({ route, navigation, pendingGoogleUser }: any
     }
     if (step === 'driver') {
       const years = Number.parseInt(experience.trim(), 10);
-      if (!Number.isFinite(years) || years < 0 || years > 60) return 'fillAllRequired';
+      if (!Number.isFinite(years) || years < 0 || years > 60) return 's1ErrExperience';
     }
     if (step === 'company') {
       const check = validateTravelCompanyOnboarding({
@@ -288,7 +289,7 @@ export const RegisterFormScreen = ({ route, navigation, pendingGoogleUser }: any
       }
       parsedExp = Number.parseInt(experience.trim(), 10);
       if (!Number.isFinite(parsedExp) || parsedExp < 0 || parsedExp > 60) {
-        setError(t('fillAllRequired'));
+        setError(t('s1ErrExperience'));
         return;
       }
     }
@@ -368,48 +369,30 @@ export const RegisterFormScreen = ({ route, navigation, pendingGoogleUser }: any
   };
 
   const RoleIcon = isDriver ? CarFront : isCompany ? Building2 : UserRound;
-  const pillBg = isDriver ? colors.accentSoft : colors.primarySoft;
-  const pillFg = isDriver ? colors.accentSoftText : colors.primarySoftText;
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={['top', 'bottom']}>
-      <KeyboardAvoidingContainer
-        style={styles.container}
+    <KeyboardAvoidingContainer
+      style={[styles.container, { backgroundColor: colors.background }]}
+    >
+      <KeyboardAwareScrollView
+        ref={scrollRef}
+        contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + theme.spacing.lg }]}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
       >
-        <View style={styles.header}>
-          <Pressable
-            onPress={goBack}
-            hitSlop={theme.hitSlop}
-            accessibilityRole="button"
-            accessibilityLabel={t('back')}
-            style={[styles.backIcon, { backgroundColor: colors.surfaceSunken }]}
-          >
-            <ArrowLeft size={22} color={colors.textPrimary} />
-          </Pressable>
-          <LanguageSelector compact />
-        </View>
-
-        <KeyboardAwareScrollView
-          ref={scrollRef}
-          contentContainerStyle={styles.scroll}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          <View style={[styles.rolePill, { backgroundColor: pillBg }]}>
-            <RoleIcon size={16} color={pillFg} />
-            <Text style={[styles.rolePillText, { color: pillFg }]}>
-              {isDriver ? t('iAmDriver') : isCompany ? t('iAmTravelCompany') : t('iNeedDriver')}
-            </Text>
-          </View>
-
-          <Text style={[styles.title, { color: colors.textPrimary }]}>
-            {isDriver
+        <AuthHero
+          icon={RoleIcon}
+          title={
+            isDriver
               ? t('createDriverAccount')
               : isCompany
               ? t('tcCreateAccount')
-              : t('createCustomerAccount')}
-          </Text>
-
+              : t('createCustomerAccount')
+          }
+          subtitle={isDriver ? t('iAmDriver') : isCompany ? t('iAmTravelCompany') : t('iNeedDriver')}
+          onBack={goBack}
+          backLabel={t('back')}
+        >
           {steps.length > 1 ? (
             <View style={styles.progress} testID="register-progress">
               <View style={styles.progressBars}>
@@ -418,17 +401,19 @@ export const RegisterFormScreen = ({ route, navigation, pendingGoogleUser }: any
                     key={key}
                     style={[
                       styles.progressBar,
-                      { backgroundColor: i <= stepIndex ? colors.primary : colors.borderSubtle },
+                      { backgroundColor: i <= stepIndex ? colors.textOnHero : colors.gradientChipBorder },
                     ]}
                   />
                 ))}
               </View>
-              <Text style={[styles.progressText, { color: colors.textSecondary }]}>
+              <Text style={[styles.progressText, { color: colors.textOnHeroMuted }]}>
                 {`${t('regStepOf', { current: stepIndex + 1, total: steps.length })} · ${t(STEP_TITLE_KEYS[step])}`}
               </Text>
             </View>
           ) : null}
+        </AuthHero>
 
+        <AppCard variant="elevated" padding="md" style={styles.card}>
           {isProfileCompletion && step === 'contact' && (
             <View style={[styles.infoCard, { backgroundColor: colors.surfaceTinted, borderColor: colors.borderSubtle }]}>
               <BadgeCheck size={20} color={colors.success} />
@@ -609,7 +594,7 @@ export const RegisterFormScreen = ({ route, navigation, pendingGoogleUser }: any
 
           {step === 'company' && (
             <>
-                <AuthInput
+              <AuthInput
                 label={t('tcCompanyName')}
                 icon={Building2}
                 placeholder={t('tcCompanyPlaceholder')}
@@ -698,46 +683,20 @@ export const RegisterFormScreen = ({ route, navigation, pendingGoogleUser }: any
             style={styles.btn}
             testID="register-primary"
           />
-
-        </KeyboardAwareScrollView>
-      </KeyboardAvoidingContainer>
-    </SafeAreaView>
+        </AppCard>
+      </KeyboardAwareScrollView>
+    </KeyboardAvoidingContainer>
   );
 };
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  progress: { marginBottom: theme.spacing.md },
+  progress: { marginTop: theme.spacing.lg },
   progressBars: { flexDirection: 'row', gap: theme.spacing.xs, marginBottom: theme.spacing.sm },
   progressBar: { flex: 1, height: 4, borderRadius: theme.radii.pill },
   progressText: { ...theme.typography.label },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: theme.spacing.md,
-    paddingTop: theme.spacing.sm,
-  },
-  backIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  scroll: { paddingHorizontal: theme.spacing.lg, paddingTop: theme.spacing.md, paddingBottom: theme.spacing.xl },
-  rolePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    gap: theme.spacing.xs,
-    paddingHorizontal: theme.spacing.sm + theme.spacing.xs,
-    paddingVertical: theme.spacing.xs,
-    borderRadius: theme.radii.pill,
-    marginBottom: theme.spacing.sm,
-  },
-  rolePillText: { ...theme.typography.label },
-  title: { ...theme.typography.title, marginBottom: theme.spacing.lg },
+  scroll: { flexGrow: 1 },
+  card: { marginTop: -AUTH_HERO_OVERLAP, marginHorizontal: theme.spacing.md },
   infoCard: {
     flexDirection: 'row',
     alignItems: 'flex-start',

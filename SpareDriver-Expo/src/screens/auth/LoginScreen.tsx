@@ -275,6 +275,7 @@ export const LoginScreen = ({ navigation }: any) => {
   const insets = useSafeAreaInsets();
 
   const handleLogin = async () => {
+    if (loading || googleLoading) return;
     const cleanEmail = email.trim();
     if (!cleanEmail || !password) {
       setError(t('fillAllRequired'));
@@ -361,7 +362,10 @@ export const LoginScreen = ({ navigation }: any) => {
             onChangeText={setPassword}
             secureToggle
             autoCapitalize="none"
+            autoComplete="password"
             textContentType="password"
+            returnKeyType="go"
+            onSubmitEditing={handleLogin}
           />
 
           <Pressable
@@ -457,6 +461,7 @@ const styles = StyleSheet.create({
   },
   footer: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'center',
     alignItems: 'center',
     marginTop: theme.spacing.lg,

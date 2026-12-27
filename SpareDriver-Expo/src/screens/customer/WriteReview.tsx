@@ -14,7 +14,7 @@ import { theme } from '../../theme';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { CollapsibleCard } from '../../components/CollapsibleCard';
 import { AppCard } from '../../components/AppCard';
-import { IconBadge } from '../../components/IconBadge';
+import { ScreenHero } from '../../components/ScreenHero';
 import { ReviewService } from '../../services/reviewService';
 import { ReferenceService } from '../../services/referenceService';
 import { CustomerEtiquetteFlag, CustomerSkillEndorsementTag } from '../../types';
@@ -37,6 +37,14 @@ const RATING_LABEL_KEYS = [
   'c5b_ratingGreat',
   'c5b_ratingExcellent',
 ] as const;
+
+/** The service explains its refusals in English only, so the known ones are matched here. */
+const reviewErrorKey = (error: unknown): string => {
+  const message = String((error as { message?: unknown } | null)?.message ?? '');
+  if (/already reviewed/i.test(message)) return 's1ReviewErrDuplicate';
+  if (/at least 4 hours/i.test(message)) return 's1ReviewErrShort';
+  return 'reviewSubmitError';
+};
 
 const StarButton = ({
   index,
@@ -70,6 +78,7 @@ const StarButton = ({
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ selected: filled }}
+      testID={`review-star-${index}`}
       style={styles.starHit}
     >
       <Animated.View style={{ transform: [{ scale }] }}>
@@ -102,7 +111,7 @@ export const WriteReview = ({ route, navigation }: any) => {
 
   const handleSubmit = async () => {
     if (rating === 0) {
-      setError(t('selectRatingError') || 'Please select a rating');
+      setError(t('selectRatingError'));
       return;
     }
     const reviewText = [quickFeedback.map((key) => t(`qf_${key}`)).join(', '), comment.trim()]
@@ -132,11 +141,11 @@ export const WriteReview = ({ route, navigation }: any) => {
         }).catch((e) => console.warn('Could not save customer reference:', e));
       }
 
-      appAlert(t('success') || 'Success', t('reviewSubmittedSuccess') || 'Review submitted successfully!', [
-        { text: t('ok') || 'OK', onPress: () => navigation.goBack() }
+      appAlert(t('success'), t('reviewSubmittedSuccess'), [
+        { text: t('ok'), onPress: () => navigation.goBack() }
       ], { variant: 'success' });
     } catch (e: any) {
-      setError(e.message || t('reviewSubmitError') || 'Failed to submit review.');
+      setError(t(reviewErrorKey(e)));
       submitLock.release();
       setSubmitting(false);
     }
@@ -152,17 +161,12 @@ export const WriteReview = ({ route, navigation }: any) => {
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >
+        <ScreenHero
+          icon={MessageSquareHeart}
+          title={t('s1ReviewHeroTitle', { name: booking.driverSummary?.name || t('driverLabel') })}
+          subtitle={t('s1ReviewHeroSub')}
+        />
         <AppCard variant="elevated" padding="lg">
-          <View style={styles.headerRow}>
-            <IconBadge icon={MessageSquareHeart} tone="primary" size="lg" />
-            <View style={styles.headerText}>
-              <Text style={[styles.title, { color: colors.textPrimary }]}>{t('writeReview')}</Text>
-              <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-                {t('assignedDriver')}: {booking.driverSummary?.name || t('driverLabel')}
-              </Text>
-            </View>
-          </View>
-
           <View style={styles.starsRow}>
             {[1, 2, 3, 4, 5].map((i) => (
               <StarButton
@@ -234,7 +238,8 @@ export const WriteReview = ({ route, navigation }: any) => {
                   }
                   style={{
                     paddingHorizontal: theme.spacing.sm,
-                    paddingVertical: 6,
+                    minHeight: 40,
+                    justifyContent: 'center',
                     borderRadius: theme.radii.pill,
                     borderWidth: 1,
                     borderColor: active ? colors.success : colors.border,
@@ -253,7 +258,8 @@ export const WriteReview = ({ route, navigation }: any) => {
             style={{
               alignSelf: 'flex-start',
               paddingHorizontal: theme.spacing.sm,
-              paddingVertical: 6,
+              minHeight: 40,
+              justifyContent: 'center',
               borderRadius: theme.radii.pill,
               borderWidth: 1,
               borderColor: smokingObserved ? colors.warning : colors.border,
@@ -282,10 +288,10 @@ export const WriteReview = ({ route, navigation }: any) => {
               />
               <View style={styles.consentTextWrap}>
                 <Text style={[styles.consentTitle, { color: colors.textPrimary }]}>
-                  {t('agreeToReferenceTitle') || 'Act as a Previous Customer Reference'}
+                  {t('agreeToReferenceTitle')}
                 </Text>
                 <Text style={[styles.consentDescription, { color: colors.textSecondary }]}>
-                  {t('agreeToReferenceDesc') || 'Allow this driver to showcase your rating and testimonial on their profile. Prospective customers can send in-app contact requests. Your phone number is NEVER shared.'}
+                  {t('agreeToReferenceDesc')}
                 </Text>
               </View>
             </View>
@@ -308,7 +314,9 @@ export const WriteReview = ({ route, navigation }: any) => {
           onPress={handleSubmit}
           disabled={submitting}
           loading={submitting}
+          size="lg"
           fullWidth
+          testID="review-submit"
         />
       </View>
     </KeyboardAvoidingContainer>
@@ -318,14 +326,9 @@ export const WriteReview = ({ route, navigation }: any) => {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   content: { padding: theme.spacing.md, paddingBottom: theme.spacing.xl },
-  headerRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md },
-  headerText: { flex: 1 },
-  title: { ...theme.typography.heading },
-  subtitle: { ...theme.typography.bodyMd, marginTop: theme.spacing.xxs },
   starsRow: {
     flexDirection: 'row',
     justifyContent: 'center',
-    marginTop: theme.spacing.lg,
     gap: theme.spacing.xs,
   },
   starHit: { padding: theme.spacing.xs },

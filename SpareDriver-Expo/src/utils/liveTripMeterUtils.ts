@@ -82,6 +82,8 @@ export function formatElapsedDuration(totalMinutes: number): string {
  *
  * Overtime guarantee (multi-day overnight safe):
  * - 1-day: threshold = 480m (8h), grace = 15m -> ₹0 up to 8h15m, ₹100 at 8h16m, ₹200 at 9h16m.
+ * - Duty hours booked beyond 8h are already inside the agreed fare (`booking.overtimeHours`), so they
+ *   raise the threshold instead of being billed again: a 12h booking starts overtime after 12h 15m.
  * - N-day: threshold = (N - 1) * 1440 + 480 (e.g., 2-day = 32h), so overnight hours never inflate overtime.
  */
 export function calculateLiveTripMeter(
@@ -91,7 +93,14 @@ export function calculateLiveTripMeter(
 ): LiveTripMeterSnapshot {
   const pricing = getEffectiveBookingPricing(booking);
   const daysCount = Math.max(1, Math.round(booking?.daysCount || 1));
-  const dutyThresholdMinutes = (daysCount - 1) * 1440 + STANDARD_DAILY_DUTY_MINUTES;
+  const snapDutyHours = booking?.rateCardSnapshot?.standardDutyHours;
+  const dailyDutyMinutes =
+    typeof snapDutyHours === 'number' && Number.isFinite(snapDutyHours) && snapDutyHours > 0
+      ? Math.round(snapDutyHours * 60)
+      : STANDARD_DAILY_DUTY_MINUTES;
+  const prepaidOvertimeHours = (booking?.overtimeAmount ?? 0) > 0 ? Number(booking?.overtimeHours) || 0 : 0;
+  const dutyThresholdMinutes =
+    (daysCount - 1) * 1440 + dailyDutyMinutes + Math.max(0, Math.round(prepaidOvertimeHours * 60));
   const startedAt = resolveTripStartedAt(booking);
 
   let elapsedMinutes = 0;

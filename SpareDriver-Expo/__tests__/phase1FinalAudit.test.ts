@@ -139,7 +139,7 @@ describe('Phase 1 Final Workday: Regression & Feature Tests', () => {
 
     test('calculates multi-day trip using admin multiDayDiscountDailyRate', () => {
       const price = calculateIndicativePrice({
-        tripType: 'outstation',
+        tripType: 'local',
         daysCount: 3,
         rateCard: adminRateCard,
       });
@@ -154,8 +154,8 @@ describe('Phase 1 Final Workday: Regression & Feature Tests', () => {
         rateCard: adminRateCard,
         foodArrangement: 'allowance',
       });
-      // 2 days * ₹950 (₹1,900) + 2 days * ₹250 (₹500) = ₹2,400
-      expect(price).toBe(2400);
+      // 2 days * ₹1,100 outstation (₹2,200) + 2 days * ₹250 (₹500) = ₹2,700
+      expect(price).toBe(2700);
     });
 
     test('adds overtime extension hours based on central rate card extraHourRate', () => {

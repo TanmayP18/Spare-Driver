@@ -128,11 +128,11 @@ describe('Stage 2: Daily Rate Calculations', () => {
     });
 
     test('calculates complete multi-day journey with rate card, allowances, and deposit', () => {
-      // 3-day outstation trip using central rate card (₹900/day multi-day rate = ₹2,700)
+      // 3-day outstation trip using central rate card (₹1,000/day outstation rate = ₹3,000)
       // + 3 days mandatory food allowance (₹500/day = ₹1,500)
       // + 2 nights (night allowance discontinued = ₹0)
       // + 2 hours overtime (₹100/hr = ₹200)
-      // Expected total = ₹4,400
+      // Expected total = ₹4,700
       const totalCost = calculateIndicativePrice({
         tripType: 'outstation',
         daysCount: 3,
@@ -141,11 +141,11 @@ describe('Stage 2: Daily Rate Calculations', () => {
         nightCount: 2,
         extraHours: 2,
       });
-      expect(totalCost).toBe(4400);
+      expect(totalCost).toBe(4700);
 
-      // Advance deposit for this booking (20% of ₹4,400) = ₹880
+      // Advance deposit for this booking (20% of ₹4,700) = ₹940
       const deposit = calculateAdvanceDeposit(totalCost, undefined, DEFAULT_STANDARD_RATE_CARD);
-      expect(deposit).toBe(880);
+      expect(deposit).toBe(940);
     });
   });
 });

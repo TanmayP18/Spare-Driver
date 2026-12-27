@@ -14,6 +14,7 @@ import {
   CheckCircle2,
   CheckSquare,
   Clock,
+  CloudOff,
   Flag,
   Hourglass,
   KeyRound,
@@ -47,6 +48,7 @@ import { resolveTripStartedAt } from '../../utils/liveTripMeterUtils';
 import { CollapsibleCard } from '../../components/CollapsibleCard';
 import { AppCard } from '../../components/AppCard';
 import { IconBadge } from '../../components/IconBadge';
+import { EmptyState } from '../../components/EmptyState';
 import { BottomSheetModal } from '../../components/BottomSheetModal';
 import { SheetScrollView } from '../../components/KeyboardAwareScrollView';
 import { StatusBadge } from '../../components/StatusBadge';
@@ -372,7 +374,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
 
   useEffect(() => {
     if (!bookingId) {
-      setError(t('bookingNotFound') || 'Booking request could not be found.');
+      setError(t('bookingNotFound'));
       setLoading(false);
       return;
     }
@@ -390,7 +392,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
         const turn = ++latest;
         const isCurrent = () => active && turn === latest;
         if (!docSnap.exists()) {
-          setError(t('bookingNotFound') || 'This booking could not be found or has been removed.');
+          setError(t('bookingNotFound'));
           setLoading(false);
           return;
         }
@@ -455,7 +457,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
   }, [booking?.status]);
 
   const handleCustomerCancel = () => {
-    let confirmMsg = t('cancelConfirmation') || 'Are you sure you want to cancel this booking?';
+    let confirmMsg = t('cancelConfirmation');
     if (
       booking &&
       booking.status === 'accepted' &&
@@ -587,8 +589,8 @@ export const BookingDetails = ({ route, navigation }: any) => {
     try {
       await BookingService.confirmTripStart(bookingId, undefined, { handoverConfirmed: handoverChecked });
       appAlert(
-        t('tripStartedTitle') || 'Trip Started',
-        t('tripStartedMessage') || 'Have a safe journey! The trip is now in progress.',
+        t('tripStartedTitle'),
+        t('tripStartedMessage'),
         undefined,
         { variant: 'success' }
       );
@@ -617,12 +619,12 @@ export const BookingDetails = ({ route, navigation }: any) => {
   const handleSafetyConcern = () => {
     if (!bookingId || actionLoading) return;
     appAlert(
-      t('reportSafetyConcernTitle') || 'Report Safety Concern',
-      t('safetyConcernPrompt') || 'Are you experiencing a safety concern or is the driver not at your location? Trip start will be halted.',
+      t('reportSafetyConcernTitle'),
+      t('safetyConcernPrompt'),
       [
-        { text: t('cancel') || 'Cancel', style: 'cancel' },
+        { text: t('cancel'), style: 'cancel' },
         {
-          text: t('haltStart') || 'Halt Trip Start',
+          text: t('haltStart'),
           style: 'destructive',
           onPress: async () => {
             if (!actionLock.acquire()) return;
@@ -709,17 +711,17 @@ export const BookingDetails = ({ route, navigation }: any) => {
         completedAt: new Date().toISOString(),
       });
       appAlert(
-        t('tripCompletedTitle') || 'Trip Completed!',
+        t('tripCompletedTitle'),
         canReview
-          ? t('tripCompletedPrompt') || 'Thank you for riding with Spare Driver! Please take a moment to rate and review your driver.'
+          ? t('tripCompletedPrompt')
           : t('tripCompletedThanks'),
         canReview
           ? [
               {
-                text: t('rateAndReview') || 'Rate & Review',
+                text: t('rateAndReview'),
                 onPress: () => handleWriteReview(),
               },
-              { text: t('later') || 'Later', style: 'cancel' },
+              { text: t('later'), style: 'cancel' },
             ]
           : [{ text: t('ok') }],
         { variant: 'success' }
@@ -737,7 +739,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
   };
 
   const handleReport = () => {
-    navigation.navigate('ReportUser', { reportedUserId: booking?.driverId });
+    navigation.navigate('ReportUser', { reportedUserId: booking?.driverId, bookingId: booking?.id });
   };
 
   if (loading) {
@@ -752,12 +754,13 @@ export const BookingDetails = ({ route, navigation }: any) => {
   if (error || !booking) {
     return (
       <View style={[styles.center, { backgroundColor: colors.background }]}>
-        <Text style={[styles.errorTitle, { color: colors.danger }]}>{t('error')}</Text>
-        <Text style={[styles.errorSubtext, { color: colors.textSecondary }]}>{error || t('bookingNotFound')}</Text>
-        <PrimaryButton
-          title={t('back')}
-          onPress={() => navigation.goBack()}
-          style={styles.errorBtn}
+        <EmptyState
+          icon={CloudOff}
+          tone="neutral"
+          title={t('s1LoadFailedTitle')}
+          body={error || t('bookingNotFound')}
+          actionLabel={t('back')}
+          onAction={() => (navigation.canGoBack?.() === false ? navigation.navigate('MainTabs') : navigation.goBack())}
         />
       </View>
     );
@@ -766,8 +769,8 @@ export const BookingDetails = ({ route, navigation }: any) => {
   const { startIso: bkStartIso, endIso: bkEndIso } = resolveBookingStartEndIso(booking);
   const isMultiDay = booking.isMultiDay || (bkStartIso && bkEndIso && bkEndIso > bkStartIso);
   const dateSpanDisplay = isMultiDay && bkStartIso && bkEndIso && bkEndIso > bkStartIso
-    ? `${formatIsoToDisplay(bkStartIso)} - ${formatIsoToDisplay(bkEndIso)} (${booking.daysCount || 2} ${t('daysCount') || 'Days'})`
-    : `${booking.date} (1 ${t('day') || 'Day'})`;
+    ? `${formatIsoToDisplay(bkStartIso)} - ${formatIsoToDisplay(bkEndIso)} (${booking.daysCount || 2} ${t('daysCount')})`
+    : `${booking.date} (1 ${t('day')})`;
 
   const currentOffer = booking.currentOffer;
   const chatStatus = resolveChatStatus(booking);
@@ -881,7 +884,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
           onShare={() => setShowShareTrip(true)}
         />
         {/* STATUS HERO */}
-        <AppCard variant="elevated" padding="md" style={styles.cardGap}>
+        <AppCard variant="featured" padding="md" style={styles.cardGap}>
           <View style={styles.statusRow}>
             <StatusBadge status={booking.status} booking={booking} />
             <Text style={[styles.idText, { color: colors.textSecondary }]}>#{booking.id.substring(0, 8)}</Text>
@@ -980,9 +983,18 @@ export const BookingDetails = ({ route, navigation }: any) => {
             booking={booking}
             onSwitchDrivers={async () => {
               if (booking.status === 'requested' || booking.status === 'negotiating') {
+                if (!actionLock.acquire()) return;
+                setActionLoading(true);
                 try {
                   await BookingService.updateStatus(booking.id, 'cancelled_by_customer');
-                } catch {}
+                } catch {
+                  // Still open, or just accepted: booking someone else now would leave two drivers.
+                  appAlert(t('error'), t('failedCancelBooking'), undefined, { variant: 'danger' });
+                  return;
+                } finally {
+                  actionLock.release();
+                  setActionLoading(false);
+                }
               }
               const searchParams = buildSearchParamsFromBooking(booking, privateTrip);
               if (searchParams) navigation.navigate('AvailableDrivers', { searchParams });
@@ -1702,7 +1714,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
                 <IconBadge icon={Shield} tone="success" size="sm" />
                 <Text style={[styles.sectionTitle, styles.flex1, { color: colors.textPrimary }]}>{t('escrowSummaryTitle')}</Text>
               </View>
-              <MoneyRow label={t('escrowStatusLabel')} value={booking.escrowStatus.replace(/_/g, ' ').toUpperCase()} />
+              <MoneyRow label={t('escrowStatusLabel')} value={t(`s1Escrow_${booking.escrowStatus}`)} />
               <MoneyRow label={t('driverSettlementAdvanceLabel')} value={formatCurrency(driverShare)} />
               <MoneyRow label={t('platformConvenienceFeeLabel')} value={formatCurrency(feeAmt)} />
               <MoneyRow label={t('totalPaidUpfrontLabel')} value={formatCurrency(depositAmt)} strong />
@@ -1966,9 +1978,6 @@ const styles = StyleSheet.create({
   content: { padding: theme.spacing.md },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: theme.spacing.lg },
   loadingText: { ...theme.typography.bodyMd, marginTop: theme.spacing.sm },
-  errorTitle: { ...theme.typography.heading, marginBottom: theme.spacing.xs },
-  errorSubtext: { ...theme.typography.bodyMd, textAlign: 'center' },
-  errorBtn: { marginTop: theme.spacing.lg, width: 160 },
   flex1: { flex: 1 },
   cardGap: { marginBottom: theme.spacing.md },
   otpRow: { flexDirection: 'row', justifyContent: 'center', gap: theme.spacing.sm },

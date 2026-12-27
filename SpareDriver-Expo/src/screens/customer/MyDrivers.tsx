@@ -1,14 +1,14 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { getAuth } from '@react-native-firebase/auth';
-import { Star, Users } from 'lucide-react-native';
+import { Heart, Star } from 'lucide-react-native';
 import { theme } from '../../theme';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { AppCard } from '../../components/AppCard';
 import { AppText as Text } from '../../components/AppText';
 import { Avatar } from '../../components/Avatar';
-import { IconBadge } from '../../components/IconBadge';
+import { EmptyState, LoadFailedState } from '../../components/EmptyState';
 import { PreferredDriverHeart } from '../../components/PreferredDriverHeart';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { SectionHeader } from '../../components/SectionHeader';
@@ -34,6 +34,7 @@ export const MyDrivers = ({ navigation }: any) => {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [savedIds, setSavedIds] = useState<string[]>([]);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -47,13 +48,14 @@ export const MyDrivers = ({ navigation }: any) => {
       const [ids, trusted, past] = await Promise.all([
         PreferredDriversService.getPreferredDriverIds(uid),
         PreferredDriversService.getPreferredDriversWithLiveStatus({ customerId: uid, avoidedDriverIds: avoided }),
-        BookingService.getMyDrivers(uid),
+        BookingService.getMyDrivers(uid, { throwOnError: true }),
       ]);
       // Drivers who marked "avoid this customer" are left out without any message.
       const known: any[] = filterVisibleDriversExcludingAvoided(past, avoided);
       const tripsById = new Map<string, number>(known.map((d) => [d.id, d.tripsWithMe || 0]));
       const trustedIds = new Set(trusted.map(({ driver }) => driver.id));
       setSavedIds(ids);
+      setLoadFailed(false);
       setRows([
         ...trusted.map(({ driver, availability }) => ({
           driver,
@@ -66,6 +68,7 @@ export const MyDrivers = ({ navigation }: any) => {
       ]);
     } catch (e) {
       console.warn('My drivers not loaded:', e);
+      setLoadFailed(true);
       setRows((prev) => prev ?? []);
     } finally {
       setRefreshing(false);
@@ -84,8 +87,8 @@ export const MyDrivers = ({ navigation }: any) => {
     try {
       const res = await PreferredDriversService.togglePreferredDriver(uid, driverId);
       setSavedIds(res.ids);
-    } catch (e: any) {
-      appAlert(t('error'), e?.message || t('prefDriverSaveFailed'), undefined, { variant: 'warning' });
+    } catch {
+      appAlert(t('error'), t('prefDriverSaveFailed'), undefined, { variant: 'warning' });
     } finally {
       setBusyId(null);
     }
@@ -101,7 +104,7 @@ export const MyDrivers = ({ navigation }: any) => {
       testID={`my-driver-${driver.id}`}
     >
       <View style={styles.row}>
-        <Avatar name={driver.name} initials={driver.initials} photoUrl={driver.photoUrl} size={48} />
+        <Avatar name={driver.name} initials={driver.initials} photoUrl={driver.photoUrl} size={56} />
         <View style={styles.texts}>
           <Text style={[styles.name, { color: colors.textPrimary }]} numberOfLines={2}>
             {driver.name}
@@ -168,12 +171,18 @@ export const MyDrivers = ({ navigation }: any) => {
       }
     >
       {rows.length === 0 ? (
-        <View style={styles.empty} testID="my-drivers-empty">
-          <IconBadge icon={Users} tone="neutral" size="lg" />
-          <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>{t('mdEmptyTitle')}</Text>
-          <Text style={[styles.emptyBody, { color: colors.textSecondary }]}>{t('mdEmptyBody')}</Text>
-          <PrimaryButton title={t('findADriver')} onPress={() => navigation.navigate('TripRequirements')} />
-        </View>
+        loadFailed ? (
+          <LoadFailedState onRetry={load} />
+        ) : (
+          <EmptyState
+            icon={Heart}
+            title={t('mdEmptyTitle')}
+            body={t('mdEmptyBody')}
+            actionLabel={t('s1TripsEmptyCta')}
+            onAction={() => navigation.navigate('TripRequirements')}
+            testID="my-drivers-empty"
+          />
+        )
       ) : (
         <>
           <SectionHeader title={t('prefStripTitle')} />
@@ -196,7 +205,7 @@ export const MyDrivers = ({ navigation }: any) => {
 
 const styles = StyleSheet.create({
   content: { padding: theme.spacing.md, paddingBottom: theme.spacing.xl },
-  contentEmpty: { flexGrow: 1 },
+  contentEmpty: { flexGrow: 1, justifyContent: 'center' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   section: { marginTop: theme.spacing.md },
   hint: { ...theme.typography.bodyMd },
@@ -207,7 +216,4 @@ const styles = StyleSheet.create({
   meta: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs, marginTop: theme.spacing.xxs },
   metaText: { ...theme.typography.small, ...theme.tabularNums, flex: 1 },
   book: { marginTop: theme.spacing.sm + 4 },
-  empty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: theme.spacing.sm, padding: theme.spacing.lg },
-  emptyTitle: { ...theme.typography.heading, textAlign: 'center', marginTop: theme.spacing.sm },
-  emptyBody: { ...theme.typography.bodyMd, textAlign: 'center', marginBottom: theme.spacing.md },
 });

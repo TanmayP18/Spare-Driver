@@ -91,6 +91,8 @@ export const BookingReview = ({ route, navigation }: any) => {
     if (isFleetBooking) {
       const mine = uid ? await TravelCompanyService.getCompanyBookings(uid).catch(() => null) : null;
       setVolumeWaiver(uid && mine ? evaluateTravelVolumeWaiver(mine, uid) : null);
+      // Undefined keeps the send button off, so the fleet path has to finish loading too.
+      setCompletedTrips(null);
       return;
     }
     const stats = uid ? await BookingService.getCustomerTripStats(uid) : null;
@@ -672,6 +674,7 @@ export const BookingReview = ({ route, navigation }: any) => {
             disabled={submitting || completedTrips === undefined || !termsAccepted || (isCarDrop && (!carDropDocsChecked || !carDropNonBaileeChecked))}
             loading={submitting}
             style={styles.footerBtn}
+            testID="review-send"
           />
         </View>
       </View>

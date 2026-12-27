@@ -336,7 +336,7 @@ describe('double tap', () => {
   // Every handler that shows a loading state must take the synchronous lock right before it.
   it.each([
     ['src/screens/driver/RequestDetails.tsx', 'setActionLoading', 1],
-    ['src/screens/customer/BookingDetails.tsx', 'setActionLoading', 10],
+    ['src/screens/customer/BookingDetails.tsx', 'setActionLoading', 11],
     ['src/screens/driver/DriverBookingDetails.tsx', 'setActionLoading', 7],
     ['src/screens/driver/DriverBookingDetails.tsx', 'setRatingSubmitting', 1],
     ['src/components/BookingChatModal.tsx', 'setActionLoading', 2],

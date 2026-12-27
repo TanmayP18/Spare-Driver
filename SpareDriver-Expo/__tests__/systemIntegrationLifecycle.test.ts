@@ -97,6 +97,7 @@ jest.mock('@react-native-firebase/firestore', () => {
     arrayRemove: (v: unknown) => op('remove', v),
     getDoc: async (ref: any) => snapshot(ref),
     getDocs: async (q: any) => run(q),
+    getDocsFromServer: async (q: any) => run(q),
     getCountFromServer: async (q: any) => ({ data: () => ({ count: run(q).size }) }),
     setDoc: async (ref: any, data: any) => set(ref, data),
     updateDoc: async (ref: any, data: any) => update(ref, data),

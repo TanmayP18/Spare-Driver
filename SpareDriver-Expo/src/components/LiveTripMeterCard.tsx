@@ -4,6 +4,7 @@ import { AppText as Text } from './AppText';
 import { Clock, Gauge, Info, Lock, Receipt } from 'lucide-react-native';
 import { useAppTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
+import { formatIstDateTime } from '../utils/istFormat';
 import { theme } from '../theme';
 import { Booking } from '../types';
 import { formatCurrency } from '../utils/pricingUtils';
@@ -20,21 +21,7 @@ interface LiveTripMeterCardProps {
   style?: object;
 }
 
-const formatStartClock = (iso: string | null): string => {
-  if (!iso) return '—';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '—';
-  try {
-    return d.toLocaleString('en-IN', {
-      day: '2-digit',
-      month: 'short',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  } catch {
-    return iso.slice(0, 16).replace('T', ' ');
-  }
-};
+const formatStartClock = (iso: string | null): string => formatIstDateTime(iso) || '—';
 
 export const LiveTripMeterCard: React.FC<LiveTripMeterCardProps> = ({
   booking,

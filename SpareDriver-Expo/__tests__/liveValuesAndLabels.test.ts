@@ -66,7 +66,8 @@ describe('#8 DriverProfile daily rates', () => {
     expect(applied()).toEqual([]);
     expect(applied({ tripType: 'local', daysCount: 1 })).toEqual(['local']);
     expect(applied({ tripType: 'outstation' })).toEqual(['outstation']);
-    expect(applied({ tripType: 'outstation', daysCount: 3 })).toEqual(['multiDay']);
+    expect(applied({ tripType: 'outstation', daysCount: 3 })).toEqual(['outstation']);
+    expect(applied({ tripType: 'local', daysCount: 3 })).toEqual(['multiDay']);
   });
 
   it('has no trip estimate left on the screen', () => {

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { AppText as Text } from './AppText';
-import { Car, Plus } from 'lucide-react-native';
+import { CarFront, Plus } from 'lucide-react-native';
 import { useAppTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
 import { UserPrivateService } from '../services/userPrivateService';
@@ -22,6 +22,7 @@ import {
 } from '../utils/customerTrustUtils';
 import { AppCard } from './AppCard';
 import { BottomSheetModal } from './BottomSheetModal';
+import { EmptyState } from './EmptyState';
 import { FormInput } from './FormInput';
 import { IconBadge } from './IconBadge';
 import { SheetScrollView } from './KeyboardAwareScrollView';
@@ -117,17 +118,25 @@ export const MyGarageSection: React.FC<MyGarageSectionProps> = ({ uid, cars, onC
   return (
     <>
       <AppCard variant="elevated" padding="md" testID="my-garage-section">
-        <View style={styles.header}>
-          <IconBadge icon={Car} tone="primary" size="md" />
-          <View style={styles.flex}>
-            <Text style={[styles.title, { color: colors.textPrimary }]}>{t('garageTitle')}</Text>
-            <Text style={[styles.sub, { color: colors.textSecondary }]}>{t('garageSub')}</Text>
-          </View>
-        </View>
+        {cars.length === 0 ? (
+          <EmptyState
+            icon={CarFront}
+            title={t('s1GarageEmptyTitle')}
+            body={t('s1GarageEmptyBody')}
+            actionLabel={t('s1GarageEmptyCta')}
+            onAction={() => openEditor()}
+            style={styles.empty}
+            testID="garage-empty"
+          />
+        ) : null}
 
-        {cars.map((car) => (
-          <View key={car.id} style={[styles.car, { backgroundColor: colors.surfaceSunken }]}>
+        {cars.map((car, index) => (
+          <View
+            key={car.id}
+            style={[styles.car, index > 0 && styles.carGap, { backgroundColor: colors.surfaceSunken }]}
+          >
             <View style={styles.carTitleRow}>
+              <IconBadge icon={CarFront} tone={car.isDefault ? 'success' : 'primary'} size="sm" />
               <Text style={[styles.carModel, { color: colors.textPrimary }]}>{car.carModel}</Text>
               {car.isDefault ? (
                 <View style={[styles.pill, { backgroundColor: colors.successSoft }]}>
@@ -162,7 +171,7 @@ export const MyGarageSection: React.FC<MyGarageSectionProps> = ({ uid, cars, onC
           </View>
         ))}
 
-        {cars.length < MAX_SAVED_GARAGE_CARS ? (
+        {cars.length === 0 ? null : cars.length < MAX_SAVED_GARAGE_CARS ? (
           <PrimaryButton
             title={t('garageAddBtn')}
             icon={Plus}
@@ -257,11 +266,10 @@ export const MyGarageSection: React.FC<MyGarageSectionProps> = ({ uid, cars, onC
 };
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md },
-  flex: { flex: 1 },
-  title: { ...theme.typography.subheading },
+  empty: { paddingHorizontal: 0, paddingVertical: theme.spacing.md },
   sub: { ...theme.typography.small, marginTop: theme.spacing.xxs },
-  car: { borderRadius: theme.radii.md, padding: theme.spacing.md, marginTop: theme.spacing.md },
+  car: { borderRadius: theme.radii.md, padding: theme.spacing.md },
+  carGap: { marginTop: theme.spacing.md },
   carTitleRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: theme.spacing.sm },
   carModel: { ...theme.typography.label, flexShrink: 1 },
   plate: { ...theme.typography.bodyMd, fontVariant: ['tabular-nums'], marginTop: theme.spacing.xxs },

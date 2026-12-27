@@ -42,12 +42,11 @@ import { rankDriversWithAiRecommendation } from '../../utils/driverRecommendatio
 import { formatCurrency } from '../../utils/pricingUtils';
 import { formatIsoToDisplay } from '../../utils/scheduleUtils';
 import { getResolvedDailyRateForTrip } from '../../utils/rateCardUtils';
-import { getAdminMinRates } from '../../utils/rateCardUtils';
 import { compareByWeightedRating, getRatingLabel } from '../../utils/driverReviewRatings';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { AppCard } from '../../components/AppCard';
 import { Avatar } from '../../components/Avatar';
-import { IconBadge } from '../../components/IconBadge';
+import { EmptyState, LoadFailedState } from '../../components/EmptyState';
 import { BottomSheetModal } from '../../components/BottomSheetModal';
 import { SheetScrollView } from '../../components/KeyboardAwareScrollView';
 import { useAppTheme } from '../../context/ThemeContext';
@@ -63,6 +62,7 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
   const [filteredDrivers, setFilteredDrivers] = useState<DriverSummary[]>([]);
   const [preferredDrivers, setPreferredDrivers] = useState<PreferredDriverWithStatus[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
   const [selectedDriver, setSelectedDriver] = useState<DriverSummary | null>(null);
 
@@ -111,6 +111,7 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
 
   const loadDrivers = async () => {
     setLoading(true);
+    setLoadFailed(false);
     const duration = searchParams.serviceType === 'Full Day'
       ? 8
       : (parseInt(searchParams.duration, 10) || 4);
@@ -127,6 +128,7 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
           {
             tripType: searchParams.tripType,
             vehicleType: searchParams.vehicleType,
+            throwOnError: true,
           }
         ),
         uid ? TwoWayReviewService.getCustomerAvoidedByDriverIds(uid) : Promise.resolve(new Set<string>()),
@@ -149,6 +151,7 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
       }
     } catch (e) {
       console.warn('Available drivers not loaded:', e);
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -246,10 +249,12 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
     return (
       <View style={[styles.center, { backgroundColor: colors.background }]}>
         <ActivityIndicator size="large" color={colors.primary} />
+        <Text style={[styles.loadingText, { color: colors.textSecondary }]}>{t('s1FindingDrivers')}</Text>
       </View>
     );
   }
 
+  const hasFilters = appliedFilterCount > 0 || poolOnly;
   const sortPills: { id: SortKey; label: string }[] = [
     { id: 'recommended', label: t('sortAiRecommended') },
     { id: 'rating', label: t('sortRating') },
@@ -597,32 +602,31 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
         }
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         ListEmptyComponent={
-          <View style={styles.emptyContainer}>
-            <IconBadge icon={UserSearch} tone="neutral" size="lg" />
-            <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>
-              {isOutstation
-                ? t('ogNoDriversTitle')
-                : hasCoords
-                ? t('noDriversWithin10Km')
-                : t('noDriversAvailable')}
-            </Text>
-            <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>
-              {isOutstation
-                ? t('ogNoDriversBody')
-                : hasCoords
-                ? t('noDriversWithin10KmDesc', { area: pickupLabel })
-                : t('tryAdjustingDateTime')}
-            </Text>
-            {appliedFilterCount > 0 || poolOnly ? (
-              <PrimaryButton
-                title={t('reset')}
-                variant="outline"
-                size="sm"
-                onPress={handleResetFilters}
-                style={styles.emptyAction}
-              />
-            ) : null}
-          </View>
+          loadFailed ? (
+            <LoadFailedState onRetry={loadDrivers} />
+          ) : (
+            <EmptyState
+              icon={UserSearch}
+              title={
+                isOutstation
+                  ? t('ogNoDriversTitle')
+                  : hasCoords
+                  ? t('noDriversWithin10Km')
+                  : t('noDriversAvailable')
+              }
+              body={
+                isOutstation
+                  ? t('ogNoDriversBody')
+                  : hasCoords
+                  ? t('noDriversWithin10KmDesc', { area: pickupLabel })
+                  : t('tryAdjustingDateTime')
+              }
+              // With filters on, clearing them is the quickest fix. Otherwise the trip has to change.
+              actionLabel={t(hasFilters ? 'reset' : searchParams.isReplacement ? 'back' : 's1ChangeTrip')}
+              onAction={hasFilters ? handleResetFilters : () => navigation.goBack()}
+              testID="drivers-empty"
+            />
+          )
         }
         renderItem={({ item }) => (
           <DriverCard
@@ -664,7 +668,12 @@ export const AvailableDrivers = ({ route, navigation }: any) => {
                 backgroundColor: colors.surfaceSunken,
               },
             ]}
-            placeholder={t('maxBudgetPlaceholder', { rate: getAdminMinRates(rateCard).multiDay })}
+            placeholder={t('maxBudgetPlaceholder', {
+              rate: getResolvedDailyRateForTrip(null, rateCard, {
+                tripType: searchParams.tripType,
+                daysCount: searchParams.daysCount,
+              }),
+            })}
             placeholderTextColor={colors.inputPlaceholder}
             keyboardType="numeric"
             value={maxBudgetInput}
@@ -722,7 +731,8 @@ const styles = StyleSheet.create({
   },
   outstationPillText: { ...theme.typography.small, flexShrink: 1 },
   container: { flex: 1 },
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: theme.spacing.lg },
+  loadingText: { ...theme.typography.bodyMd, textAlign: 'center', marginTop: theme.spacing.md },
   flex1: { flex: 1 },
   flex2: { flex: 2 },
   topBar: {
@@ -828,16 +838,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   overlayActions: { flexDirection: 'row', gap: theme.spacing.sm, marginTop: theme.spacing.md },
-  emptyContainer: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: theme.spacing.xxl,
-    paddingHorizontal: theme.spacing.lg,
-    gap: theme.spacing.sm,
-  },
-  emptyTitle: { ...theme.typography.heading, textAlign: 'center', marginTop: theme.spacing.sm },
-  emptySubtitle: { ...theme.typography.bodyMd, textAlign: 'center' },
-  emptyAction: { marginTop: theme.spacing.sm },
   sheetScroll: { maxHeight: 460 },
   sectionTitle: { ...theme.typography.label, marginTop: theme.spacing.md, marginBottom: theme.spacing.sm },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm },

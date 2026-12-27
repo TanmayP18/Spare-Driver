@@ -34,6 +34,8 @@ export const ReportService = {
       await setDoc(reportRef, payload);
     } catch (e) {
       console.error("Error submitting report:", e);
+      // Callers must know: a safety report that was not saved may never be shown as sent.
+      throw e;
     }
   }
 };

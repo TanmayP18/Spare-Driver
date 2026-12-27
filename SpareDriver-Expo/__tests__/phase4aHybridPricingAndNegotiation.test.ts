@@ -74,11 +74,11 @@ describe('Phase 4A: Hybrid Pricing Engine, Food Opt-Out & Wage-Only Negotiation'
       foodArrangement: 'allowance',
       rateCard,
     });
-    expect(out3Days.baseDriverWage).toBe(2700);
+    expect(out3Days.baseDriverWage).toBe(3000);
     expect(out3Days.nightCount).toBe(2);
     expect(out3Days.nightAllowanceAmount).toBe(0);
     expect(out3Days.foodAllowanceAmount).toBe(1500);
-    expect(out3Days.totalEstimatedPrice).toBe(4200);
+    expect(out3Days.totalEstimatedPrice).toBe(4500);
   });
 
   test('Rule 3: Vehicle class multiplier applies strictly to Base Driver Wage, never to food or night allowances', () => {

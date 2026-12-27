@@ -1,5 +1,5 @@
 import { Booking, ScheduleBlock, TripExtensionRequest } from '../types';
-import { resolveBookingDepositBreakdown } from './pricingUtils';
+import { getVehicleMultiplier, resolveBookingDepositBreakdown, resolveDailyRateTier } from './pricingUtils';
 import { FOOD_ALLOWANCE_PER_DAY, getAdminMinRates } from './rateCardUtils';
 import {
   addDaysToIsoDate,
@@ -132,7 +132,10 @@ export function calculateTripExtensionQuote(
   const snap = booking.rateCardSnapshot;
   // Extending always makes the trip multi-day, so the one-day local rate never applies here.
   const rates = getAdminMinRates(snap);
-  const dailyRateUsed = booking.tripType === 'outstation' ? rates.outstation : rates.multiDay;
+  // Added days carry the same vehicle class multiplier as the days already booked.
+  const dailyRateUsed = Math.round(
+    rates[resolveDailyRateTier(booking.tripType, newTotalDays)] * getVehicleMultiplier(booking.vehicleType, snap)
+  );
 
   const hasFoodAllowance =
     booking.foodArrangement !== 'provided_by_customer' &&

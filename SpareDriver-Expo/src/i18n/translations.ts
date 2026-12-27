@@ -1103,9 +1103,9 @@ export const translations: Translations = {
     hi: 'शर्तें: आधी रात तक वापसी का नियम और ड्राइवर आचार संहिता लागू है।',
   },
   multiDayDailyRateLabel: {
-    en: 'Multi-Day Daily Rate',
-    mr: 'बहु-दिवसीय दैनिक दर',
-    hi: 'बहु-दिवसीय दैनिक दर',
+    en: 'Local, 2 or more days',
+    mr: 'स्थानिक, 2 किंवा अधिक दिवस',
+    hi: 'लोकल, 2 या अधिक दिन',
   },
   rateAppliesToTrip: {
     en: 'Applies to your trip',
@@ -2924,9 +2924,9 @@ export const translations: Translations = {
     hi: '10 किमी के भीतर कोई चालक नहीं मिला',
   },
   noDriversWithin10KmDesc: {
-    en: 'No drivers with operating base within 10 km straight-line radius of {area} are available for this time slot.',
-    mr: '{area} पासून १० किमी सरळ रेषा परिघातील कोणताही चालक या वेळेसाठी उपलब्ध नाही.',
-    hi: '{area} के 10 किमी सीधी दूरी दायरे में इस समय के लिए कोई चालक उपलब्ध नहीं है।',
+    en: 'No free drivers within 10 km of {area} at this time. Try another time or pickup area.',
+    mr: 'या वेळी {area} पासून १० किमीच्या आत कोणताही चालक उपलब्ध नाही. दुसरी वेळ किंवा पिकअप भाग वापरून पहा.',
+    hi: 'इस समय {area} के 10 किमी के अंदर कोई चालक उपलब्ध नहीं है। दूसरा समय या पिकअप क्षेत्र आज़माएं।',
   },
   yourPickupFallback: {
     en: 'your pickup',
@@ -3401,9 +3401,9 @@ export const translations: Translations = {
     hi: 'केंद्रीकृत',
   },
   multiDayRateLabel: {
-    en: 'Multi-Day Rate:',
-    mr: 'बहु-दिवसीय दर:',
-    hi: 'बहु-दिवसीय दर:',
+    en: 'Local rate, 2+ days:',
+    mr: 'स्थानिक दर, 2+ दिवस:',
+    hi: 'लोकल दर, 2+ दिन:',
   },
   standardDutyHoursLabel: {
     en: 'Standard Duty Hours:',
@@ -7641,9 +7641,9 @@ export const translations: Translations = {
     hi: 'स्थानीय न्यूनतम (₹ / दिन)',
   },
   adminMultiDayMinField: {
-    en: 'Multi-Day Min (₹ / day)',
-    mr: 'बहु-दिवसीय किमान दर (₹ / दिवस)',
-    hi: 'बहु-दिवसीय न्यूनतम (₹ / दिन)',
+    en: 'Local 2+ Days Min (₹ / day)',
+    mr: 'स्थानिक 2+ दिवस किमान दर (₹ / दिवस)',
+    hi: 'लोकल 2+ दिन न्यूनतम (₹ / दिन)',
   },
   adminOutstationMinField: {
     en: 'Outstation Min (₹ / day)',
@@ -7671,9 +7671,9 @@ export const translations: Translations = {
     hi: 'स्थानीय (8 घंटे ड्यूटी)',
   },
   driverRateMultiDayLabel: {
-    en: 'Multi-day (per day)',
-    mr: 'बहु-दिवसीय (प्रति दिवस)',
-    hi: 'बहु-दिवसीय (प्रति दिन)',
+    en: 'Local, 2+ days (per day)',
+    mr: 'स्थानिक, 2+ दिवस (प्रति दिवस)',
+    hi: 'लोकल, 2+ दिन (प्रति दिन)',
   },
   driverRateOutstationLabel: {
     en: 'Outstation (per day)',
@@ -12129,6 +12129,211 @@ export const translations: Translations = {
     en: 'No bookings here yet.',
     mr: 'येथे अजून बुकिंग नाहीत.',
     hi: 'यहाँ अभी कोई बुकिंग नहीं है।',
+  },
+  s1LoadFailedTitle: {
+    en: 'Could not load this',
+    mr: 'माहिती लोड झाली नाही',
+    hi: 'जानकारी लोड नहीं हुई',
+  },
+  s1TripsEmptyTitle: {
+    en: 'No trips yet',
+    mr: 'अजून ट्रिप नाहीत',
+    hi: 'अभी कोई यात्रा नहीं',
+  },
+  s1TripsEmptyBody: {
+    en: 'Tell us your car, route and date. A verified driver comes to you and drives your own car.',
+    mr: 'तुमची कार, मार्ग आणि तारीख सांगा. सत्यापित ड्रायव्हर तुमच्याकडे येऊन तुमचीच कार चालवेल.',
+    hi: 'अपनी कार, रास्ता और तारीख बताएं। सत्यापित ड्राइवर आपके पास आकर आपकी ही कार चलाएगा।',
+  },
+  s1TripsEmptyCta: {
+    en: 'Book your first driver',
+    mr: 'तुमचा पहिला ड्रायव्हर बुक करा',
+    hi: 'अपना पहला ड्राइवर बुक करें',
+  },
+  s1HistoryEmptyBody: {
+    en: 'Finished, cancelled and expired trips are kept here with their bills.',
+    mr: 'पूर्ण, रद्द आणि मुदत संपलेल्या ट्रिप्स बिलासह येथे राहतात.',
+    hi: 'पूरी, रद्द और समय निकल चुकी यात्राएं बिल के साथ यहां रहती हैं।',
+  },
+  s1GarageHeroTitle: {
+    en: 'Your cars, ready to book',
+    mr: 'तुमच्या कार, बुकिंगसाठी तयार',
+    hi: 'आपकी कारें, बुकिंग के लिए तैयार',
+  },
+  s1GarageHeroSub: {
+    en: 'Saved privately in your account. We fill in the details each time you book.',
+    mr: 'तुमच्या खात्यात खाजगीरित्या जतन. प्रत्येक बुकिंगला तपशील आपोआप भरले जातात.',
+    hi: 'आपके खाते में निजी रूप से सहेजी गई। हर बुकिंग में विवरण अपने आप भर जाते हैं।',
+  },
+  s1GarageEmptyTitle: {
+    en: 'No cars saved yet',
+    mr: 'अजून कार जतन केलेली नाही',
+    hi: 'अभी कोई कार सहेजी नहीं गई',
+  },
+  s1GarageEmptyBody: {
+    en: 'Save your car once and skip typing its details next time.',
+    mr: 'कार एकदाच जतन करा आणि पुढच्या वेळी तपशील टाइप करणे टाळा.',
+    hi: 'कार एक बार सहेजें और अगली बार विवरण टाइप करने से बचें।',
+  },
+  s1GarageEmptyCta: {
+    en: 'Add your car for 1-tap booking',
+    mr: '1-टॅप बुकिंगसाठी कार जोडा',
+    hi: '1-टैप बुकिंग के लिए कार जोड़ें',
+  },
+  s1VerifyHeroTitle: {
+    en: 'Build trust with drivers',
+    mr: 'ड्रायव्हरचा विश्वास मिळवा',
+    hi: 'ड्राइवरों का भरोसा पाएं',
+  },
+  s1VerifyHeroSub: {
+    en: 'Each level adds a badge that drivers see on your request.',
+    mr: 'प्रत्येक स्तरावर एक बॅज मिळतो, जो ड्रायव्हरला तुमच्या विनंतीवर दिसतो.',
+    hi: 'हर स्तर पर एक बैज मिलता है, जो ड्राइवर को आपके अनुरोध पर दिखता है।',
+  },
+  s1SafetyHeroTitle: {
+    en: 'Keep your family informed',
+    mr: 'कुटुंबाला माहिती देत रहा',
+    hi: 'परिवार को जानकारी देते रहें',
+  },
+  s1SafetyHeroSub: {
+    en: 'Choose who can follow your trip and who to alert in an emergency.',
+    mr: 'तुमची ट्रिप कोण पाहू शकेल आणि आणीबाणीत कोणाला कळवायचे ते निवडा.',
+    hi: 'चुनें कि आपकी यात्रा कौन देख सके और आपात स्थिति में किसे बताना है।',
+  },
+  s1NotifUnread: {
+    en: '{count} new',
+    mr: '{count} नवीन',
+    hi: '{count} नई',
+  },
+  s1NotifCaughtUp: {
+    en: 'You are all caught up',
+    mr: 'तुम्ही सर्व सूचना वाचल्या आहेत',
+    hi: 'आपने सभी सूचनाएं पढ़ ली हैं',
+  },
+  s1ReviewHeroTitle: {
+    en: 'How was your trip with {name}?',
+    mr: '{name} सोबतची ट्रिप कशी होती?',
+    hi: '{name} के साथ यात्रा कैसी रही?',
+  },
+  s1ReviewHeroSub: {
+    en: 'Your review stays hidden until your driver reviews too, or for 48 hours.',
+    mr: 'ड्रायव्हरनेही अभिप्राय देईपर्यंत किंवा 48 तासांपर्यंत तुमचा अभिप्राय लपलेला राहतो.',
+    hi: 'ड्राइवर की समीक्षा आने तक या 48 घंटे तक आपकी समीक्षा छिपी रहती है।',
+  },
+  s1ReviewErrDuplicate: {
+    en: 'You have already reviewed this trip.',
+    mr: 'तुम्ही या ट्रिपचा अभिप्राय आधीच दिला आहे.',
+    hi: 'आप इस यात्रा की समीक्षा पहले ही कर चुके हैं।',
+  },
+  s1ReviewErrShort: {
+    en: 'Only trips of 4 hours or more can be reviewed.',
+    mr: 'फक्त 4 तास किंवा त्याहून जास्त वेळेच्या ट्रिपचा अभिप्राय देता येतो.',
+    hi: 'केवल 4 घंटे या उससे लंबी यात्राओं की समीक्षा की जा सकती है।',
+  },
+  s1EditHeroTitle: {
+    en: 'Keep your details up to date',
+    mr: 'तुमचे तपशील अद्ययावत ठेवा',
+    hi: 'अपनी जानकारी अपडेट रखें',
+  },
+  s1EditHeroSub: {
+    en: 'Your driver uses this name and number to reach you on trip day.',
+    mr: 'ट्रिपच्या दिवशी संपर्कासाठी ड्रायव्हर हेच नाव आणि नंबर वापरतो.',
+    hi: 'यात्रा के दिन संपर्क के लिए ड्राइवर यही नाम और नंबर इस्तेमाल करता है।',
+  },
+  s1PhoneChanged: {
+    en: 'This is a new number. Verify it with an OTP, then save.',
+    mr: 'हा नवीन नंबर आहे. OTP ने पडताळा आणि मग जतन करा.',
+    hi: 'यह नया नंबर है। OTP से सत्यापित करें, फिर सहेजें।',
+  },
+  s1ForgotStep1: {
+    en: 'Enter the email you signed up with',
+    mr: 'नोंदणीसाठी वापरलेला ईमेल टाका',
+    hi: 'जिस ईमेल से साइन अप किया था वह डालें',
+  },
+  s1ForgotStep2: {
+    en: 'Open the link we send to your inbox',
+    mr: 'इनबॉक्समध्ये आलेली लिंक उघडा',
+    hi: 'इनबॉक्स में आया लिंक खोलें',
+  },
+  s1ForgotStep3: {
+    en: 'Set a new password and log in',
+    mr: 'नवीन पासवर्ड ठेवा आणि लॉग इन करा',
+    hi: 'नया पासवर्ड बनाएं और लॉग इन करें',
+  },
+  s1ErrExperience: {
+    en: 'Enter your driving experience in years, from 0 to 60.',
+    mr: 'ड्रायव्हिंगचा अनुभव वर्षांमध्ये टाका, 0 ते 60.',
+    hi: 'ड्राइविंग का अनुभव वर्षों में डालें, 0 से 60 तक।',
+  },
+  s1HowTitle: {
+    en: 'How it works',
+    mr: 'हे कसे चालते',
+    hi: 'यह कैसे काम करता है',
+  },
+  s1HowStep1: {
+    en: 'Tell us your car, route and date',
+    mr: 'तुमची कार, मार्ग आणि तारीख सांगा',
+    hi: 'अपनी कार, रास्ता और तारीख बताएं',
+  },
+  s1HowStep2: {
+    en: 'Pick a verified driver and send a request',
+    mr: 'सत्यापित ड्रायव्हर निवडा आणि विनंती पाठवा',
+    hi: 'सत्यापित ड्राइवर चुनें और अनुरोध भेजें',
+  },
+  s1HowStep3: {
+    en: 'Pay the {deposit} deposit only after the driver accepts',
+    mr: 'ड्रायव्हरने स्वीकारल्यावरच {deposit} डिपॉझिट भरा',
+    hi: 'ड्राइवर के स्वीकार करने के बाद ही {deposit} डिपॉज़िट दें',
+  },
+  s1StartTimePast: {
+    en: 'This start time has already passed. Choose a later time.',
+    mr: 'ही सुरुवातीची वेळ होऊन गेली आहे. नंतरची वेळ निवडा.',
+    hi: 'यह शुरू होने का समय निकल चुका है। बाद का समय चुनें।',
+  },
+  s1ChangeTrip: {
+    en: 'Change trip details',
+    mr: 'ट्रिपचे तपशील बदला',
+    hi: 'यात्रा का विवरण बदलें',
+  },
+  s1FindingDrivers: {
+    en: 'Finding drivers for your trip...',
+    mr: 'तुमच्या ट्रिपसाठी ड्रायव्हर शोधत आहे...',
+    hi: 'आपकी यात्रा के लिए ड्राइवर खोजे जा रहे हैं...',
+  },
+  s1Escrow_not_required: {
+    en: 'Not required',
+    mr: 'आवश्यक नाही',
+    hi: 'ज़रूरी नहीं',
+  },
+  s1Escrow_pending_payment: {
+    en: 'Payment due',
+    mr: 'पेमेंट बाकी',
+    hi: 'भुगतान बाकी',
+  },
+  s1Escrow_held: {
+    en: 'Held safely',
+    mr: 'सुरक्षित ठेवले आहे',
+    hi: 'सुरक्षित रखा गया',
+  },
+  s1Escrow_released_to_driver: {
+    en: 'Paid to driver',
+    mr: 'ड्रायव्हरला दिले',
+    hi: 'ड्राइवर को दिया गया',
+  },
+  s1Escrow_refunded_to_customer: {
+    en: 'Refunded to you',
+    mr: 'तुम्हाला परत केले',
+    hi: 'आपको लौटाया गया',
+  },
+  s1Escrow_forfeited_to_driver: {
+    en: 'Paid to driver (late cancellation)',
+    mr: 'ड्रायव्हरला दिले (उशिरा रद्द)',
+    hi: 'ड्राइवर को दिया गया (देर से रद्द)',
+  },
+  s1Escrow_held_under_dispute: {
+    en: 'On hold during review',
+    mr: 'तपासणीदरम्यान रोखलेले',
+    hi: 'जांच के दौरान रोका गया',
   },
 };
 

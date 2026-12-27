@@ -2,11 +2,13 @@ import React, { useEffect, useState } from 'react';
 import { Pressable, View, StyleSheet, ScrollView, StatusBar } from 'react-native';
 import { AppText as Text } from '../../components/AppText';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ArrowRight, BadgeCheck, Bell } from 'lucide-react-native';
+import { ArrowRight, BadgeCheck, Bell, CarFront, UserSearch, Wallet } from 'lucide-react-native';
 import { getAuth } from '@react-native-firebase/auth';
 import { makeShadow, theme } from '../../theme';
 import { GradientSurface } from '../../components/GradientSurface';
+import { AppCard } from '../../components/AppCard';
 import { Avatar } from '../../components/Avatar';
+import { IconBadge } from '../../components/IconBadge';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { SectionHeader } from '../../components/SectionHeader';
 import { BookingCard } from '../../components/BookingCard';
@@ -17,8 +19,16 @@ import { LoyaltyProgressNote } from '../../components/LoyaltyProgressNote';
 import { ProtectedBookingStrip } from '../../components/ProtectedBookingStrip';
 import { RebookDriverCard } from '../../components/RebookDriverCard';
 import { Booking } from '../../types';
+import { CONFIRMATION_DEPOSIT, formatCurrency } from '../../utils/pricingUtils';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
+
+/** Shown until the first trip is finished. */
+const HOW_STEPS = [
+  { key: 's1HowStep1', icon: CarFront, tone: 'primary' },
+  { key: 's1HowStep2', icon: UserSearch, tone: 'info' },
+  { key: 's1HowStep3', icon: Wallet, tone: 'success' },
+] as const;
 
 /** Home stays short: the rest of the active trips are one tap away in Trips. */
 const MAX_ACTIVE_ON_HOME = 2;
@@ -55,6 +65,7 @@ export const CustomerHome = ({ navigation }: any) => {
   }, [navigation]);
 
   const rebook = retention?.rebook ?? null;
+  const isNewCustomer = retention?.loyalty.completedTripsCount === 0 && activeBookings.length === 0;
 
   const firstName = name.trim().split(/\s+/)[0] || t('customerLabel');
 
@@ -146,6 +157,23 @@ export const CustomerHome = ({ navigation }: any) => {
           </View>
         ) : null}
 
+        {/* FIRST-TIME CUSTOMERS */}
+        {isNewCustomer ? (
+          <View style={styles.section} testID="home-how-it-works">
+            <SectionHeader title={t('s1HowTitle')} />
+            <AppCard variant="featured" padding="md">
+              {HOW_STEPS.map(({ key, icon, tone }, i) => (
+                <View key={key} style={[styles.howRow, i > 0 && styles.howGap]}>
+                  <IconBadge icon={icon} tone={tone} size="md" />
+                  <Text style={[styles.howText, { color: colors.textPrimary }]}>
+                    {`${i + 1}. ${t(key, { deposit: formatCurrency(CONFIRMATION_DEPOSIT) })}`}
+                  </Text>
+                </View>
+              ))}
+            </AppCard>
+          </View>
+        ) : null}
+
         {retention ? <LoyaltyProgressNote loyalty={retention.loyalty} style={styles.loyalty} /> : null}
 
         <ProtectedBookingStrip />
@@ -197,6 +225,9 @@ const styles = StyleSheet.create({
   section: {
     marginBottom: theme.spacing.lg,
   },
+  howRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md },
+  howGap: { marginTop: theme.spacing.md },
+  howText: { ...theme.typography.bodyMd, flex: 1 },
   bookingItem: {
     marginBottom: theme.spacing.sm + 4,
   },

@@ -214,13 +214,13 @@ describe('Stage 4: Comprehensive Feature & UI/UX Verification', () => {
 
     test('multi-day trip calculation applies driver custom multiDayDailyRate discount', () => {
       const cost = calculateIndicativePrice({
-        tripType: 'outstation',
+        tripType: 'local',
         daysCount: 3,
         dailyRateLocal: driverWithRateCard.dailyRateLocal,
         dailyRateOutstation: driverWithRateCard.dailyRateOutstation,
         multiDayDailyRate: driverWithRateCard.multiDayDailyRate,
       });
-      // 3 days * ₹950 = ₹2,850 (discounted from ₹3,300)
+      // 3 days * ₹950 = ₹2,850 (the driver's local multi-day rate)
       expect(cost).toBe(2850);
     });
 

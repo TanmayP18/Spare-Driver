@@ -9,6 +9,7 @@ import {
   getFirestore, 
   collection, 
   getDocs, 
+  getDocsFromServer,
   doc, 
   setDoc, 
   updateDoc, 
@@ -29,6 +30,7 @@ import {
   bookingToInterval, 
   formatIsoToDisplay 
 } from '../utils/scheduleUtils';
+import { withTimeout } from '../utils/async';
 import { RateCardService } from './rateCardService';
 import { getCanonicalBookingStatus, resolveBookingDepositBreakdown } from '../utils/pricingUtils';
 import {
@@ -89,6 +91,8 @@ import {
 import { canDriverAcceptBookingMode, generateDropoffOtp, validateCarDropPostTripSubmission } from '../utils/bookingModeUtils';
 
 export { getCanonicalBookingStatus };
+
+const BOOKING_WRITE_TIMEOUT_MS = 12_000;
 
 export interface CreateBookingOptions {
   requestId?: string;
@@ -185,13 +189,9 @@ export const BookingService = {
 
   /** The signed-in customer's bookings, read from the server (never the offline cache). */
   getOwnBookingsFromServer: async (customerId: string): Promise<Booking[]> => {
-    try {
-      const db = getFirestore();
-      const snap = await getDocs(query(collection(db, 'bookings'), where('customerId', '==', customerId)));
-      return snap.docs.map(d => ({ ...d.data(), id: d.id } as Booking));
-    } catch {
-      return [];
-    }
+    // Never the local cache: it already contains writes that have not reached the server.
+    const snap = await getDocsFromServer(query(collection(getFirestore(), 'bookings'), where('customerId', '==', customerId)));
+    return snap.docs.map(d => ({ ...d.data(), id: d.id } as Booking));
   },
 
   /**
@@ -330,6 +330,7 @@ export const BookingService = {
     bookingData: Omit<Booking, 'id' | 'status'>,
     options: CreateBookingOptions = {}
   ): Promise<Booking> => {
+    let afterSave: (() => Promise<void>) | null = null;
     try {
       // 1. Validate required fields to fail early with clear messages
       if (!bookingData.customerId || bookingData.customerId === 'unknown') {
@@ -514,34 +515,46 @@ export const BookingService = {
 
       // Sanitize and strip undefined values before write
       const cleanBooking = sanitizeForFirestore(stripUndefined(newBooking));
-      await setDoc(bookingRef, cleanBooking);
-
-      if (storePrivateTrip && options.trip) {
-        try {
-          const privRef = doc(collection(bookingRef, 'private'), 'trip');
-          await setDoc(privRef, sanitizeForFirestore(privateTripDocument(options.trip, nowIso)));
-        } catch (privErr) {
-          console.warn('Private trip details write notice:', privErr);
+      const writeTimeoutMs = options.writeTimeoutMs ?? BOOKING_WRITE_TIMEOUT_MS;
+      // Also runs when a slow write turns out to have been saved, so the driver still gets the
+      // exact address and the notification.
+      afterSave = async () => {
+        if (storePrivateTrip && options.trip) {
+          try {
+            const privRef = doc(collection(bookingRef, 'private'), 'trip');
+            await withTimeout(
+              setDoc(privRef, sanitizeForFirestore(privateTripDocument(options.trip, nowIso))),
+              writeTimeoutMs,
+              'write_timeout',
+              'Saving the trip details took too long.'
+            );
+          } catch (privErr) {
+            console.warn('Private trip details write notice:', privErr);
+          }
         }
-      }
 
-      // Asynchronously trigger driver notification without blocking booking flow
-      try {
-        NotificationService.createNotification(sanitizeForFirestore({
-          recipientUid: newBooking.driverId,
-          type: 'new_booking',
-          title: 'New Booking Request',
-          message: `You have a new booking request for ${newBooking.date}.`,
-          titleKey: 'notif_new_booking_title',
-          messageKey: 'notif_new_booking_body',
-          params: { date: newBooking.date },
-          relatedBookingId: newBooking.id
-        })).catch((notifErr) => {
-          console.warn('Non-blocking notification delivery note:', notifErr);
-        });
-      } catch (notifErr) {
-        console.warn('Notification dispatch note:', notifErr);
-      }
+        // Asynchronously trigger driver notification without blocking booking flow
+        try {
+          NotificationService.createNotification(sanitizeForFirestore({
+            recipientUid: newBooking.driverId,
+            type: 'new_booking',
+            title: 'New Booking Request',
+            message: `You have a new booking request for ${newBooking.date}.`,
+            titleKey: 'notif_new_booking_title',
+            messageKey: 'notif_new_booking_body',
+            params: { date: newBooking.date },
+            relatedBookingId: newBooking.id
+          })).catch((notifErr) => {
+            console.warn('Non-blocking notification delivery note:', notifErr);
+          });
+        } catch (notifErr) {
+          console.warn('Notification dispatch note:', notifErr);
+        }
+      };
+
+      // Offline, a write waits for the network forever. After the limit, ask the server instead.
+      await withTimeout(setDoc(bookingRef, cleanBooking), writeTimeoutMs, 'write_timeout', 'Saving the booking took too long.');
+      await afterSave();
 
       return newBooking;
     } catch (e: any) {
@@ -549,6 +562,7 @@ export const BookingService = {
         options.onStatus?.('confirming');
         const outcome = await BookingService.confirmBookingSaved(bookingData.customerId || getAuth().currentUser?.uid || '', options.requestId);
         if (outcome === 'saved') {
+          await afterSave?.();
           return { ...bookingData, id: options.requestId, status: 'requested' } as Booking;
         }
         if (outcome === 'not_saved') {
@@ -561,7 +575,8 @@ export const BookingService = {
     }
   },
 
-  getCustomerBookings: async (customerId: string): Promise<Booking[]> => {
+  /** `throwOnError` lets a screen tell a failed read apart from an empty list. */
+  getCustomerBookings: async (customerId: string, options?: { throwOnError?: boolean }): Promise<Booking[]> => {
     try {
       const db = getFirestore();
       const q = query(collection(db, 'bookings'), where('customerId', '==', customerId));
@@ -582,6 +597,7 @@ export const BookingService = {
       return hydrated;
     } catch (e) {
       console.error("Error getting customer bookings", e);
+      if (options?.throwOnError) throw e;
       return [];
     }
   },
@@ -959,7 +975,7 @@ export const BookingService = {
     }
   },
 
-  getMyDrivers: async (customerId: string): Promise<any[]> => {
+  getMyDrivers: async (customerId: string, options?: { throwOnError?: boolean }): Promise<any[]> => {
     try {
       const db = getFirestore();
       const q = query(collection(db, 'bookings'), where('customerId', '==', customerId));
@@ -987,6 +1003,7 @@ export const BookingService = {
       return drivers.filter(Boolean).sort((a, b) => (b?.tripsWithMe || 0) - (a?.tripsWithMe || 0));
     } catch (e) {
       console.error("Error getting my drivers", e);
+      if (options?.throwOnError) throw e;
       return [];
     }
   },

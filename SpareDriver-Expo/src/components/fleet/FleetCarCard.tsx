@@ -13,6 +13,7 @@ import { formatFleetCar } from '../../utils/travelCompanyUtils';
 import { AppCard } from '../AppCard';
 import { PrimaryButton } from '../PrimaryButton';
 import { StatusBadge } from '../StatusBadge';
+import { formatIsoToDisplay } from '../../utils/scheduleUtils';
 
 interface FleetCarCardProps {
   booking: Booking;
@@ -33,8 +34,9 @@ export const FleetCarCard: React.FC<FleetCarCardProps> = ({ booking, driverName,
   }, [booking.id, isLive]);
 
   const car = formatFleetCar({ carModel: booking.carModel, registrationNumber: booking.carRegistrationNumber });
-  const start = booking.startDate || booking.date;
-  const dates = booking.endDate && booking.endDate !== start ? `${start} – ${booking.endDate}` : start;
+  const start = formatIsoToDisplay(booking.startDate || booking.date);
+  const end = booking.endDate ? formatIsoToDisplay(booking.endDate) : start;
+  const dates = end !== start ? `${start} – ${end}` : start;
   const rows: { key: string; Icon: LucideIcon; label: string; value: string }[] = [
     { key: 'driver', Icon: User, label: t('fdDriver'), value: driverName || '-' },
     { key: 'client', Icon: Users, label: t('fdEndClient'), value: booking.guardianDetails?.passengerName || '-' },

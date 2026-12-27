@@ -60,10 +60,12 @@ export const FleetBroadcastModal: React.FC<FleetBroadcastModalProps> = ({ visibl
     if (!visible) return;
     setForm(EMPTY);
     setErrorKey(null);
-    PreferredDriversService.getPreferredDriverIds(company.id).then((ids) => {
-      setPreferredIds(ids);
-      if (ids.length > 0) setForm((prev) => ({ ...prev, audience: 'preferred' }));
-    });
+    PreferredDriversService.getPreferredDriverIds(company.id)
+      .then((ids) => {
+        setPreferredIds(ids);
+        if (ids.length > 0) setForm((prev) => ({ ...prev, audience: 'preferred' }));
+      })
+      .catch((e) => console.warn('Trusted drivers not loaded:', e));
   }, [visible, company.id]);
 
   const patch = (next: Partial<typeof EMPTY>) => {

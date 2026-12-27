@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
 import { AppText as Text } from '../../components/AppText';
 import { appAlert } from '../../utils/appDialog';
@@ -23,7 +23,7 @@ import { AppCard } from '../../components/AppCard';
 import { Avatar } from '../../components/Avatar';
 import { IconBadge } from '../../components/IconBadge';
 import { PrimaryButton } from '../../components/PrimaryButton';
-import { LoadState } from '../../components/SettingsPage';
+import { LoadFailedState } from '../../components/EmptyState';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { resolveBookingDepositBreakdown } from '../../utils/pricingUtils';
@@ -32,9 +32,12 @@ import {
   SeverityPill,
   SosEmergencyPill,
   getReportSeverity,
-  formatReportCategory,
+  reportCategoryKey,
+  reportStatusKey,
   isSosReport,
 } from './adminBadges';
+import { createSubmitLock } from '../../utils/submitGuard';
+import { formatIsoToDisplay } from '../../utils/scheduleUtils';
 
 export const ReportDetails = ({ route, navigation }: any) => {
   const { reportId } = route.params;
@@ -42,6 +45,8 @@ export const ReportDetails = ({ route, navigation }: any) => {
   const [linkedBooking, setLinkedBooking] = useState<Booking | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [linkedFailed, setLinkedFailed] = useState(false);
+  const actionLock = useRef(createSubmitLock()).current;
 
   const { colors } = useAppTheme();
   const { t } = useLanguage();
@@ -50,15 +55,17 @@ export const ReportDetails = ({ route, navigation }: any) => {
   const fetchReport = async () => {
     setFailed(false);
     try {
-      const data = await AdminService.getReportById(reportId);
+      const data = await AdminService.getReportById(reportId, { throwOnError: true });
       if (data) {
         setReport(data);
         if (data.bookingId) {
           try {
             const bk = await BookingService.getBookingById(data.bookingId);
             setLinkedBooking(bk ?? null);
+            setLinkedFailed(!bk);
           } catch (bErr) {
             console.warn('Error loading linked disputed booking:', bErr);
+            setLinkedFailed(true);
           }
         } else {
           setLinkedBooking(null);
@@ -79,17 +86,38 @@ export const ReportDetails = ({ route, navigation }: any) => {
   }, [navigation, reportId]);
 
   const handleAction = async (status: ReportStatus) => {
-    if (actionLoading) return;
+    if (!actionLock.acquire()) return;
     setActionLoading(true);
     try {
       await AdminService.updateReportStatus(reportId, status);
       await fetchReport();
-      appAlert(t('success'), t('reportStatusChangedMsg', { status }), undefined, { variant: 'success' });
-    } catch (e: any) {
-      appAlert(t('error'), e.message || t('failedUpdateReportStatus'), undefined, { variant: 'danger' });
+      appAlert(t('success'), t('reportStatusChangedMsg', { status: t(reportStatusKey(status)) }), undefined, { variant: 'success' });
+    } catch (e) {
+      console.warn('Report status not saved:', e);
+      appAlert(t('error'), t('failedUpdateReportStatus'), undefined, { variant: 'danger' });
     } finally {
+      actionLock.release();
       setActionLoading(false);
     }
+  };
+
+  const confirmClose = (status: 'resolved' | 'dismissed') => {
+    const depositHeld = linkedBooking?.escrowStatus === 'held_under_dispute';
+    appAlert(
+      t(status === 'resolved' ? 'resolveIncidentBtn' : 'dismissReportBtn'),
+      [
+        t(status === 'resolved' ? 's2ReportConfirmResolved' : 's2ReportConfirmDismissed'),
+        depositHeld ? t('s2ReportEscrowPending') : '',
+        linkedFailed ? t('s2LinkedTripFailed') : '',
+      ]
+        .filter(Boolean)
+        .join('\n\n'),
+      [
+        { text: t('cancel'), style: 'cancel' },
+        { text: t('confirm'), onPress: () => handleAction(status) },
+      ],
+      { variant: 'confirm' },
+    );
   };
 
   const handleResolveEscrow = (resolution: 'refunded_to_customer' | 'released_to_driver') => {
@@ -106,6 +134,7 @@ export const ReportDetails = ({ route, navigation }: any) => {
       {
         text: t('confirm'),
         onPress: async () => {
+          if (!actionLock.acquire()) return;
           setActionLoading(true);
           try {
             await AdminService.resolveDisputeEscrow({
@@ -117,9 +146,11 @@ export const ReportDetails = ({ route, navigation }: any) => {
             });
             await fetchReport();
             appAlert(t('success'), t('escrowDisputeResolvedToast'), undefined, { variant: 'success' });
-          } catch (e: any) {
-            appAlert(t('error'), e.message || t('failedUpdateReportStatus'), undefined, { variant: 'danger' });
+          } catch (e) {
+            console.warn('Deposit decision not saved:', e);
+            appAlert(t('error'), t('failedUpdateReportStatus'), undefined, { variant: 'danger' });
           } finally {
+            actionLock.release();
             setActionLoading(false);
           }
         },
@@ -131,7 +162,7 @@ export const ReportDetails = ({ route, navigation }: any) => {
     return (
       <View style={[styles.center, { backgroundColor: colors.background }]}>
         {failed ? (
-          <LoadState failed onRetry={fetchReport} />
+          <LoadFailedState onRetry={fetchReport} />
         ) : (
           <>
             <ActivityIndicator size="large" color={colors.primary} />
@@ -193,7 +224,7 @@ export const ReportDetails = ({ route, navigation }: any) => {
             <IconBadge icon={Flag} tone="danger" size="md" shape="rounded" />
             <View style={styles.headerText}>
               <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
-                {formatReportCategory(report.category)}
+                {t(reportCategoryKey(report.category))}
               </Text>
               <Text style={[styles.subtle, { color: colors.textSecondary }]}>{t('reportOverview')}</Text>
             </View>
@@ -205,8 +236,8 @@ export const ReportDetails = ({ route, navigation }: any) => {
           </View>
           <View style={[styles.divider, { backgroundColor: colors.borderSubtle }]} />
           {renderInfoRow(t('reportIdLabel'), report.id, true)}
-          {renderInfoRow(t('dateFiledLabel'), report.date, true)}
-          {renderInfoRow(t('categoryLabel'), formatReportCategory(report.category))}
+          {renderInfoRow(t('dateFiledLabel'), formatIsoToDisplay(report.date), true)}
+          {renderInfoRow(t('categoryLabel'), t(reportCategoryKey(report.category)))}
         </AppCard>
 
         {/* Parties */}
@@ -232,6 +263,13 @@ export const ReportDetails = ({ route, navigation }: any) => {
             </Text>
           </View>
         </AppCard>
+
+        {linkedFailed ? (
+          <AppCard variant="outlined" style={styles.card} testID="report-linked-failed">
+            <Text style={[styles.description, { color: colors.textPrimary }]}>{t('s2LinkedTripFailed')}</Text>
+            <PrimaryButton title={t('uxRetry')} variant="outline" size="sm" onPress={fetchReport} style={styles.retry} />
+          </AppCard>
+        ) : null}
 
         {/* Escrow dispute */}
         {linkedBooking && linkedBooking.escrowStatus === 'held_under_dispute' && (
@@ -317,7 +355,7 @@ export const ReportDetails = ({ route, navigation }: any) => {
             <View style={styles.footerCell}>
               <PrimaryButton
                 title={t('dismissReportBtn')}
-                onPress={() => handleAction('dismissed')}
+                onPress={() => confirmClose('dismissed')}
                 disabled={actionLoading}
                 variant="outline"
                 fullWidth
@@ -326,7 +364,7 @@ export const ReportDetails = ({ route, navigation }: any) => {
             <View style={styles.footerCell}>
               <PrimaryButton
                 title={t('resolveIncidentBtn')}
-                onPress={() => handleAction('resolved')}
+                onPress={() => confirmClose('resolved')}
                 disabled={actionLoading}
                 icon={CircleCheckBig}
                 fullWidth
@@ -375,6 +413,7 @@ const styles = StyleSheet.create({
   note: { flex: 1, fontSize: 12, lineHeight: 16 },
   narrative: { padding: theme.spacing.md, borderRadius: theme.radii.md },
   description: { lineHeight: 20, fontSize: 14 },
+  retry: { marginTop: theme.spacing.sm },
   stackBtn: { marginBottom: theme.spacing.sm },
   footer: {
     position: 'absolute',

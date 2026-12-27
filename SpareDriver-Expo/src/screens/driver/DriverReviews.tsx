@@ -2,10 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { View, StyleSheet, ScrollView, ActivityIndicator, RefreshControl } from 'react-native';
 import { AppText as Text } from '../../components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { MessageSquareText } from 'lucide-react-native';
+import { MessageSquareText, Star } from 'lucide-react-native';
 import { theme } from '../../theme';
-import { AppCard } from '../../components/AppCard';
-import { IconBadge } from '../../components/IconBadge';
+import { EmptyState, LoadFailedState } from '../../components/EmptyState';
+import { ScreenHero } from '../../components/ScreenHero';
 import { DriverReviewCard, StarRow } from '../../components/DriverReviewCard';
 import { getRatingLabel, resolveDriverRating } from '../../utils/driverReviewRatings';
 import { ReviewService } from '../../services/reviewService';
@@ -18,6 +18,7 @@ export const DriverReviews = ({ navigation }: any) => {
   const [reviews, setReviews] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const { colors } = useAppTheme();
   const { t } = useLanguage();
@@ -27,10 +28,12 @@ export const DriverReviews = ({ navigation }: any) => {
     const uid = getAuth().currentUser?.uid;
     if (uid) {
       try {
-        const data = await ReviewService.getDriverReviews(uid);
+        const data = await ReviewService.getDriverReviews(uid, { throwOnError: true });
         setReviews(data);
+        setLoadFailed(false);
       } catch (err) {
         console.warn('Error fetching driver reviews:', err);
+        setLoadFailed(true);
       }
     }
   };
@@ -63,6 +66,14 @@ export const DriverReviews = ({ navigation }: any) => {
     );
   }
 
+  if (loadFailed && reviews.length === 0) {
+    return (
+      <View style={[styles.center, { backgroundColor: colors.background }]}>
+        <LoadFailedState onRetry={onRefresh} />
+      </View>
+    );
+  }
+
   // Same one-vote-per-customer average that customers see on the public profile.
   const summary = resolveDriverRating({ recordCount: reviews.length, revealedReviews: reviews });
   const rating = { avgRating: summary.averageRating, reviewCount: summary.uniqueReviewCount };
@@ -81,40 +92,32 @@ export const DriverReviews = ({ navigation }: any) => {
       }
     >
       {/* RATING HERO */}
-      <AppCard variant="elevated" padding="lg" style={styles.heroCard}>
-        <Text style={[theme.typography.label, { color: colors.textSecondary }]}>
-          {t('customerReviews')}
-        </Text>
-        <View style={styles.heroRow}>
-          <Text style={[theme.typography.display, theme.tabularNums, { color: colors.textPrimary }]}>
-            {getRatingLabel(rating, t('ratingNewLabel'))}
-          </Text>
-          {rating.reviewCount > 0 ? (
-            <Text style={[theme.typography.bodyMd, theme.tabularNums, styles.outOf, { color: colors.textSecondary }]}>
-              {t('d6b_ratingOutOf')}
-            </Text>
-          ) : null}
+      <ScreenHero
+        icon={Star}
+        title={`${getRatingLabel(rating, t('ratingNewLabel'))}${rating.reviewCount > 0 ? ` ${t('d6b_ratingOutOf')}` : ''}`}
+        subtitle={`${reviews.length} ${reviews.length === 1 ? t('verifiedReviewSingular') : t('verifiedReviewPlural')}`}
+        testID="reviews-hero"
+      >
+        <View style={styles.heroStars}>
+          <StarRow rating={rating.avgRating} size={22} />
         </View>
-        <StarRow rating={rating.avgRating} size={22} />
-        <Text style={[theme.typography.bodyMd, theme.tabularNums, styles.heroCount, { color: colors.textSecondary }]}>
-          {reviews.length} {reviews.length === 1 ? t('verifiedReviewSingular') : t('verifiedReviewPlural')}
-        </Text>
-      </AppCard>
+        <Text style={[styles.heroHint, { color: colors.textOnHeroMuted }]}>{t('s2ReviewsHow')}</Text>
+      </ScreenHero>
 
       <Text style={[theme.typography.heading, styles.sectionTitle, { color: colors.textPrimary }]}>
         {t('recentFeedback')}
       </Text>
 
       {reviews.length === 0 ? (
-        <AppCard variant="outlined" padding="lg" style={styles.emptyCard}>
-          <IconBadge icon={MessageSquareText} tone="accent" size="lg" />
-          <Text style={[theme.typography.heading, styles.emptyTitle, { color: colors.textPrimary }]}>
-            {t('noReviewsYet')}
-          </Text>
-          <Text style={[theme.typography.bodyMd, styles.emptyText, { color: colors.textSecondary }]}>
-            {t('noReviewsEmptyDesc')}
-          </Text>
-        </AppCard>
+        <EmptyState
+          icon={MessageSquareText}
+          tone="accent"
+          title={t('noReviewsYet')}
+          body={t('noReviewsEmptyDesc')}
+          actionLabel={t('s2SeeRequests')}
+          onAction={() => navigation.navigate('DriverMainTabs', { screen: 'Requests' })}
+          testID="reviews-empty"
+        />
       ) : (
         reviews.map((review) => <DriverReviewCard key={review.id} review={review} />)
       )}
@@ -127,12 +130,7 @@ const styles = StyleSheet.create({
   content: { padding: theme.spacing.md },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: theme.spacing.lg },
   loadingText: { marginTop: theme.spacing.sm },
-  heroCard: { alignItems: 'center', marginBottom: theme.spacing.lg },
-  heroRow: { flexDirection: 'row', alignItems: 'flex-end', marginTop: theme.spacing.xs, marginBottom: theme.spacing.sm },
-  outOf: { marginLeft: theme.spacing.xs, marginBottom: theme.spacing.xs },
-  heroCount: { marginTop: theme.spacing.sm },
+  heroStars: { marginTop: theme.spacing.md },
+  heroHint: { ...theme.typography.small, marginTop: theme.spacing.sm },
   sectionTitle: { marginBottom: theme.spacing.sm },
-  emptyCard: { alignItems: 'center', marginTop: theme.spacing.sm },
-  emptyTitle: { marginTop: theme.spacing.md, marginBottom: theme.spacing.xs },
-  emptyText: { textAlign: 'center' },
 });

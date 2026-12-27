@@ -10,6 +10,7 @@ import { getReviewerFirstName } from '../utils/driverReviewRatings';
 import { SKILL_ENDORSEMENT_TAGS } from '../utils/driverSkillBadgesUtils';
 import { AppCard } from './AppCard';
 import { Avatar } from './Avatar';
+import { formatIstDate } from '../utils/istFormat';
 
 interface StarRowProps {
   rating: number;
@@ -43,13 +44,7 @@ export const DriverReviewCard: React.FC<{ review: Review }> = ({ review }) => {
         <View style={styles.headerText}>
           <Text style={[styles.name, { color: colors.textPrimary }]}>{name}</Text>
           <Text style={[styles.date, theme.tabularNums, { color: colors.textSecondary }]}>
-            {review.createdAt
-              ? new Date(review.createdAt).toLocaleDateString(undefined, {
-                  year: 'numeric',
-                  month: 'short',
-                  day: 'numeric',
-                })
-              : t('recentLabel')}
+            {formatIstDate(review.createdAt) || t('recentLabel')}
           </Text>
         </View>
         <StarRow rating={review.rating} />

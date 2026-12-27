@@ -16,7 +16,7 @@ import { useDriverBroadcasts } from '../../hooks/useDriverBroadcasts';
 import { Booking, CustomerReputationSummary } from '../../types';
 import { formatCurrency } from '../../utils/pricingUtils';
 import { AppCard } from '../../components/AppCard';
-import { IconBadge } from '../../components/IconBadge';
+import { EmptyState, LoadFailedState } from '../../components/EmptyState';
 import { OptionChips } from '../../components/OptionChips';
 import { SegmentedTabs } from '../../components/SegmentedTabs';
 import { PrimaryButton } from '../../components/PrimaryButton';
@@ -26,6 +26,7 @@ import { getAuth } from '@react-native-firebase/auth';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { isBookingExpired } from '../../utils/bookingLifecycleUtils';
+import { formatIsoToDisplay } from '../../utils/scheduleUtils';
 
 type Segment = 'bookings' | 'convoys';
 type FilterTab = 'all' | 'requested' | 'negotiating';
@@ -35,6 +36,7 @@ export const BookingRequests = ({ navigation, route }: any) => {
   const [segment, setSegment] = useState<Segment>('bookings');
   const [requests, setRequests] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [filterTab, setFilterTab] = useState<FilterTab>('all');
   const [broadcastAccess, setBroadcastAccess] = useState({ driverId: '', isVerified: false, outstationCleared: false });
@@ -58,7 +60,7 @@ export const BookingRequests = ({ navigation, route }: any) => {
       const uid = getAuth().currentUser?.uid;
       if (uid) {
         const [reqs, avoided, drv] = await Promise.all([
-          BookingService.getDriverRequests(uid),
+          BookingService.getDriverRequests(uid, { throwOnError: true }),
           TwoWayReviewService.getDriverAvoidedCustomerIds(uid),
           DriverService.getDriverById(uid),
         ]);
@@ -75,6 +77,8 @@ export const BookingRequests = ({ navigation, route }: any) => {
           outstationUnlocked: gate?.unlocked === true,
         });
         setRequests(visible);
+        // Without the profile the convoy tab cannot tell "none for you" from "not verified".
+        setLoadFailed(!drv);
         const uniqueCustIds = Array.from(new Set(visible.map((r) => r.customerId).filter(Boolean)));
         Promise.all(
           uniqueCustIds.map(async (cid) => [cid, await TwoWayReviewService.getCustomerReputationSummary(cid)] as const)
@@ -88,6 +92,7 @@ export const BookingRequests = ({ navigation, route }: any) => {
       }
     } catch (e) {
       console.warn('Requests not loaded:', e);
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -215,7 +220,7 @@ export const BookingRequests = ({ navigation, route }: any) => {
         <View style={styles.metaRow}>
           <CalendarDays size={14} color={colors.textSecondary} />
           <Text style={[styles.metaText, { color: colors.textSecondary }]}>
-            {t('dateAtTime', { date: item.date, time: item.startTime })} ·{' '}
+            {t('dateAtTime', { date: formatIsoToDisplay(item.date), time: item.startTime })} ·{' '}
             {t('durationHoursShort', { hours: item.durationHours })}
           </Text>
         </View>
@@ -247,11 +252,17 @@ export const BookingRequests = ({ navigation, route }: any) => {
   const refreshControl = (
     <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} colors={[colors.primary]} />
   );
-  const renderEmpty = (icon: typeof Inbox, text: string) => (
-    <View style={styles.empty}>
-      <IconBadge icon={icon} tone="neutral" size="lg" />
-      <Text style={[styles.emptyText, { color: colors.textSecondary }]}>{text}</Text>
-    </View>
+  const convoyEmpty = broadcastAccess.isVerified ? (
+    <EmptyState icon={Radio} title={t('brNoConvoys')} body={t('s2ConvoyHint')} testID="convoys-empty" />
+  ) : (
+    <EmptyState
+      icon={Radio}
+      tone="warning"
+      title={t('brConvoyUnverified')}
+      actionLabel={t('upiVerifyCta')}
+      onAction={() => navigation.navigate('VerificationUI')}
+      testID="convoys-unverified"
+    />
   );
 
   return (
@@ -273,10 +284,12 @@ export const BookingRequests = ({ navigation, route }: any) => {
         </View>
       ) : segment === 'convoys' ? (
         <ScrollView contentContainerStyle={styles.list} refreshControl={refreshControl}>
-          {broadcasts.length > 0 ? (
+          {loadFailed && !broadcastAccess.driverId ? (
+            <LoadFailedState onRetry={loadRequests} />
+          ) : broadcasts.length > 0 ? (
             <FleetBroadcastFeed driverId={broadcastAccess.driverId} broadcasts={broadcasts} />
           ) : (
-            renderEmpty(Radio, t(broadcastAccess.isVerified ? 'brNoConvoys' : 'brConvoyUnverified'))
+            convoyEmpty
           )}
         </ScrollView>
       ) : (
@@ -289,7 +302,21 @@ export const BookingRequests = ({ navigation, route }: any) => {
             showFilter ? <OptionChips options={filters} selected={filterTab} onSelect={setFilterTab} /> : null
           }
           renderItem={renderItem}
-          ListEmptyComponent={renderEmpty(Inbox, t('noPendingRequests'))}
+          ListEmptyComponent={
+            loadFailed ? (
+              <LoadFailedState onRetry={loadRequests} />
+            ) : (
+              <EmptyState
+                icon={Inbox}
+                title={t('noPendingRequests')}
+                body={t('s2NoRequestsHint')}
+                actionLabel={t('dhOpenCalendar')}
+                actionIcon={CalendarDays}
+                onAction={() => navigation.navigate('AvailabilityManager')}
+                testID="requests-empty"
+              />
+            )
+          }
         />
       )}
     </View>
@@ -323,6 +350,4 @@ const styles = StyleSheet.create({
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs, marginTop: theme.spacing.xs },
   metaText: { ...theme.typography.bodyMd, flex: 1 },
   actionBtn: { marginTop: theme.spacing.sm },
-  empty: { alignItems: 'center', padding: theme.spacing.xl, gap: theme.spacing.sm },
-  emptyText: { ...theme.typography.bodyMd, textAlign: 'center' },
 });

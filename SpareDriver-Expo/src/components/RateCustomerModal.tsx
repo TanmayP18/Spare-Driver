@@ -116,7 +116,7 @@ export const RateCustomerModal: React.FC<RateCustomerModalProps> = ({
                 }}
                 style={styles.starBtn}
                 accessibilityRole="button"
-                accessibilityLabel={`${star} stars`}
+                accessibilityLabel={t('s2StarsA11y', { count: star })}
               >
                 <Star
                   size={34}

@@ -12335,6 +12335,651 @@ export const translations: Translations = {
     mr: 'तपासणीदरम्यान रोखलेले',
     hi: 'जांच के दौरान रोका गया',
   },
+  s2ErrChanged: {
+    en: 'This booking has just changed. Check its latest status and try again.',
+    mr: 'हे बुकिंग नुकतेच बदलले आहे. नवीन स्थिती पाहून पुन्हा प्रयत्न करा.',
+    hi: 'यह बुकिंग अभी बदल गई है। नई स्थिति देखकर फिर प्रयास करें।',
+  },
+  s2ErrSchedule: {
+    en: 'You already have another booking at this time.',
+    mr: 'या वेळेत तुमचे दुसरे बुकिंग आधीच आहे.',
+    hi: 'इस समय आपकी दूसरी बुकिंग पहले से है।',
+  },
+  s2ErrTripRunning: {
+    en: 'Another trip is still running. Finish it before starting this one.',
+    mr: 'दुसरी ट्रिप अजून सुरू आहे. ही सुरू करण्यापूर्वी ती पूर्ण करा.',
+    hi: 'दूसरी ट्रिप अभी चल रही है। इसे शुरू करने से पहले वह पूरी करें।',
+  },
+  s2ErrStartDate: {
+    en: 'This trip can start only on its booked date.',
+    mr: 'ही ट्रिप फक्त बुक केलेल्या तारखेलाच सुरू होऊ शकते.',
+    hi: 'यह ट्रिप केवल बुक की गई तारीख को ही शुरू हो सकती है।',
+  },
+  s2ErrEndDate: {
+    en: 'This trip cannot end before its booked end date.',
+    mr: 'ही ट्रिप बुक केलेल्या शेवटच्या तारखेआधी संपवता येत नाही.',
+    hi: 'यह ट्रिप बुक की गई अंतिम तारीख से पहले समाप्त नहीं हो सकती।',
+  },
+  s2ErrOwnOffer: {
+    en: 'This is your own offer. Wait for the other side to reply.',
+    mr: 'ही तुमचीच ऑफर आहे. समोरच्या उत्तराची वाट पाहा.',
+    hi: 'यह आपका ही ऑफ़र है। सामने वाले के जवाब का इंतज़ार करें।',
+  },
+  s2ErrAmount: {
+    en: 'Enter a valid amount in rupees.',
+    mr: 'रुपयांत योग्य रक्कम टाका.',
+    hi: 'रुपये में सही राशि डालें।',
+  },
+  s2ErrNoPrice: {
+    en: 'This booking has no saved price. Agree on a price in the chat first.',
+    mr: 'या बुकिंगमध्ये किंमत नाही. आधी चॅटमध्ये किंमत ठरवा.',
+    hi: 'इस बुकिंग में कीमत नहीं है। पहले चैट में कीमत तय करें।',
+  },
+  s2ErrSuspended: {
+    en: 'Your account is suspended, so you cannot accept bookings.',
+    mr: 'तुमचे खाते निलंबित आहे, त्यामुळे बुकिंग स्वीकारता येत नाही.',
+    hi: 'आपका खाता निलंबित है, इसलिए आप बुकिंग स्वीकार नहीं कर सकते।',
+  },
+  s2ErrCarDrop: {
+    en: 'Only verified drivers can accept Car Drop trips.',
+    mr: 'कार ड्रॉप ट्रिप फक्त पडताळणी झालेले ड्रायव्हर स्वीकारू शकतात.',
+    hi: 'कार ड्रॉप ट्रिप केवल सत्यापित ड्राइवर स्वीकार सकते हैं।',
+  },
+  s2ErrCarDropProof: {
+    en: 'Check the drop-off OTP and add the arrival photos.',
+    mr: 'ड्रॉप-ऑफ OTP तपासा आणि पोहोचल्याचे फोटो जोडा.',
+    hi: 'ड्रॉप-ऑफ OTP जाँचें और पहुँचने की फ़ोटो जोड़ें।',
+  },
+  s2ErrHandoverIncomplete: {
+    en: 'Complete every handover step first.',
+    mr: 'आधी हँडओव्हरची प्रत्येक पायरी पूर्ण करा.',
+    hi: 'पहले हैंडओवर का हर चरण पूरा करें।',
+  },
+  s2ErrHandoverLocked: {
+    en: 'The handover is already submitted and cannot be changed.',
+    mr: 'हँडओव्हर आधीच सादर झाले आहे आणि बदलता येत नाही.',
+    hi: 'हैंडओवर पहले ही जमा हो चुका है और बदला नहीं जा सकता।',
+  },
+  s2ErrOdometer: {
+    en: 'Check the odometer reading. It cannot be lower than the start reading.',
+    mr: 'ओडोमीटर रीडिंग तपासा. ते सुरुवातीच्या रीडिंगपेक्षा कमी असू शकत नाही.',
+    hi: 'ओडोमीटर रीडिंग जाँचें। यह शुरुआती रीडिंग से कम नहीं हो सकती।',
+  },
+  s2ErrPhotosLarge: {
+    en: 'These photos are too large together. Remove one or take it again.',
+    mr: 'हे फोटो एकत्र खूप मोठे आहेत. एक काढा किंवा पुन्हा घ्या.',
+    hi: 'ये फ़ोटो मिलाकर बहुत बड़ी हैं। एक हटाएँ या दोबारा लें।',
+  },
+  s2ErrNetwork: {
+    en: 'No connection right now. Check your internet and try again.',
+    mr: 'सध्या कनेक्शन नाही. इंटरनेट तपासून पुन्हा प्रयत्न करा.',
+    hi: 'अभी कनेक्शन नहीं है। इंटरनेट जाँचकर फिर प्रयास करें।',
+  },
+  s2Escrow_released_to_driver: {
+    en: 'Paid to you',
+    mr: 'तुम्हाला दिले',
+    hi: 'आपको दिया गया',
+  },
+  s2Escrow_refunded_to_customer: {
+    en: 'Refunded to the customer',
+    mr: 'ग्राहकाला परत केले',
+    hi: 'ग्राहक को लौटाया गया',
+  },
+  s2Escrow_forfeited_to_driver: {
+    en: 'Paid to you (late cancellation)',
+    mr: 'तुम्हाला दिले (उशिरा रद्द)',
+    hi: 'आपको दिया गया (देर से रद्द)',
+  },
+  s2OvertimeSettled: {
+    en: 'Overtime ({hours} hr)',
+    mr: 'ओव्हरटाइम ({hours} तास)',
+    hi: 'ओवरटाइम ({hours} घंटे)',
+  },
+  s2AdvanceExplain: {
+    en: 'The advance is held safely by Spare Driver and paid to you after the trip. The customer pays you the rest directly, in cash or UPI.',
+    mr: 'आगाऊ रक्कम Spare Driver कडे सुरक्षित असते आणि ट्रिपनंतर तुम्हाला मिळते. उरलेली रक्कम ग्राहक तुम्हाला थेट रोख किंवा UPI ने देतो.',
+    hi: 'अग्रिम Spare Driver के पास सुरक्षित रहता है और ट्रिप के बाद आपको मिलता है। बाकी राशि ग्राहक आपको सीधे नकद या UPI से देता है।',
+  },
+  s2TollsHint: {
+    en: 'Add only what you paid for the customer. They see this amount before confirming.',
+    mr: 'ग्राहकासाठी तुम्ही भरलेलीच रक्कम टाका. पुष्टी करण्यापूर्वी त्यांना ही रक्कम दिसते.',
+    hi: 'केवल वही राशि डालें जो आपने ग्राहक के लिए चुकाई। पुष्टि से पहले उन्हें यह राशि दिखती है।',
+  },
+  s2AvailUnknown: {
+    en: 'Could not check today. Pull down to try again.',
+    mr: 'आजची स्थिती तपासता आली नाही. खाली ओढून पुन्हा प्रयत्न करा.',
+    hi: 'आज की स्थिति नहीं देख सके। नीचे खींचकर फिर प्रयास करें।',
+  },
+  s2NoRequestsHint: {
+    en: 'New requests appear here. Keep your calendar open to get more.',
+    mr: 'नवीन विनंत्या येथे दिसतील. जास्त मिळवण्यासाठी कॅलेंडर खुले ठेवा.',
+    hi: 'नए अनुरोध यहाँ दिखेंगे। ज़्यादा पाने के लिए कैलेंडर खुला रखें।',
+  },
+  s2ConvoyHint: {
+    en: 'Travel companies post here when they need several drivers at once.',
+    mr: 'एकाच वेळी अनेक ड्रायव्हर हवे असतील तेव्हा ट्रॅव्हल कंपन्या येथे कळवतात.',
+    hi: 'जब ट्रैवल कंपनियों को एक साथ कई ड्राइवर चाहिए, तो वे यहाँ बताती हैं।',
+  },
+  s2SeeRequests: {
+    en: 'See booking requests',
+    mr: 'बुकिंग विनंत्या पाहा',
+    hi: 'बुकिंग अनुरोध देखें',
+  },
+  s2ReviewsHow: {
+    en: 'Each customer counts once. A review shows after both sides have rated, or after the review window ends.',
+    mr: 'प्रत्येक ग्राहक एकदाच मोजला जातो. दोघांनी रेटिंग दिल्यावर किंवा मुदत संपल्यावर रिव्ह्यू दिसतो.',
+    hi: 'हर ग्राहक एक बार गिना जाता है। दोनों के रेटिंग देने पर या समय पूरा होने पर रिव्यू दिखता है।',
+  },
+  s2TripsEmptyHint: {
+    en: 'Accept a request and the trip shows here with every step.',
+    mr: 'विनंती स्वीकारा, ट्रिप प्रत्येक पायरीसह येथे दिसेल.',
+    hi: 'अनुरोध स्वीकार करें, ट्रिप हर चरण के साथ यहाँ दिखेगी।',
+  },
+  s2HistoryEmptyHint: {
+    en: 'Finished and cancelled trips are kept here with what you earned.',
+    mr: 'पूर्ण आणि रद्द ट्रिप तुमच्या कमाईसह येथे राहतात.',
+    hi: 'पूरी और रद्द ट्रिप आपकी कमाई के साथ यहाँ रहती हैं।',
+  },
+  s2ReputationSub: {
+    en: 'Built from your trips, ratings and reliability. A higher level puts you higher in search.',
+    mr: 'तुमच्या ट्रिप, रेटिंग आणि विश्वासार्हतेवरून ठरते. वरचा स्तर असेल तर शोधात वर दिसता.',
+    hi: 'आपकी ट्रिप, रेटिंग और भरोसे से बनता है। ऊँचा स्तर आपको खोज में ऊपर दिखाता है।',
+  },
+  s2CalHeroSub: {
+    en: 'You are open every day unless you block it. Accepted trips block their own days.',
+    mr: 'तुम्ही बंद करेपर्यंत प्रत्येक दिवस खुला असतो. स्वीकारलेल्या ट्रिप त्यांचे दिवस आपोआप बंद करतात.',
+    hi: 'जब तक आप बंद न करें, हर दिन खुला रहता है। स्वीकार की गई ट्रिप अपने दिन खुद बंद कर देती हैं।',
+  },
+  s2CalTodayOpen: {
+    en: 'Open for bookings today',
+    mr: 'आज बुकिंगसाठी खुले',
+    hi: 'आज बुकिंग के लिए खुला',
+  },
+  s2CalTodayOff: {
+    en: 'Off today',
+    mr: 'आज सुट्टी',
+    hi: 'आज छुट्टी',
+  },
+  s2CalFrom: {
+    en: 'First day off',
+    mr: 'सुट्टीचा पहिला दिवस',
+    hi: 'छुट्टी का पहला दिन',
+  },
+  s2CalTo: {
+    en: 'Last day off',
+    mr: 'सुट्टीचा शेवटचा दिवस',
+    hi: 'छुट्टी का आखिरी दिन',
+  },
+  s2CalAllDay: {
+    en: 'Whole day',
+    mr: 'पूर्ण दिवस',
+    hi: 'पूरा दिन',
+  },
+  s2CalDays: {
+    en: '{count} days off',
+    mr: '{count} दिवस सुट्टी',
+    hi: '{count} दिन छुट्टी',
+  },
+  s2CalEndFirst: {
+    en: 'The end must be after the start.',
+    mr: 'शेवट सुरुवातीनंतरच असावा.',
+    hi: 'समाप्ति शुरुआत के बाद होनी चाहिए।',
+  },
+  s2CalPast: {
+    en: 'This time has already passed. Choose a later time.',
+    mr: 'ही वेळ निघून गेली आहे. पुढची वेळ निवडा.',
+    hi: 'यह समय बीत चुका है। आगे का समय चुनें।',
+  },
+  s2CalDeleteTitle: {
+    en: 'Open these days again?',
+    mr: 'हे दिवस पुन्हा खुले करायचे?',
+    hi: 'ये दिन फिर से खोलें?',
+  },
+  s2CalDeleteBody: {
+    en: 'Customers will be able to book you for {date}.',
+    mr: 'ग्राहक तुम्हाला {date} साठी बुक करू शकतील.',
+    hi: 'ग्राहक आपको {date} के लिए बुक कर सकेंगे।',
+  },
+  s2CalOpenAgain: {
+    en: 'Open again',
+    mr: 'पुन्हा खुले करा',
+    hi: 'फिर से खोलें',
+  },
+  s2CalTripNote: {
+    en: 'You already have a trip on these days. Blocking them does not cancel that trip.',
+    mr: 'या दिवसांत तुमची ट्रिप आहे. दिवस बंद केल्याने ती ट्रिप रद्द होत नाही.',
+    hi: 'इन दिनों आपकी ट्रिप है। दिन बंद करने से वह ट्रिप रद्द नहीं होती।',
+  },
+  s2EditHeroTitle: {
+    en: 'Your driver profile',
+    mr: 'तुमची ड्रायव्हर प्रोफाइल',
+    hi: 'आपकी ड्राइवर प्रोफ़ाइल',
+  },
+  s2EditHeroSub: {
+    en: 'Customers see your photo, name, experience and area before they book.',
+    mr: 'बुक करण्यापूर्वी ग्राहकांना तुमचा फोटो, नाव, अनुभव आणि परिसर दिसतो.',
+    hi: 'बुक करने से पहले ग्राहक आपकी फ़ोटो, नाम, अनुभव और इलाका देखते हैं।',
+  },
+  s2EditPhoneHint: {
+    en: 'Used for trip calls. A new number needs an OTP.',
+    mr: 'ट्रिपच्या कॉलसाठी वापरला जातो. नवीन नंबरसाठी OTP लागतो.',
+    hi: 'ट्रिप की कॉल के लिए। नए नंबर के लिए OTP ज़रूरी है।',
+  },
+  s2MyRatesNote: {
+    en: 'These are the rates customers see. Outstation applies to any trip outside the city, whatever its length.',
+    mr: 'ग्राहकांना हेच दर दिसतात. शहराबाहेरील प्रत्येक ट्रिपला, कितीही दिवसांची असो, आउटस्टेशन दर लागतो.',
+    hi: 'ग्राहकों को यही दरें दिखती हैं। शहर से बाहर की हर ट्रिप पर, कितने भी दिन की हो, आउटस्टेशन दर लगती है।',
+  },
+  s2ChangeRates: {
+    en: 'Change my rates',
+    mr: 'माझे दर बदला',
+    hi: 'मेरी दरें बदलें',
+  },
+  s2MonthEmptyTitle: {
+    en: 'No earnings in {month} {year}',
+    mr: '{month} {year} मध्ये कमाई नाही',
+    hi: '{month} {year} में कोई कमाई नहीं',
+  },
+  s2VerifyHeroSub: {
+    en: 'Your photo, licence and one ID. Free, and only our admin sees your documents.',
+    mr: 'तुमचा फोटो, लायसन्स आणि एक ओळखपत्र. मोफत, आणि कागदपत्रे फक्त आमचा अ‍ॅडमिन पाहतो.',
+    hi: 'आपकी फ़ोटो, लाइसेंस और एक पहचान पत्र। मुफ़्त, और दस्तावेज़ सिर्फ़ हमारा एडमिन देखता है।',
+  },
+  s2Digi_initiated: {
+    en: 'Started',
+    mr: 'सुरू झाले',
+    hi: 'शुरू हुआ',
+  },
+  s2Digi_awaiting_credentials: {
+    en: 'Not live yet',
+    mr: 'अजून सुरू नाही',
+    hi: 'अभी चालू नहीं',
+  },
+  s2Digi_consent_pending: {
+    en: 'Waiting for consent',
+    mr: 'संमतीची प्रतीक्षा',
+    hi: 'सहमति की प्रतीक्षा',
+  },
+  s2Digi_documents_fetched: {
+    en: 'Documents received',
+    mr: 'कागदपत्रे मिळाली',
+    hi: 'दस्तावेज़ मिल गए',
+  },
+  s2Digi_completed: {
+    en: 'Completed',
+    mr: 'पूर्ण',
+    hi: 'पूरा',
+  },
+  s2Digi_expired: {
+    en: 'Expired',
+    mr: 'मुदत संपली',
+    hi: 'समय समाप्त',
+  },
+  s2Digi_cancelled: {
+    en: 'Cancelled',
+    mr: 'रद्द',
+    hi: 'रद्द',
+  },
+  s2Digi_failed: {
+    en: 'Failed',
+    mr: 'अयशस्वी',
+    hi: 'असफल',
+  },
+  s2Digi_verified_pending_admin: {
+    en: 'Waiting for admin',
+    mr: 'अ‍ॅडमिनची प्रतीक्षा',
+    hi: 'एडमिन की प्रतीक्षा',
+  },
+  s2DeclineTitle: {
+    en: 'Decline this request?',
+    mr: 'ही विनंती नाकारायची?',
+    hi: 'यह अनुरोध अस्वीकार करें?',
+  },
+  s2DeclineBody: {
+    en: 'The customer is told and can choose another driver. You cannot undo this.',
+    mr: 'ग्राहकाला कळवले जाईल आणि ते दुसरा ड्रायव्हर निवडू शकतात. हे परत घेता येत नाही.',
+    hi: 'ग्राहक को बताया जाएगा और वे दूसरा ड्राइवर चुन सकते हैं। इसे वापस नहीं लिया जा सकता।',
+  },
+  s2Declined: {
+    en: 'Request declined.',
+    mr: 'विनंती नाकारली.',
+    hi: 'अनुरोध अस्वीकार किया गया।',
+  },
+  s2StarsA11y: {
+    en: '{count} of 5 stars',
+    mr: '5 पैकी {count} तारे',
+    hi: '5 में से {count} तारे',
+  },
+  s2LedgerHeroTitle: {
+    en: 'Monthly settlement',
+    mr: 'मासिक हिशोब',
+    hi: 'मासिक हिसाब',
+  },
+  s2LedgerHeroSub: {
+    en: 'Every finished trip in the month: the advance you paid here and the balance you paid the driver.',
+    mr: 'महिन्यातील प्रत्येक पूर्ण ट्रिप: येथे भरलेली आगाऊ रक्कम आणि ड्रायव्हरला दिलेली उरलेली रक्कम.',
+    hi: 'महीने की हर पूरी ट्रिप: यहाँ दिया अग्रिम और ड्राइवर को दी गई बाकी राशि।',
+  },
+  s2LedgerEmptyTitle: {
+    en: 'No finished trips in {month}',
+    mr: '{month} मध्ये पूर्ण ट्रिप नाहीत',
+    hi: '{month} में कोई पूरी ट्रिप नहीं',
+  },
+  s2LedgerEmptyBody: {
+    en: 'A trip is added here when it is completed. Each month from the 1st is counted separately, in Indian time.',
+    mr: 'ट्रिप पूर्ण झाली की येथे जोडली जाते. प्रत्येक महिना 1 तारखेपासून भारतीय वेळेनुसार वेगळा मोजला जातो.',
+    hi: 'ट्रिप पूरी होते ही यहाँ जुड़ती है। हर महीना 1 तारीख से भारतीय समय के अनुसार अलग गिना जाता है।',
+  },
+  s2LedgerOvertime: {
+    en: 'Fares include approved extensions and overtime, each counted once.',
+    mr: 'भाड्यात मंजूर वाढीव दिवस आणि ओव्हरटाइम एकदाच धरले आहेत.',
+    hi: 'किराए में मंज़ूर बढ़े दिन और ओवरटाइम एक-एक बार जुड़े हैं।',
+  },
+  s2WaiverHint: {
+    en: 'The {advance} driver advance always applies. Only the platform fee is waived.',
+    mr: 'ड्रायव्हरची {advance} आगाऊ रक्कम नेहमी लागते. फक्त प्लॅटफॉर्म शुल्क माफ होते.',
+    hi: 'ड्राइवर का {advance} अग्रिम हमेशा लगता है। सिर्फ़ प्लेटफ़ॉर्म शुल्क माफ़ होता है।',
+  },
+  s2GarageHeroTitle: {
+    en: 'Your fleet',
+    mr: 'तुमचा ताफा',
+    hi: 'आपका बेड़ा',
+  },
+  s2GarageEmptyTitle: {
+    en: 'Add your first fleet car',
+    mr: 'तुमची पहिली गाडी जोडा',
+    hi: 'अपनी पहली गाड़ी जोड़ें',
+  },
+  s2GarageEmptyBody: {
+    en: 'Save a car once and pick it in one tap for every dispatch. There is no limit.',
+    mr: 'गाडी एकदा जतन करा आणि प्रत्येक डिस्पॅचला एका टॅपमध्ये निवडा. मर्यादा नाही.',
+    hi: 'गाड़ी एक बार सहेजें और हर डिस्पैच में एक टैप से चुनें। कोई सीमा नहीं है।',
+  },
+  s2DispatchHeroSub: {
+    en: 'Send a car with a driver, then follow every trip from here.',
+    mr: 'ड्रायव्हरसह गाडी पाठवा आणि प्रत्येक ट्रिप येथून पाहा.',
+    hi: 'ड्राइवर के साथ गाड़ी भेजें और हर ट्रिप यहीं से देखें।',
+  },
+  s2DispatchEmptyTitle: {
+    en: 'Dispatch a car or post a convoy need',
+    mr: 'गाडी पाठवा किंवा ताफ्याची गरज कळवा',
+    hi: 'गाड़ी भेजें या काफ़िले की ज़रूरत बताएँ',
+  },
+  s2DispatchEmptyBody: {
+    en: 'Need one driver? Dispatch a car. Need several at once? Post a convoy need and drivers will reply.',
+    mr: 'एक ड्रायव्हर हवा? गाडी पाठवा. एकाच वेळी अनेक हवेत? ताफ्याची गरज कळवा, ड्रायव्हर उत्तर देतील.',
+    hi: 'एक ड्राइवर चाहिए? गाड़ी भेजें। एक साथ कई चाहिए? काफ़िले की ज़रूरत बताएँ, ड्राइवर जवाब देंगे।',
+  },
+  s2DispatchEmptyLocked: {
+    en: 'You can add cars to your garage while we check your documents.',
+    mr: 'आम्ही कागदपत्रे तपासत असताना तुम्ही गॅरेजमध्ये गाड्या जोडू शकता.',
+    hi: 'जब तक हम दस्तावेज़ जाँचते हैं, आप गैराज में गाड़ियाँ जोड़ सकते हैं।',
+  },
+  s2StatusUnknownTitle: {
+    en: 'Verification status not loaded',
+    mr: 'पडताळणीची स्थिती लोड झाली नाही',
+    hi: 'सत्यापन की स्थिति लोड नहीं हुई',
+  },
+  s2StatusUnknownBody: {
+    en: 'Check your internet and try again. Dispatch stays locked until we can confirm approval.',
+    mr: 'इंटरनेट तपासून पुन्हा प्रयत्न करा. मंजुरीची खात्री होईपर्यंत डिस्पॅच बंद राहील.',
+    hi: 'इंटरनेट जाँचकर फिर प्रयास करें। मंज़ूरी की पुष्टि होने तक डिस्पैच बंद रहेगा।',
+  },
+  s2DriverNotLoaded: {
+    en: 'This driver could not be loaded. Tap to try again.',
+    mr: 'हा ड्रायव्हर लोड झाला नाही. पुन्हा प्रयत्नासाठी टॅप करा.',
+    hi: 'यह ड्राइवर लोड नहीं हुआ। फिर प्रयास के लिए टैप करें।',
+  },
+  s2CompanyLockApproved: {
+    en: 'These details were checked by our admin, so they are locked. To correct them, contact Spare Driver support.',
+    mr: 'हे तपशील आमच्या अ‍ॅडमिनने तपासले आहेत, म्हणून ते लॉक आहेत. दुरुस्तीसाठी Spare Driver सपोर्टशी संपर्क करा.',
+    hi: 'ये विवरण हमारे एडमिन ने जाँचे हैं, इसलिए लॉक हैं। सुधार के लिए Spare Driver सपोर्ट से संपर्क करें।',
+  },
+  s2CompanyLockPending: {
+    en: 'Our admin is checking these details. You can correct them only if the document is returned to you.',
+    mr: 'आमचा अ‍ॅडमिन हे तपशील तपासत आहे. कागदपत्र परत आले तरच ते बदलता येतील.',
+    hi: 'हमारा एडमिन ये विवरण जाँच रहा है। दस्तावेज़ लौटाए जाने पर ही आप इन्हें बदल सकेंगे।',
+  },
+  s2LedgerEmptyCta: {
+    en: 'Go to dispatch',
+    mr: 'डिस्पॅचवर जा',
+    hi: 'डिस्पैच पर जाएँ',
+  },
+  s2AdminHeroTitle: {
+    en: 'Admin control room',
+    mr: 'अ‍ॅडमिन नियंत्रण कक्ष',
+    hi: 'एडमिन कंट्रोल रूम',
+  },
+  s2AdminHeroWaiting: {
+    en: '{count} waiting for your decision',
+    mr: '{count} तुमच्या निर्णयाच्या प्रतीक्षेत',
+    hi: '{count} आपके फ़ैसले के इंतज़ार में',
+  },
+  s2AdminHeroUnknown: {
+    en: 'Some counts could not be loaded. Try again before you assume a queue is empty.',
+    mr: 'काही आकडे लोड झाले नाहीत. रांग रिकामी आहे असे समजण्यापूर्वी पुन्हा प्रयत्न करा.',
+    hi: 'कुछ गिनती लोड नहीं हुई। कतार खाली मानने से पहले फिर प्रयास करें।',
+  },
+  s2PastCount: {
+    en: 'Past ({count})',
+    mr: 'मागील ({count})',
+    hi: 'पिछली ({count})',
+  },
+  s2SearchBookings: {
+    en: 'Search name, area or booking ID',
+    mr: 'नाव, भाग किंवा बुकिंग ID शोधा',
+    hi: 'नाम, इलाका या बुकिंग ID खोजें',
+  },
+  s2SearchUsers: {
+    en: 'Search by name',
+    mr: 'नावाने शोधा',
+    hi: 'नाम से खोजें',
+  },
+  s2NoMatch: {
+    en: 'Nothing matches "{query}"',
+    mr: '"{query}" शी जुळणारे काही नाही',
+    hi: '"{query}" से कुछ मेल नहीं खाता',
+  },
+  s2NoMatchBody: {
+    en: 'Check the spelling or clear the search.',
+    mr: 'स्पेलिंग तपासा किंवा शोध पुसा.',
+    hi: 'स्पेलिंग जाँचें या खोज हटाएँ।',
+  },
+  s2ClearSearch: {
+    en: 'Clear search',
+    mr: 'शोध पुसा',
+    hi: 'खोज हटाएँ',
+  },
+  s2AdminBookingsSub: {
+    en: 'Read-only. Live means open or running now. Requests whose date has gone by are under Past.',
+    mr: 'फक्त पाहण्यासाठी. "सुरू" म्हणजे आत्ता खुल्या किंवा चालू. तारीख उलटलेल्या विनंत्या "मागील" मध्ये आहेत.',
+    hi: 'केवल देखने के लिए। "चालू" यानी अभी खुली या चल रही। जिनकी तारीख निकल गई वे "पिछली" में हैं।',
+  },
+  s2BookingsEmptyLive: {
+    en: 'No live trips right now',
+    mr: 'सध्या चालू ट्रिप नाहीत',
+    hi: 'अभी कोई चालू ट्रिप नहीं',
+  },
+  s2BookingsEmptyBody: {
+    en: 'Bookings appear here as soon as a customer or company sends a request.',
+    mr: 'ग्राहक किंवा कंपनीने विनंती पाठवताच बुकिंग येथे दिसते.',
+    hi: 'ग्राहक या कंपनी के अनुरोध भेजते ही बुकिंग यहाँ दिखती है।',
+  },
+  s2QueueSub: {
+    en: 'Check each driver\'s photo, licence and ID. Oldest requests should go first.',
+    mr: 'प्रत्येक ड्रायव्हरचा फोटो, लायसन्स आणि ओळखपत्र तपासा. जुन्या विनंत्या आधी तपासा.',
+    hi: 'हर ड्राइवर की फ़ोटो, लाइसेंस और पहचान पत्र जाँचें। पुराने अनुरोध पहले देखें।',
+  },
+  s2CaughtUp: {
+    en: 'All caught up: 0 pending verifications',
+    mr: 'सर्व पूर्ण: 0 पडताळणी प्रलंबित',
+    hi: 'सब पूरा: 0 सत्यापन लंबित',
+  },
+  s2CaughtUpBody: {
+    en: 'New documents appear here as soon as someone submits them.',
+    mr: 'कोणी कागदपत्रे पाठवताच ती येथे दिसतील.',
+    hi: 'कोई दस्तावेज़ भेजते ही वे यहाँ दिखेंगे।',
+  },
+  s2FilterEmpty: {
+    en: 'No drivers match this filter',
+    mr: 'या फिल्टरमध्ये ड्रायव्हर नाहीत',
+    hi: 'इस फ़िल्टर में कोई ड्राइवर नहीं',
+  },
+  s2FilterShowAll: {
+    en: 'Show all pending',
+    mr: 'सर्व प्रलंबित दाखवा',
+    hi: 'सभी लंबित दिखाएँ',
+  },
+  s2OwnersSub: {
+    en: 'Vehicle owners asking for the Verified Owner badge.',
+    mr: '"पडताळलेला मालक" बॅज मागणारे वाहन मालक.',
+    hi: '"सत्यापित मालिक" बैज माँगने वाले वाहन मालिक।',
+  },
+  s2CompaniesSub: {
+    en: 'Approving a company unlocks dispatch and convoy requests.',
+    mr: 'कंपनी मंजूर केल्यावर डिस्पॅच आणि ताफा विनंत्या सुरू होतात.',
+    hi: 'कंपनी मंज़ूर करने पर डिस्पैच और काफ़िला अनुरोध खुलते हैं।',
+  },
+  s2UsersTitle: {
+    en: 'Everyone on Spare Driver',
+    mr: 'Spare Driver वरील सर्वजण',
+    hi: 'Spare Driver पर सभी लोग',
+  },
+  s2UsersSub: {
+    en: 'Open an account to see live rating and trips, or to suspend it.',
+    mr: 'थेट रेटिंग आणि ट्रिप पाहण्यासाठी किंवा खाते निलंबित करण्यासाठी ते उघडा.',
+    hi: 'लाइव रेटिंग और ट्रिप देखने या खाता निलंबित करने के लिए उसे खोलें।',
+  },
+  s2UsersEmpty: {
+    en: 'No accounts yet',
+    mr: 'अजून खाती नाहीत',
+    hi: 'अभी कोई खाता नहीं',
+  },
+  s2UsersEmptyBody: {
+    en: 'Accounts appear here as soon as people register.',
+    mr: 'लोकांनी नोंदणी करताच खाती येथे दिसतात.',
+    hi: 'लोगों के पंजीकरण करते ही खाते यहाँ दिखते हैं।',
+  },
+  s2RoleAdmin: {
+    en: 'Admin',
+    mr: 'अ‍ॅडमिन',
+    hi: 'एडमिन',
+  },
+  s2ReportsSub: {
+    en: 'SOS alerts and complaints from customers and drivers.',
+    mr: 'ग्राहक आणि ड्रायव्हरकडून आलेले SOS इशारे आणि तक्रारी.',
+    hi: 'ग्राहकों और ड्राइवरों से आए SOS अलर्ट और शिकायतें।',
+  },
+  s2ReportsTitle: {
+    en: 'Safety and complaints',
+    mr: 'सुरक्षा आणि तक्रारी',
+    hi: 'सुरक्षा और शिकायतें',
+  },
+  s2Cat_misconduct: {
+    en: 'Misconduct',
+    mr: 'गैरवर्तन',
+    hi: 'दुर्व्यवहार',
+  },
+  s2Cat_incorrect_info: {
+    en: 'Incorrect information',
+    mr: 'चुकीची माहिती',
+    hi: 'गलत जानकारी',
+  },
+  s2Cat_unprofessional: {
+    en: 'Unprofessional behaviour',
+    mr: 'अव्यावसायिक वागणूक',
+    hi: 'अव्यावसायिक व्यवहार',
+  },
+  s2Cat_dangerous_behaviour: {
+    en: 'Dangerous behaviour',
+    mr: 'धोकादायक वागणूक',
+    hi: 'खतरनाक व्यवहार',
+  },
+  s2Cat_harassment: {
+    en: 'Harassment',
+    mr: 'छळ',
+    hi: 'उत्पीड़न',
+  },
+  s2Cat_sos_emergency: {
+    en: 'SOS emergency',
+    mr: 'SOS आणीबाणी',
+    hi: 'SOS आपातकाल',
+  },
+  s2Cat_other: {
+    en: 'Other',
+    mr: 'इतर',
+    hi: 'अन्य',
+  },
+  s2ReportConfirmResolved: {
+    en: 'Mark this report as resolved? It will be closed and cannot be reopened.',
+    mr: 'ही तक्रार निकाली काढायची? ती बंद होईल आणि पुन्हा उघडता येणार नाही.',
+    hi: 'इस रिपोर्ट को हल मानें? यह बंद हो जाएगी और दोबारा नहीं खुलेगी।',
+  },
+  s2ReportConfirmDismissed: {
+    en: 'Dismiss this report without action? It will be closed and cannot be reopened.',
+    mr: 'कारवाई न करता ही तक्रार फेटाळायची? ती बंद होईल आणि पुन्हा उघडता येणार नाही.',
+    hi: 'बिना कार्रवाई इस रिपोर्ट को खारिज करें? यह बंद हो जाएगी और दोबारा नहीं खुलेगी।',
+  },
+  s2ReportEscrowPending: {
+    en: 'The trip deposit is still on hold. Decide who receives it as well.',
+    mr: 'ट्रिपची डिपॉझिट रक्कम अजून रोखलेली आहे. ती कोणाला द्यायची तेही ठरवा.',
+    hi: 'ट्रिप की जमा राशि अभी रुकी है। वह किसे मिलेगी, यह भी तय करें।',
+  },
+  s2LinkedTripFailed: {
+    en: 'The trip linked to this report did not load, so a held deposit may not be shown.',
+    mr: 'या तक्रारीशी जोडलेली ट्रिप लोड झाली नाही, त्यामुळे रोखलेली रक्कम दिसत नसू शकते.',
+    hi: 'इस रिपोर्ट से जुड़ी ट्रिप लोड नहीं हुई, इसलिए रुकी राशि शायद न दिखे।',
+  },
+  s2RateHeroTitle: {
+    en: 'Minimum rates',
+    mr: 'किमान दर',
+    hi: 'न्यूनतम दरें',
+  },
+  s2RateHeroSub: {
+    en: 'Drivers may charge these amounts or more. New bookings use the version you publish here.',
+    mr: 'ड्रायव्हर ही रक्कम किंवा जास्त घेऊ शकतात. नवीन बुकिंगला येथे प्रकाशित केलेली आवृत्ती लागू होते.',
+    hi: 'ड्राइवर यह राशि या इससे ज़्यादा ले सकते हैं। नई बुकिंग पर यहाँ प्रकाशित संस्करण लागू होता है।',
+  },
+  s2TierLocal: {
+    en: 'Used for a trip inside the city that lasts one day.',
+    mr: 'शहरातील एका दिवसाच्या ट्रिपसाठी.',
+    hi: 'शहर के अंदर एक दिन की ट्रिप के लिए।',
+  },
+  s2TierMultiDay: {
+    en: 'Used for a trip inside the city that lasts 2 or more days.',
+    mr: 'शहरातील 2 किंवा अधिक दिवसांच्या ट्रिपसाठी.',
+    hi: 'शहर के अंदर 2 या उससे ज़्यादा दिन की ट्रिप के लिए।',
+  },
+  s2TierOutstation: {
+    en: 'Used for every trip outside the city, whether 1 day or many.',
+    mr: 'शहराबाहेरील प्रत्येक ट्रिपसाठी, 1 दिवस असो वा अनेक.',
+    hi: 'शहर के बाहर की हर ट्रिप के लिए, 1 दिन हो या कई।',
+  },
+  s2OthersLegend: {
+    en: 'Companies and admins ({count})',
+    mr: 'कंपन्या आणि अ‍ॅडमिन ({count})',
+    hi: 'कंपनियाँ और एडमिन ({count})',
+  },
+  s2StatsSub: {
+    en: 'Counted live from the database each time you open this screen.',
+    mr: 'ही स्क्रीन उघडताना प्रत्येक वेळी डेटाबेसमधून थेट मोजले जाते.',
+    hi: 'यह स्क्रीन खोलने पर हर बार डेटाबेस से सीधे गिना जाता है।',
+  },
+  s2RefreshFailed: {
+    en: 'Could not refresh. These are the figures from the last successful load.',
+    mr: 'रिफ्रेश झाले नाही. हे शेवटच्या यशस्वी वेळेचे आकडे आहेत.',
+    hi: 'रीफ़्रेश नहीं हुआ। ये पिछली सफल बार के आँकड़े हैं।',
+  },
+  s2ApproveNoDocs: {
+    en: 'Warning: a licence or ID photo is missing. Check the documents another way before you approve.',
+    mr: 'सूचना: लायसन्स किंवा ओळखपत्राचा फोटो नाही. मंजूर करण्यापूर्वी कागदपत्रे दुसऱ्या मार्गाने तपासा.',
+    hi: 'चेतावनी: लाइसेंस या पहचान पत्र की फ़ोटो नहीं है। मंज़ूरी से पहले दस्तावेज़ किसी और तरीके से जाँचें।',
+  },
+  s2FastTrackFailed: {
+    en: 'Outstation status did not load.',
+    mr: 'आउटस्टेशन स्थिती लोड झाली नाही.',
+    hi: 'आउटस्टेशन स्थिति लोड नहीं हुई।',
+  },
 };
 
 export type TranslationKey = keyof typeof translations & string;

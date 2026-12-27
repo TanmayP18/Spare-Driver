@@ -68,8 +68,9 @@ export const DigiLockerSandboxModal: React.FC<Props> = ({
       setSession(created);
       onSessionCreated(created);
       setStep(3);
-    } catch (e: any) {
-      setErrorMsg(e?.message || t('digiSandboxFailedMsg'));
+    } catch (e) {
+      console.warn('DigiLocker sandbox demo failed:', e);
+      setErrorMsg(t('digiSandboxFailedMsg'));
     } finally {
       setLoading(false);
     }

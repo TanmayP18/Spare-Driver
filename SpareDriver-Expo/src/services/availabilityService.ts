@@ -25,7 +25,8 @@ export const AvailabilityService = {
   blockFullDay: (driverId: string, isoDate: string, reason: string): Promise<ScheduleBlock> =>
     AvailabilityService.addBlock({ driverId, type: 'UNAVAILABLE', date: isoDate, ...FULL_DAY, reason }),
 
-  getDriverBlocks: async (driverId: string): Promise<ScheduleBlock[]> => {
+  /** `throwOnError` lets a screen tell a failed read apart from an open calendar. */
+  getDriverBlocks: async (driverId: string, options?: { throwOnError?: boolean }): Promise<ScheduleBlock[]> => {
     try {
       const db = getFirestore();
       const q = query(collection(db, 'blocks'), where('driverId', '==', driverId));
@@ -64,11 +65,16 @@ export const AvailabilityService = {
       return sortBlocksAscending(validBlocks);
     } catch (e) {
       console.error("Failed to fetch blocks", e);
+      if (options?.throwOnError) throw e;
       return [];
     }
   },
 
-  getBlocksForDate: async (driverId: string, date: string): Promise<ScheduleBlock[]> => {
+  getBlocksForDate: async (
+    driverId: string,
+    date: string,
+    options?: { throwOnError?: boolean },
+  ): Promise<ScheduleBlock[]> => {
     try {
       const db = getFirestore();
       const q = query(
@@ -85,6 +91,7 @@ export const AvailabilityService = {
       });
     } catch (e) {
       console.error("Failed to fetch date blocks", e);
+      if (options?.throwOnError) throw e;
       return [];
     }
   },

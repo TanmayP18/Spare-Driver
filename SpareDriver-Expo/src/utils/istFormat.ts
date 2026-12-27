@@ -10,3 +10,9 @@ export function formatIstDateTime(iso?: string | null): string {
     ist.getUTCHours() * 60 + ist.getUTCMinutes(),
   )}`;
 }
+
+/** The Indian calendar day of an instant, e.g. "27 Dec 2026". Empty when there is no valid date. */
+export const formatIstDate = (iso?: string | null): string => formatIstDateTime(iso).split(',')[0];
+
+/** The Indian clock time of an instant, e.g. "9:05 AM". Empty when there is no valid date. */
+export const formatIstTime = (iso?: string | null): string => formatIstDateTime(iso).split(', ')[1] ?? '';

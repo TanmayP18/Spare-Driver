@@ -41,7 +41,6 @@ import { TwoWayReviewService } from '../../services/twoWayReviewService';
 import { CustomerReputationBadge } from '../../components/CustomerReputationBadge';
 import { CustomerTrustBadges } from '../../components/CustomerTrustBadges';
 import { FleetPartnerBadge } from '../../components/fleet/FleetPartnerBadge';
-import { OUTSTATION_UNLOCK_REQUIRED } from '../../services/outstationGateService';
 import { CustomerReputationSummary } from '../../types';
 import { buildPickupNavigationUrl, canViewExactTripLocation, manualLocation } from '../../utils/locationUtils';
 import { AppCard } from '../../components/AppCard';
@@ -59,6 +58,7 @@ import { canRespondToFareOffer, getChatEntryButtonMode, getChatEntryLabelKey, re
 import { TermsConsentRow } from '../../components/TermsConsentRow';
 import { recordTermsConsent } from '../../utils/legalTermsContent';
 import { createSubmitLock } from '../../utils/submitGuard';
+import { actionErrorKey } from '../../utils/actionErrorText';
 
 export const RequestDetails = ({ route, navigation }: any) => {
   const bookingId =
@@ -70,6 +70,8 @@ export const RequestDetails = ({ route, navigation }: any) => {
   const [booking, setBooking] = useState<Booking | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [networkFailed, setNetworkFailed] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [actionLoading, setActionLoading] = useState(false);
   const actionLock = useRef(createSubmitLock()).current;
   const [showChat, setShowChat] = useState(false);
@@ -98,6 +100,7 @@ export const RequestDetails = ({ route, navigation }: any) => {
 
     setLoading(true);
     setError(null);
+    setNetworkFailed(false);
     const db = getFirestore();
     // Hydration awaits other reads, so only the newest snapshot may reach the screen.
     let active = true;
@@ -157,7 +160,10 @@ export const RequestDetails = ({ route, navigation }: any) => {
           setError(null);
         } catch (err) {
           console.error('Error hydrating request:', err);
-          if (isCurrent()) setError(t('bookingNotFound'));
+          if (isCurrent()) {
+            setNetworkFailed(true);
+            setError(t('unableLoadBookingNetwork'));
+          }
         } finally {
           if (isCurrent()) setLoading(false);
         }
@@ -166,7 +172,8 @@ export const RequestDetails = ({ route, navigation }: any) => {
         console.warn('Firestore listen error:', err);
         latest += 1;
         if (!active) return;
-        setError(t('bookingNotFound'));
+        setNetworkFailed(true);
+        setError(t('unableLoadBookingNetwork'));
         setLoading(false);
       }
     );
@@ -175,7 +182,7 @@ export const RequestDetails = ({ route, navigation }: any) => {
       active = false;
       unsub();
     };
-  }, [bookingId]);
+  }, [bookingId, loadAttempt]);
 
   const handleAction = async (status: 'accepted' | 'rejected') => {
     if (actionLoading) return;
@@ -188,7 +195,8 @@ export const RequestDetails = ({ route, navigation }: any) => {
     setActionLoading(true);
     try {
       if (!booking || (booking.status !== 'requested' && booking.status !== 'negotiating')) {
-        throw new Error(t('bookingNoLongerAwaiting'));
+        appAlert(t('error'), t('bookingNoLongerAwaiting'), undefined, { variant: 'warning' });
+        return;
       }
       if (status === 'accepted') {
         await recordTermsConsent('driver_accept', bookingId);
@@ -198,18 +206,28 @@ export const RequestDetails = ({ route, navigation }: any) => {
         ], { variant: 'success' });
       } else {
         await BookingService.updateStatus(bookingId, status);
-        appAlert(t('success'), t('bookingRequestUpdatedMsg', { status }), [
+        appAlert(t('success'), t('s2Declined'), [
           { text: t('ok'), onPress: () => navigation.goBack() },
         ], { variant: 'success' });
       }
     } catch (e: any) {
-      const message = e?.code === OUTSTATION_UNLOCK_REQUIRED ? t('ogAcceptLocked') : e.message;
-      appAlert(t('error'), message || t('failedUpdateBookingStatus'), undefined, { variant: 'danger' });
+      appAlert(t('error'), t(actionErrorKey(e, 'failedUpdateBookingStatus')), undefined, { variant: 'danger' });
     } finally {
       actionLock.release();
       setActionLoading(false);
     }
   };
+
+  const confirmDecline = () =>
+    appAlert(
+      t('s2DeclineTitle'),
+      t('s2DeclineBody'),
+      [
+        { text: t('cancel'), style: 'cancel' },
+        { text: t('declineOffer'), style: 'destructive', onPress: () => handleAction('rejected') },
+      ],
+      { variant: 'danger' },
+    );
 
   if (loading) {
     return (
@@ -225,7 +243,20 @@ export const RequestDetails = ({ route, navigation }: any) => {
       <View style={[styles.center, { backgroundColor: colors.background }]}>
         <IconBadge icon={AlertCircle} tone="danger" size="lg" />
         <Text style={[styles.errorText, { color: colors.textPrimary }]}>{error || t('bookingNotFound')}</Text>
-        <PrimaryButton title={t('back')} onPress={() => navigation.goBack()} style={styles.errorBtn} />
+        {networkFailed ? (
+          <PrimaryButton
+            title={t('uxRetry')}
+            onPress={() => setLoadAttempt((n) => n + 1)}
+            style={styles.errorBtn}
+            testID="request-retry"
+          />
+        ) : null}
+        <PrimaryButton
+          title={t('back')}
+          variant={networkFailed ? 'outline' : 'primary'}
+          onPress={() => navigation.goBack()}
+          style={networkFailed ? styles.backBtn : styles.errorBtn}
+        />
       </View>
     );
   }
@@ -317,7 +348,7 @@ export const RequestDetails = ({ route, navigation }: any) => {
 
   const foodText = booking.foodArrangement
     ? booking.foodArrangement === 'allowance'
-      ? `${t('foodAllowance')}: ₹${booking.foodAllowanceAmount || 0}${booking.daysCount && booking.daysCount > 1 ? ` ${t('daysBracket', { count: booking.daysCount })}` : ''}`
+      ? `${t('foodAllowance')}: ${formatCurrency(booking.foodAllowanceAmount || 0)}${booking.daysCount && booking.daysCount > 1 ? ` ${t('daysBracket', { count: booking.daysCount })}` : ''}`
       : booking.foodArrangement === 'provided_by_customer'
       ? t('foodIncludedZero')
       : t('foodSelf')
@@ -370,6 +401,9 @@ export const RequestDetails = ({ route, navigation }: any) => {
                 balance: formatCurrency(directBalance),
               })}
             </Text>
+          ) : null}
+          {isActionable && tripFare > 0 ? (
+            <Text style={[styles.payoutExplain, { color: colors.textSecondary }]}>{t('s2AdvanceExplain')}</Text>
           ) : null}
           {isOfferPending && currentOffer && (
             <View style={[styles.offerBanner, { backgroundColor: colors.warningSoft }]}>
@@ -497,7 +531,7 @@ export const RequestDetails = ({ route, navigation }: any) => {
                 </Text>
                 <Text style={[styles.ratingText, { color: colors.textPrimary, fontWeight: '600' }]}>
                   {`${t('modeReturnTravelLabel')}: ${booking.carDropDetails.returnTravelAllowanceNote}${
-                    booking.carDropDetails.returnAllowanceAmount ? ` (₹${booking.carDropDetails.returnAllowanceAmount})` : ''
+                    booking.carDropDetails.returnAllowanceAmount ? ` (${formatCurrency(booking.carDropDetails.returnAllowanceAmount)})` : ''
                   }`}
                 </Text>
               </View>
@@ -689,7 +723,8 @@ export const RequestDetails = ({ route, navigation }: any) => {
                 styles.declineBtn,
                 { borderColor: colors.danger, opacity: !isActionable || actionLoading ? 0.5 : 1 },
               ]}
-              onPress={() => handleAction('rejected')}
+              onPress={confirmDecline}
+              testID="decline-request"
               disabled={!isActionable || actionLoading}
               accessibilityRole="button"
               accessibilityLabel={t('declineOffer')}
@@ -723,6 +758,8 @@ const styles = StyleSheet.create({
   centerText: { marginTop: theme.spacing.sm, ...theme.typography.bodyMd },
   errorText: { ...theme.typography.bodyLg, textAlign: 'center', marginTop: theme.spacing.md },
   errorBtn: { marginTop: theme.spacing.lg },
+  backBtn: { marginTop: theme.spacing.sm },
+  payoutExplain: { ...theme.typography.small, marginTop: theme.spacing.xs },
   content: { padding: theme.spacing.md },
   card: { marginBottom: theme.spacing.md },
   name: { ...theme.typography.subheading },
@@ -749,7 +786,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  stopMarkerText: { fontSize: 11, fontWeight: '700' },
+  stopMarkerText: { ...theme.typography.micro },
   routeTextCol: { flex: 1, paddingBottom: theme.spacing.md },
   routeTextColLast: { flex: 1 },
   routeLabel: { ...theme.typography.micro, textTransform: 'uppercase', letterSpacing: 0.3, marginBottom: theme.spacing.xxs },

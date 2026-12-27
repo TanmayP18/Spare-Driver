@@ -9,6 +9,7 @@ import { rankAndRecommendDrivers } from '../utils/recommendationUtils';
 import { withLiveRatings } from './driverRatingService';
 import { OutstationGateService } from './outstationGateService';
 import { UserPrivateService } from './userPrivateService';
+import { reservePhone } from './phoneRegistryService';
 
 const withRatingsAndGate = async (drivers: DriverSummary[]): Promise<DriverSummary[]> =>
   OutstationGateService.withEligibility(await withLiveRatings(drivers));
@@ -225,6 +226,15 @@ export const DriverService = {
     }
   },
 
+  /** Saves a number the driver has just verified by OTP, together with any other profile edits. */
+  updateVerifiedPhone: async (id: string, updates: Partial<DriverSummary>, localPhone: string): Promise<void> => {
+    await updateDoc(
+      doc(getFirestore(), 'users', id),
+      stripUndefined({ ...updates, phone: `+91${localPhone}`, phoneVerified: true }),
+    );
+    await reservePhone(localPhone, 'driver');
+  },
+
   /** Saves a driver's custom 3-tier daily rate card (validated against Admin floors + ₹5,000 cap). */
   updateDriverRateCard: async (id: string, rates: DailyRateCard): Promise<DriverSummary> => {
     const db = getFirestore();
@@ -333,7 +343,10 @@ export const DriverService = {
   /**
    * Fetches uploaded verification documents for a driver.
    */
-  getDriverVerificationDocuments: async (driverId: string): Promise<DriverVerificationDocument[]> => {
+  getDriverVerificationDocuments: async (
+    driverId: string,
+    options?: { throwOnError?: boolean },
+  ): Promise<DriverVerificationDocument[]> => {
     try {
       const db = getFirestore();
       const docsColl = collection(db, 'driverVerifications', driverId, 'documents');
@@ -356,6 +369,7 @@ export const DriverService = {
       }));
     } catch (e) {
       console.warn("Could not fetch verification subcollection docs:", e);
+      if (options?.throwOnError) throw e;
       return [];
     }
   }

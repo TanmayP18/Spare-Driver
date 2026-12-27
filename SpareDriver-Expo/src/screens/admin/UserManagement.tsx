@@ -8,15 +8,20 @@ import { AdminService } from '../../services/adminService';
 import { UserSummary } from '../../types';
 import { AppCard } from '../../components/AppCard';
 import { Avatar } from '../../components/Avatar';
-import { IconBadge } from '../../components/IconBadge';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { AdminPill } from './adminBadges';
+import { AdminPill, roleLabelKey } from './adminBadges';
+import { EmptyState, LoadFailedState } from '../../components/EmptyState';
+import { ScreenHero } from '../../components/ScreenHero';
+import { FormInput } from '../../components/FormInput';
+import { driverVerificationLabelKey } from '../../utils/verificationRules';
 
 export const UserManagement = ({ navigation }: any) => {
   const [users, setUsers] = useState<UserSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [search, setSearch] = useState('');
 
   const { colors } = useAppTheme();
   const { t } = useLanguage();
@@ -24,18 +29,18 @@ export const UserManagement = ({ navigation }: any) => {
 
   const loadUsers = async () => {
     try {
-      const data = await AdminService.getUsers();
+      const data = await AdminService.getUsers({ throwOnError: true });
       setUsers(data);
+      setFailed(false);
     } catch (e) {
       console.warn('Error loading users:', e);
+      setFailed(true);
     }
   };
 
   useEffect(() => {
     const unsub = navigation.addListener('focus', async () => {
-      setLoading(true);
       await loadUsers();
-      setLoading(false);
     });
     loadUsers().finally(() => setLoading(false));
     return unsub;
@@ -56,10 +61,35 @@ export const UserManagement = ({ navigation }: any) => {
     );
   }
 
+  if (failed && users.length === 0) {
+    return (
+      <View style={[styles.center, { backgroundColor: colors.background }]}>
+        <LoadFailedState onRetry={onRefresh} />
+      </View>
+    );
+  }
+
+  const query = search.trim().toLowerCase();
+  const shown = query ? users.filter((u) => (u.name || '').toLowerCase().includes(query)) : users;
+
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <FlatList
-        data={users}
+        data={shown}
+        keyboardShouldPersistTaps="handled"
+        ListHeaderComponent={
+          <View>
+            <ScreenHero icon={Users} title={t('s2UsersTitle')} subtitle={t('s2UsersSub')} testID="admin-users-hero" />
+            <FormInput
+              label={t('s2SearchUsers')}
+              value={search}
+              onChangeText={setSearch}
+              autoCorrect={false}
+              maxLength={60}
+              testID="admin-users-search"
+            />
+          </View>
+        }
         keyExtractor={item => item.id}
         contentContainerStyle={[
           styles.list,
@@ -74,9 +104,15 @@ export const UserManagement = ({ navigation }: any) => {
           />
         }
         ListEmptyComponent={
-          <AppCard variant="outlined" style={styles.empty}>
-            <IconBadge icon={Users} tone="neutral" size="lg" />
-          </AppCard>
+          <EmptyState
+            icon={Users}
+            title={query ? t('s2NoMatch', { query: search.trim() }) : t('s2UsersEmpty')}
+            body={t(query ? 's2NoMatchBody' : 's2UsersEmptyBody')}
+            actionLabel={query ? t('s2ClearSearch') : undefined}
+            actionVariant="outline"
+            onAction={query ? () => setSearch('') : undefined}
+            testID="admin-users-empty"
+          />
         }
         renderItem={({ item }) => {
           const isDriver = item.role === 'driver';
@@ -90,12 +126,12 @@ export const UserManagement = ({ navigation }: any) => {
                 <View style={styles.row}>
                   <Avatar name={item.name} size={40} />
                   <View style={styles.main}>
-                    <Text style={[styles.name, { color: colors.textPrimary }]} numberOfLines={1}>
+                    <Text style={[styles.name, { color: colors.textPrimary }]}>
                       {item.name}
                     </Text>
                     <View style={styles.pillRow}>
                       <AdminPill
-                        label={item.role.replace('_', ' ').toUpperCase()}
+                        label={t(roleLabelKey(item.role))}
                         tone={isDriver ? 'success' : 'info'}
                       />
                       <AdminPill
@@ -113,7 +149,7 @@ export const UserManagement = ({ navigation }: any) => {
                       {t('verificationPrefix')}
                     </Text>
                     <Text style={[styles.metaValue, { color: colors.textPrimary }]}>
-                      {(item.verificationStatus || 'unverified').toUpperCase()}
+                      {t(driverVerificationLabelKey(item.verificationStatus))}
                     </Text>
                   </View>
                 )}
@@ -128,7 +164,7 @@ export const UserManagement = ({ navigation }: any) => {
                       {t('statusPrefix')}
                     </Text>
                     <Text style={[styles.metaValue, { color: isActive ? colors.success : colors.danger }]}>
-                      {item.status.toUpperCase()}
+                      {t(isActive ? 'a7_active' : 'a7_suspended')}
                     </Text>
                   </View>
                 )}
@@ -162,5 +198,4 @@ const styles = StyleSheet.create({
   },
   metaLabel: { flex: 1, fontSize: 13 },
   metaValue: { flexShrink: 0, fontSize: 13, fontWeight: '600' },
-  empty: { alignItems: 'center', padding: theme.spacing.xl },
 });

@@ -1,6 +1,7 @@
-import { getFirestore, doc, getDoc, setDoc, updateDoc } from '@react-native-firebase/firestore';
+import { getFirestore, doc, getDoc, updateDoc } from '@react-native-firebase/firestore';
 import { CustomerProfile } from '../types';
 import { isCustomerPhoneVerified } from '../utils/customerTrustUtils';
+import { reservePhone } from './phoneRegistryService';
 
 export const CustomerService = {
   getCustomerProfile: async (uid: string): Promise<CustomerProfile | null> => {
@@ -40,12 +41,6 @@ export const CustomerService = {
   /** Saves a number the customer has just verified by OTP, and reserves it for the customer role. */
   updateVerifiedPhone: async (uid: string, name: string, localPhone: string): Promise<void> => {
     await CustomerService.updateCustomerProfile(uid, { name, phone: `+91${localPhone}`, phoneVerified: true });
-    try {
-      const ref = doc(getFirestore(), 'phone_registry', localPhone);
-      const existing = await getDoc(ref);
-      if (!existing.exists()) await setDoc(ref, { role: 'customer', createdAt: new Date().toISOString() });
-    } catch (e) {
-      console.warn('Phone registry not updated:', e);
-    }
+    await reservePhone(localPhone, 'customer');
   },
 };

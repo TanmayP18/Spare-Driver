@@ -9,7 +9,8 @@ import { formatIsoToDisplay } from '../utils/scheduleUtils';
 export interface UserLiveActivity {
   avgRating: number;
   reviewCount: number;
-  completedTrips: number;
+  /** Null when trips could not be read and no count is stored, so an unknown is never shown as 0. */
+  completedTrips: number | null;
 }
 
 /** A booking with the driver's name resolved for the Admin list. */
@@ -40,19 +41,25 @@ function withReportDisplayFields(report: Report, names: Map<string, string>): Re
   };
 }
 
+interface ReadOptions {
+  /** Rethrow a failed read, so a screen never shows it as an empty list or a missing record. */
+  throwOnError?: boolean;
+}
+
 export const AdminService = {
-  getUsers: async (): Promise<UserSummary[]> => {
+  getUsers: async (options?: ReadOptions): Promise<UserSummary[]> => {
     try {
       const db = getFirestore();
       const snap = await getDocs(collection(db, 'users'));
       return snap.docs.map(d => ({ id: d.id, ...d.data() } as UserSummary));
     } catch (e) {
       console.error("Error getting users:", e);
+      if (options?.throwOnError) throw e;
       return [];
     }
   },
 
-  getUserById: async (uid: string): Promise<UserSummary | null> => {
+  getUserById: async (uid: string, options?: ReadOptions): Promise<UserSummary | null> => {
     try {
       const db = getFirestore();
       const snap = await getDoc(doc(db, 'users', uid));
@@ -60,6 +67,7 @@ export const AdminService = {
       return null;
     } catch (e) {
       console.error("Error getting user by id:", e);
+      if (options?.throwOnError) throw e;
       return null;
     }
   },
@@ -79,14 +87,14 @@ export const AdminService = {
         .then((snap) => snap.docs.filter((d: any) => d.data().status === 'completed').length)
         .catch((e) => {
           console.warn('Live trip count unavailable, using stored count:', e);
-          return 0;
+          return null;
         }),
     ]);
     const rating = ratings?.get(user.id);
     return {
       avgRating: rating?.averageRating ?? 0,
       reviewCount: rating?.uniqueReviewCount ?? 0,
-      completedTrips: Math.max(Number(user.completedTrips) || 0, liveTrips),
+      completedTrips: liveTrips === null ? Number(user.completedTrips) || null : Math.max(Number(user.completedTrips) || 0, liveTrips),
     };
   },
 
@@ -100,7 +108,7 @@ export const AdminService = {
     }
   },
 
-  getPendingVerifications: async (): Promise<any[]> => {
+  getPendingVerifications: async (options?: ReadOptions): Promise<any[]> => {
     try {
       const db = getFirestore();
       // For V1, getting drivers where verificationStatus == 'pending'
@@ -109,11 +117,12 @@ export const AdminService = {
       return snap.docs.map(d => ({ id: d.id, ...d.data() }));
     } catch (e) {
       console.error("Error getting verifications:", e);
+      if (options?.throwOnError) throw e;
       return [];
     }
   },
 
-  getDriverVerificationDocuments: async (uid: string): Promise<DriverVerificationDocument[]> => {
+  getDriverVerificationDocuments: async (uid: string, options?: ReadOptions): Promise<DriverVerificationDocument[]> => {
     try {
       const db = getFirestore();
       const snap = await getDocs(collection(db, 'driverVerifications', uid, 'documents'));
@@ -135,6 +144,7 @@ export const AdminService = {
       }));
     } catch (e) {
       console.warn("Error getting driver verification documents:", e);
+      if (options?.throwOnError) throw e;
       return [];
     }
   },
@@ -185,18 +195,19 @@ export const AdminService = {
     }
   },
 
-  getReports: async (): Promise<Report[]> => {
+  getReports: async (options?: ReadOptions): Promise<Report[]> => {
     try {
       const db = getFirestore();
       const [snap, names] = await Promise.all([getDocs(collection(db, 'reports')), getUserNames()]);
       return snap.docs.map(d => withReportDisplayFields({ id: d.id, ...d.data() } as Report, names));
     } catch (e) {
       console.error("Error getting reports:", e);
+      if (options?.throwOnError) throw e;
       return [];
     }
   },
 
-  getReportById: async (reportId: string): Promise<Report | null> => {
+  getReportById: async (reportId: string, options?: ReadOptions): Promise<Report | null> => {
     try {
       const db = getFirestore();
       const snap = await getDoc(doc(db, 'reports', reportId));
@@ -206,6 +217,7 @@ export const AdminService = {
       return null;
     } catch (e) {
       console.error("Error getting report by id:", e);
+      if (options?.throwOnError) throw e;
       return null;
     }
   },

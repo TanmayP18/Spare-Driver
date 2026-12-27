@@ -8,9 +8,12 @@ import { AdminService } from '../../services/adminService';
 import { UserSummary } from '../../types';
 import { AppCard } from '../../components/AppCard';
 import { Avatar } from '../../components/Avatar';
-import { IconBadge, resolveTone } from '../../components/IconBadge';
+import { resolveTone } from '../../components/IconBadge';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { EmptyState, LoadFailedState } from '../../components/EmptyState';
+import { ScreenHero } from '../../components/ScreenHero';
+import { formatIstDate } from '../../utils/istFormat';
 
 type QueueFilter = 'all' | 'photo_ready' | 'photo_missing';
 
@@ -23,6 +26,7 @@ export const VerificationQueue = ({ navigation }: any) => {
   const [queue, setQueue] = useState<UserSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [filter, setFilter] = useState<QueueFilter>('all');
 
   const { colors } = useAppTheme();
@@ -31,18 +35,18 @@ export const VerificationQueue = ({ navigation }: any) => {
 
   const loadQueue = async () => {
     try {
-      const data = await AdminService.getPendingVerifications();
+      const data = await AdminService.getPendingVerifications({ throwOnError: true });
       setQueue(data);
+      setFailed(false);
     } catch (e) {
       console.warn('Error loading pending verifications:', e);
+      setFailed(true);
     }
   };
 
   useEffect(() => {
     const unsub = navigation.addListener('focus', async () => {
-      setLoading(true);
       await loadQueue();
-      setLoading(false);
     });
     loadQueue().finally(() => setLoading(false));
     return unsub;
@@ -65,6 +69,14 @@ export const VerificationQueue = ({ navigation }: any) => {
       <View style={[styles.center, { backgroundColor: colors.background }]}>
         <ActivityIndicator size="large" color={colors.primary} />
         <Text style={[styles.loadingText, { color: colors.textSecondary }]}>{t('loading')}</Text>
+      </View>
+    );
+  }
+
+  if (failed && queue.length === 0) {
+    return (
+      <View style={[styles.center, { backgroundColor: colors.background }]}>
+        <LoadFailedState onRetry={onRefresh} />
       </View>
     );
   }
@@ -108,6 +120,9 @@ export const VerificationQueue = ({ navigation }: any) => {
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} colors={[colors.primary]} />
         }
+        ListHeaderComponent={
+          <ScreenHero icon={ShieldCheck} title={t('ahDriverQueue')} subtitle={t('s2QueueSub')} testID="verification-queue-hero" />
+        }
         renderItem={({ item }) => (
           <AppCard
             variant="elevated"
@@ -118,7 +133,7 @@ export const VerificationQueue = ({ navigation }: any) => {
             <View style={styles.row}>
               <Avatar name={item.name} photoUrl={(item as any).photoUrl} size={48} />
               <View style={styles.info}>
-                <Text style={[styles.name, { color: colors.textPrimary }]} numberOfLines={1}>
+                <Text style={[styles.name, { color: colors.textPrimary }]}>
                   {item.name}
                 </Text>
                 <View style={[styles.statusPill, { backgroundColor: pendingTone.bg }]}>
@@ -129,7 +144,7 @@ export const VerificationQueue = ({ navigation }: any) => {
                 </View>
                 <Text style={[styles.date, { color: colors.textSecondary }]}>
                   {(item as any).verificationSubmittedAt
-                    ? t('submittedPrefix', { date: new Date((item as any).verificationSubmittedAt).toLocaleDateString() })
+                    ? t('submittedPrefix', { date: formatIstDate((item as any).verificationSubmittedAt) })
                     : t('commercialDriverApp')}
                 </Text>
               </View>
@@ -143,11 +158,24 @@ export const VerificationQueue = ({ navigation }: any) => {
           </AppCard>
         )}
         ListEmptyComponent={
-          <AppCard variant="outlined" style={styles.emptyCard}>
-            <IconBadge icon={ShieldCheck} tone="success" size="lg" />
-            <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>{t('queueClearTitle')}</Text>
-            <Text style={[styles.empty, { color: colors.textSecondary }]}>{t('queueClearDesc')}</Text>
-          </AppCard>
+          queue.length > 0 ? (
+            <EmptyState
+              icon={ShieldCheck}
+              title={t('s2FilterEmpty')}
+              actionLabel={t('s2FilterShowAll')}
+              actionVariant="outline"
+              onAction={() => setFilter('all')}
+              testID="verification-filter-empty"
+            />
+          ) : (
+            <EmptyState
+              icon={ShieldCheck}
+              tone="success"
+              title={t('s2CaughtUp')}
+              body={t('s2CaughtUpBody')}
+              testID="verification-queue-empty"
+            />
+          )
         }
       />
     </View>
@@ -160,6 +188,7 @@ const styles = StyleSheet.create({
   loadingText: { marginTop: 12, fontSize: 14 },
   filterRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: theme.spacing.sm,
     paddingHorizontal: theme.spacing.md,
     paddingTop: theme.spacing.md,
@@ -191,7 +220,4 @@ const styles = StyleSheet.create({
   date: { fontSize: 12, marginTop: theme.spacing.xs },
   reviewCol: { flexDirection: 'row', alignItems: 'center', flexShrink: 0, gap: theme.spacing.xxs },
   reviewText: { fontSize: 13, fontWeight: '700' },
-  emptyCard: { padding: theme.spacing.xl, alignItems: 'center', marginTop: theme.spacing.xl, gap: theme.spacing.sm },
-  emptyTitle: { fontSize: 18, fontWeight: '700' },
-  empty: { textAlign: 'center', fontSize: 13, lineHeight: 18 },
 });

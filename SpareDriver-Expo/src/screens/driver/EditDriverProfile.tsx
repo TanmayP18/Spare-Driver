@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   View,
   StyleSheet,
@@ -11,12 +11,13 @@ import { appAlert } from '../../utils/appDialog';
 import { KeyboardAvoidingContainer, KeyboardAwareScrollView } from '../../components/KeyboardAwareScrollView';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
-import { Camera, MapPin, Car, IndianRupee, Lock } from 'lucide-react-native';
+import { Camera, Car, CheckCircle2, IndianRupee, Lock, MapPin, UserRound } from 'lucide-react-native';
 import { theme } from '../../theme';
 import { FormInput } from '../../components/FormInput';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { AppCard } from '../../components/AppCard';
-import { IconBadge } from '../../components/IconBadge';
+import { PhoneChangeOtpCard } from '../../components/PhoneChangeOtpCard';
+import { ScreenHero } from '../../components/ScreenHero';
 import { DriverService } from '../../services/driverService';
 import { StorageService } from '../../services/storageService';
 import { useLiveRateCard } from '../../hooks/useLiveRateCard';
@@ -28,8 +29,13 @@ import { useLanguage } from '../../context/LanguageContext';
 import { formatCurrency } from '../../utils/pricingUtils';
 import { hasNameLetter } from '../../utils/formatters';
 import { isDriverVerifiedForPayouts, isValidIndianUpiId, normalizeUpiId } from '../../utils/upiUtils';
+import { actionErrorKey } from '../../utils/actionErrorText';
+import { isPhoneOtpVerified, normalizeIndianPhone } from '../../utils/phoneOtpService';
+import { getAdminMinRates, inspectDriverRateCard } from '../../utils/rateCardUtils';
+import { createSubmitLock } from '../../utils/submitGuard';
 
 const TAB_BAR_CLEARANCE = 96;
+const MAX_EXPERIENCE_YEARS = 60;
 
 export const EditDriverProfile = ({ route, navigation }: any) => {
   const { profile } = route.params;
@@ -44,9 +50,20 @@ export const EditDriverProfile = ({ route, navigation }: any) => {
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const rateCard = useLiveRateCard();
   const [saving, setSaving] = useState(false);
+  const saveLock = useRef(createSubmitLock()).current;
+  const photoLock = useRef(createSubmitLock()).current;
+  const savedPhone = normalizeIndianPhone(profile.phone);
+  const [phone, setPhone] = useState<string>(savedPhone ?? '');
+  const [verifiedPhone, setVerifiedPhone] = useState<string | null>(null);
   const [upiId, setUpiId] = useState<string>(profile.upiId || '');
   const payoutVerified = isDriverVerifiedForPayouts(profile);
   const upiTrimmed = normalizeUpiId(upiId);
+  const cleanPhone = normalizeIndianPhone(phone);
+  // An older account without a number can still save its other details.
+  const phoneChanged = phone !== (savedPhone ?? '');
+  const phoneReady = !phoneChanged || (cleanPhone !== null && verifiedPhone === cleanPhone);
+  const experienceYears = Number(experience);
+  const experienceValid = experience !== '' && experienceYears >= 0 && experienceYears <= MAX_EXPERIENCE_YEARS;
 
   const { colors } = useAppTheme();
   const { t } = useLanguage();
@@ -97,10 +114,11 @@ export const EditDriverProfile = ({ route, navigation }: any) => {
     const fileName = asset.fileName || asset.uri.split('/').pop() || 'photo.jpg';
     const validation = StorageService.validatePhoto(fileName, asset.fileSize);
     if (!validation.valid) {
-      appAlert(t('validationErrorTitle'), validation.error || t('invalidPhotoFormat'), undefined, { variant: 'warning' });
+      appAlert(t('validationErrorTitle'), t('invalidPhotoFormat'), undefined, { variant: 'warning' });
       return;
     }
 
+    if (!photoLock.acquire()) return;
     setUploadingPhoto(true);
     try {
       const imageData = asset.base64 ? `data:image/jpeg;base64,${asset.base64}` : asset.uri;
@@ -108,9 +126,11 @@ export const EditDriverProfile = ({ route, navigation }: any) => {
       await DriverService.updateProfile(profile.id, { photoUrl: storedUrl });
       setPhotoUrl(storedUrl);
       appAlert(t('success'), t('profilePhotoUpdatedMsg'), undefined, { variant: 'success' });
-    } catch (e: any) {
-      appAlert(t('uploadFailedTitle'), e.message || t('couldNotUploadPhoto'), undefined, { variant: 'danger' });
+    } catch (e) {
+      console.warn('Profile photo not uploaded:', e);
+      appAlert(t('uploadFailedTitle'), t('couldNotUploadPhoto'), undefined, { variant: 'danger' });
     } finally {
+      photoLock.release();
       setUploadingPhoto(false);
     }
   };
@@ -149,31 +169,49 @@ export const EditDriverProfile = ({ route, navigation }: any) => {
       return;
     }
 
+    if (!experienceValid) {
+      appAlert(t('error'), t('s1ErrExperience'), undefined, { variant: 'warning' });
+      return;
+    }
+    if (!phoneReady) {
+      appAlert(t('error'), t(cleanPhone ? 's1PhoneChanged' : 'otpErrorInvalidPhone'), undefined, { variant: 'warning' });
+      return;
+    }
+    // The OTP proof expires after a while, so it is checked again at the moment of saving.
+    if (phoneChanged && cleanPhone && !isPhoneOtpVerified(cleanPhone)) {
+      setVerifiedPhone(null);
+      return;
+    }
+
+    if (!saveLock.acquire()) return;
     setSaving(true);
     try {
       const resolvedArea = baseLocation?.area || serviceArea.trim() || undefined;
-      await DriverService.updateProfile(profile.id, {
+      const updates = {
         name: trimmedName,
         about: about.trim(),
-        experienceYears: parseInt(experience, 10) || 0,
+        experienceYears: experienceYears,
         serviceArea: resolvedArea,
         baseLocation: baseLocation ? baseLocation : (resolvedArea ? manualLocation(resolvedArea) : undefined),
         ...(payoutVerified && upiChanged ? { upiId: upiTrimmed } : {}),
-      });
+      };
+      if (phoneChanged && cleanPhone) await DriverService.updateVerifiedPhone(profile.id, updates, cleanPhone);
+      else await DriverService.updateProfile(profile.id, updates);
       if (payoutVerified && upiChanged && upiTrimmed) {
-        setSaving(false);
         appAlert(t('upiSavedTitle'), t('upiSavedMessage'), [
           { text: t('ok'), onPress: () => navigation.goBack() },
         ], { variant: 'success' });
         return;
       }
-      setSaving(false);
       appAlert(t('success'), t('profileUpdatedMsg'), [
         { text: t('ok'), onPress: () => navigation.goBack() },
       ], { variant: 'success' });
-    } catch (e: any) {
+    } catch (e) {
+      console.warn('Driver profile not saved:', e);
+      appAlert(t('error'), t(actionErrorKey(e, 'profileUpdateError')), undefined, { variant: 'danger' });
+    } finally {
+      saveLock.release();
       setSaving(false);
-      appAlert(t('error'), e.message || t('profileUpdateError'), undefined, { variant: 'danger' });
     }
   };
 
@@ -182,12 +220,13 @@ export const EditDriverProfile = ({ route, navigation }: any) => {
     new Set([baseLocation?.area, serviceArea.trim()].filter((v): v is string => !!v)),
   );
 
+  // The driver's own rates, never below the Admin minimum: the same figures customers are charged.
+  const rates = inspectDriverRateCard(profile, getAdminMinRates(rateCard)).effective;
+  const perDay = (amount: number) => `${formatCurrency(amount)}${t('perDay')}`;
   const rateRows: { key: string; label: string; value: string }[] = [
-    { key: 'local', label: t('localWithinCity'), value: `${formatCurrency(rateCard.dailyRateLocal)}${t('perDay')}` },
-    { key: 'out', label: t('outstation'), value: `${formatCurrency(rateCard.dailyRateOutstation)}${t('perDay')}` },
-    ...(rateCard.multiDayDiscountDailyRate
-      ? [{ key: 'multi', label: t('multiDayRateLabel'), value: `${formatCurrency(rateCard.multiDayDiscountDailyRate)}${t('perDay')}` }]
-      : []),
+    { key: 'local', label: t('driverRateLocalLabel'), value: perDay(rates.local) },
+    { key: 'multi', label: t('driverRateMultiDayLabel'), value: perDay(rates.multiDay) },
+    { key: 'out', label: t('driverRateOutstationLabel'), value: perDay(rates.outstation) },
     { key: 'duty', label: t('standardDutyHoursLabel'), value: `${rateCard.standardDutyHours} ${t('hrsPerDay')}` },
     { key: 'ot', label: t('overtimeExtensionLabel'), value: `${formatCurrency(rateCard.extraHourRate)} ${t('perHr')}` },
   ];
@@ -203,6 +242,8 @@ export const EditDriverProfile = ({ route, navigation }: any) => {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + TAB_BAR_CLEARANCE }]}
       >
+        <ScreenHero icon={UserRound} title={t('s2EditHeroTitle')} subtitle={t('s2EditHeroSub')} />
+
         {/* PHOTO */}
         <View style={styles.photoBlock}>
           <Pressable
@@ -237,12 +278,38 @@ export const EditDriverProfile = ({ route, navigation }: any) => {
         {/* PERSONAL DETAILS */}
         <Text style={[styles.groupLabel, { color: colors.textSecondary }]}>{t('d6b_personalDetails')}</Text>
         <AppCard variant="elevated" padding="md">
-          <FormInput label={t('fullName')} value={name} onChangeText={setName} />
+          <FormInput label={t('fullName')} value={name} onChangeText={setName} maxLength={80} testID="edit-name" />
+          <FormInput
+            label={t('mobileNumber')}
+            prefix="+91"
+            placeholder="9876543210"
+            value={phone}
+            onChangeText={(text) => setPhone(text.replace(/[^0-9]/g, ''))}
+            keyboardType="phone-pad"
+            maxLength={10}
+            error={phone.length === 10 && !cleanPhone ? t('otpErrorInvalidPhone') : undefined}
+            testID="edit-phone"
+          />
+          {cleanPhone && phoneChanged ? (
+            phoneReady ? (
+              <View style={[styles.verified, { backgroundColor: colors.successSoft }]} testID="edit-phone-verified">
+                <CheckCircle2 size={16} color={colors.successSoftText} />
+                <Text style={[styles.chipText, { color: colors.successSoftText }]}>{t('otpVerifiedPill')}</Text>
+              </View>
+            ) : (
+              <PhoneChangeOtpCard key={cleanPhone} phone={cleanPhone} onVerified={() => setVerifiedPhone(cleanPhone)} />
+            )
+          ) : (
+            <Text style={[styles.fieldHint, { color: colors.textSecondary }]}>{t('s2EditPhoneHint')}</Text>
+          )}
           <FormInput
             label={t('yearsOfExp')}
             value={experience}
-            onChangeText={setExperience}
-            keyboardType="numeric"
+            onChangeText={(text) => setExperience(text.replace(/[^0-9]/g, ''))}
+            keyboardType="number-pad"
+            maxLength={2}
+            error={experience !== '' && !experienceValid ? t('s1ErrExperience') : undefined}
+            testID="edit-experience"
           />
           <FormInput
             label={t('aboutBioLabel')}
@@ -323,20 +390,10 @@ export const EditDriverProfile = ({ route, navigation }: any) => {
           )}
         </AppCard>
 
-        {/* RATE CARD (READ-ONLY) */}
-        <Text style={[styles.groupLabel, { color: colors.textSecondary }]}>{t('standardPlatformPricing')}</Text>
+        {/* MY RATES (EDITED ON THEIR OWN SCREEN) */}
+        <Text style={[styles.groupLabel, { color: colors.textSecondary }]}>{t('driverRateCardTitle')}</Text>
         <AppCard variant="outlined" padding="md">
-          <View style={styles.rateHeaderRow}>
-            <IconBadge icon={IndianRupee} tone="primary" size="sm" />
-            <Text style={[styles.rateCardTitle, { color: colors.textPrimary }]}>
-              {t('platformRateCardVersion', { version: rateCard.version })}
-            </Text>
-            <View style={[styles.enforcedPill, { backgroundColor: colors.successSoft }]}>
-              <Lock size={10} color={colors.successSoftText} strokeWidth={2.5} />
-              <Text style={[styles.enforcedPillText, { color: colors.successSoftText }]}>{t('centralizedBadge')}</Text>
-            </View>
-          </View>
-          <Text style={[styles.rateSubtitle, { color: colors.textSecondary }]}>{t('allDriversCentralRatesNote')}</Text>
+          <Text style={[styles.rateSubtitle, styles.rateIntro, { color: colors.textSecondary }]}>{t('s2MyRatesNote')}</Text>
           <View style={[styles.rateTable, { backgroundColor: colors.surfaceSunken }]}>
             {rateRows.map((r, i) => (
               <React.Fragment key={r.key}>
@@ -349,6 +406,16 @@ export const EditDriverProfile = ({ route, navigation }: any) => {
             ))}
           </View>
           <Text style={[styles.rateNote, { color: colors.textSecondary }]}>{t('negotiateCustomPerBookingNote')}</Text>
+          <PrimaryButton
+            title={t('s2ChangeRates')}
+            icon={IndianRupee}
+            variant="outline"
+            size="sm"
+            fullWidth
+            onPress={() => navigation.navigate('DriverRates')}
+            style={styles.ratesBtn}
+            testID="edit-open-rates"
+          />
         </AppCard>
 
         <PrimaryButton
@@ -358,6 +425,7 @@ export const EditDriverProfile = ({ route, navigation }: any) => {
           loading={saving}
           fullWidth
           style={styles.saveBtn}
+          testID="edit-save"
         />
       </KeyboardAwareScrollView>
     </KeyboardAvoidingContainer>
@@ -413,17 +481,19 @@ const styles = StyleSheet.create({
     borderRadius: theme.radii.pill,
   },
   chipText: { ...theme.typography.small },
-  rateHeaderRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm },
-  rateCardTitle: { ...theme.typography.subheading, flex: 1 },
-  enforcedPill: {
+  verified: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: theme.spacing.xxs,
-    paddingHorizontal: theme.spacing.sm,
-    paddingVertical: theme.spacing.xxs,
+    alignSelf: 'flex-start',
+    gap: theme.spacing.xs,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.xs,
     borderRadius: theme.radii.pill,
+    marginBottom: theme.spacing.md,
   },
-  enforcedPillText: { ...theme.typography.micro },
+  fieldHint: { ...theme.typography.small, marginTop: -theme.spacing.sm, marginBottom: theme.spacing.md },
+  rateIntro: { marginTop: 0 },
+  ratesBtn: { marginTop: theme.spacing.md },
   rateSubtitle: { ...theme.typography.small, marginTop: theme.spacing.sm },
   rateTable: {
     borderRadius: theme.radii.md,
@@ -440,6 +510,6 @@ const styles = StyleSheet.create({
   rateDivider: { height: StyleSheet.hairlineWidth },
   rateDetailLabel: { ...theme.typography.bodyMd, flexShrink: 1 },
   rateDetailValue: { ...theme.typography.label, ...theme.tabularNums },
-  rateNote: { ...theme.typography.small, fontStyle: 'italic', marginTop: theme.spacing.md },
+  rateNote: { ...theme.typography.small, marginTop: theme.spacing.md },
   saveBtn: { marginTop: theme.spacing.xl },
 });

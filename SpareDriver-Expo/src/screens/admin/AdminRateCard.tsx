@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
   StyleSheet,
@@ -21,11 +21,17 @@ import { StandardRateCard } from '../../types';
 import { getAuth } from '@react-native-firebase/auth';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { ScreenHero } from '../../components/ScreenHero';
+import { LoadFailedState } from '../../components/EmptyState';
+import { createSubmitLock } from '../../utils/submitGuard';
+import { formatIstDateTime } from '../../utils/istFormat';
 
 export const AdminRateCard = ({ navigation }: any) => {
   const [rateCard, setRateCard] = useState<StandardRateCard>(DEFAULT_STANDARD_RATE_CARD);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const saveLock = useRef(createSubmitLock()).current;
 
   // Form state
   const [dailyRateLocal, setDailyRateLocal] = useState(String(DEFAULT_STANDARD_RATE_CARD.dailyRateLocal));
@@ -54,13 +60,15 @@ export const AdminRateCard = ({ navigation }: any) => {
 
   const loadRateCard = async () => {
     setLoading(true);
+    setFailed(false);
     try {
-      const card = await RateCardService.getRateCard();
+      // The published card or nothing: saving over cached or default rates would change live prices by accident.
+      const card = await RateCardService.getRateCardForBooking();
       setRateCard(card);
       populateForm(card);
     } catch (e) {
       console.warn('Error loading rate card in admin:', e);
-      populateForm(DEFAULT_STANDARD_RATE_CARD);
+      setFailed(true);
     } finally {
       setLoading(false);
     }
@@ -152,6 +160,7 @@ export const AdminRateCard = ({ navigation }: any) => {
       return;
     }
 
+    if (!saveLock.acquire()) return;
     setSaving(true);
     const adminUid = getAuth().currentUser?.uid || 'admin_manual';
 
@@ -189,9 +198,11 @@ export const AdminRateCard = ({ navigation }: any) => {
         t('rateScheduleUpdatedMsg', { version: updated.version }),
         [{ text: t('ok'), onPress: () => navigation.goBack() }], { variant: 'success' }
       );
-    } catch (e: any) {
-      appAlert(t('error'), e.message || t('failedUpdateRateCard'), undefined, { variant: 'danger' });
+    } catch (e) {
+      console.warn('Rate card not saved:', e);
+      appAlert(t('error'), t('failedUpdateRateCard'), undefined, { variant: 'danger' });
     } finally {
+      saveLock.release();
       setSaving(false);
     }
   };
@@ -205,12 +216,21 @@ export const AdminRateCard = ({ navigation }: any) => {
     );
   }
 
+  if (failed) {
+    return (
+      <View style={[styles.center, { backgroundColor: colors.background }]}>
+        <LoadFailedState onRetry={loadRateCard} />
+      </View>
+    );
+  }
+
   const renderField = (
     label: string,
     value: string,
     onChange: (v: string) => void,
     placeholder: string,
     multiline = false,
+    hint?: string,
   ) => (
     <View style={styles.field}>
       <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>{label}</Text>
@@ -228,6 +248,7 @@ export const AdminRateCard = ({ navigation }: any) => {
           { backgroundColor: colors.inputBackground, color: colors.textPrimary },
         ]}
       />
+      {hint ? <Text style={[styles.sectionHelper, { color: colors.textSecondary }]}>{hint}</Text> : null}
     </View>
   );
 
@@ -253,6 +274,8 @@ export const AdminRateCard = ({ navigation }: any) => {
         contentContainerStyle={[styles.content, { paddingBottom: 96 + footerPad }]}
         keyboardShouldPersistTaps="handled"
       >
+        <ScreenHero icon={IndianRupee} title={t('s2RateHeroTitle')} subtitle={t('s2RateHeroSub')} style={styles.hero} testID="admin-rate-hero" />
+
         {/* VERSION INFO BANNER */}
         <AppCard variant="tinted" style={styles.bannerCard}>
           <View style={styles.bannerHeader}>
@@ -264,7 +287,7 @@ export const AdminRateCard = ({ navigation }: any) => {
             </View>
           </View>
           <Text style={[styles.bannerSub, theme.tabularNums, { color: colors.textSecondary }]}>
-            {t('lastUpdatedLabel', { date: new Date(rateCard.updatedAt).toLocaleString() })}
+            {t('lastUpdatedLabel', { date: formatIstDateTime(rateCard.updatedAt) })}
           </Text>
           <View style={styles.noticeRow}>
             <Info size={16} color={colors.textSecondary} />
@@ -277,9 +300,9 @@ export const AdminRateCard = ({ navigation }: any) => {
             <Text style={[styles.sectionHelper, { color: colors.textSecondary }]}>
               {t('adminMinRateFloorsSub', { min: MIN_ADMIN_FLOOR_RATE, max: MAX_DAILY_RATE_CAP })}
             </Text>
-            {renderField(t('adminLocalMinField'), dailyRateLocal, setDailyRateLocal, String(DEFAULT_STANDARD_RATE_CARD.dailyRateLocal))}
-            {renderField(t('adminMultiDayMinField'), multiDayDiscountDailyRate, setMultiDayDiscountDailyRate, String(DEFAULT_STANDARD_RATE_CARD.multiDayDiscountDailyRate))}
-            {renderField(t('adminOutstationMinField'), dailyRateOutstation, setDailyRateOutstation, String(DEFAULT_STANDARD_RATE_CARD.dailyRateOutstation))}
+            {renderField(t('adminLocalMinField'), dailyRateLocal, setDailyRateLocal, String(DEFAULT_STANDARD_RATE_CARD.dailyRateLocal), false, t('s2TierLocal'))}
+            {renderField(t('adminMultiDayMinField'), multiDayDiscountDailyRate, setMultiDayDiscountDailyRate, String(DEFAULT_STANDARD_RATE_CARD.multiDayDiscountDailyRate), false, t('s2TierMultiDay'))}
+            {renderField(t('adminOutstationMinField'), dailyRateOutstation, setDailyRateOutstation, String(DEFAULT_STANDARD_RATE_CARD.dailyRateOutstation), false, t('s2TierOutstation'))}
           </>
         ), true)}
 
@@ -332,6 +355,7 @@ export const AdminRateCard = ({ navigation }: any) => {
         <PrimaryButton
           title={saving ? t('saving') : t('publishEnforceRatesBtn')}
           onPress={handleSave}
+          testID="admin-rate-save"
           loading={saving}
           disabled={saving}
           fullWidth
@@ -346,6 +370,7 @@ const styles = StyleSheet.create({
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   loadingText: { marginTop: theme.spacing.sm, fontSize: 14 },
   content: { padding: theme.spacing.md, gap: theme.spacing.md },
+  hero: { marginBottom: 0 },
   bannerCard: { gap: theme.spacing.xs },
   bannerHeader: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm },
   bannerTitle: { flex: 1, fontSize: 16, fontWeight: '700' },

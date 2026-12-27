@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
 import { AppText as Text } from '../../components/AppText';
 import { appAlert } from '../../utils/appDialog';
@@ -13,16 +13,21 @@ import { OutstationFastTrackCard } from '../../components/OutstationFastTrackCar
 import { Avatar } from '../../components/Avatar';
 import { IconBadge } from '../../components/IconBadge';
 import { PrimaryButton } from '../../components/PrimaryButton';
-import { LoadState } from '../../components/SettingsPage';
+import { LoadFailedState } from '../../components/EmptyState';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { AdminPill } from './adminBadges';
+import { AdminPill, roleLabelKey } from './adminBadges';
+import { createSubmitLock } from '../../utils/submitGuard';
+import { driverVerificationLabelKey } from '../../utils/verificationRules';
 
 export const UserDetails = ({ route, navigation }: any) => {
   const { userId } = route.params;
   const [user, setUser] = useState<UserSummary | null>(null);
   const [activity, setActivity] = useState<UserLiveActivity | null>(null);
   const [failed, setFailed] = useState(false);
+  const [activityFailed, setActivityFailed] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const statusLock = useRef(createSubmitLock()).current;
 
   const { colors } = useAppTheme();
   const { t } = useLanguage();
@@ -31,13 +36,19 @@ export const UserDetails = ({ route, navigation }: any) => {
   const fetchUser = async () => {
     setFailed(false);
     try {
-      const data = await AdminService.getUserById(userId);
+      const data = await AdminService.getUserById(userId, { throwOnError: true });
       if (!data) {
         setFailed(true);
         return;
       }
       setUser(data);
-      setActivity(await AdminService.getUserLiveActivity(data));
+      setActivityFailed(false);
+      try {
+        setActivity(await AdminService.getUserLiveActivity(data));
+      } catch (e) {
+        console.warn('Live activity not loaded:', e);
+        setActivityFailed(true);
+      }
     } catch (e) {
       console.warn('Error loading user details:', e);
       setFailed(true);
@@ -55,19 +66,25 @@ export const UserDetails = ({ route, navigation }: any) => {
     const newStatus = user.status === 'active' ? 'suspended' : 'active';
     appAlert(
       newStatus === 'suspended' ? t('suspendAccountTitle') : t('reactivateAccountTitle'),
-      t('confirmUserStatusMsg', { status: newStatus }),
+      t('confirmUserStatusMsg', { status: t(newStatus === 'suspended' ? 'a7_suspended' : 'a7_active') }),
       [
         { text: t('cancel'), style: 'cancel' },
         {
           text: t('confirm'),
           style: newStatus === 'suspended' ? 'destructive' : 'default',
           onPress: async () => {
+            if (!statusLock.acquire()) return;
+            setSaving(true);
             try {
               await AdminService.updateUserStatus(user.id, newStatus);
               setUser({ ...user, status: newStatus });
-              appAlert(t('success'), t('userStatusChangedMsg', { status: newStatus }), undefined, { variant: 'success' });
-            } catch (e: any) {
-              appAlert(t('error'), e.message || t('failedUpdateUserStatus'), undefined, { variant: 'danger' });
+              appAlert(t('success'), t('userStatusChangedMsg', { status: t(newStatus === 'suspended' ? 'a7_suspended' : 'a7_active') }), undefined, { variant: 'success' });
+            } catch (e) {
+              console.warn('Account status not saved:', e);
+              appAlert(t('error'), t('failedUpdateUserStatus'), undefined, { variant: 'danger' });
+            } finally {
+              statusLock.release();
+              setSaving(false);
             }
           },
         },
@@ -79,7 +96,7 @@ export const UserDetails = ({ route, navigation }: any) => {
     return (
       <View style={[styles.center, { backgroundColor: colors.background }]}>
         {failed ? (
-          <LoadState failed onRetry={fetchUser} />
+          <LoadFailedState onRetry={fetchUser} />
         ) : (
           <>
             <ActivityIndicator size="large" color={colors.primary} />
@@ -90,6 +107,7 @@ export const UserDetails = ({ route, navigation }: any) => {
     );
   }
 
+  const pendingText = t(activityFailed ? 'ahCountFailed' : 'loading');
   const isActive = user.status === 'active';
   const isDriver = user.role === 'driver';
   const footerPad = Math.max(insets.bottom, theme.spacing.md);
@@ -119,7 +137,7 @@ export const UserDetails = ({ route, navigation }: any) => {
                 {user.name}
               </Text>
               <View style={styles.pillRow}>
-                <AdminPill label={user.role.replace('_', ' ').toUpperCase()} tone={isDriver ? 'success' : 'info'} />
+                <AdminPill label={t(roleLabelKey(user.role))} tone={isDriver ? 'success' : 'info'} />
                 <AdminPill
                   label={isActive ? t('a7_active') : t('a7_suspended')}
                   tone={isActive ? 'success' : 'danger'}
@@ -146,17 +164,20 @@ export const UserDetails = ({ route, navigation }: any) => {
           {renderRow(
             isActive ? UserCheck : Ban,
             t('accountStatusLabel'),
-            user.status.toUpperCase(),
+            t(isActive ? 'a7_active' : 'a7_suspended'),
             isActive ? colors.success : colors.danger,
           )}
           {isDriver &&
             renderRow(
               ShieldCheck,
               t('verificationStatusPrefix'),
-              (user.verificationStatus || 'unverified').toUpperCase(),
+              t(driverVerificationLabelKey(user.verificationStatus)),
             )}
-          {isDriver && renderRow(Star, t('ratingPrefix'), activity ? getRatingLabel(activity, t('ratingNewLabel')) : t('loading'))}
-          {renderRow(Route, t('completedTripsPrefix'), activity ? String(activity.completedTrips) : t('loading'))}
+          {isDriver && renderRow(Star, t('ratingPrefix'), activity ? getRatingLabel(activity, t('ratingNewLabel')) : pendingText)}
+          {renderRow(Route, t('completedTripsPrefix'), activity ? String(activity.completedTrips ?? t('ahCountFailed')) : pendingText)}
+          {activityFailed || activity?.completedTrips === null ? (
+            <PrimaryButton title={t('uxRetry')} variant="outline" size="sm" onPress={fetchUser} style={styles.retry} testID="user-activity-retry" />
+          ) : null}
         </AppCard>
       </ScrollView>
 
@@ -177,6 +198,9 @@ export const UserDetails = ({ route, navigation }: any) => {
           onPress={handleToggleStatus}
           variant={isActive ? 'danger' : 'primary'}
           icon={isActive ? Ban : UserCheck}
+          loading={saving}
+          disabled={saving}
+          testID="user-status-toggle"
           fullWidth
         />
       </View>
@@ -206,6 +230,7 @@ const styles = StyleSheet.create({
     paddingVertical: theme.spacing.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
+  retry: { marginTop: theme.spacing.sm },
   statLabel: { flex: 1, fontSize: 14 },
   statValue: { flexShrink: 0, maxWidth: '55%', fontSize: 14, fontWeight: '700' },
   footer: {

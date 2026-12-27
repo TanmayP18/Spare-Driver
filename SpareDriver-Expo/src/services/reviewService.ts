@@ -116,7 +116,7 @@ export const ReviewService = {
    */
   getDriverReviews: async (
     driverId: string,
-    options?: { includeUnrevealed?: boolean }
+    options?: { includeUnrevealed?: boolean; throwOnError?: boolean }
   ): Promise<Review[]> => {
     if (!driverId) return [];
     try {
@@ -125,6 +125,7 @@ export const ReviewService = {
       return (options?.includeUnrevealed ? feed?.allReviews : feed?.reviews) ?? [];
     } catch (e) {
       console.error("Error getting driver reviews:", e);
+      if (options?.throwOnError) throw e;
       return [];
     }
   },

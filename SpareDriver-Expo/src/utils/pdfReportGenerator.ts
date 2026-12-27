@@ -1,11 +1,10 @@
 import { NativeModules, Platform } from 'react-native';
 import { Booking } from '../types';
 import { escapeHtml } from './formatters';
-import { normalizeDateToIso, parseDateToParts } from './scheduleUtils';
+import { formatIsoToDisplay, normalizeDateToIso, parseDateToParts } from './scheduleUtils';
 import { getTodayIST } from './tripDateGateUtils';
 import {
   calculateDaysCount,
-  formatCurrency,
   isLegacyDepositBooking,
   resolveBookingDepositBreakdown,
 } from './pricingUtils';
@@ -53,6 +52,9 @@ export const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December',
 ];
+
+/** One date style on the statement, whether the booking stored "2026-12-02" or "2 Dec 2026". */
+const displayDate = (date: string): string => (date ? formatIsoToDisplay(normalizeDateToIso(date)) : '');
 
 /** The IST calendar day of a timestamp, so a trip finished just after midnight keeps its own day. */
 const istDay = (iso?: string): string => (iso ? getTodayIST(new Date(iso)) : '');
@@ -184,6 +186,14 @@ export function calculateMonthlyEarningsSummary(
     const tollsAndExtras = b.completionConfirmation?.tollOrExtraCharges || 0;
 
     // Agreed price or estimated rate
+    // An approved extension raises the total only; the saved wage and food parts stay as first agreed.
+    const extensions = Array.isArray(b.extensionHistory) ? b.extensionHistory : [];
+    const extensionFood = extensions.reduce((sum, x) => sum + (x.foodAllowanceAdded || 0), 0);
+    const extensionTotal = extensions.reduce((sum, x) => sum + (x.addedAmount || 0), 0);
+    if (!settlement && b.foodAllowanceAmount !== undefined) {
+      foodAllowance += extensionFood;
+    }
+
     const agreedTotal =
       b.agreedPrice !== undefined && b.agreedPrice > 0
         ? b.agreedPrice
@@ -202,7 +212,7 @@ export function calculateMonthlyEarningsSummary(
         (b.nightAllowanceAmount || 0) +
         (b.returnTransitAmount || 0) +
         (b.distanceSurchargeAmount || 0);
-      baseFare = Math.round(wage + dutyAllowances);
+      baseFare = Math.round(wage + dutyAllowances + extensionTotal - extensionFood);
     } else {
       baseFare = Math.max(0, agreedTotal - foodAllowance);
     }
@@ -298,7 +308,7 @@ export function generateHtmlReport(summary: MonthlyEarningsSummary): string {
     ? `<tr><td colspan="7" class="empty-cell">No completed trips recorded for ${monthName} ${year}.</td></tr>`
     : items.map((item, idx) => `
         <tr class="${idx % 2 === 1 ? 'alt-row' : ''}">
-          <td>${escapeHtml(item.date)}</td>
+          <td>${escapeHtml(displayDate(item.date))}</td>
           <td><strong>${escapeHtml(item.customerName)}</strong></td>
           <td style="text-transform: capitalize;">${escapeHtml(item.tripType)} (${item.daysCount}d)${item.isLateCancelCompensation ? ' <span style="background:#FEF3C7;color:#92400E;padding:1px 5px;border-radius:4px;font-size:10px;font-weight:700;">Late Cancel Comp.</span>' : ''}</td>
           <td class="text-right">₹${item.baseFare.toLocaleString('en-IN')}</td>
@@ -545,7 +555,7 @@ export function generateHtmlReport(summary: MonthlyEarningsSummary): string {
 
   <div class="footer">
     <div>Spare Driver Platform • Official Statement • Confidential</div>
-    <div>Generated on ${new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</div>
+    <div>Generated on ${formatIsoToDisplay(getTodayIST())}</div>
   </div>
 </body>
 </html>

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState, useRef } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { AppText as Text } from '../../components/AppText';
-import { BadgeCheck, Building2, ChevronRight, Clock, Heart, LogOut, LucideIcon, Palette, PhoneCall, Scale, XCircle } from 'lucide-react-native';
+import { BadgeCheck, Building2, ChevronRight, Clock, CloudOff, Heart, Lock, LogOut, LucideIcon, Palette, PhoneCall, Scale, XCircle } from 'lucide-react-native';
 import { AppCard } from '../../components/AppCard';
 import { FleetPartnerBadge } from '../../components/fleet/FleetPartnerBadge';
 import { Avatar } from '../../components/Avatar';
@@ -53,6 +53,7 @@ export const TravelCompanyProfile = ({ navigation }: any) => {
   const company = useTravelCompany();
   const uid = company?.id;
   const [record, setRecord] = useState<TravelCompanyVerificationDoc | null>(null);
+  const [recordFailed, setRecordFailed] = useState(false);
   const [form, setForm] = useState<ResubmitForm | null>(null);
   const [errorKey, setErrorKey] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -65,15 +66,20 @@ export const TravelCompanyProfile = ({ navigation }: any) => {
 
   const load = useCallback(() => {
     if (!uid) return;
+    setRecordFailed(false);
     TravelCompanyService.getTravelCompanyVerification(uid)
       .then(setRecord)
-      .catch((e) => console.warn('Company verification not loaded:', e));
+      .catch((e) => {
+        console.warn('Company verification not loaded:', e);
+        setRecordFailed(true);
+      });
     BookingService.getCustomerTripStats(uid).then((stats) => {
       if (stats) setTripStats(stats);
     });
     PreferredDriversService.getPreferredDriverIds(uid)
       .then((ids) => Promise.all(ids.map((id) => DriverService.getDriverById(id).catch(() => undefined))))
-      .then((found) => setTrusted(found.filter((d): d is DriverSummary => !!d)));
+      .then((found) => setTrusted(found.filter((d): d is DriverSummary => !!d)))
+      .catch((e) => console.warn('Trusted drivers not loaded:', e));
   }, [uid]);
 
   useEffect(() => {
@@ -89,10 +95,18 @@ export const TravelCompanyProfile = ({ navigation }: any) => {
     );
   }
 
-  const status = company.travelCompanyVerified ? 'approved' : record?.status === 'rejected' ? 'rejected' : 'pending';
+  // A record that could not be read is never called "pending": it may have been rejected.
+  const status = company.travelCompanyVerified
+    ? 'approved'
+    : record?.status === 'rejected'
+      ? 'rejected'
+      : recordFailed && !record
+        ? 'unknown'
+        : 'pending';
   const statusMeta: Record<typeof status, { icon: LucideIcon; tone: IconBadgeTone; title: string; body: string }> = {
     approved: { icon: BadgeCheck, tone: 'success', title: t('tcVerifiedTitle'), body: t('tcVerifiedBody') },
     pending: { icon: Clock, tone: 'warning', title: t('tcPendingTitle'), body: t('tcPendingBody') },
+    unknown: { icon: CloudOff, tone: 'neutral', title: t('s2StatusUnknownTitle'), body: t('s2StatusUnknownBody') },
     rejected: {
       icon: XCircle,
       tone: 'danger',
@@ -196,6 +210,9 @@ export const TravelCompanyProfile = ({ navigation }: any) => {
             {status === 'rejected' ? (
               <PrimaryButton title={t('tcResubmitBtn')} fullWidth onPress={openResubmit} style={styles.gapTop} testID="company-resubmit" />
             ) : null}
+            {status === 'unknown' ? (
+              <PrimaryButton title={t('uxRetry')} variant="outline" fullWidth onPress={load} style={styles.gapTop} testID="company-status-retry" />
+            ) : null}
           </AppCard>
         )}
 
@@ -211,7 +228,7 @@ export const TravelCompanyProfile = ({ navigation }: any) => {
                 status === 'rejected'
                   ? openResubmit
                   : () => appAlert(meta.title, meta.body, undefined, { variant: 'info' }),
-              badge: t(status === 'approved' ? 'verified' : status === 'rejected' ? 'tcRejectedShort' : 'pendingVerification'),
+              badge: t(status === 'approved' ? 'verified' : status === 'rejected' ? 'tcRejectedShort' : status === 'unknown' ? 'ahCountFailed' : 'pendingVerification'),
               badgeActive: status === 'approved',
               testID: 'company-row-verification',
             },
@@ -283,6 +300,14 @@ export const TravelCompanyProfile = ({ navigation }: any) => {
               <Text style={[styles.detailValue, { color: colors.textPrimary }]}>{value || '-'}</Text>
             </View>
           ))}
+          {status === 'rejected' ? null : (
+            <View style={[styles.lockNote, { backgroundColor: colors.surfaceSunken }]} testID="company-details-lock">
+              <Lock size={16} color={colors.textSecondary} />
+              <Text style={[styles.small, styles.flex, { color: colors.textSecondary }]}>
+                {t(status === 'approved' ? 's2CompanyLockApproved' : 's2CompanyLockPending')}
+              </Text>
+            </View>
+          )}
         </SheetScrollView>
       </BottomSheetModal>
 
@@ -377,6 +402,14 @@ const styles = StyleSheet.create({
   section: { marginTop: theme.spacing.lg },
   detail: { paddingVertical: theme.spacing.xs },
   detailValue: { ...theme.typography.bodyMd },
+  lockNote: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: theme.spacing.sm,
+    padding: theme.spacing.md,
+    borderRadius: theme.radii.md,
+    marginTop: theme.spacing.md,
+  },
   link: {
     flexDirection: 'row',
     alignItems: 'center',

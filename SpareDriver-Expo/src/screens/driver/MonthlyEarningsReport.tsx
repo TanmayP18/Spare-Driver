@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
   StyleSheet,
@@ -18,7 +18,6 @@ import {
   CheckCircle,
   ChevronLeft,
   ChevronRight,
-  Clock,
   FileText,
   MapPin,
   Printer,
@@ -29,7 +28,7 @@ import {
 } from 'lucide-react-native';
 import type { LucideIcon } from 'lucide-react-native';
 import { getAuth } from '@react-native-firebase/auth';
-import { theme } from '../../theme';
+import { makeShadow, theme } from '../../theme';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { AppCard } from '../../components/AppCard';
@@ -45,32 +44,33 @@ import {
   printMonthlyReport,
   shareMonthlyReportPdf,
 } from '../../utils/pdfReportGenerator';
-
-// Navy hero surface (spec): applied inline only, never via StyleSheet.
-const HERO_BG_LIGHT = '#1E3A8A';
-const HERO_BG_DARK = '#0F1A33';
-const HERO_TEXT = '#FFFFFF';
-const HERO_TEXT_SUB = 'rgba(255,255,255,0.82)';
-const HERO_DIVIDER = 'rgba(255,255,255,0.18)';
-const HERO_CHIP_BG = 'rgba(255,255,255,0.12)';
+import { EmptyState, LoadFailedState } from '../../components/EmptyState';
+import { GradientSurface } from '../../components/GradientSurface';
+import { formatIsoToDisplay } from '../../utils/scheduleUtils';
+import { createSubmitLock } from '../../utils/submitGuard';
+import { getTodayIST } from '../../utils/tripDateGateUtils';
 
 /** Translation values for this badge carry a leading check glyph; the UI renders an icon instead. */
 const stripGlyph = (s: string) => s.replace(/^[✓✔]\s*/, '');
 
 export const MonthlyEarningsReport = ({ navigation }: any) => {
-  const { colors, isDark } = useAppTheme();
+  const { colors } = useAppTheme();
   const { t } = useLanguage();
   const insets = useSafeAreaInsets();
 
-  const now = new Date();
-  const [selectedYear, setSelectedYear] = useState<number>(now.getFullYear());
-  const [selectedMonth, setSelectedMonth] = useState<number>(now.getMonth() + 1); // 1-12
+  // The current month in India, whatever the phone's time zone is.
+  const currentMonthKey = getTodayIST().slice(0, 7);
+  const [selectedYear, setSelectedYear] = useState<number>(Number(currentMonthKey.slice(0, 4)));
+  const [selectedMonth, setSelectedMonth] = useState<number>(Number(currentMonthKey.slice(5))); // 1-12
+  const isCurrentMonth = `${selectedYear}-${String(selectedMonth).padStart(2, '0')}` >= currentMonthKey;
 
   const [driverProfile, setDriverProfile] = useState<DriverSummary | null>(null);
   const [allBookings, setAllBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
+  const actionLock = useRef(createSubmitLock()).current;
 
   const loadData = async () => {
     try {
@@ -78,13 +78,15 @@ export const MonthlyEarningsReport = ({ navigation }: any) => {
       if (uid) {
         const [profile, bookings] = await Promise.all([
           DriverService.getDriverById(uid),
-          BookingService.getDriverBookings(uid),
+          BookingService.getDriverBookings(uid, { throwOnError: true }),
         ]);
-        setDriverProfile(profile || null);
+        if (profile) setDriverProfile(profile);
         setAllBookings(bookings || []);
+        setLoadFailed(false);
       }
     } catch (e: any) {
       console.warn('Failed to load monthly earnings data:', e);
+      setLoadFailed(true);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -111,7 +113,7 @@ export const MonthlyEarningsReport = ({ navigation }: any) => {
       selectedYear,
       selectedMonth
     );
-  }, [allBookings, driverProfile, selectedYear, selectedMonth]);
+  }, [allBookings, driverProfile, selectedYear, selectedMonth, t]);
 
   const handlePrevMonth = () => {
     if (selectedMonth === 1) {
@@ -123,6 +125,7 @@ export const MonthlyEarningsReport = ({ navigation }: any) => {
   };
 
   const handleNextMonth = () => {
+    if (isCurrentMonth) return;
     if (selectedMonth === 12) {
       setSelectedMonth(1);
       setSelectedYear(prev => prev + 1);
@@ -132,26 +135,32 @@ export const MonthlyEarningsReport = ({ navigation }: any) => {
   };
 
   const handlePrint = async () => {
+    if (!actionLock.acquire()) return;
     setActionLoading(true);
     try {
       const success = await printMonthlyReport(summary);
       if (!success) {
         appAlert(t('error'), t('couldNotOpenPrintPreview'), undefined, { variant: 'warning' });
       }
-    } catch (err: any) {
-      appAlert(t('error'), err.message || t('failedPrintReport'), undefined, { variant: 'danger' });
+    } catch (err) {
+      console.warn('Statement not printed:', err);
+      appAlert(t('error'), t('failedPrintReport'), undefined, { variant: 'danger' });
     } finally {
+      actionLock.release();
       setActionLoading(false);
     }
   };
 
   const handleShare = async () => {
+    if (!actionLock.acquire()) return;
     setActionLoading(true);
     try {
       await shareMonthlyReportPdf(summary);
-    } catch (err: any) {
-      appAlert(t('error'), err.message || t('failedGeneratePdf'), undefined, { variant: 'danger' });
+    } catch (err) {
+      console.warn('Statement not shared:', err);
+      appAlert(t('error'), t('failedGeneratePdf'), undefined, { variant: 'danger' });
     } finally {
+      actionLock.release();
       setActionLoading(false);
     }
   };
@@ -163,6 +172,14 @@ export const MonthlyEarningsReport = ({ navigation }: any) => {
         <Text style={[styles.loadingText, { color: colors.textSecondary }]}>
           {t('loadingMonthlyReport')}
         </Text>
+      </View>
+    );
+  }
+
+  if (loadFailed && allBookings.length === 0) {
+    return (
+      <View style={[styles.center, { backgroundColor: colors.background }]}>
+        <LoadFailedState onRetry={onRefresh} />
       </View>
     );
   }
@@ -244,8 +261,11 @@ export const MonthlyEarningsReport = ({ navigation }: any) => {
           </View>
 
           <TouchableOpacity
-            style={[styles.stepBtn, { backgroundColor: colors.surfaceSunken }]}
+            style={[styles.stepBtn, { backgroundColor: colors.surfaceSunken, opacity: isCurrentMonth ? 0.4 : 1 }]}
             onPress={handleNextMonth}
+            disabled={isCurrentMonth}
+            accessibilityState={{ disabled: isCurrentMonth }}
+            testID="earnings-next-month"
             accessibilityRole="button"
             accessibilityLabel={t('nextMonthLabel')}
             hitSlop={theme.hitSlop}
@@ -255,38 +275,38 @@ export const MonthlyEarningsReport = ({ navigation }: any) => {
         </View>
       </AppCard>
 
-      {/* NAVY GROSS REVENUE HERO */}
-      <View style={[styles.hero, { backgroundColor: isDark ? HERO_BG_DARK : HERO_BG_LIGHT }]}>
+      {/* GROSS REVENUE HERO */}
+      <GradientSurface preset="hero" style={[styles.hero, makeShadow(2, colors.shadow)]} testID="earnings-hero">
         <View style={styles.heroTopRow}>
-          <TrendingUp size={18} color={HERO_TEXT_SUB} />
-          <Text style={[styles.heroLabel, { color: HERO_TEXT_SUB }]}>
+          <TrendingUp size={18} color={colors.textOnHeroMuted} />
+          <Text style={[styles.heroLabel, { color: colors.textOnHeroMuted }]}>
             {t('totalGrossRevenueLabel')}
           </Text>
         </View>
         <Text
-          style={[styles.heroValue, { color: HERO_TEXT }]}
+          style={[styles.heroValue, { color: colors.textOnHero }]}
           numberOfLines={1}
           adjustsFontSizeToFit
         >
           {formatCurrency(summary.totalGrossRevenue)}
         </Text>
-        <Text style={[styles.heroSub, { color: HERO_TEXT_SUB }]}>
+        <Text style={[styles.heroSub, { color: colors.textOnHeroMuted }]}>
           {t('earningsPlusReimbursements')}
         </Text>
-        <View style={[styles.heroDivider, { backgroundColor: HERO_DIVIDER }]} />
-        <View style={[styles.heroChip, { backgroundColor: HERO_CHIP_BG }]}>
-          <CheckCircle size={16} color={HERO_TEXT} />
-          <Text style={[styles.heroChipText, { color: HERO_TEXT }]}>
+        <View style={[styles.heroDivider, { backgroundColor: colors.gradientChipBorder }]} />
+        <View style={[styles.heroChip, { backgroundColor: colors.gradientChip }]}>
+          <CheckCircle size={16} color={colors.textOnHero} />
+          <Text style={[styles.heroChipText, { color: colors.textOnHero }]}>
             {t('completedTripsUpper')}
           </Text>
-          <Text style={[styles.heroChipValue, { color: HERO_TEXT }]}>
+          <Text style={[styles.heroChipValue, { color: colors.textOnHero }]}>
             {summary.completedTripCount}
           </Text>
         </View>
-        <Text style={[styles.heroFootnote, { color: HERO_TEXT_SUB }]}>
+        <Text style={[styles.heroFootnote, { color: colors.textOnHeroMuted }]}>
           {t('twoPartyConfirmed')}
         </Text>
-      </View>
+      </GradientSurface>
 
       {/* TWO COLUMNS: SERVICE EARNINGS vs REIMBURSEMENTS */}
       <View style={styles.twoCol}>
@@ -384,18 +404,14 @@ export const MonthlyEarningsReport = ({ navigation }: any) => {
       </Text>
 
       {summary.items.length === 0 ? (
-        <AppCard variant="outlined" padding="lg" style={styles.emptyCard}>
-          <IconBadge icon={FileText} tone="neutral" size="lg" />
-          <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>
-            {t('noCompletedTripsInMonth', { month: monthLabel, year: selectedYear })}
-          </Text>
-          <Text style={[styles.emptyDesc, { color: colors.textSecondary }]}>
-            {t('noCompletedTripsMonthDesc1')}
-          </Text>
-          <Text style={[styles.emptyDesc, { color: colors.textSecondary }]}>
-            {t('noCompletedTripsMonthDesc2')}
-          </Text>
-        </AppCard>
+        <EmptyState
+          icon={FileText}
+          title={t('s2MonthEmptyTitle', { month: monthLabel, year: selectedYear })}
+          body={t('noCompletedTripsMonthDesc1')}
+          actionLabel={t('s2SeeRequests')}
+          onAction={() => navigation.navigate('DriverMainTabs', { screen: 'Requests' })}
+          testID="earnings-empty"
+        />
       ) : (
         summary.items.map(item => {
           const isComp = !!item.isLateCancelCompensation;
@@ -404,7 +420,7 @@ export const MonthlyEarningsReport = ({ navigation }: any) => {
               key={item.id}
               title={item.customerName}
               summary={[
-                item.date,
+                formatIsoToDisplay(item.date),
                 `${item.tripType === 'outstation' ? t('outstation') : t('localWithinCity')} (${item.daysCount} ${
                   item.daysCount > 1 ? t('daysPlural') : t('daySingular')
                 })`,
@@ -555,9 +571,6 @@ const styles = StyleSheet.create({
 
   sectionTitle: { ...theme.typography.subheading, marginBottom: theme.spacing.sm },
 
-  emptyCard: { alignItems: 'center', gap: theme.spacing.sm },
-  emptyTitle: { ...theme.typography.subheading, textAlign: 'center' },
-  emptyDesc: { ...theme.typography.bodyMd, textAlign: 'center' },
 
   itemCard: { marginBottom: theme.spacing.sm },
   itemBreakdown: {

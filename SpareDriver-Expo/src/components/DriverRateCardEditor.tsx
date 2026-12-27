@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { AppText as Text, AppTextInput as TextInput } from './AppText';
 import { IndianRupee, Info, Lock } from 'lucide-react-native';
@@ -23,6 +23,8 @@ import {
   inspectDriverRateCard,
   validateDriverRateCard,
 } from '../utils/rateCardUtils';
+import { actionErrorKey } from '../utils/actionErrorText';
+import { createSubmitLock } from '../utils/submitGuard';
 
 interface DriverRateCardEditorProps {
   driver: DriverSummary;
@@ -42,6 +44,7 @@ export const DriverRateCardEditor: React.FC<DriverRateCardEditorProps> = ({ driv
   const [outstationInput, setOutstationInput] = useState(String(inspected.effective.outstation));
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<RateTierKey, RateFieldErrorCode>>>({});
   const [saving, setSaving] = useState(false);
+  const saveLock = useRef(createSubmitLock()).current;
 
   useEffect(() => {
     let active = true;
@@ -84,6 +87,7 @@ export const DriverRateCardEditor: React.FC<DriverRateCardEditorProps> = ({ driv
       return;
     }
 
+    if (!saveLock.acquire()) return;
     setFieldErrors({});
     setSaving(true);
     try {
@@ -91,8 +95,9 @@ export const DriverRateCardEditor: React.FC<DriverRateCardEditorProps> = ({ driv
       if (updated && onSaved) onSaved(updated);
       appAlert(t('success'), t('driverRateSavedMsg'), undefined, { variant: 'success' });
     } catch (e: any) {
-      appAlert(t('error'), e?.message || t('driverRateSaveFailed'), undefined, { variant: 'danger' });
+      appAlert(t('error'), t(actionErrorKey(e, 'driverRateSaveFailed')), undefined, { variant: 'danger' });
     } finally {
+      saveLock.release();
       setSaving(false);
     }
   };
@@ -169,7 +174,10 @@ export const DriverRateCardEditor: React.FC<DriverRateCardEditorProps> = ({ driv
               <View style={styles.labelRow}>
                 <Text style={[styles.fieldLabel, { color: colors.textPrimary }]}>{field.label}</Text>
                 <Text style={[styles.helperBounds, theme.tabularNums, { color: colors.textSecondary }]}>
-                  {t('driverRateBoundsHelper', { min: field.floor, max: MAX_DAILY_RATE_CAP })}
+                  {t('driverRateBoundsHelper', {
+                    min: field.floor.toLocaleString('en-IN'),
+                    max: MAX_DAILY_RATE_CAP.toLocaleString('en-IN'),
+                  })}
                 </Text>
               </View>
               <View

@@ -24,6 +24,8 @@ export interface PostTripHandoverSubmission {
   odometerPhotoUri: string;
   exteriorPhotoUris: string[];
   driverNote?: string;
+  /** Tolls or parking the driver paid for the customer, in whole rupees. */
+  tollOrExtraCharges?: number;
   dropoffOtpEntered?: string;
   parkingProofPhotoUri?: string;
 }
@@ -60,6 +62,7 @@ export const PostTripHandoverModal: React.FC<PostTripHandoverModalProps> = ({
   const [parkingProofUri, setParkingProofUri] = useState<string | null>(null);
   const [dropoffOtpText, setDropoffOtpText] = useState('');
   const [note, setNote] = useState('');
+  const [tollsText, setTollsText] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const isCarDrop = bookingMode === 'car_drop' && Boolean(carDropDetails);
 
@@ -71,6 +74,7 @@ export const PostTripHandoverModal: React.FC<PostTripHandoverModalProps> = ({
       setParkingProofUri(null);
       setDropoffOtpText('');
       setNote('');
+      setTollsText('');
       setErrorMsg(null);
     }
   }, [visible]);
@@ -131,6 +135,11 @@ export const PostTripHandoverModal: React.FC<PostTripHandoverModalProps> = ({
       });
       return;
     }
+    const tolls = Number(tollsText || 0);
+    if (!Number.isSafeInteger(tolls)) {
+      setErrorMsg(t('invalidTollsError'));
+      return;
+    }
     if (isCarDrop && carDropDetails) {
       const cdCheck = validateCarDropPostTripSubmission({
         carDropDetails,
@@ -151,6 +160,7 @@ export const PostTripHandoverModal: React.FC<PostTripHandoverModalProps> = ({
       endOdometerKm: check.value,
       odometerPhotoUri: odoPhotoUri,
       exteriorPhotoUris: exteriorUris,
+      ...(tolls > 0 ? { tollOrExtraCharges: tolls } : {}),
       ...(note.trim() ? { driverNote: note.trim().slice(0, 200) } : {}),
       ...(isCarDrop && carDropDetails?.dropoffHandoverType === 'receiver'
         ? { dropoffOtpEntered: dropoffOtpText.trim() }
@@ -350,6 +360,22 @@ export const PostTripHandoverModal: React.FC<PostTripHandoverModalProps> = ({
             </TouchableOpacity>
           </>
         )}
+
+        <Text style={[styles.fieldLabel, { color: colors.textPrimary }]}>{t('tollsExtrasLabel')}</Text>
+        <TextInput
+          testID="handover-tolls-input"
+          value={tollsText}
+          onChangeText={(txt) => setTollsText(txt.replace(/[^\d]/g, '').slice(0, 6))}
+          keyboardType="number-pad"
+          placeholder={t('tollsExtrasPlaceholder')}
+          placeholderTextColor={colors.textSecondary}
+          accessibilityLabel={t('tollsExtrasLabel')}
+          style={[
+            styles.input,
+            { color: colors.textPrimary, backgroundColor: colors.surfaceTinted, borderColor: colors.border },
+          ]}
+        />
+        <Text style={[styles.helperOk, { color: colors.textSecondary }]}>{t('s2TollsHint')}</Text>
 
         <Text style={[styles.fieldLabel, { color: colors.textPrimary }]}>
           {t('handoverDriverNoteLabel')}

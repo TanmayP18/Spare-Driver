@@ -19,7 +19,7 @@ import {
 import { theme } from '../../theme';
 import { AppCard } from '../../components/AppCard';
 import { IconBadge } from '../../components/IconBadge';
-import { TierPill, tierColors } from '../../components/ReputationCard';
+import { TierPill } from '../../components/ReputationCard';
 import { LoadState } from '../../components/SettingsPage';
 import { DriverService } from '../../services/driverService';
 import { BookingService } from '../../services/bookingService';
@@ -27,6 +27,7 @@ import { DriverSummary } from '../../types';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAppTheme } from '../../context/ThemeContext';
 import { REPUTATION_WEIGHTS, buildReputationInput, computeReputation } from '../../utils/reputationEngine';
+import { ScreenHero } from '../../components/ScreenHero';
 
 const TAB_BAR_CLEARANCE = 96;
 
@@ -53,7 +54,7 @@ export const ReputationXP = ({ navigation }: any) => {
     try {
       const [activeProfile, liveMetrics] = await Promise.all([
         DriverService.getDriverById(uid),
-        BookingService.getDriverLiveMetrics(uid),
+        BookingService.getDriverLiveMetrics(uid, { throwOnError: true }),
       ]);
       if (activeProfile) setProfile(activeProfile);
       else setFailed(true);
@@ -84,7 +85,6 @@ export const ReputationXP = ({ navigation }: any) => {
   }
 
   const rep = computeReputation(buildReputationInput(profile, metrics));
-  const tierTone = tierColors(colors, rep.tier);
   const progressPct = Math.round(rep.progressToNextTier * 100);
   const goal = rep.nextTierGoal;
   const goalText = t(goal.key as any, {
@@ -137,20 +137,11 @@ export const ReputationXP = ({ navigation }: any) => {
       contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + TAB_BAR_CLEARANCE }]}
     >
       {/* TIER HERO */}
-      <AppCard variant="elevated" padding="lg" style={styles.hero}>
-        <View style={[styles.levelBadge, { backgroundColor: tierTone.bg }]}>
-          <Trophy size={36} color={tierTone.fg} />
-        </View>
+      <ScreenHero icon={Trophy} title={t(rep.tierLabelKey as any)} subtitle={t('s2ReputationSub')} testID="reputation-hero">
         <View style={styles.tierPillWrap}>
           <TierPill tier={rep.tier} />
         </View>
-        <Text style={[theme.typography.title, styles.heroTitle, { color: colors.textPrimary }]}>
-          {t(rep.tierLabelKey as any)}
-        </Text>
-        <Text style={[theme.typography.small, styles.heroSub, { color: colors.textSecondary }]}>
-          {t('reputationPerformanceTitle')}
-        </Text>
-      </AppCard>
+      </ScreenHero>
 
       {/* REPUTATION SCORE */}
       <AppCard variant="elevated" padding="lg" style={styles.card}>
@@ -289,17 +280,7 @@ const styles = StyleSheet.create({
   content: { padding: theme.spacing.md },
   loading: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   loadingText: { marginTop: theme.spacing.sm },
-  hero: { alignItems: 'center', marginBottom: theme.spacing.md },
-  levelBadge: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  tierPillWrap: { marginTop: theme.spacing.md },
-  heroTitle: { marginTop: theme.spacing.sm, textAlign: 'center' },
-  heroSub: { marginTop: theme.spacing.xxs, textAlign: 'center' },
+  tierPillWrap: { marginTop: theme.spacing.md, alignSelf: 'flex-start' },
   card: { marginBottom: theme.spacing.md },
   cardHeader: { flexDirection: 'row', alignItems: 'center' },
   cardLabel: { marginLeft: theme.spacing.sm, flex: 1 },

@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
-import { View, StyleSheet, FlatList, Pressable, RefreshControl, ActivityIndicator } from 'react-native';
+import { View, StyleSheet, FlatList, Pressable, RefreshControl, ActivityIndicator, Switch } from 'react-native';
 import { AppText as Text } from '../../components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import DateTimePicker from '@react-native-community/datetimepicker';
@@ -15,7 +15,7 @@ import {
   CirclePlus,
 } from 'lucide-react-native';
 import { theme } from '../../theme';
-import { AvailabilityService } from '../../services/availabilityService';
+import { AvailabilityService, findFullDayBlocks } from '../../services/availabilityService';
 import { ScheduleBlock } from '../../types';
 import { AppCard } from '../../components/AppCard';
 import { IconBadge } from '../../components/IconBadge';
@@ -25,11 +25,20 @@ import { getAuth } from '@react-native-firebase/auth';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { appAlert } from '../../utils/appDialog';
-import { pickerDateToIso } from '../../utils/schedulePickerUtils';
-import { formatIsoToDisplay, formatMinutesToTime, sortBlocksAscending } from '../../utils/scheduleUtils';
+import { getTripDurationDays, isoToPickerDate, pickerDateToIso } from '../../utils/schedulePickerUtils';
+import { blockToInterval, formatIsoToDisplay, formatMinutesToTime, sortBlocksAscending } from '../../utils/scheduleUtils';
 import { createSubmitLock } from '../../utils/submitGuard';
+import { IST_OFFSET_MS, getTodayIST } from '../../utils/tripDateGateUtils';
+import { EmptyState, LoadFailedState } from '../../components/EmptyState';
+import { ScreenHero } from '../../components/ScreenHero';
 
-const formatTime = (d: Date) => formatMinutesToTime(d.getHours() * 60 + d.getMinutes(), true);
+const FULL_DAY = { startTime: '00:00', endTime: '23:59' };
+const minutesOf = (d: Date) => d.getHours() * 60 + d.getMinutes();
+const formatTime = (d: Date) => formatMinutesToTime(minutesOf(d), true);
+const clock = (hour: number) => new Date(2000, 0, 1, hour, 0);
+
+const formatDateRange = (startIso: string, endIso: string) =>
+  startIso === endIso ? formatIsoToDisplay(startIso) : `${formatIsoToDisplay(startIso)} - ${formatIsoToDisplay(endIso)}`;
 
 type BlockFilter = 'ALL' | 'BOOKED' | 'UNAVAILABLE';
 
@@ -42,11 +51,19 @@ export const AvailabilityManager = ({ navigation }: any) => {
   const saveLock = useRef(createSubmitLock()).current;
   const [filter, setFilter] = useState<BlockFilter>('ALL');
 
-  const [date, setDate] = useState<Date>(new Date());
+  const [loadFailed, setLoadFailed] = useState(false);
+  const deleteLock = useRef(createSubmitLock()).current;
+
+  // Calendar days in India, so a phone set to another time zone blocks the right day.
+  const todayIso = getTodayIST();
+  const [startDate, setStartDate] = useState(todayIso);
+  const [endDate, setEndDate] = useState(todayIso);
+  const [allDay, setAllDay] = useState(true);
   const [showDate, setShowDate] = useState(false);
-  const [start, setStart] = useState<Date>(new Date());
+  const [showEndDate, setShowEndDate] = useState(false);
+  const [start, setStart] = useState<Date>(() => clock(9));
   const [showStart, setShowStart] = useState(false);
-  const [end, setEnd] = useState<Date>(new Date(Date.now() + 14400000));
+  const [end, setEnd] = useState<Date>(() => clock(18));
   const [showEnd, setShowEnd] = useState(false);
 
   const { colors } = useAppTheme();
@@ -57,11 +74,13 @@ export const AvailabilityManager = ({ navigation }: any) => {
     const uid = getAuth().currentUser?.uid;
     try {
       if (uid) {
-        const data = await AvailabilityService.getDriverBlocks(uid);
+        const data = await AvailabilityService.getDriverBlocks(uid, { throwOnError: true });
         setBlocks(sortBlocksAscending(data));
+        setLoadFailed(false);
       }
     } catch (e) {
       console.warn('Calendar not loaded:', e);
+      setLoadFailed(true);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -83,9 +102,26 @@ export const AvailabilityManager = ({ navigation }: any) => {
 
   const showSaveError = () => appAlert(t('error'), t('dhAvailabilityFailed'), undefined, { variant: 'danger' });
 
+  const openAddSheet = () => {
+    setStartDate(todayIso);
+    setEndDate(todayIso);
+    setAllDay(true);
+    setShowModal(true);
+  };
+
+  const nowIst = new Date(Date.now() + IST_OFFSET_MS);
+  const slotError =
+    allDay || startDate < endDate
+      ? null
+      : minutesOf(end) <= minutesOf(start)
+        ? t('s2CalEndFirst')
+        : startDate === todayIso && minutesOf(end) <= nowIst.getUTCHours() * 60 + nowIst.getUTCMinutes()
+          ? t('s2CalPast')
+          : null;
+
   const handleAdd = async () => {
     const uid = getAuth().currentUser?.uid;
-    if (!uid || saving) return;
+    if (!uid || saving || slotError) return;
 
     if (!saveLock.acquire()) return;
     setSaving(true);
@@ -93,9 +129,10 @@ export const AvailabilityManager = ({ navigation }: any) => {
       await AvailabilityService.addBlock({
         driverId: uid,
         type: 'UNAVAILABLE',
-        date: pickerDateToIso(date),
-        startTime: formatTime(start),
-        endTime: formatTime(end),
+        date: startDate,
+        startDate,
+        endDate,
+        ...(allDay ? FULL_DAY : { startTime: formatTime(start), endTime: formatTime(end) }),
         reason: t('personalWorkReason')
       });
       setShowModal(false);
@@ -108,16 +145,39 @@ export const AvailabilityManager = ({ navigation }: any) => {
     }
   };
 
+  const confirmDelete = (block: ScheduleBlock) => {
+    const { startDate: from, endDate: to } = blockToInterval(block);
+    appAlert(
+      t('s2CalDeleteTitle'),
+      t('s2CalDeleteBody', { date: formatDateRange(from, to) }),
+      [
+        { text: t('cancel'), style: 'cancel' },
+        { text: t('s2CalOpenAgain'), onPress: () => handleDelete(block.id) },
+      ],
+      { variant: 'confirm' },
+    );
+  };
+
   const handleDelete = async (id: string) => {
+    if (!deleteLock.acquire()) return;
     try {
       await AvailabilityService.deleteBlock(id);
       loadBlocks();
     } catch {
       showSaveError();
+    } finally {
+      deleteLock.release();
     }
   };
 
-  const visibleBlocks = filter === 'ALL' ? blocks : blocks.filter(b => b.type === filter);
+  // Days already behind us are history, not something to manage.
+  const upcoming = blocks.filter((b) => blockToInterval(b).endDate >= todayIso);
+  const visibleBlocks = filter === 'ALL' ? upcoming : upcoming.filter(b => b.type === filter);
+  const isOffToday = findFullDayBlocks(blocks, todayIso).length > 0;
+  const overlapsTrip = upcoming.some((b) => {
+    const interval = blockToInterval(b);
+    return b.type === 'BOOKED' && interval.startDate <= endDate && interval.endDate >= startDate;
+  });
 
   const filterOptions: { key: BlockFilter; label: string }[] = [
     { key: 'ALL', label: t('d6b_filterAll') },
@@ -150,34 +210,37 @@ export const AvailabilityManager = ({ navigation }: any) => {
   const listHeader = (
     <View>
       {/* MASTER STATUS CARD */}
-      <AppCard variant="elevated" padding="lg" style={styles.statusCard}>
+      <ScreenHero
+        icon={CalendarCheck2}
+        title={t('d6b_availabilityStatusTitle')}
+        subtitle={t('s2CalHeroSub')}
+        testID="calendar-hero"
+      >
         <View style={styles.statusRow}>
-          <IconBadge icon={CalendarCheck2} tone="success" size="md" />
-          <View style={styles.statusTextWrap}>
-            <Text style={[theme.typography.subheading, { color: colors.textPrimary }]}>
-              {t('d6b_availabilityStatusTitle')}
-            </Text>
-            <Text style={[theme.typography.small, theme.tabularNums, { color: colors.textSecondary }]}>
-              {t('d6b_blockedSlotsCount', { count: blocks.length })}
+          <View
+            style={[styles.statusPill, { backgroundColor: isOffToday ? colors.warningSoft : colors.successSoft }]}
+            testID="calendar-today-status"
+          >
+            <View style={[styles.statusDot, { backgroundColor: isOffToday ? colors.warning : colors.success }]} />
+            <Text
+              style={[theme.typography.label, { color: isOffToday ? colors.warningSoftText : colors.successSoftText }]}
+            >
+              {t(isOffToday ? 's2CalTodayOff' : 's2CalTodayOpen')}
             </Text>
           </View>
-        </View>
-        <View style={[styles.statusPill, { backgroundColor: colors.successSoft }]}>
-          <View style={[styles.statusDot, { backgroundColor: colors.success }]} />
-          <Text style={[theme.typography.label, { color: colors.successSoftText }]}>
-            {t('d6b_statusOpen')}
+          <Text style={[theme.typography.small, theme.tabularNums, { color: colors.textOnHeroMuted }]}>
+            {t('d6b_blockedSlotsCount', { count: upcoming.length })}
           </Text>
         </View>
-        <Text style={[theme.typography.bodyMd, styles.statusDesc, { color: colors.textSecondary }]}>
-          {t('availableByDefaultDesc')}
-        </Text>
-        <PrimaryButton
-          title={t('markUnavailable')}
-          onPress={() => setShowModal(true)}
-          icon={CirclePlus}
-          fullWidth
-        />
-      </AppCard>
+      </ScreenHero>
+      <PrimaryButton
+        title={t('markUnavailable')}
+        onPress={openAddSheet}
+        icon={CirclePlus}
+        fullWidth
+        style={styles.addBtn}
+        testID="calendar-add"
+      />
 
       {/* FILTER PILLS */}
       <View style={styles.pillRow}>
@@ -214,6 +277,8 @@ export const AvailabilityManager = ({ navigation }: any) => {
 
   const renderItem = ({ item }: { item: ScheduleBlock }) => {
     const isBooked = item.type === 'BOOKED';
+    const interval = blockToInterval(item);
+    const isAllDay = item.startTime === FULL_DAY.startTime && item.endTime === FULL_DAY.endTime;
     const card = (
       <AppCard variant="outlined" padding="md" style={styles.card}>
         <View style={styles.row}>
@@ -229,12 +294,12 @@ export const AvailabilityManager = ({ navigation }: any) => {
               {isBooked ? t('bookedTripBadge') : t('unavailableBlockBadge')}
             </Text>
             <Text style={[theme.typography.subheading, { color: colors.textPrimary }]}>
-              {formatIsoToDisplay(item.date)}
+              {formatDateRange(interval.startDate, interval.endDate)}
             </Text>
             <View style={styles.timeRow}>
               <Clock size={13} color={colors.textSecondary} />
               <Text style={[theme.typography.small, theme.tabularNums, styles.timeText, { color: colors.textSecondary }]}>
-                {item.startTime} - {item.endTime}
+                {isAllDay ? t('s2CalAllDay') : `${item.startTime} - ${item.endTime}`}
               </Text>
             </View>
             {item.reason && item.type === 'UNAVAILABLE' ? (
@@ -245,7 +310,9 @@ export const AvailabilityManager = ({ navigation }: any) => {
           </View>
           {item.type === 'UNAVAILABLE' ? (
             <Pressable
-              onPress={() => handleDelete(item.id)}
+              onPress={() => confirmDelete(item)}
+              accessibilityRole="button"
+              testID={`block-delete-${item.id}`}
               accessibilityLabel={t('deleteBlock')}
               hitSlop={theme.hitSlop}
               style={[styles.deleteBtn, { backgroundColor: colors.dangerSoft }]}
@@ -284,6 +351,10 @@ export const AvailabilityManager = ({ navigation }: any) => {
             {t('loading')}
           </Text>
         </View>
+      ) : loadFailed && blocks.length === 0 ? (
+        <View style={styles.center}>
+          <LoadFailedState onRetry={onRefresh} />
+        </View>
       ) : (
         <FlatList
           data={visibleBlocks}
@@ -306,15 +377,17 @@ export const AvailabilityManager = ({ navigation }: any) => {
           }
           renderItem={renderItem}
           ListEmptyComponent={
-            <AppCard variant="tinted" padding="lg" style={styles.emptyCard}>
-              <IconBadge icon={CalendarDays} tone="success" size="lg" />
-              <Text style={[theme.typography.heading, styles.emptyTitle, { color: colors.textPrimary }]}>
-                {t('availableByDefaultTitle')}
-              </Text>
-              <Text style={[theme.typography.bodyMd, styles.emptyText, { color: colors.textSecondary }]}>
-                {t('availableByDefaultDesc')}
-              </Text>
-            </AppCard>
+            <EmptyState
+              icon={CalendarDays}
+              tone="success"
+              title={t('availableByDefaultTitle')}
+              body={t('availableByDefaultDesc')}
+              actionLabel={t('markUnavailable')}
+              actionIcon={CirclePlus}
+              actionVariant="outline"
+              onAction={openAddSheet}
+              testID="calendar-empty"
+            />
           }
         />
       )}
@@ -324,16 +397,50 @@ export const AvailabilityManager = ({ navigation }: any) => {
         onClose={() => setShowModal(false)}
         title={t('setUnavailableSlot')}
       >
-        {renderPickerRow(CalendarDays, t('date'), formatIsoToDisplay(pickerDateToIso(date)), () => setShowDate(true))}
+        {renderPickerRow(CalendarDays, t('s2CalFrom'), formatIsoToDisplay(startDate), () => setShowDate(true))}
         {showDate && (
           <DateTimePicker
-            value={date}
+            value={isoToPickerDate(startDate)}
             mode="date"
-            minimumDate={new Date()}
-            onChange={(e, d) => { setShowDate(false); if (d) setDate(d); }}
+            minimumDate={isoToPickerDate(todayIso)}
+            onChange={(_e, d) => {
+              setShowDate(false);
+              if (!d) return;
+              const iso = pickerDateToIso(d);
+              setStartDate(iso);
+              if (iso > endDate) setEndDate(iso);
+            }}
           />
         )}
 
+        {renderPickerRow(CalendarDays, t('s2CalTo'), formatIsoToDisplay(endDate), () => setShowEndDate(true))}
+        {showEndDate && (
+          <DateTimePicker
+            value={isoToPickerDate(endDate)}
+            mode="date"
+            minimumDate={isoToPickerDate(startDate)}
+            onChange={(_e, d) => {
+              setShowEndDate(false);
+              if (d) setEndDate(pickerDateToIso(d));
+            }}
+          />
+        )}
+
+        <View style={styles.allDayRow}>
+          <Text style={[theme.typography.subheading, styles.allDayLabel, { color: colors.textPrimary }]}>
+            {t('s2CalAllDay')}
+          </Text>
+          <Switch
+            value={allDay}
+            onValueChange={setAllDay}
+            trackColor={{ false: colors.borderStrong, true: colors.success }}
+            thumbColor={colors.textOnHero}
+            accessibilityLabel={t('s2CalAllDay')}
+            testID="calendar-all-day"
+          />
+        </View>
+
+        {allDay ? null : <>
         {renderPickerRow(CalendarClock, t('slotStartTime'), formatTime(start), () => setShowStart(true))}
         {showStart && (
           <DateTimePicker
@@ -353,6 +460,23 @@ export const AvailabilityManager = ({ navigation }: any) => {
             onChange={(e, d) => { setShowEnd(false); if (d) setEnd(d); }}
           />
         )}
+        </>}
+
+        {startDate < endDate ? (
+          <Text style={[theme.typography.small, theme.tabularNums, styles.sheetNote, { color: colors.textSecondary }]}>
+            {t('s2CalDays', { count: getTripDurationDays(startDate, endDate) })}
+          </Text>
+        ) : null}
+        {overlapsTrip ? (
+          <Text style={[theme.typography.small, styles.sheetNote, { color: colors.warningSoftText }]}>
+            {t('s2CalTripNote')}
+          </Text>
+        ) : null}
+        {slotError ? (
+          <Text style={[theme.typography.small, styles.sheetNote, { color: colors.danger }]} testID="calendar-slot-error">
+            {slotError}
+          </Text>
+        ) : null}
 
         <View style={styles.modalActions}>
           <PrimaryButton
@@ -364,8 +488,10 @@ export const AvailabilityManager = ({ navigation }: any) => {
           <PrimaryButton
             title={t('saveBlock')}
             onPress={handleAdd}
-            disabled={saving}
+            disabled={saving || Boolean(slotError)}
+            loading={saving}
             style={styles.modalBtn}
+            testID="calendar-save"
           />
         </View>
       </BottomSheetModal>
@@ -378,21 +504,20 @@ const styles = StyleSheet.create({
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   loadingText: { marginTop: theme.spacing.sm },
   list: { paddingHorizontal: theme.spacing.md },
-  statusCard: { marginBottom: theme.spacing.md },
-  statusRow: { flexDirection: 'row', alignItems: 'center' },
-  statusTextWrap: { flex: 1, marginLeft: theme.spacing.sm },
+  statusRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: theme.spacing.sm, marginTop: theme.spacing.md },
   statusPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    alignSelf: 'flex-start',
-    marginTop: theme.spacing.md,
     paddingHorizontal: theme.spacing.sm,
     paddingVertical: theme.spacing.xs,
     borderRadius: theme.radii.pill,
   },
   statusDot: { width: 8, height: 8, borderRadius: 4, marginRight: theme.spacing.xs },
-  statusDesc: { marginTop: theme.spacing.sm, marginBottom: theme.spacing.md },
-  pillRow: { flexDirection: 'row', gap: theme.spacing.sm, marginBottom: theme.spacing.md },
+  addBtn: { marginBottom: theme.spacing.md },
+  allDayRow: { flexDirection: 'row', alignItems: 'center', minHeight: theme.minTouch, marginBottom: theme.spacing.sm },
+  allDayLabel: { flex: 1 },
+  sheetNote: { marginBottom: theme.spacing.sm },
+  pillRow: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm, marginBottom: theme.spacing.md },
   pill: {
     minHeight: 36,
     paddingHorizontal: theme.spacing.md,
@@ -416,9 +541,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   viewTrip: { flexDirection: 'row', alignItems: 'center' },
-  emptyCard: { alignItems: 'center', marginTop: theme.spacing.sm },
-  emptyTitle: { marginTop: theme.spacing.md, marginBottom: theme.spacing.xs },
-  emptyText: { textAlign: 'center' },
   pickerBtn: {
     flexDirection: 'row',
     alignItems: 'center',

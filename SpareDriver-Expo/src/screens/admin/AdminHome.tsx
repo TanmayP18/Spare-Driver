@@ -11,6 +11,7 @@ import {
   LucideIcon,
   Navigation,
   Palette,
+  RefreshCw,
   ShieldCheck,
   Users,
 } from 'lucide-react-native';
@@ -31,6 +32,8 @@ import { TravelCompanyService } from '../../services/travelCompanyService';
 import { AdminStats } from '../../types';
 import { appAlert } from '../../utils/appDialog';
 import { formatCurrency } from '../../utils/pricingUtils';
+import { PrimaryButton } from '../../components/PrimaryButton';
+import { ScreenHero } from '../../components/ScreenHero';
 
 /** Undefined while loading, null when it could not be read. A failed count is never shown as zero. */
 type Count = number | null | undefined;
@@ -92,6 +95,8 @@ export const AdminHome = ({ navigation }: any) => {
     { key: 'reports', label: t('openReportsLabel'), icon: Flag, count: fromStats('openReports'), route: 'ReportsList' },
   ];
   const allClear = queue.every(({ count }) => count === 0);
+  const anyFailed = queue.some(({ count }) => count === null);
+  const waitingTotal = queue.reduce((sum, { count }) => sum + (count ?? 0), 0);
   const go = (route: string) => () => navigation.navigate(route);
 
   return (
@@ -102,7 +107,21 @@ export const AdminHome = ({ navigation }: any) => {
         <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} colors={[colors.primary]} />
       }
     >
-      <SectionHeader title={t('ahNeedsReview')} subtitle={allClear ? t('ahAllClear') : undefined} />
+      <ScreenHero
+        icon={ShieldCheck}
+        title={t('s2AdminHeroTitle')}
+        subtitle={
+          anyFailed
+            ? t('s2AdminHeroUnknown')
+            : allClear
+              ? t('ahAllClear')
+              : waitingTotal > 0
+                ? t('s2AdminHeroWaiting', { count: waitingTotal })
+                : undefined
+        }
+        testID="admin-hero"
+      />
+      <SectionHeader title={t('ahNeedsReview')} />
       {queue.map(({ key, label, icon, count, route }) => {
         const waiting = typeof count === 'number' && count > 0;
         const shown = count === undefined ? '…' : count === null ? t('ahCountFailed') : String(count);
@@ -136,6 +155,20 @@ export const AdminHome = ({ navigation }: any) => {
           </AppCard>
         );
       })}
+
+      {anyFailed ? (
+        <PrimaryButton
+          title={t('uxRetry')}
+          icon={RefreshCw}
+          variant="outline"
+          fullWidth
+          loading={refreshing}
+          disabled={refreshing}
+          onPress={onRefresh}
+          style={styles.retry}
+          testID="admin-counts-retry"
+        />
+      ) : null}
 
       <SectionHeader title={t('ahManage')} style={styles.section} />
       <ProfileActionList
@@ -201,6 +234,7 @@ export const AdminHome = ({ navigation }: any) => {
 const styles = StyleSheet.create({
   content: { padding: theme.spacing.md, paddingBottom: theme.spacing.xl },
   section: { marginTop: theme.spacing.lg, marginBottom: theme.spacing.sm },
+  retry: { marginTop: theme.spacing.md },
   queueCard: { marginTop: theme.spacing.sm },
   row: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm + 4 },
   queueLabel: { ...theme.typography.subheading, flex: 1 },

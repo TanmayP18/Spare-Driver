@@ -24,6 +24,8 @@ import {
 } from '../../utils/customerTrustUtils';
 import { FleetVehicle, MAX_NICKNAME_LENGTH, formatFleetCar, validateFleetVehicle } from '../../utils/travelCompanyUtils';
 import { createSubmitLock } from '../../utils/submitGuard';
+import { EmptyState, LoadFailedState } from '../../components/EmptyState';
+import { ScreenHero } from '../../components/ScreenHero';
 
 const EMPTY: FleetVehicle = {
   id: '',
@@ -47,13 +49,14 @@ export const FleetGarageScreen = ({ navigation }: any) => {
   const [saving, setSaving] = useState(false);
   const saveLock = useRef(createSubmitLock()).current;
 
+  // Without the saved list a duplicate plate cannot be caught, so nothing is editable until it loads.
   const load = useCallback(async () => {
+    setLoadFailed(false);
     try {
       setCars(await TravelCompanyService.listFleetVehicles(uid));
       setLoadFailed(false);
     } catch (e) {
       console.warn('Fleet garage not loaded:', e);
-      setCars((prev) => prev ?? []);
       setLoadFailed(true);
     }
   }, [uid]);
@@ -132,7 +135,11 @@ export const FleetGarageScreen = ({ navigation }: any) => {
   if (!cars) {
     return (
       <View style={[styles.center, { backgroundColor: colors.background }]}>
-        <ActivityIndicator size="large" color={colors.primary} />
+        {loadFailed ? (
+          <LoadFailedState onRetry={load} />
+        ) : (
+          <ActivityIndicator size="large" color={colors.primary} />
+        )}
       </View>
     );
   }
@@ -147,24 +154,35 @@ export const FleetGarageScreen = ({ navigation }: any) => {
         contentContainerStyle={styles.list}
         ListHeaderComponent={
           <View style={styles.header}>
-            <Text style={[styles.sub, { color: colors.textSecondary }]}>{t('fgSub', { count: cars.length })}</Text>
-            <PrimaryButton
-              title={t('fgAddBtn')}
-              icon={Plus}
-              fullWidth
-              disabled={saving}
-              onPress={() => openEditor()}
-              testID="fleet-add-car"
+            <ScreenHero
+              icon={Car}
+              title={t('s2GarageHeroTitle')}
+              subtitle={t('fgSub', { count: cars.length })}
+              style={styles.hero}
+              testID="garage-hero"
             />
+            {cars.length > 0 ? (
+              <PrimaryButton
+                title={t('fgAddBtn')}
+                icon={Plus}
+                fullWidth
+                disabled={saving}
+                onPress={() => openEditor()}
+                testID="fleet-add-car"
+              />
+            ) : null}
           </View>
         }
         ListEmptyComponent={
-          <View style={styles.empty}>
-            <IconBadge icon={Car} tone="neutral" size="lg" />
-            <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-              {t(loadFailed ? 'fgLoadFailed' : 'fgEmpty')}
-            </Text>
-          </View>
+          <EmptyState
+            icon={Car}
+            title={t('s2GarageEmptyTitle')}
+            body={t('s2GarageEmptyBody')}
+            actionLabel={t('fgAddBtn')}
+            actionIcon={Plus}
+            onAction={() => openEditor()}
+            testID="garage-empty"
+          />
         }
         renderItem={({ item: car }) => (
           <AppCard variant="elevated" padding="md" style={styles.card}>
@@ -284,7 +302,6 @@ const styles = StyleSheet.create({
   plate: { ...theme.typography.bodyMd, marginTop: theme.spacing.xxs },
   car: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md },
   actions: { flexDirection: 'row', gap: theme.spacing.sm, marginTop: theme.spacing.sm },
-  empty: { alignItems: 'center', gap: theme.spacing.md, paddingVertical: theme.spacing.xxl },
-  emptyText: { ...theme.typography.bodyMd, textAlign: 'center' },
+  hero: { marginBottom: 0 },
   error: { ...theme.typography.small, marginBottom: theme.spacing.sm },
 });

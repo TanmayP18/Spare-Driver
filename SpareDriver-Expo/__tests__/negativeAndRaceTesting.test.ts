@@ -337,7 +337,8 @@ describe('double tap', () => {
   it.each([
     ['src/screens/driver/RequestDetails.tsx', 'setActionLoading', 1],
     ['src/screens/customer/BookingDetails.tsx', 'setActionLoading', 11],
-    ['src/screens/driver/DriverBookingDetails.tsx', 'setActionLoading', 7],
+    // One fewer than before: the unreachable completion sheet was removed.
+    ['src/screens/driver/DriverBookingDetails.tsx', 'setActionLoading', 6],
     ['src/screens/driver/DriverBookingDetails.tsx', 'setRatingSubmitting', 1],
     ['src/components/BookingChatModal.tsx', 'setActionLoading', 2],
     ['src/components/CarHandoverModal.tsx', 'set(?:Saving|Capturing)', 3],
@@ -347,6 +348,14 @@ describe('double tap', () => {
     ['src/screens/travel/TravelCompanyProfile.tsx', 'setSaving', 1],
     ['src/screens/driver/AvailabilityManager.tsx', 'setSaving', 1],
     ['src/components/fleet/FleetBroadcastModal.tsx', 'setSaving', 1],
+    ['src/screens/driver/EditDriverProfile.tsx', 'set(?:Saving|UploadingPhoto)', 2],
+    ['src/components/OutstationFastTrackCard.tsx', 'setSaving', 1],
+    ['src/screens/admin/VerificationDetails.tsx', 'set(?:ActionLoading|SkillBusy)', 2],
+    ['src/screens/admin/CustomerVerifications.tsx', 'setBusy', 1],
+    ['src/screens/admin/TravelCompanyVerificationsScreen.tsx', 'setBusy', 1],
+    ['src/screens/admin/UserDetails.tsx', 'setSaving', 1],
+    ['src/screens/admin/ReportDetails.tsx', 'setActionLoading', 2],
+    ['src/screens/admin/AdminRateCard.tsx', 'setSaving', 1],
     ['src/screens/auth/RegisterFormScreen.tsx', 'set(?:Loading|OtpSending)', 2],
   ])('%s locks every %s handler', (file, setter, handlers) => {
     const source = readFileSync(join(__dirname, '..', file), 'utf8').replace(/\r\n/g, '\n');

@@ -1,15 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { AppText as Text } from '../../components/AppText';
-import { Car, CheckCircle2, Clock, History, Radio, Send, UserCheck, XCircle } from 'lucide-react-native';
-import { AppCard } from '../../components/AppCard';
+import { Building2, Car, CheckCircle2, Clock, History, Radio, Send, UserCheck, XCircle } from 'lucide-react-native';
 import { Avatar } from '../../components/Avatar';
 import { CollapsibleCard } from '../../components/CollapsibleCard';
-import { GradientSurface } from '../../components/GradientSurface';
 import { FleetPartnerBadge } from '../../components/fleet/FleetPartnerBadge';
-import { IconBadge } from '../../components/IconBadge';
 import { PrimaryButton } from '../../components/PrimaryButton';
-import { LoadState } from '../../components/SettingsPage';
+import { EmptyState, LoadFailedState } from '../../components/EmptyState';
+import { ScreenHero } from '../../components/ScreenHero';
 import { SectionHeader } from '../../components/SectionHeader';
 import { StatusBadge } from '../../components/StatusBadge';
 import { BroadcastSummary } from '../../components/fleet/BroadcastSummary';
@@ -22,13 +20,14 @@ import { useTravelCompany } from '../../hooks/useTravelCompany';
 import { BookingService } from '../../services/bookingService';
 import { DriverService } from '../../services/driverService';
 import { TravelCompanyService } from '../../services/travelCompanyService';
-import { makeShadow, theme } from '../../theme';
+import { theme } from '../../theme';
 import type { Booking, DriverSummary } from '../../types';
 import { appAlert } from '../../utils/appDialog';
 import { isActiveBooking, isPastBooking } from '../../utils/bookingLifecycleUtils';
 import { getRatingLabel } from '../../utils/driverReviewRatings';
 import { normalizeBookingDateToIso } from '../../utils/tripDateGateUtils';
 import { FleetBroadcast, TravelCompanyStatus, evaluateTravelVolumeWaiver, formatFleetCar } from '../../utils/travelCompanyUtils';
+import { formatIsoToDisplay } from '../../utils/scheduleUtils';
 
 const startIso = (b: Booking) => normalizeBookingDateToIso(b.startDate) ?? normalizeBookingDateToIso(b.date) ?? '';
 
@@ -46,7 +45,11 @@ export const FleetDispatchDashboard = ({ navigation }: any) => {
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [broadcasts, setBroadcasts] = useState<FleetBroadcast[]>([]);
   const [drivers, setDrivers] = useState<Record<string, DriverSummary>>({});
+  const [driverAttempt, setDriverAttempt] = useState(0);
+  const [failedDriverIds, setFailedDriverIds] = useState<string[]>([]);
   const [reviewStatus, setReviewStatus] = useState<TravelCompanyStatus | null>(null);
+  const [statusFailed, setStatusFailed] = useState(false);
+  const [statusAttempt, setStatusAttempt] = useState(0);
   const [broadcastOpen, setBroadcastOpen] = useState(false);
 
   useEffect(() => {
@@ -62,13 +65,15 @@ export const FleetDispatchDashboard = ({ navigation }: any) => {
 
   useEffect(() => {
     if (!uid || verified) return undefined;
-    const loadStatus = () =>
+    const loadStatus = () => {
+      setStatusFailed(false);
       TravelCompanyService.getTravelCompanyVerification(uid)
         .then((record) => setReviewStatus(record?.status ?? 'pending'))
-        .catch(() => {});
+        .catch(() => setStatusFailed(true));
+    };
     loadStatus();
     return navigation.addListener('focus', loadStatus);
-  }, [uid, verified, navigation]);
+  }, [uid, verified, navigation, statusAttempt]);
 
   const activeCars = useMemo(
     () =>
@@ -102,6 +107,8 @@ export const FleetDispatchDashboard = ({ navigation }: any) => {
     Promise.all(neededKey.split('|').map((id) => DriverService.getDriverById(id).catch(() => undefined))).then((found) => {
       if (!current) return;
       const loaded = found.filter((d): d is DriverSummary => !!d);
+      const loadedIds = new Set(loaded.map((d) => d.id));
+      setFailedDriverIds(neededKey.split('|').filter((id) => !loadedIds.has(id)));
       if (loaded.length > 0) {
         setDrivers((prev) => ({ ...prev, ...Object.fromEntries(loaded.map((d) => [d.id, d])) }));
       }
@@ -109,13 +116,13 @@ export const FleetDispatchDashboard = ({ navigation }: any) => {
     return () => {
       current = false;
     };
-  }, [neededKey]);
+  }, [neededKey, driverAttempt]);
 
   if (!company || !bookings) {
     return (
       <View style={[styles.center, { backgroundColor: colors.background }]}>
         {bookingsFailed ? (
-          <LoadState failed onRetry={() => setLoadAttempt((n) => n + 1)} />
+          <LoadFailedState onRetry={() => setLoadAttempt((n) => n + 1)} />
         ) : (
           <ActivityIndicator size="large" color={colors.primary} />
         )}
@@ -157,16 +164,17 @@ export const FleetDispatchDashboard = ({ navigation }: any) => {
     );
 
   const rejected = reviewStatus === 'rejected';
+  // Without the record we cannot say "pending": the document may have been rejected.
+  const statusUnknown = statusFailed && !reviewStatus;
   const bannerFg = rejected ? colors.dangerSoftText : colors.warningSoftText;
   const BannerIcon = rejected ? XCircle : Clock;
 
   return (
     <View style={[styles.flex, { backgroundColor: colors.background }]}>
       <ScrollView contentContainerStyle={styles.content}>
-        <GradientSurface preset="hero" style={[styles.hero, makeShadow(2, colors.shadow)]}>
-          <Text style={[styles.company, { color: colors.textOnHero }]}>{company.companyName}</Text>
-          {verified ? <FleetPartnerBadge booking={{ isTravelCompanyBooking: true }} /> : null}
-        </GradientSurface>
+        <ScreenHero icon={Building2} title={company.companyName} subtitle={t('s2DispatchHeroSub')} testID="dispatch-hero">
+          {verified ? <FleetPartnerBadge booking={{ isTravelCompanyBooking: true }} style={styles.heroBadge} /> : null}
+        </ScreenHero>
 
         {verified ? null : (
           <View
@@ -176,9 +184,21 @@ export const FleetDispatchDashboard = ({ navigation }: any) => {
             <BannerIcon size={20} color={bannerFg} />
             <View style={styles.flex}>
               <Text style={[styles.bannerTitle, { color: bannerFg }]}>
-                {t(rejected ? 'tcRejectedTitle' : 'tcPendingTitle')}
+                {t(statusUnknown ? 's2StatusUnknownTitle' : rejected ? 'tcRejectedTitle' : 'tcPendingTitle')}
               </Text>
-              <Text style={[styles.small, { color: bannerFg }]}>{t(rejected ? 'tcRejectedBody' : 'tcPendingBody')}</Text>
+              <Text style={[styles.small, { color: bannerFg }]}>
+                {t(statusUnknown ? 's2StatusUnknownBody' : rejected ? 'tcRejectedBody' : 'tcPendingBody')}
+              </Text>
+              {statusUnknown ? (
+                <PrimaryButton
+                  title={t('uxRetry')}
+                  size="sm"
+                  variant="outline"
+                  onPress={() => setStatusAttempt((n) => n + 1)}
+                  style={styles.bannerBtn}
+                  testID="company-status-retry"
+                />
+              ) : null}
               {rejected ? (
                 <PrimaryButton
                   title={t('tcResubmitBtn')}
@@ -215,10 +235,15 @@ export const FleetDispatchDashboard = ({ navigation }: any) => {
 
         <SectionHeader title={t('fdLiveTitle', { count: activeCars.length })} style={styles.section} />
         {activeCars.length === 0 ? (
-          <AppCard variant="outlined" padding="lg" style={styles.empty}>
-            <IconBadge icon={Car} tone="neutral" size="lg" />
-            <Text style={[styles.emptyText, { color: colors.textSecondary }]}>{t('fdEmpty')}</Text>
-          </AppCard>
+          <EmptyState
+            icon={Car}
+            title={t('s2DispatchEmptyTitle')}
+            body={t(verified ? 's2DispatchEmptyBody' : 's2DispatchEmptyLocked')}
+            actionLabel={t(verified ? 'fdDispatchBtn' : 'fgAddBtn')}
+            actionIcon={verified ? Send : Car}
+            onAction={() => navigation.navigate(verified ? 'TripRequirements' : 'FleetGarage')}
+            testID="dispatch-empty"
+          />
         ) : (
           activeCars.map((b) => (
             <FleetCarCard
@@ -249,7 +274,21 @@ export const FleetDispatchDashboard = ({ navigation }: any) => {
                 </Text>
                 {b.interestedDriverIds.map((id) => {
                   const driver = drivers[id];
-                  if (!driver) return null;
+                  if (!driver) {
+                    return failedDriverIds.includes(id) ? (
+                      <Pressable
+                        key={id}
+                        onPress={() => setDriverAttempt((n) => n + 1)}
+                        accessibilityRole="button"
+                        style={[styles.driver, { backgroundColor: colors.surfaceSunken }]}
+                        testID={`interested-retry-${id}`}
+                      >
+                        <Text style={[styles.small, { color: colors.textSecondary }]}>{t('s2DriverNotLoaded')}</Text>
+                      </Pressable>
+                    ) : (
+                      <ActivityIndicator key={id} color={colors.primary} style={styles.driverLoading} />
+                    );
+                  }
                   return (
                     <View key={id} style={[styles.driver, { backgroundColor: colors.surfaceSunken }]}>
                       <View style={styles.driverRow}>
@@ -305,7 +344,7 @@ export const FleetDispatchDashboard = ({ navigation }: any) => {
                   <Text style={[styles.driverName, { color: colors.textPrimary }]}>
                     {formatFleetCar({ carModel: b.carModel, registrationNumber: b.carRegistrationNumber }) || '-'}
                   </Text>
-                  <Text style={[styles.small, { color: colors.textSecondary }]}>{b.date}</Text>
+                  <Text style={[styles.small, { color: colors.textSecondary }]}>{formatIsoToDisplay(b.date)}</Text>
                 </View>
                 <StatusBadge status={b.status} booking={b} size="sm" />
               </Pressable>
@@ -322,8 +361,8 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   content: { padding: theme.spacing.md, paddingBottom: theme.spacing.xl },
-  hero: { padding: theme.spacing.md, marginBottom: theme.spacing.md },
-  company: { ...theme.typography.heading },
+  heroBadge: { marginTop: theme.spacing.md },
+  driverLoading: { marginTop: theme.spacing.sm },
   banner: {
     flexDirection: 'row',
     gap: theme.spacing.sm,
@@ -346,8 +385,6 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   section: { marginTop: theme.spacing.lg },
-  empty: { alignItems: 'center', gap: theme.spacing.md },
-  emptyText: { ...theme.typography.bodyMd, textAlign: 'center' },
   interested: { ...theme.typography.label, marginTop: theme.spacing.md },
   driver: { gap: theme.spacing.sm, padding: theme.spacing.sm, borderRadius: theme.radii.md, marginTop: theme.spacing.sm },
   driverRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm },

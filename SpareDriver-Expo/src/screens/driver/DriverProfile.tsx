@@ -48,19 +48,16 @@ import { MAX_TRUSTED_CONTACTS, loadTrustedContacts } from '../../utils/safetySha
 import { isDriverVerifiedForPayouts, isValidIndianUpiId } from '../../utils/upiUtils';
 import { driverVerificationLabelKey } from '../../utils/verificationRules';
 
+type DriverLiveMetrics = Awaited<ReturnType<typeof BookingService.getDriverLiveMetrics>>;
+
 /** Profile hub: who I am, then one row per setting with its current value. */
 export const DriverProfile = ({ navigation }: any) => {
   const [profile, setProfile] = useState<DriverSummary | null>(null);
   const [failed, setFailed] = useState(false);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [outstationCleared, setOutstationCleared] = useState(false);
-  const [metrics, setMetrics] = useState({
-    completedTrips: 0,
-    activeTrips: 0,
-    completionRate: 100,
-    cancelledByDriver: 0,
-    recentCompletedLast30Days: 0,
-  });
+  /** Null until read, so an offline visit shows a dash instead of zero trips. */
+  const [metrics, setMetrics] = useState<DriverLiveMetrics | null>(null);
   const [contactCount, setContactCount] = useState<number>();
   const [contactsOpen, setContactsOpen] = useState(false);
   const [termsOpen, setTermsOpen] = useState(false);
@@ -80,7 +77,7 @@ export const DriverProfile = ({ navigation }: any) => {
       try {
         const [driver, liveMetrics] = await Promise.all([
           DriverService.getDriverById(uid),
-          BookingService.getDriverLiveMetrics(uid),
+          BookingService.getDriverLiveMetrics(uid, { throwOnError: true }).catch(() => null),
         ]);
         if (liveMetrics) setMetrics(liveMetrics);
         if (!driver) {
@@ -132,7 +129,7 @@ export const DriverProfile = ({ navigation }: any) => {
   const verifiedFg = isVerified ? colors.successSoftText : colors.warningSoftText;
   const area = profile.baseLocation?.area || profile.serviceArea;
   const hasGps = Boolean(profile.baseLocation?.lat && profile.baseLocation?.lng);
-  const reputation = computeReputation(buildReputationInput(profile, metrics));
+  const reputation = metrics ? computeReputation(buildReputationInput(profile, metrics)) : null;
   const rates = inspectDriverRateCard(profile, getAdminMinRates(rateCard)).effective;
   const activeSkills = getVisibleDriverBadgeIds(profile.skillProfile).length;
   const ratingLabel = getRatingLabel(profile, t('ratingNewLabel'));
@@ -155,8 +152,8 @@ export const DriverProfile = ({ navigation }: any) => {
               : []
           }
           stats={[
-            { value: String(metrics.completedTrips), label: t('tripsCompleted') },
-            { value: String(metrics.activeTrips), label: t('activeTrips') },
+            { value: metrics ? String(metrics.completedTrips) : '–', label: t('tripsCompleted') },
+            { value: metrics ? String(metrics.activeTrips) : '–', label: t('activeTrips') },
             { value: `${profile.experienceYears} ${t('yearsShort')}`, label: t('yearsOfExp') },
           ]}
           onEdit={goEdit}
@@ -173,7 +170,7 @@ export const DriverProfile = ({ navigation }: any) => {
             </Text>
           </View>
           {outstationCleared ? <OutstationClearedBadge /> : null}
-          <TierPill tier={reputation.tier} />
+          {reputation ? <TierPill tier={reputation.tier} /> : null}
         </ProfileIdentityHeader>
 
         <SectionHeader title={t('dpWork')} style={styles.section} />
@@ -233,7 +230,7 @@ export const DriverProfile = ({ navigation }: any) => {
               tone: 'warning',
               label: t('titleReputationXP'),
               onPress: go('ReputationXP'),
-              badge: t('d6b_scoreOutOf', { score: reputation.score }),
+              badge: reputation ? t('d6b_scoreOutOf', { score: reputation.score }) : undefined,
               testID: 'driver-row-reputation',
             },
           ]}

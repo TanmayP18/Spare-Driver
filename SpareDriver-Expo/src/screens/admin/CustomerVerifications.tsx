@@ -1,12 +1,11 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Image, RefreshControl, StyleSheet, View } from 'react-native';
 import { AppText as Text } from '../../components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { CheckCircle2, FileCheck2, Info, XCircle } from 'lucide-react-native';
+import { Car, CheckCircle2, FileCheck2, Info, XCircle } from 'lucide-react-native';
 import { AppCard } from '../../components/AppCard';
 import { BottomSheetModal } from '../../components/BottomSheetModal';
 import { FormInput } from '../../components/FormInput';
-import { IconBadge } from '../../components/IconBadge';
 import { SheetScrollView } from '../../components/KeyboardAwareScrollView';
 import { OptionChips } from '../../components/OptionChips';
 import { PrimaryButton } from '../../components/PrimaryButton';
@@ -17,7 +16,10 @@ import { CustomerVerificationService, MIN_REJECTION_REASON_LENGTH } from '../../
 import { theme } from '../../theme';
 import { appAlert } from '../../utils/appDialog';
 import { CustomerVerificationDoc } from '../../utils/customerTrustUtils';
-import { formatIsoToDisplay } from '../../utils/scheduleUtils';
+import { formatIstDate } from '../../utils/istFormat';
+import { EmptyState, LoadFailedState } from '../../components/EmptyState';
+import { ScreenHero } from '../../components/ScreenHero';
+import { createSubmitLock } from '../../utils/submitGuard';
 
 type QueueItem = CustomerVerificationDoc & { name: string };
 
@@ -32,11 +34,13 @@ export const CustomerVerifications = ({ navigation }: any) => {
   const [loadFailed, setLoadFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [busy, setBusy] = useState(false);
+  const decideLock = useRef(createSubmitLock()).current;
   const [rejecting, setRejecting] = useState<QueueItem | null>(null);
   const [reason, setReason] = useState('');
   const [reasonError, setReasonError] = useState(false);
 
   const load = useCallback(async () => {
+    setLoadFailed(false);
     try {
       const pending = await CustomerVerificationService.getPending();
       setItems(
@@ -47,10 +51,8 @@ export const CustomerVerifications = ({ navigation }: any) => {
           })),
         ),
       );
-      setLoadFailed(false);
     } catch (e) {
       console.warn('Customer verifications not loaded:', e);
-      setItems((prev) => prev ?? []);
       setLoadFailed(true);
     }
   }, []);
@@ -67,7 +69,7 @@ export const CustomerVerifications = ({ navigation }: any) => {
   };
 
   const decide = async (item: QueueItem, approved: boolean, rejectionReason?: string) => {
-    if (busy) return;
+    if (!decideLock.acquire()) return;
     setBusy(true);
     try {
       await CustomerVerificationService.review(item.uid, approved, rejectionReason);
@@ -76,6 +78,7 @@ export const CustomerVerifications = ({ navigation }: any) => {
     } catch {
       appAlert(t('error'), t('covActionFailed'), undefined, { variant: 'danger' });
     } finally {
+      decideLock.release();
       setBusy(false);
     }
   };
@@ -108,7 +111,7 @@ export const CustomerVerifications = ({ navigation }: any) => {
   if (!items) {
     return (
       <View style={[styles.center, { backgroundColor: colors.background }]}>
-        <ActivityIndicator size="large" color={colors.primary} />
+        {loadFailed ? <LoadFailedState onRetry={load} /> : <ActivityIndicator size="large" color={colors.primary} />}
       </View>
     );
   }
@@ -120,7 +123,7 @@ export const CustomerVerifications = ({ navigation }: any) => {
         {[
           t(`ctDoc_${item.docType}`),
           item.vehicleNumber,
-          item.submittedAt ? t('covSubmitted', { date: formatIsoToDisplay(item.submittedAt.slice(0, 10)) }) : '',
+          item.submittedAt ? t('covSubmitted', { date: formatIstDate(item.submittedAt) }) : '',
         ]
           .filter(Boolean)
           .join(' · ')}
@@ -160,18 +163,16 @@ export const CustomerVerifications = ({ navigation }: any) => {
         contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + theme.spacing.xl }]}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
         ListHeaderComponent={
-          <View style={[styles.notice, { backgroundColor: colors.infoSoft }]}>
-            <Info size={16} color={colors.infoSoftText} />
-            <Text style={[styles.noticeText, { color: colors.infoSoftText }]}>{t('covPolicy')}</Text>
+          <View>
+            <ScreenHero icon={Car} title={t('covTitle')} subtitle={t('s2OwnersSub')} testID="owners-hero" />
+            <View style={[styles.notice, { backgroundColor: colors.infoSoft }]}>
+              <Info size={16} color={colors.infoSoftText} />
+              <Text style={[styles.noticeText, { color: colors.infoSoftText }]}>{t('covPolicy')}</Text>
+            </View>
           </View>
         }
         ListEmptyComponent={
-          <View style={styles.empty}>
-            <IconBadge icon={FileCheck2} tone="neutral" size="lg" />
-            <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-              {t(loadFailed ? 'covLoadFailed' : 'covEmpty')}
-            </Text>
-          </View>
+          <EmptyState icon={FileCheck2} tone="success" title={t('s2CaughtUp')} body={t('s2CaughtUpBody')} testID="owners-empty" />
         }
       />
 
@@ -232,6 +233,4 @@ const styles = StyleSheet.create({
   photo: { width: '100%', height: 260, borderRadius: theme.radii.md, marginTop: theme.spacing.md },
   actions: { flexDirection: 'row', gap: theme.spacing.sm, marginTop: theme.spacing.md },
   actionBtn: { flex: 1 },
-  empty: { alignItems: 'center', gap: theme.spacing.md, paddingVertical: theme.spacing.xxl },
-  emptyText: { ...theme.typography.bodyMd, textAlign: 'center' },
 });

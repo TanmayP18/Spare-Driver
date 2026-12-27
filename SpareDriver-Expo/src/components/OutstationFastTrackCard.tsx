@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, Switch, View } from 'react-native';
 import { AppText as Text } from './AppText';
 import { Compass } from 'lucide-react-native';
@@ -13,6 +13,8 @@ import { AppCard } from './AppCard';
 import { IconBadge } from './IconBadge';
 import { OutstationClearedBadge } from './OutstationClearedBadge';
 import { outstationProgressText } from '../utils/outstationProgressText';
+import { createSubmitLock } from '../utils/submitGuard';
+import { PrimaryButton } from './PrimaryButton';
 
 /** Admin card: a driver's Outstation progress and the veteran override switch. */
 export const OutstationFastTrackCard: React.FC<{ driverId: string }> = ({ driverId }) => {
@@ -22,20 +24,29 @@ export const OutstationFastTrackCard: React.FC<{ driverId: string }> = ({ driver
   const [approved, setApproved] = useState(false);
   const [eligibility, setEligibility] = useState<OutstationEligibility | null>(null);
   const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const saveLock = useRef(createSubmitLock()).current;
 
   const load = useCallback(async () => {
-    const driver = await DriverService.getDriverById(driverId);
-    if (!driver) return;
-    setName(driver.name);
-    setApproved(driver.outstationFastTrackApproved === true);
-    setEligibility(await OutstationGateService.getFromBookings(driver));
+    setFailed(false);
+    try {
+      const driver = await DriverService.getDriverById(driverId);
+      if (!driver) throw new Error('driver not readable');
+      setName(driver.name);
+      setApproved(driver.outstationFastTrackApproved === true);
+      setEligibility(await OutstationGateService.getFromBookings(driver));
+    } catch (e) {
+      console.warn('Outstation status not loaded:', e);
+      setFailed(true);
+    }
   }, [driverId]);
 
   useEffect(() => {
-    load().catch((e) => console.warn('Outstation status not loaded:', e));
+    load();
   }, [load]);
 
   const save = async (next: boolean) => {
+    if (!saveLock.acquire()) return;
     setSaving(true);
     try {
       await OutstationGateService.setFastTrack(driverId, next);
@@ -44,6 +55,7 @@ export const OutstationFastTrackCard: React.FC<{ driverId: string }> = ({ driver
     } catch {
       appAlert(t('error'), t('ogAdminSaveFailed'), undefined, { variant: 'danger' });
     } finally {
+      saveLock.release();
       setSaving(false);
     }
   };
@@ -75,6 +87,12 @@ export const OutstationFastTrackCard: React.FC<{ driverId: string }> = ({ driver
         />
       </View>
       <Text style={[styles.body, { color: colors.textSecondary }]}>{t('ogAdminBody')}</Text>
+      {failed ? (
+        <View style={styles.status}>
+          <Text style={[styles.progress, { color: colors.warningSoftText }]}>{t('s2FastTrackFailed')}</Text>
+          <PrimaryButton title={t('uxRetry')} variant="outline" size="sm" onPress={load} testID="outstation-fast-track-retry" />
+        </View>
+      ) : null}
       {eligibility ? (
         <View style={styles.status}>
           {eligibility.unlocked ? (

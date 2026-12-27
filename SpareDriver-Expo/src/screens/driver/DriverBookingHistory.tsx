@@ -1,13 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import { View, FlatList, StyleSheet, TouchableOpacity, ActivityIndicator, RefreshControl } from 'react-native';
+import { View, FlatList, StyleSheet, ActivityIndicator, RefreshControl } from 'react-native';
 import { AppText as Text } from '../../components/AppText';
-import { Calendar, MapPin } from 'lucide-react-native';
+import { Calendar, History, MapPin } from 'lucide-react-native';
 import { theme } from '../../theme';
 import { BookingService } from '../../services/bookingService';
 import { Booking } from '../../types';
 import { formatCurrency } from '../../utils/pricingUtils';
-import { sortBookingsAscending, sortBookingsDescending } from '../../utils/scheduleUtils';
-import { BaseCard } from '../../components/BaseCard';
+import { formatIsoToDisplay, sortBookingsAscending, sortBookingsDescending } from '../../utils/scheduleUtils';
+import { AppCard } from '../../components/AppCard';
+import { EmptyState, LoadFailedState } from '../../components/EmptyState';
 import { SegmentedTabs } from '../../components/SegmentedTabs';
 import { StatusBadge } from '../../components/StatusBadge';
 import { getAuth } from '@react-native-firebase/auth';
@@ -20,6 +21,7 @@ export const DriverBookingHistory = ({ navigation }: any) => {
   const [history, setHistory] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [activeTab, setActiveTab] = useState<'active' | 'history'>('active');
 
   const { colors } = useAppTheme();
@@ -29,11 +31,13 @@ export const DriverBookingHistory = ({ navigation }: any) => {
     const uid = getAuth().currentUser?.uid;
     try {
       if (uid) {
-        const bookings = await BookingService.getDriverBookings(uid);
+        const bookings = await BookingService.getDriverBookings(uid, { throwOnError: true });
         setHistory(bookings.filter((b) => b.status !== 'requested'));
+        setLoadFailed(false);
       }
     } catch (e) {
       console.warn('Trips not loaded:', e);
+      setLoadFailed(true);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -53,8 +57,9 @@ export const DriverBookingHistory = ({ navigation }: any) => {
               .filter((b) => b.status !== 'requested')
               .map((b) => (b.customerSummary ? b : { ...b, customerSummary: customers.get(b.id) }));
           });
+          setLoadFailed(false);
           setLoading(false);
-        })
+        }, () => setLoadFailed(true))
       : () => {};
     loadData();
     return () => {
@@ -90,7 +95,7 @@ export const DriverBookingHistory = ({ navigation }: any) => {
       {loading && history.length === 0 ? (
         <View style={styles.center}>
           <ActivityIndicator color={colors.primary} size="large" />
-          <Text style={{ marginTop: 8, color: colors.textSecondary }}>{t('loading')}</Text>
+          <Text style={[styles.loadingText, { color: colors.textSecondary }]}>{t('loading')}</Text>
         </View>
       ) : (
         <FlatList
@@ -102,49 +107,62 @@ export const DriverBookingHistory = ({ navigation }: any) => {
           }
           renderItem={({ item }) => {
             const pricing = getEffectiveBookingPricing(item);
-            const price = pricing.isAgreed
+            // A settled trip shows what was really earned, overtime included.
+            const settled = item.status === 'completed' ? item.finalSettlement?.grossTotal : undefined;
+            const price = settled !== undefined
+              ? formatCurrency(settled)
+              : pricing.isAgreed
               ? `${formatCurrency(pricing.effectiveTotal)} (${t('agreedPrice')})`
               : item.currentOffer
               ? `${formatCurrency(item.currentOffer.amount)} (${t('pendingOffer')})`
               : `${t('estimatedPrefix')}${formatCurrency(pricing.effectiveTotal)}`;
 
             return (
-              <TouchableOpacity
+              <AppCard
+                variant="elevated"
+                padding="md"
+                style={styles.card}
                 onPress={() => navigation.navigate('DriverBookingDetails', { bookingId: item.id })}
-                activeOpacity={0.8}
+                testID={`trip-${item.id}`}
               >
-                <BaseCard style={styles.card}>
-                  <View style={styles.row}>
-                    <Text style={[styles.custName, { color: colors.textPrimary }]}>
-                      {item.customerSummary?.name || item.customerName || t('customerLabel')}
-                    </Text>
-                    <Text style={[styles.rate, { color: colors.primary }]}>{price}</Text>
-                  </View>
-                  <View style={{ marginVertical: 6 }}>
-                    <StatusBadge status={item.status} booking={item} />
-                  </View>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
-                    <Calendar size={14} color={colors.textSecondary} />
-                    <Text style={[styles.details, { color: colors.textSecondary, marginBottom: 0, flex: 1 }]}>
-                      {t('dateAtTime', { date: item.date, time: item.startTime })} ({t('durationHoursShort', { hours: item.durationHours })})
-                    </Text>
-                  </View>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
-                    <MapPin size={14} color={colors.textSecondary} />
-                    <Text style={[styles.details, { color: colors.textSecondary, marginBottom: 0, flex: 1 }]}>
-                      {item.pickupLocation}
-                    </Text>
-                  </View>
-                </BaseCard>
-              </TouchableOpacity>
+                <View style={styles.row}>
+                  <Text style={[styles.custName, { color: colors.textPrimary }]}>
+                    {item.customerSummary?.name || item.customerName || t('customerLabel')}
+                  </Text>
+                  <Text style={[styles.rate, { color: colors.primary }]}>{price}</Text>
+                </View>
+                <View style={styles.badgeRow}>
+                  <StatusBadge status={item.status} booking={item} />
+                </View>
+                <View style={styles.metaRow}>
+                  <Calendar size={14} color={colors.textSecondary} />
+                  <Text style={[styles.details, { color: colors.textSecondary }]}>
+                    {t('dateAtTime', { date: formatIsoToDisplay(item.date), time: item.startTime })} (
+                    {t('durationHoursShort', { hours: item.durationHours })})
+                  </Text>
+                </View>
+                <View style={styles.metaRow}>
+                  <MapPin size={14} color={colors.textSecondary} />
+                  <Text style={[styles.details, { color: colors.textSecondary }]}>{item.pickupLocation}</Text>
+                </View>
+              </AppCard>
             );
           }}
           ListEmptyComponent={
-            <View style={styles.empty}>
-              <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-                {activeTab === 'active' ? t('noUpcomingTrips') : t('noHistoryYet')}
-              </Text>
-            </View>
+            loadFailed ? (
+              <LoadFailedState onRetry={onRefresh} />
+            ) : activeTab === 'active' ? (
+              <EmptyState
+                icon={Calendar}
+                title={t('noUpcomingTrips')}
+                body={t('s2TripsEmptyHint')}
+                actionLabel={t('s2SeeRequests')}
+                onAction={() => navigation.navigate('Requests')}
+                testID="trips-empty"
+              />
+            ) : (
+              <EmptyState icon={History} title={t('noHistoryYet')} body={t('s2HistoryEmptyHint')} testID="history-empty" />
+            )
           }
         />
       )}
@@ -157,11 +175,12 @@ const styles = StyleSheet.create({
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   segments: { marginHorizontal: theme.spacing.md, marginTop: theme.spacing.md },
   list: { padding: theme.spacing.md },
-  card: { marginBottom: theme.spacing.md, padding: theme.spacing.md },
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, marginBottom: 4 },
-  custName: { fontWeight: 'bold', fontSize: 16, flex: 1, flexShrink: 1 },
-  rate: { fontWeight: 'bold', fontSize: 14, flexShrink: 0, textAlign: 'right', maxWidth: '52%' },
-  details: { fontSize: 13, marginBottom: 2 },
-  empty: { padding: 40, alignItems: 'center' },
-  emptyText: { fontSize: 14 },
+  card: { marginBottom: theme.spacing.md },
+  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: theme.spacing.sm },
+  custName: { ...theme.typography.subheading, flex: 1 },
+  rate: { ...theme.typography.label, ...theme.tabularNums, flexShrink: 0, textAlign: 'right', maxWidth: '52%' },
+  badgeRow: { marginVertical: theme.spacing.xs },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs, marginTop: theme.spacing.xxs },
+  details: { ...theme.typography.small, flex: 1 },
+  loadingText: { ...theme.typography.bodyMd, marginTop: theme.spacing.sm },
 });

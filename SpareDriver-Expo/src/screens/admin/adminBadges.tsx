@@ -2,12 +2,28 @@ import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import { AppText as Text } from '../../components/AppText';
 import { theme } from '../../theme';
-import { Report, ReportStatus } from '../../types';
+import { Report, ReportStatus, UserRole } from '../../types';
 import { resolveTone, IconBadgeTone } from '../../components/IconBadge';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { ShieldAlert } from 'lucide-react-native';
 import { isSosReportLike } from '../../utils/sosUtils';
+
+const REPORT_CATEGORIES = [
+  'misconduct',
+  'incorrect_info',
+  'unprofessional',
+  'dangerous_behaviour',
+  'harassment',
+  'sos_emergency',
+];
+
+const ROLE_KEYS: Record<UserRole, string> = {
+  customer: 'customerLabel',
+  driver: 'driverLabel',
+  travel_company: 'travelCompanyLabel',
+  admin: 's2RoleAdmin',
+};
 
 export type ReportSeverity = 'high' | 'medium' | 'low';
 
@@ -26,8 +42,13 @@ export const getReportSeverity = (report: Report): ReportSeverity => {
   return 'low';
 };
 
-export const formatReportCategory = (category: string): string =>
-  category.replace(/_/g, ' ').toUpperCase();
+/** Translation key of a report category; anything unknown reads "Other". */
+export const reportCategoryKey = (category: string): string =>
+  REPORT_CATEGORIES.includes(category) ? `s2Cat_${category}` : 's2Cat_other';
+
+export const reportStatusKey = (status: ReportStatus): string => (STATUS_META[status] ?? STATUS_META.open).key;
+
+export const roleLabelKey = (role: UserRole): string => ROLE_KEYS[role] ?? 'customerLabel';
 
 /** True for reports raised from the Slide-to-SOS panic flow. */
 export const isSosReport = (report: Pick<Report, 'category' | 'description'>): boolean =>

@@ -10,6 +10,7 @@ import { getAuth } from '@react-native-firebase/auth';
 import { collection, doc, getFirestore, setDoc } from '@react-native-firebase/firestore';
 
 import { buildMapsPinUrl, ShareTranslate } from './safetyShareUtils';
+import { IST_OFFSET_MS } from './tripDateGateUtils';
 
 export const EMERGENCY_HELPLINE_NUMBER = '112';
 export const SOS_REPORT_CATEGORY = 'sos_emergency';
@@ -53,9 +54,10 @@ export interface SosAlertParams {
   timestamp?: Date;
 }
 
+/** Always Indian time, so the person who gets the alert reads the right hour. */
 const formatTimestamp = (d: Date): string => {
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const [date, time] = new Date(d.getTime() + IST_OFFSET_MS).toISOString().split('T');
+  return `${date.split('-').reverse().join('/')} ${time.slice(0, 5)}`;
 };
 
 export const buildSosAlertMessage = (

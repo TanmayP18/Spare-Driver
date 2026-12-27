@@ -5,17 +5,24 @@ import { getAuth } from '@react-native-firebase/auth';
 import { Car, ChevronLeft, ChevronRight, ReceiptText } from 'lucide-react-native';
 import { AppCard } from '../../components/AppCard';
 import { CollapsibleCard } from '../../components/CollapsibleCard';
-import { IconBadge } from '../../components/IconBadge';
 import { PrimaryButton } from '../../components/PrimaryButton';
-import { LoadState } from '../../components/SettingsPage';
+import { EmptyState, LoadFailedState } from '../../components/EmptyState';
+import { ScreenHero } from '../../components/ScreenHero';
+import { VolumeWaiverNote } from '../../components/fleet/VolumeWaiverNote';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { BookingService } from '../../services/bookingService';
 import { theme } from '../../theme';
 import type { Booking } from '../../types';
-import { formatCurrency } from '../../utils/pricingUtils';
+import { DRIVER_DEPOSIT_ADVANCE, formatCurrency } from '../../utils/pricingUtils';
 import { formatIsoToDisplay } from '../../utils/scheduleUtils';
-import { LedgerRow, computeMonthlySettlementLedger, getISTMonthKey, shiftMonthKey } from '../../utils/travelCompanyUtils';
+import {
+  LedgerRow,
+  computeMonthlySettlementLedger,
+  evaluateTravelVolumeWaiver,
+  getISTMonthKey,
+  shiftMonthKey,
+} from '../../utils/travelCompanyUtils';
 
 /** `2026-12` is shown as `Dec 2026`. */
 const monthLabel = (monthKey: string) => formatIsoToDisplay(`${monthKey}-01`).replace(/^\d+\s/, '');
@@ -34,7 +41,7 @@ export const FleetLedgerScreen = ({ navigation }: any) => {
   const load = useCallback(async () => {
     setFailed(false);
     try {
-      setBookings(await BookingService.getCustomerBookings(uid));
+      setBookings(await BookingService.getCustomerBookings(uid, { throwOnError: true }));
     } catch (e) {
       console.warn('Ledger not loaded:', e);
       setFailed(true);
@@ -54,7 +61,7 @@ export const FleetLedgerScreen = ({ navigation }: any) => {
     return (
       <View style={[styles.center, { backgroundColor: colors.background }]}>
         {failed ? (
-          <LoadState failed onRetry={load} />
+          <LoadFailedState onRetry={load} />
         ) : (
           <ActivityIndicator size="large" color={colors.primary} />
         )}
@@ -91,6 +98,7 @@ export const FleetLedgerScreen = ({ navigation }: any) => {
 
   const header = (
     <View>
+      <ScreenHero icon={ReceiptText} title={t('s2LedgerHeroTitle')} subtitle={t('s2LedgerHeroSub')} testID="ledger-hero" />
       <View style={styles.month}>
         {monthButton(-1)}
         <Text style={[styles.monthText, { color: colors.textPrimary }]}>{monthLabel(monthKey)}</Text>
@@ -105,7 +113,16 @@ export const FleetLedgerScreen = ({ navigation }: any) => {
         {line(t('flTotalBalances'), formatCurrency(totals.totalDriverBalances))}
         <View style={[styles.divider, { backgroundColor: colors.border }]} />
         {line(t('flTotalSpend'), formatCurrency(totals.totalAgencyOutlay), true)}
+        <Text style={[styles.small, styles.note, { color: colors.textSecondary }]}>{t('s2LedgerOvertime')}</Text>
       </AppCard>
+      {isCurrentMonth ? (
+        <View style={styles.waiver}>
+          <VolumeWaiverNote waiver={evaluateTravelVolumeWaiver(bookings, uid)} />
+          <Text style={[styles.small, styles.note, { color: colors.textSecondary }]}>
+            {t('s2WaiverHint', { advance: formatCurrency(DRIVER_DEPOSIT_ADVANCE) })}
+          </Text>
+        </View>
+      ) : null}
     </View>
   );
 
@@ -159,10 +176,14 @@ export const FleetLedgerScreen = ({ navigation }: any) => {
         />
       }
       ListEmptyComponent={
-        <View style={styles.empty}>
-          <IconBadge icon={ReceiptText} tone="neutral" size="lg" />
-          <Text style={[styles.emptyText, { color: colors.textSecondary }]}>{t('flEmpty')}</Text>
-        </View>
+        <EmptyState
+          icon={ReceiptText}
+          title={t('s2LedgerEmptyTitle', { month: monthLabel(monthKey) })}
+          body={t('s2LedgerEmptyBody')}
+          actionLabel={t('s2LedgerEmptyCta')}
+          onAction={() => navigation.navigate('Dispatch')}
+          testID="ledger-empty"
+        />
       }
     />
   );
@@ -182,6 +203,6 @@ const styles = StyleSheet.create({
   value: { flex: 1, textAlign: 'right' },
   openBtn: { marginTop: theme.spacing.md },
   divider: { height: StyleSheet.hairlineWidth, marginTop: theme.spacing.sm },
-  empty: { alignItems: 'center', gap: theme.spacing.md, paddingVertical: theme.spacing.xl },
-  emptyText: { ...theme.typography.bodyMd, textAlign: 'center' },
+  note: { marginTop: theme.spacing.sm },
+  waiver: { marginBottom: theme.spacing.md },
 });

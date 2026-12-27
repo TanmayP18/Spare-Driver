@@ -1,12 +1,11 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Image, RefreshControl, StyleSheet, View } from 'react-native';
 import { AppText as Text } from '../../components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { CheckCircle2, FileCheck2, Info, XCircle } from 'lucide-react-native';
+import { Building2, CheckCircle2, FileCheck2, Info, XCircle } from 'lucide-react-native';
 import { AppCard } from '../../components/AppCard';
 import { BottomSheetModal } from '../../components/BottomSheetModal';
 import { FormInput } from '../../components/FormInput';
-import { IconBadge } from '../../components/IconBadge';
 import { SheetScrollView } from '../../components/KeyboardAwareScrollView';
 import { OptionChips } from '../../components/OptionChips';
 import { PrimaryButton } from '../../components/PrimaryButton';
@@ -16,8 +15,11 @@ import { MIN_REJECTION_REASON_LENGTH } from '../../services/customerVerification
 import { TravelCompanyService } from '../../services/travelCompanyService';
 import { theme } from '../../theme';
 import { appAlert } from '../../utils/appDialog';
-import { formatIsoToDisplay } from '../../utils/scheduleUtils';
+import { formatIstDate } from '../../utils/istFormat';
 import { TravelCompanyVerificationDoc } from '../../utils/travelCompanyUtils';
+import { EmptyState, LoadFailedState } from '../../components/EmptyState';
+import { ScreenHero } from '../../components/ScreenHero';
+import { createSubmitLock } from '../../utils/submitGuard';
 
 const REASON_KEYS = ['covReasonBlurry', 'tcaReasonWrongDoc', 'covReasonExpired'] as const;
 
@@ -30,17 +32,17 @@ export const TravelCompanyVerificationsScreen = ({ navigation }: any) => {
   const [loadFailed, setLoadFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [busy, setBusy] = useState(false);
+  const decideLock = useRef(createSubmitLock()).current;
   const [rejecting, setRejecting] = useState<TravelCompanyVerificationDoc | null>(null);
   const [reason, setReason] = useState('');
   const [reasonError, setReasonError] = useState(false);
 
   const load = useCallback(async () => {
+    setLoadFailed(false);
     try {
       setItems(await TravelCompanyService.getPendingVerifications());
-      setLoadFailed(false);
     } catch (e) {
       console.warn('Travel company verifications not loaded:', e);
-      setItems((prev) => prev ?? []);
       setLoadFailed(true);
     }
   }, []);
@@ -57,7 +59,7 @@ export const TravelCompanyVerificationsScreen = ({ navigation }: any) => {
   };
 
   const decide = async (item: TravelCompanyVerificationDoc, approved: boolean, rejectionReason?: string) => {
-    if (busy) return;
+    if (!decideLock.acquire()) return;
     setBusy(true);
     try {
       if (approved) await TravelCompanyService.approveTravelCompanyVerification(item.uid);
@@ -67,6 +69,7 @@ export const TravelCompanyVerificationsScreen = ({ navigation }: any) => {
     } catch {
       appAlert(t('error'), t('covActionFailed'), undefined, { variant: 'danger' });
     } finally {
+      decideLock.release();
       setBusy(false);
     }
   };
@@ -99,7 +102,7 @@ export const TravelCompanyVerificationsScreen = ({ navigation }: any) => {
   if (!items) {
     return (
       <View style={[styles.center, { backgroundColor: colors.background }]}>
-        <ActivityIndicator size="large" color={colors.primary} />
+        {loadFailed ? <LoadFailedState onRetry={load} /> : <ActivityIndicator size="large" color={colors.primary} />}
       </View>
     );
   }
@@ -110,7 +113,7 @@ export const TravelCompanyVerificationsScreen = ({ navigation }: any) => {
       <Text style={[styles.meta, { color: colors.textSecondary }]}>
         {[
           t(`tcDoc_${item.docType}`),
-          item.submittedAt ? t('covSubmitted', { date: formatIsoToDisplay(item.submittedAt.slice(0, 10)) }) : '',
+          item.submittedAt ? t('covSubmitted', { date: formatIstDate(item.submittedAt) }) : '',
         ]
           .filter(Boolean)
           .join(' · ')}
@@ -161,18 +164,16 @@ export const TravelCompanyVerificationsScreen = ({ navigation }: any) => {
         contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + theme.spacing.xl }]}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
         ListHeaderComponent={
-          <View style={[styles.notice, { backgroundColor: colors.infoSoft }]}>
-            <Info size={16} color={colors.infoSoftText} />
-            <Text style={[styles.noticeText, { color: colors.infoSoftText }]}>{t('tcaPolicy')}</Text>
+          <View>
+            <ScreenHero icon={Building2} title={t('tcaTitle')} subtitle={t('s2CompaniesSub')} testID="companies-hero" />
+            <View style={[styles.notice, { backgroundColor: colors.infoSoft }]}>
+              <Info size={16} color={colors.infoSoftText} />
+              <Text style={[styles.noticeText, { color: colors.infoSoftText }]}>{t('tcaPolicy')}</Text>
+            </View>
           </View>
         }
         ListEmptyComponent={
-          <View style={styles.empty}>
-            <IconBadge icon={FileCheck2} tone="neutral" size="lg" />
-            <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-              {t(loadFailed ? 'covLoadFailed' : 'covEmpty')}
-            </Text>
-          </View>
+          <EmptyState icon={FileCheck2} tone="success" title={t('s2CaughtUp')} body={t('s2CaughtUpBody')} testID="companies-empty" />
         }
       />
 
@@ -236,6 +237,4 @@ const styles = StyleSheet.create({
   photo: { width: '100%', height: 260, borderRadius: theme.radii.md, marginTop: theme.spacing.md },
   actions: { flexDirection: 'row', gap: theme.spacing.sm, marginTop: theme.spacing.md },
   actionBtn: { flex: 1 },
-  empty: { alignItems: 'center', gap: theme.spacing.md, paddingVertical: theme.spacing.xxl },
-  emptyText: { ...theme.typography.bodyMd, textAlign: 'center' },
 });

@@ -602,7 +602,7 @@ export const BookingService = {
     }
   },
 
-  getDriverBookings: async (driverId: string): Promise<Booking[]> => {
+  getDriverBookings: async (driverId: string, options?: { throwOnError?: boolean }): Promise<Booking[]> => {
     try {
       const db = getFirestore();
       const q = query(collection(db, 'bookings'), where('driverId', '==', driverId));
@@ -628,11 +628,12 @@ export const BookingService = {
       return hydrated;
     } catch (e) {
       console.error("Error getting driver bookings", e);
+      if (options?.throwOnError) throw e;
       return [];
     }
   },
 
-  getDriverRequests: async (driverId: string): Promise<Booking[]> => {
+  getDriverRequests: async (driverId: string, options?: { throwOnError?: boolean }): Promise<Booking[]> => {
     try {
       const db = getFirestore();
       const q = query(collection(db, 'bookings'), where('driverId', '==', driverId));
@@ -661,6 +662,7 @@ export const BookingService = {
       return hydrated;
     } catch (e) {
       console.error("Error getting driver requests", e);
+      if (options?.throwOnError) throw e;
       return [];
     }
   },
@@ -1008,7 +1010,7 @@ export const BookingService = {
     }
   },
 
-  getDriverLiveMetrics: async (driverId: string): Promise<{
+  getDriverLiveMetrics: async (driverId: string, options?: { throwOnError?: boolean }): Promise<{
     totalTrips: number;
     completedTrips: number;
     activeTrips: number;
@@ -1042,6 +1044,7 @@ export const BookingService = {
       };
     } catch (e) {
       console.warn('Error fetching driver live metrics:', e);
+      if (options?.throwOnError) throw e;
       return {
         totalTrips: 0,
         completedTrips: 0,

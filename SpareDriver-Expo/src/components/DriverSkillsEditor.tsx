@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { StyleSheet, Switch, TouchableOpacity, View } from 'react-native';
 import { AppText as Text } from './AppText';
 import { AlertTriangle, BadgeCheck, Car, CigaretteOff, Compass } from 'lucide-react-native';
@@ -19,6 +19,8 @@ import { ReviewService } from '../services/reviewService';
 import { AppCard } from './AppCard';
 import { IconBadge } from './IconBadge';
 import { PrimaryButton } from './PrimaryButton';
+import { actionErrorKey } from '../utils/actionErrorText';
+import { createSubmitLock } from '../utils/submitGuard';
 
 interface DriverSkillsEditorProps {
   driverId: string;
@@ -44,6 +46,7 @@ export const DriverSkillsEditor: React.FC<DriverSkillsEditorProps> = ({
   );
   const [smokingSuspended, setSmokingSuspended] = useState(false);
   const [saving, setSaving] = useState(false);
+  const saveLock = useRef(createSubmitLock()).current;
 
   useEffect(() => {
     setDrivetrain(initialProfile?.drivetrain || []);
@@ -78,7 +81,7 @@ export const DriverSkillsEditor: React.FC<DriverSkillsEditorProps> = ({
   };
 
   const handleSave = async () => {
-    if (saving || !driverId) return;
+    if (saving || !driverId || !saveLock.acquire()) return;
     setSaving(true);
     try {
       const sanitized = sanitizeEditableSkillProfile({ drivetrain, routes, nonSmokerDeclared });
@@ -88,8 +91,9 @@ export const DriverSkillsEditor: React.FC<DriverSkillsEditorProps> = ({
       onSaved?.({ ...initialProfile, ...sanitized, endorsedBadges, nonSmokerAdminClearedAt });
       appAlert(t('success'), t('skillSavedSuccess'), undefined, { variant: 'success' });
     } catch (e: any) {
-      appAlert(t('error'), e?.message || t('skillSaveFailed'), undefined, { variant: 'danger' });
+      appAlert(t('error'), t(actionErrorKey(e, 'skillSaveFailed')), undefined, { variant: 'danger' });
     } finally {
+      saveLock.release();
       setSaving(false);
     }
   };

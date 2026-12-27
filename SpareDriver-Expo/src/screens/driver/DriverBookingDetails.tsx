@@ -4,11 +4,10 @@ import {
   StyleSheet,
   ScrollView,
   ActivityIndicator,
-  Image,
   TouchableOpacity,
   Linking,
 } from 'react-native';
-import { AppText as Text, AppTextInput as TextInput } from '../../components/AppText';
+import { AppText as Text } from '../../components/AppText';
 import { appAlert } from '../../utils/appDialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getAuth } from '@react-native-firebase/auth';
@@ -38,7 +37,6 @@ import {
   ShieldAlert,
   Utensils,
   Wallet,
-  X,
   XCircle,
   Camera,
   Paperclip,
@@ -52,8 +50,6 @@ import { AppCard } from '../../components/AppCard';
 import { CollapsibleCard } from '../../components/CollapsibleCard';
 import { SlideToSosTrack } from '../../components/SlideToSosTrack';
 import { IconBadge } from '../../components/IconBadge';
-import { BottomSheetModal } from '../../components/BottomSheetModal';
-import { SheetScrollView } from '../../components/KeyboardAwareScrollView';
 import { StatusBadge } from '../../components/StatusBadge';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { BookingChatModal } from '../../components/BookingChatModal';
@@ -72,7 +68,6 @@ import {
   CarHandoverModal,
   CarHandoverRow,
   StartTripHandoverSubmission,
-  promptForPhoto,
 } from '../../components/CarHandoverModal';
 import {
   CarHandoverRecord,
@@ -81,7 +76,6 @@ import {
   hasCompletionProof,
   loadCarHandover,
   loadCompletionProof,
-  saveCompletionProof,
 } from '../../utils/trustHandoverUtils';
 import { SafeArrivalCard } from '../../components/SafeArrivalCard';
 import { TripMapView } from '../../components/TripMapView';
@@ -108,7 +102,6 @@ import {
   formatCurrency,
   getBookingFixedAddonsTotal,
   getVehicleMultiplier,
-  resolveEscrowTerms,
   resolveBookingDepositBreakdown,
 } from '../../utils/pricingUtils';
 import {
@@ -133,6 +126,14 @@ import { collection, getDocs, query, where } from '@react-native-firebase/firest
 import { ScheduleBlock } from '../../types';
 import { CalendarPlus } from 'lucide-react-native';
 import { createSubmitLock } from '../../utils/submitGuard';
+import { actionErrorKey } from '../../utils/actionErrorText';
+import type { TranslationKey } from '../../i18n/translations';
+
+/** Escrow wording from the driver's side; the neutral states share the customer's words. */
+const escrowLabelKey = (status: NonNullable<Booking['escrowStatus']>): TranslationKey =>
+  status === 'released_to_driver' || status === 'refunded_to_customer' || status === 'forfeited_to_driver'
+    ? `s2Escrow_${status}`
+    : `s1Escrow_${status}`;
 
 type Tone = 'primary' | 'success' | 'warning' | 'danger' | 'info' | 'neutral';
 
@@ -147,6 +148,8 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
   const [privateTrip, setPrivateTrip] = useState<PrivateTripDetails | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const [networkFailed, setNetworkFailed] = useState(false);
   const [showChat, setShowChat] = useState(false);
   const [showShareTrip, setShowShareTrip] = useState(false);
   const [showSos, setShowSos] = useState(false);
@@ -157,18 +160,12 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
   const [showStartOtp, setShowStartOtp] = useState(false);
   const [startOtpVerified, setStartOtpVerified] = useState(false);
   const [showStartHandover, setShowStartHandover] = useState(false);
-  const [showCompletionModal, setShowCompletionModal] = useState(false);
   const [showPostTripHandoverModal, setShowPostTripHandoverModal] = useState(false);
   const [showRateCustomerModal, setShowRateCustomerModal] = useState(false);
   const [driverRatedCustomer, setDriverRatedCustomer] = useState(false);
   const [customerRatedDriver, setCustomerRatedDriver] = useState(false);
   const [ratingSubmitting, setRatingSubmitting] = useState(false);
   const ratingLock = useRef(createSubmitLock()).current;
-  const [odometerInput, setOdometerInput] = useState('');
-  const [tollsInput, setTollsInput] = useState('');
-  const [completionNoteInput, setCompletionNoteInput] = useState('');
-  const [receiptUri, setReceiptUri] = useState<string | null>(null);
-  const [endOdometerUri, setEndOdometerUri] = useState<string | null>(null);
   const [completionProof, setCompletionProof] = useState<CompletionProofRecord | null>(null);
   const [showHandover, setShowHandover] = useState(false);
   const [handoverRecord, setHandoverRecord] = useState<CarHandoverRecord | null>(null);
@@ -197,6 +194,7 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
 
     setLoading(true);
     setError(null);
+    setNetworkFailed(false);
     // Hydration awaits other reads, so only the newest snapshot may reach the screen.
     let active = true;
     let latest = 0;
@@ -249,7 +247,10 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
           setError(null);
         } catch (err) {
           console.error('Error hydrating booking doc for driver:', err);
-          if (isCurrent()) setError(t('failedProcessBooking'));
+          if (isCurrent()) {
+            setNetworkFailed(true);
+            setError(t('failedProcessBooking'));
+          }
         } finally {
           if (isCurrent()) setLoading(false);
         }
@@ -258,6 +259,7 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
         console.warn('Firestore onSnapshot error for driver booking:', err);
         latest += 1;
         if (!active) return;
+        setNetworkFailed(true);
         setError(t('unableLoadBookingNetwork'));
         setLoading(false);
       },
@@ -268,7 +270,7 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
       unsub();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bookingId]);
+  }, [bookingId, loadAttempt]);
 
   useEffect(() => {
     if (!bookingId) return;
@@ -322,18 +324,11 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
       setShowRateCustomerModal(false);
       appAlert(t('success'), t('rateCustSubmittedMsg'), undefined, { variant: 'success' });
     } catch (e: any) {
-      appAlert(t('error'), e?.message || t('rateCustSubmitFailed'), undefined, { variant: 'danger' });
+      appAlert(t('error'), t(actionErrorKey(e, 'rateCustSubmitFailed')), undefined, { variant: 'danger' });
     } finally {
       ratingLock.release();
       setRatingSubmitting(false);
     }
-  };
-
-  const handlePickProofPhoto = async (kind: 'receipt' | 'odometer') => {
-    const uri = await promptForPhoto(t);
-    if (!uri) return;
-    if (kind === 'receipt') setReceiptUri(uri);
-    else setEndOdometerUri(uri);
   };
 
   const handleStateChange = async (status: Booking['status']) => {
@@ -343,7 +338,7 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
     try {
       await BookingService.updateStatus(bookingId, status);
     } catch (e: any) {
-      appAlert(t('error'), e.message || t('failedUpdateBookingStatus'), undefined, { variant: 'danger' });
+      appAlert(t('error'), t(actionErrorKey(e, 'failedUpdateBookingStatus')), undefined, { variant: 'danger' });
     } finally {
       actionLock.release();
       setActionLoading(false);
@@ -360,7 +355,7 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
       appAlert(t('tripStartRequestedTitle'), t('tripStartRequestedMessage'), undefined, { variant: 'success' });
       return true;
     } catch (e: any) {
-      appAlert(t('error'), e.message || t('failedRequestTripStart'), undefined, { variant: 'danger' });
+      appAlert(t('error'), t(actionErrorKey(e, 'failedRequestTripStart')), undefined, { variant: 'danger' });
       return false;
     } finally {
       actionLock.release();
@@ -413,6 +408,7 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
       const startOdo = resolveStartOdometerKm(booking) ?? parseStartOdoFromRecord(handoverRecord);
       await BookingService.requestTripCompletion(bookingId, {
         odometerReading: payload.endOdometerKm,
+        ...(payload.tollOrExtraCharges ? { tollOrExtraCharges: payload.tollOrExtraCharges } : {}),
         postTripHandover: {
           endOdometerKm: payload.endOdometerKm,
           odometerPhotoUri: payload.odometerPhotoUri,
@@ -428,7 +424,7 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
         variant: 'success',
       });
     } catch (e: any) {
-      appAlert(t('error'), e?.message || t('failedRequestTripCompletion'), undefined, {
+      appAlert(t('error'), t(actionErrorKey(e, 'failedRequestTripCompletion')), undefined, {
         variant: 'danger',
       });
     } finally {
@@ -478,67 +474,7 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
         { variant: decision === 'approve' ? 'success' : 'info' }
       );
     } catch (e: any) {
-      const msg =
-        e?.code === 'extension_date_conflict'
-          ? t('extDriverConflictErr')
-          : e?.message || t('extErrGeneric');
-      appAlert(t('error'), msg, undefined, { variant: 'danger' });
-    } finally {
-      actionLock.release();
-      setActionLoading(false);
-    }
-  };
-
-  const handleSubmitCompletionWithExtras = async () => {
-    if (!bookingId || actionLoading) return;
-
-    const odoTrim = odometerInput.trim();
-    let odometerReading: number | undefined;
-    if (odoTrim.length > 0) {
-      if (!/^\d+$/.test(odoTrim)) {
-        appAlert(t('error'), t('invalidOdometerError'), undefined, { variant: 'warning' });
-        return;
-      }
-      odometerReading = parseInt(odoTrim, 10);
-    }
-
-    const tollsTrim = tollsInput.trim();
-    let tollOrExtraCharges = 0;
-    if (tollsTrim.length > 0) {
-      const parsed = parseFloat(tollsTrim);
-      if (isNaN(parsed) || parsed < 0) {
-        appAlert(t('error'), t('invalidTollsError'), undefined, { variant: 'warning' });
-        return;
-      }
-      tollOrExtraCharges = Math.round(parsed);
-    }
-
-    const trimmedNote = completionNoteInput.trim().slice(0, 200);
-
-    if (!actionLock.acquire()) return;
-    setActionLoading(true);
-    try {
-      await BookingService.requestTripCompletion(bookingId, {
-        odometerReading,
-        tollOrExtraCharges,
-        notes: trimmedNote || undefined,
-      });
-      if (receiptUri || endOdometerUri) {
-        const saved = await saveCompletionProof(bookingId, {
-          receiptPhotoUri: receiptUri || undefined,
-          endOdometerPhotoUri: endOdometerUri || undefined,
-        });
-        if (saved) setCompletionProof(saved);
-      }
-      setReceiptUri(null);
-      setEndOdometerUri(null);
-      setShowCompletionModal(false);
-      setOdometerInput('');
-      setTollsInput('');
-      setCompletionNoteInput('');
-      appAlert(t('completionRequestedTitle'), t('completionRequestedMessage'), undefined, { variant: 'success' });
-    } catch (e: any) {
-      appAlert(t('error'), e.message || t('failedRequestTripCompletion'), undefined, { variant: 'danger' });
+      appAlert(t('error'), t(actionErrorKey(e, 'extErrGeneric')), undefined, { variant: 'danger' });
     } finally {
       actionLock.release();
       setActionLoading(false);
@@ -553,7 +489,7 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
       await BookingService.confirmMidTripCancel(bookingId);
       appAlert(t('success'), t('earlyEndConfirmedSuccess'), undefined, { variant: 'success' });
     } catch (e: any) {
-      appAlert(t('error'), e.message || t('failedUpdateBookingStatus'), undefined, { variant: 'danger' });
+      appAlert(t('error'), t(actionErrorKey(e, 'failedUpdateBookingStatus')), undefined, { variant: 'danger' });
     } finally {
       actionLock.release();
       setActionLoading(false);
@@ -709,7 +645,14 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
         <Text style={[styles.errorBody, { color: colors.textSecondary }]}>
           {error || t('bookingNotFound')}
         </Text>
-        <PrimaryButton title={t('back')} onPress={() => navigation.goBack()} />
+        {networkFailed ? (
+          <PrimaryButton title={t('uxRetry')} onPress={() => setLoadAttempt((n) => n + 1)} testID="booking-retry" />
+        ) : null}
+        <PrimaryButton
+          title={t('back')}
+          variant={networkFailed ? 'outline' : 'primary'}
+          onPress={() => navigation.goBack()}
+        />
       </View>
     );
   }
@@ -723,7 +666,7 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
   const dateSpanDisplay =
     isMultiDay && bkStartIso && bkEndIso && bkEndIso > bkStartIso
       ? `${formatIsoToDisplay(bkStartIso)} - ${formatIsoToDisplay(bkEndIso)} (${booking.daysCount || 2} ${t('daysCount')})`
-      : `${booking.date} (1 ${t('day')})`;
+      : `${formatIsoToDisplay(bkStartIso || booking.date)} (1 ${t('day')})`;
 
   const currentOffer = booking.currentOffer;
   const chatStatus = resolveChatStatus(booking);
@@ -824,7 +767,10 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
     ((booking.confirmationDepositAmount ?? 0) > 0 || Boolean(booking.escrowStatus));
 
   const effectivePricing = getEffectiveBookingPricing(booking);
-  const priceAmount = effectivePricing.effectiveTotal;
+  // Once the trip is settled the stored settlement is final: it already has overtime, counted once.
+  const settlement = booking.status === 'completed' ? booking.finalSettlement : null;
+  const tolls = booking.completionConfirmation?.tollOrExtraCharges || 0;
+  const priceAmount = settlement ? settlement.grossTotal + tolls : effectivePricing.effectiveTotal;
 
   const openSosFromSlide = () => {
     setSosConfirmed(true);
@@ -843,11 +789,10 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
     const depositAmt = effectivePricing.depositTotal || depositBreakdown.totalDeposit;
     const feeAmt = effectivePricing.platformFee || depositBreakdown.platformFee;
     const settlementAmt = effectivePricing.driverDepositAdvance || depositBreakdown.driverSettlementAdvance;
-    const tolls = booking.completionConfirmation?.tollOrExtraCharges || 0;
     const baseDirect =
       booking.status === 'cancelled_by_customer'
         ? 0
-        : effectivePricing.remainingDirectBalance + tolls;
+        : (settlement?.balancePayableToDriver ?? effectivePricing.remainingDirectBalance) + tolls;
     return (
       <View>
         <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>
@@ -862,6 +807,14 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
             {formatCurrency(baseDirect)}
           </Text>
         </View>
+        {settlement && settlement.overtimeAmount > 0 ? (
+          <InfoRow
+            icon={Clock}
+            label={t('s2OvertimeSettled', { hours: settlement.overtimeHours })}
+            value={formatCurrency(settlement.overtimeAmount)}
+          />
+        ) : null}
+        {tolls > 0 ? <InfoRow icon={Route} label={t('tollsAndParkingLabel')} value={formatCurrency(tolls)} /> : null}
         <View style={[styles.subCard, { backgroundColor: colors.surfaceSunken }]}>
           <Landmark size={20} color={colors.textSecondary} />
           <Text style={[styles.subCardLabel, { color: colors.textSecondary }]}>
@@ -880,6 +833,9 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
             })}`}
           </Text>
         ) : null}
+        {isLiveTrip ? (
+          <Text style={[styles.escrowLabel, { color: colors.textSecondary }]}>{t('s2AdvanceExplain')}</Text>
+        ) : null}
         {booking.escrowStatus ? (
           <View style={styles.escrowRow}>
             <Text style={[styles.escrowLabel, { color: colors.textSecondary }]}>
@@ -887,7 +843,7 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
             </Text>
             <View style={[styles.escrowPill, { backgroundColor: colors.infoSoft }]}>
               <Text style={[styles.escrowPillText, { color: colors.infoSoftText }]}>
-                {booking.escrowStatus.replace(/_/g, ' ').toUpperCase()}
+                {t(escrowLabelKey(booking.escrowStatus))}
               </Text>
             </View>
           </View>
@@ -1118,7 +1074,7 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
                       tone="info"
                       icon={Clock}
                       title={t('gateStartLockedTitle')}
-                      body={t('gateStartOnlyOnDate', { date: startGate.startDateDisplay || booking.date })}
+                      body={t('gateStartOnlyOnDate', { date: startGate.startDateDisplay || formatIsoToDisplay(booking.date) })}
                     />
                   )}
                   {startGate.allowed ? (
@@ -1449,7 +1405,7 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
                 ) : null}
                 <Text style={[styles.escrowLabel, { color: colors.textSecondary }]}>
                   {`${t('modeReturnTravelLabel')}: ${booking.carDropDetails.returnTravelAllowanceNote}${
-                    booking.carDropDetails.returnAllowanceAmount ? ` (₹${booking.carDropDetails.returnAllowanceAmount})` : ''
+                    booking.carDropDetails.returnAllowanceAmount ? ` (${formatCurrency(booking.carDropDetails.returnAllowanceAmount)})` : ''
                   }`}
                 </Text>
               </View>
@@ -1601,7 +1557,7 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
             <InfoRow
               icon={Utensils}
               label={t('foodAllowance')}
-              value={`₹${booking.foodAllowanceAmount} ${
+              value={`${formatCurrency(booking.foodAllowanceAmount)} ${
                 (booking.daysCount || 1) > 1
                   ? t('daysBracket', { count: booking.daysCount || 1 })
                   : t('mandatoryTag')
@@ -1855,140 +1811,6 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
         submitting={actionLoading}
         onSubmit={handleSubmitPostTripHandover}
       />
-
-      <BottomSheetModal
-        visible={showCompletionModal}
-        onClose={() => setShowCompletionModal(false)}
-        title={t('completionModalTitle')}
-      >
-        <SheetScrollView>
-        <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>
-          {t('odometerReadingLabel')}
-        </Text>
-        <TextInput
-          style={[
-            styles.input,
-            {
-              backgroundColor: colors.inputBackground,
-              color: colors.textOnSurface,
-              borderColor: colors.borderSubtle,
-            },
-          ]}
-          value={odometerInput}
-          onChangeText={setOdometerInput}
-          placeholder={t('odometerPlaceholder')}
-          placeholderTextColor={colors.inputPlaceholder}
-          keyboardType="numeric"
-        />
-
-        <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>
-          {t('tollsExtrasLabel')}
-        </Text>
-        <TextInput
-          style={[
-            styles.input,
-            {
-              backgroundColor: colors.inputBackground,
-              color: colors.textOnSurface,
-              borderColor: colors.borderSubtle,
-            },
-          ]}
-          value={tollsInput}
-          onChangeText={setTollsInput}
-          placeholder={t('tollsExtrasPlaceholder')}
-          placeholderTextColor={colors.inputPlaceholder}
-          keyboardType="numeric"
-        />
-
-        <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>
-          {t('completionNoteLabel')}
-        </Text>
-        <TextInput
-          style={[
-            styles.input,
-            styles.inputMultiline,
-            {
-              backgroundColor: colors.inputBackground,
-              color: colors.textOnSurface,
-              borderColor: colors.borderSubtle,
-            },
-          ]}
-          value={completionNoteInput}
-          onChangeText={setCompletionNoteInput}
-          placeholder={t('completionNotePlaceholder')}
-          placeholderTextColor={colors.inputPlaceholder}
-          multiline
-          maxLength={200}
-        />
-
-        <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>
-          {t('completionProof_title')}
-        </Text>
-        <View style={styles.proofRow}>
-          {(
-            [
-              { kind: 'receipt', label: t('completionProof_receipt'), uri: receiptUri },
-              { kind: 'odometer', label: t('completionProof_endOdometer'), uri: endOdometerUri },
-            ] as const
-          ).map(item => (
-            <View key={item.kind} style={styles.proofTileWrap}>
-              <TouchableOpacity
-                accessibilityRole="button"
-                accessibilityLabel={item.label}
-                onPress={() => handlePickProofPhoto(item.kind)}
-                disabled={actionLoading}
-                style={[
-                  styles.proofTile,
-                  { backgroundColor: colors.surfaceSunken, borderColor: colors.borderSubtle },
-                ]}
-              >
-                {item.uri ? (
-                  <Image source={{ uri: item.uri }} style={styles.proofThumb} />
-                ) : (
-                  <>
-                    <Camera size={20} color={colors.textSecondary} />
-                    <Text
-                      style={[styles.proofTileText, { color: colors.textSecondary }]}
-                    >
-                      {item.label}
-                    </Text>
-                  </>
-                )}
-              </TouchableOpacity>
-              {item.uri ? (
-                <TouchableOpacity
-                  accessibilityRole="button"
-                  accessibilityLabel={t('completionProof_remove', { label: item.label })}
-                  onPress={() =>
-                    item.kind === 'receipt' ? setReceiptUri(null) : setEndOdometerUri(null)
-                  }
-                  hitSlop={8}
-                  style={[styles.proofRemove, { backgroundColor: colors.primary }]}
-                >
-                  <X size={14} color={colors.textOnPrimary} />
-                </TouchableOpacity>
-              ) : null}
-            </View>
-          ))}
-        </View>
-
-        <PrimaryButton
-          title={actionLoading ? t('loading') : t('submitCompletionRequestBtn')}
-          onPress={handleSubmitCompletionWithExtras}
-          disabled={actionLoading}
-          fullWidth
-          style={styles.actionBtn}
-        />
-        <PrimaryButton
-          title={t('cancel')}
-          variant="ghost"
-          onPress={() => setShowCompletionModal(false)}
-          disabled={actionLoading}
-          fullWidth
-          style={styles.stackedBtn}
-        />
-        </SheetScrollView>
-      </BottomSheetModal>
     </View>
   );
 };
@@ -2023,31 +1845,6 @@ const styles = StyleSheet.create({
   },
   privacyPillText: { ...theme.typography.label },
   proofPill: { marginTop: theme.spacing.sm },
-  proofRow: { flexDirection: 'row', gap: theme.spacing.sm, marginBottom: theme.spacing.sm },
-  proofTileWrap: { flex: 1 },
-  proofTile: {
-    height: 96,
-    borderRadius: theme.radii.md,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: theme.spacing.xs,
-    padding: theme.spacing.sm,
-    overflow: 'hidden',
-  },
-  proofTileText: { ...theme.typography.small, textAlign: 'center' },
-  proofThumb: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
-  proofRemove: {
-    position: 'absolute',
-    top: theme.spacing.xs,
-    right: theme.spacing.xs,
-    width: 24,
-    height: 24,
-    borderRadius: theme.radii.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   cardTitle: { ...theme.typography.subheading, marginBottom: theme.spacing.sm },
   flexText: { flex: 1, marginBottom: 0 },
   heroTop: {
@@ -2233,18 +2030,4 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
-  inputLabel: {
-    ...theme.typography.label,
-    marginTop: theme.spacing.sm,
-    marginBottom: theme.spacing.xs,
-  },
-  input: {
-    borderWidth: 1,
-    borderRadius: theme.radii.md,
-    paddingHorizontal: theme.spacing.md,
-    paddingVertical: theme.spacing.sm,
-    minHeight: theme.minTouch,
-    ...theme.typography.bodyMd,
-  },
-  inputMultiline: { minHeight: 88, textAlignVertical: 'top' },
 });

@@ -1,8 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
   StyleSheet,
-  ScrollView,
   ActivityIndicator,
   TouchableOpacity,
   Image,
@@ -42,7 +41,7 @@ import { MissingItemsHint } from '../../components/MissingItemsHint';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { FormInput } from '../../components/FormInput';
 import { BottomSheetModal } from '../../components/BottomSheetModal';
-import { SheetScrollView } from '../../components/KeyboardAwareScrollView';
+import { KeyboardAvoidingContainer, KeyboardAwareScrollView, SheetScrollView } from '../../components/KeyboardAwareScrollView';
 import { DigiLockerSandboxModal } from '../../components/DigiLockerSandboxModal';
 import { DriverService } from '../../services/driverService';
 import { StorageService } from '../../services/storageService';
@@ -67,6 +66,12 @@ import {
   validateIndianDL,
   validateSparkBase64Size,
 } from '../../utils/verificationRules';
+import { LoadFailedState } from '../../components/EmptyState';
+import { ScreenHero } from '../../components/ScreenHero';
+import { actionErrorKey } from '../../utils/actionErrorText';
+import { isoToPickerDate } from '../../utils/schedulePickerUtils';
+import { createSubmitLock } from '../../utils/submitGuard';
+import { getTodayIST } from '../../utils/tripDateGateUtils';
 
 type UploadTarget = 'portrait' | 'dl_front' | 'govid_front';
 
@@ -98,6 +103,8 @@ export const VerificationUI = () => {
   const [loading, setLoading] = useState(true);
   const [uploadingTarget, setUploadingTarget] = useState<UploadTarget | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const actionLock = useRef(createSubmitLock()).current;
 
   // DigiLocker integration state
   const [digiSession, setDigiSession] = useState<DigiLockerSession | null>(null);
@@ -115,6 +122,7 @@ export const VerificationUI = () => {
 
   const loadProfileData = async () => {
     setLoading(true);
+    setLoadFailed(false);
     const uid = getAuth().currentUser?.uid;
     if (uid) {
       try {
@@ -122,19 +130,19 @@ export const VerificationUI = () => {
           DriverService.getDriverById(uid),
           UserPrivateService.getIdentityNumbers(uid),
         ]);
-        if (d) {
-          setProfile(d);
-          setStatus(d.verificationStatus || 'unverified');
-          if (d.photoUrl) setPhotoUrl(d.photoUrl);
-          if (identity.drivingLicenceNumber) setDlNumber(identity.drivingLicenceNumber);
-          if (d.dlExpiryDate) setDlExpiryDate(d.dlExpiryDate);
-          if (Array.isArray(d.dlVehicleClasses)) setDlVehicleClasses(d.dlVehicleClasses);
-          if (d.governmentIdType) setGovIdType(d.governmentIdType);
-          if (identity.governmentIdNumber) setGovIdNumber(identity.governmentIdNumber);
-        }
+        // Never fall back to an empty editable form: a verified driver would be asked to start over.
+        if (!d) throw new Error('driver profile not readable');
+        setProfile(d);
+        setStatus(d.verificationStatus || 'unverified');
+        if (d.photoUrl) setPhotoUrl(d.photoUrl);
+        if (identity.drivingLicenceNumber) setDlNumber(identity.drivingLicenceNumber);
+        if (d.dlExpiryDate) setDlExpiryDate(d.dlExpiryDate);
+        if (Array.isArray(d.dlVehicleClasses)) setDlVehicleClasses(d.dlVehicleClasses);
+        if (d.governmentIdType) setGovIdType(d.governmentIdType);
+        if (identity.governmentIdNumber) setGovIdNumber(identity.governmentIdNumber);
 
         // Hydrate any previously uploaded verification documents
-        const docs = await DriverService.getDriverVerificationDocuments(uid);
+        const docs = await DriverService.getDriverVerificationDocuments(uid, { throwOnError: true });
         for (const doc of docs) {
           if (doc.type === 'driving_licence_front' || doc.documentType === 'driving_licence_front') {
             setDlFrontUrl(doc.fileUrl);
@@ -155,6 +163,7 @@ export const VerificationUI = () => {
         }
       } catch (err) {
         console.warn('Error loading driver profile & verification documents:', err);
+        setLoadFailed(true);
       }
     }
     setLoading(false);
@@ -166,7 +175,7 @@ export const VerificationUI = () => {
       return;
     }
     const uid = getAuth().currentUser?.uid;
-    if (!uid) return;
+    if (!uid || !actionLock.acquire()) return;
     setDigiActionLoading(true);
     try {
       const session = await DigiLockerService.createVerificationSession(
@@ -188,9 +197,11 @@ export const VerificationUI = () => {
           t('digiLockerSessionCreatedMsg'), undefined, { variant: 'success' }
         );
       }
-    } catch (e: any) {
-      appAlert(t('error'), e.message || t('failedInitiateDigiLocker'), undefined, { variant: 'danger' });
+    } catch (e) {
+      console.warn('DigiLocker session not started:', e);
+      appAlert(t('error'), t('failedInitiateDigiLocker'), undefined, { variant: 'danger' });
     } finally {
+      actionLock.release();
       setDigiActionLoading(false);
     }
   };
@@ -202,8 +213,9 @@ export const VerificationUI = () => {
       await DigiLockerService.cancelSession(digiSession.sessionId, uid);
       setDigiSession(null);
       appAlert(t('cancelled'), t('digiLockerCancelledMsg'), undefined, { variant: 'info' });
-    } catch (e: any) {
-      appAlert(t('error'), e.message || t('failedCancelSession'), undefined, { variant: 'danger' });
+    } catch (e) {
+      console.warn('DigiLocker session not cancelled:', e);
+      appAlert(t('error'), t('failedCancelSession'), undefined, { variant: 'danger' });
     }
   };
 
@@ -267,7 +279,7 @@ export const VerificationUI = () => {
         : StorageService.validateDocument(fileName, asset.fileSize);
 
     if (!validation.valid) {
-      appAlert(t('validationErrorTitle'), validation.error || t('invalidPhotoFormat'), undefined, { variant: 'warning' });
+      appAlert(t('validationErrorTitle'), t('invalidPhotoFormat'), undefined, { variant: 'warning' });
       return;
     }
 
@@ -309,7 +321,7 @@ export const VerificationUI = () => {
       const msg = String(e?.message || '');
       appAlert(
         t('uploadFailedTitle'),
-        msg.includes('SPARK_BASE64_TOO_LARGE') ? t('imageTooLargeForUpload') : msg || t('failedUploadDocument'), undefined, { variant: 'danger' }
+        msg.includes('SPARK_BASE64_TOO_LARGE') ? t('imageTooLargeForUpload') : t(actionErrorKey(e, 'failedUploadDocument')), undefined, { variant: 'danger' }
       );
     } finally {
       setUploadingTarget(null);
@@ -384,6 +396,7 @@ export const VerificationUI = () => {
       return;
     }
 
+    if (!actionLock.acquire()) return;
     setErrors({});
     setSubmitting(true);
 
@@ -430,12 +443,13 @@ export const VerificationUI = () => {
         });
       }
       appAlert(
-        t('success') || 'Submitted',
-        t('verificationSubmittedDesc') || 'Your verification request and credentials have been submitted for admin review.', undefined, { variant: 'success' }
+        t('success'),
+        t('verificationSubmittedDesc'), undefined, { variant: 'success' }
       );
     } catch (e: any) {
-      appAlert(t('error') || 'Error', e.message || t('verificationSubmitError'), undefined, { variant: 'danger' });
+      appAlert(t('error'), t(actionErrorKey(e, 'verificationSubmitError')), undefined, { variant: 'danger' });
     } finally {
+      actionLock.release();
       setSubmitting(false);
     }
   };
@@ -447,6 +461,14 @@ export const VerificationUI = () => {
       <View style={[styles.center, { backgroundColor: colors.background }]}>
         <ActivityIndicator size="large" color={colors.primary} />
         <Text style={[styles.loadingText, { color: colors.textSecondary }]}>{t('loading')}</Text>
+      </View>
+    );
+  }
+
+  if (loadFailed) {
+    return (
+      <View style={[styles.center, { backgroundColor: colors.background }]}>
+        <LoadFailedState onRetry={loadProfileData} />
       </View>
     );
   }
@@ -566,30 +588,30 @@ export const VerificationUI = () => {
     .map(([, key]) => t(key));
 
   return (
-    <ScrollView
+    <KeyboardAvoidingContainer style={styles.container}>
+    <KeyboardAwareScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
       contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + theme.spacing.xl }]}
       keyboardShouldPersistTaps="handled"
     >
       {/* VERIFICATION STATUS CARD */}
-      <AppCard variant="elevated" padding="lg" style={styles.block}>
-        <View style={styles.row}>
-          <IconBadge icon={statusMeta.icon} tone={statusMeta.tone} size="lg" />
-          <View style={styles.flex}>
-            <Text style={[styles.overline, { color: colors.textSecondary }]}>{t('verificationStatus')}</Text>
-            <Text style={[styles.heading, { color: colors.textPrimary }]}>{t('identityVerification')}</Text>
-          </View>
-          <View style={[styles.pill, { backgroundColor: statusPill.bg }]}>
-            <Text style={[styles.pillText, { color: statusPill.fg }]}>{statusMeta.label}</Text>
-          </View>
+      <ScreenHero
+        icon={statusMeta.icon}
+        title={t('identityVerification')}
+        subtitle={t('s2VerifyHeroSub')}
+        preset="emeraldTrust"
+        testID="verification-hero"
+      >
+        <View style={[styles.pill, styles.pillInline, { backgroundColor: statusPill.bg }]}>
+          <Text style={[styles.pillText, { color: statusPill.fg }]}>{statusMeta.label}</Text>
         </View>
-        <Text style={[styles.body, { color: colors.textSecondary, marginTop: theme.spacing.sm }]}>
+        <Text style={[styles.body, { color: colors.textOnTrust, marginTop: theme.spacing.sm }]}>
           {status === 'pending' && t('verificationUnderReview')}
           {status === 'verified' && t('verifiedActiveDesc')}
           {status === 'rejected' && t('rejectedResubmitDesc')}
           {(status === 'unverified' || status === 'none') && t('verificationNotStartedDesc')}
         </Text>
-      </AppCard>
+      </ScreenHero>
 
       {/* REJECTION ALERT BANNER */}
       {status === 'rejected' && profile?.rejectionReason && (
@@ -634,7 +656,7 @@ export const VerificationUI = () => {
           {digiSession?.status ? (
             <View style={[styles.pill, { backgroundColor: digiPill.bg }]}>
               <Text style={[styles.pillText, { color: digiPill.fg }]}>
-                {digiSession.status.replace(/_/g, ' ').toUpperCase()}
+                {t(`s2Digi_${digiSession.status}`)}
               </Text>
             </View>
           ) : null}
@@ -782,13 +804,10 @@ export const VerificationUI = () => {
         </View>
         {showExpiryPicker && (
           <DateTimePicker
-            value={(() => {
-              const parsed = dlExpiryDate ? new Date(dlExpiryDate) : new Date();
-              return Number.isNaN(parsed.getTime()) ? new Date() : parsed;
-            })()}
+            value={isoToPickerDate(dlExpiryDate || getTodayIST())}
             mode="date"
             display="default"
-            minimumDate={new Date()}
+            minimumDate={isoToPickerDate(getTodayIST())}
             onChange={(_event, selectedDate) => {
               setShowExpiryPicker(Platform.OS === 'ios');
               if (selectedDate) {
@@ -1022,7 +1041,8 @@ export const VerificationUI = () => {
           appAlert(t('digiSandboxModalTitle'), t('digiSandboxAutoFillAppliedMsg'), undefined, { variant: 'success' });
         }}
       />
-    </ScrollView>
+    </KeyboardAwareScrollView>
+    </KeyboardAvoidingContainer>
   );
 };
 
@@ -1035,7 +1055,6 @@ const styles = StyleSheet.create({
   block: { marginBottom: theme.spacing.md },
   row: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md },
   inlineRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm },
-  overline: { ...theme.typography.micro, textTransform: 'uppercase', letterSpacing: 0.5 },
   heading: { ...theme.typography.heading },
   body: { ...theme.typography.bodyMd },
   small: { ...theme.typography.small },

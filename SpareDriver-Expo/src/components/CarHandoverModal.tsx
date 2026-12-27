@@ -50,6 +50,7 @@ import {
   saveCarHandover,
 } from '../utils/trustHandoverUtils';
 import { createSubmitLock } from '../utils/submitGuard';
+import { formatIstTime } from '../utils/istFormat';
 
 type TFn = (key: string, params?: Record<string, string | number>) => string;
 
@@ -104,10 +105,7 @@ const SLOT_LABEL_KEYS: Record<HandoverSlot, string> = {
   odometer: 'carHandover_slotOdometer',
 };
 
-const formatClock = (ms: number) => {
-  const d = new Date(ms);
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-};
+const formatClock = (ms: number) => formatIstTime(new Date(ms).toISOString());
 
 export type StartTripHandoverSubmission = PreTripHandoverDraft & { selfieCapturedAt: string };
 

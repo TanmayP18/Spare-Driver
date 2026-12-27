@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View, StyleSheet, ScrollView, ActivityIndicator, Image, Pressable } from 'react-native';
 import { AppText as Text, AppTextInput as TextInput } from '../../components/AppText';
 import { appAlert } from '../../utils/appDialog';
@@ -20,14 +20,16 @@ import { AppCard } from '../../components/AppCard';
 import { CollapsibleCard } from '../../components/CollapsibleCard';
 import { OutstationFastTrackCard } from '../../components/OutstationFastTrackCard';
 import { PrimaryButton } from '../../components/PrimaryButton';
-import { LoadState } from '../../components/SettingsPage';
+import { LoadFailedState } from '../../components/EmptyState';
 import { Avatar } from '../../components/Avatar';
 import { IconBadge, IconBadgeTone, resolveTone } from '../../components/IconBadge';
 import { BottomSheetModal } from '../../components/BottomSheetModal';
 import { SheetScrollView } from '../../components/KeyboardAwareScrollView';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { validateDlExpiryDate } from '../../utils/verificationRules';
+import { driverVerificationLabelKey, validateDlExpiryDate } from '../../utils/verificationRules';
+import { createSubmitLock } from '../../utils/submitGuard';
+import { formatIsoToDisplay } from '../../utils/scheduleUtils';
 
 export const VerificationDetails = ({ route, navigation }: any) => {
   const { userId } = route.params;
@@ -37,6 +39,8 @@ export const VerificationDetails = ({ route, navigation }: any) => {
   const [skillBusy, setSkillBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
+  const actionLock = useRef(createSubmitLock()).current;
+  const skillLock = useRef(createSubmitLock()).current;
 
   // Rejection Modal State
   const [showRejectModal, setShowRejectModal] = useState(false);
@@ -52,7 +56,7 @@ export const VerificationDetails = ({ route, navigation }: any) => {
     try {
       const [driverData, docList, drvReviews, identity] = await Promise.all([
         DriverService.getDriverById(userId),
-        AdminService.getDriverVerificationDocuments(userId),
+        AdminService.getDriverVerificationDocuments(userId, { throwOnError: true }),
         ReviewService.getDriverReviews(userId, { includeUnrevealed: true }),
         UserPrivateService.getIdentityNumbers(userId),
       ]);
@@ -78,19 +82,37 @@ export const VerificationDetails = ({ route, navigation }: any) => {
   const govIdDoc = documents.find((d) => d.type === 'government_id_front' || d.documentType === 'government_id_front');
 
   const executeStatusUpdate = async (status: 'verified' | 'rejected', reason?: string) => {
+    if (!actionLock.acquire()) return;
     setActionLoading(true);
     try {
       await AdminService.updateVerificationStatus(userId, status, reason);
       appAlert(
         t('success'),
-        t('verificationStatusUpdatedMsg', { status: status.toUpperCase() }),
+        t('verificationStatusUpdatedMsg', { status: t(driverVerificationLabelKey(status)) }),
         [{ text: t('ok'), onPress: () => navigation.goBack() }], { variant: 'success' }
       );
-    } catch (e: any) {
-      appAlert(t('error'), e.message || t('failedUpdateVerification'), undefined, { variant: 'danger' });
+    } catch (e) {
+      console.warn('Verification decision not saved:', e);
+      appAlert(t('error'), t('failedUpdateVerification'), undefined, { variant: 'danger' });
     } finally {
+      actionLock.release();
       setActionLoading(false);
       setShowRejectModal(false);
+    }
+  };
+
+  const saveBadges = async (changes: Record<string, unknown>) => {
+    if (!skillLock.acquire()) return;
+    setSkillBusy(true);
+    try {
+      await updateDoc(doc(getFirestore(), 'users', userId), changes);
+      await fetchDriverData();
+    } catch (e) {
+      console.warn('Badge change not saved:', e);
+      appAlert(t('error'), t('skillSaveFailed'), undefined, { variant: 'danger' });
+    } finally {
+      skillLock.release();
+      setSkillBusy(false);
     }
   };
 
@@ -103,9 +125,11 @@ export const VerificationDetails = ({ route, navigation }: any) => {
       return;
     }
 
+    const digiChecked = driver.digiLockerStatus === 'verified_pending_admin';
+    const missingDocs = !digiChecked && (!dlDoc?.fileUrl || !govIdDoc?.fileUrl);
     appAlert(
       t('approveDriverVerificationTitle'),
-      t('approveDriverVerificationMsg', { name: driver.name }),
+      [t('approveDriverVerificationMsg', { name: driver.name }), missingDocs ? t('s2ApproveNoDocs') : ''].filter(Boolean).join('\n\n'),
       [
         { text: t('cancel'), style: 'cancel' },
         {
@@ -135,7 +159,7 @@ export const VerificationDetails = ({ route, navigation }: any) => {
     return (
       <View style={[styles.center, { backgroundColor: colors.background }]}>
         {!loading ? (
-          <LoadState failed onRetry={fetchDriverData} />
+          <LoadFailedState onRetry={fetchDriverData} />
         ) : (
           <>
             <ActivityIndicator size="large" color={colors.primary} />
@@ -200,6 +224,7 @@ export const VerificationDetails = ({ route, navigation }: any) => {
 
   const isVerified = driver.verificationStatus === 'verified';
   const expiryInfo = driver.dlExpiryDate ? validateDlExpiryDate(driver.dlExpiryDate) : null;
+  const digiLabel = driver.digiLockerStatus ? t(`s2Digi_${driver.digiLockerStatus}`) : null;
   const digiVerified = driver.digiLockerStatus === 'verified_pending_admin';
 
   return (
@@ -214,7 +239,7 @@ export const VerificationDetails = ({ route, navigation }: any) => {
                 {driver.name}
               </Text>
               <View style={styles.pillRow}>
-                {renderPill((driver.verificationStatus || 'unverified').toUpperCase(), isVerified ? 'success' : 'warning')}
+                {renderPill(t(driverVerificationLabelKey(driver.verificationStatus)), isVerified ? 'success' : 'warning')}
               </View>
               <Text style={[styles.subText, theme.tabularNums, { color: colors.textSecondary }]}>
                 {t('adminDriverExpSummary', { years: driver.experienceYears, uid: driver.id.substring(0, 8) })}
@@ -267,7 +292,7 @@ export const VerificationDetails = ({ route, navigation }: any) => {
                   { color: driver.dlExpiryDate ? (expiryInfo?.isExpired ? colors.danger : colors.textPrimary) : colors.textSecondary },
                 ]}
               >
-                {driver.dlExpiryDate || t('notProvided')}
+                {driver.dlExpiryDate ? formatIsoToDisplay(driver.dlExpiryDate) : t('notProvided')}
               </Text>
               {expiryInfo?.isExpired && renderPill(t('expiredBadge'), 'danger')}
               {expiryInfo && !expiryInfo.isExpired && expiryInfo.isExpiringSoon &&
@@ -332,19 +357,7 @@ export const VerificationDetails = ({ route, navigation }: any) => {
                     <Pressable
                       key={`adm-sk-${bid}`}
                       disabled={skillBusy}
-                      onPress={async () => {
-                        setSkillBusy(true);
-                        try {
-                          await updateDoc(doc(getFirestore(), 'users', driver.id), {
-                            endorsedBadges: isEnd ? arrayRemove(bid) : arrayUnion(bid),
-                          });
-                          await fetchDriverData();
-                        } catch (e: any) {
-                          appAlert(t('error'), e?.message || t('skillSaveFailed'), undefined, { variant: 'danger' });
-                        } finally {
-                          setSkillBusy(false);
-                        }
-                      }}
+                      onPress={() => saveBadges({ endorsedBadges: isEnd ? arrayRemove(bid) : arrayUnion(bid) })}
                       style={{
                         paddingHorizontal: 10,
                         paddingVertical: 6,
@@ -375,19 +388,7 @@ export const VerificationDetails = ({ route, navigation }: any) => {
                     variant="outline"
                     size="sm"
                     disabled={skillBusy}
-                    onPress={async () => {
-                      setSkillBusy(true);
-                      try {
-                        await updateDoc(doc(getFirestore(), 'users', driver.id), {
-                          nonSmokerAdminClearedAt: new Date().toISOString(),
-                        });
-                        await fetchDriverData();
-                      } catch (e: any) {
-                        appAlert(t('error'), e?.message || t('skillSaveFailed'), undefined, { variant: 'danger' });
-                      } finally {
-                        setSkillBusy(false);
-                      }
-                    }}
+                    onPress={() => saveBadges({ nonSmokerAdminClearedAt: new Date().toISOString() })}
                   />
                 </View>
               ) : null}
@@ -399,22 +400,20 @@ export const VerificationDetails = ({ route, navigation }: any) => {
         <CollapsibleCard
           title={t('digiLockerAuditHeader')}
           summary={
-            driver.digiLockerStatus ? driver.digiLockerStatus.replace(/_/g, ' ') : t('manualDocUploadUsed')
+            digiLabel ?? t('manualDocUploadUsed')
           }
           icon={ShieldCheck}
           tone={digiVerified ? 'success' : 'warning'}
           style={styles.card}
         >
           <View style={styles.pillRow}>
-            {renderPill((driver.digiLockerStatus || t('notInitiated')).replace(/_/g, ' ').toUpperCase(), digiVerified ? 'success' : 'warning')}
+            {renderPill(digiLabel ?? t('notInitiated'), digiVerified ? 'success' : 'warning')}
             {renderPill(t('d6b_zeroAadhaarPill'), 'info')}
           </View>
 
           <Text style={[styles.gatewayText, { color: colors.textSecondary }]}>
             {t('gatewayStatusPrefix', {
-              status: driver.digiLockerStatus
-                ? driver.digiLockerStatus.replace(/_/g, ' ')
-                : t('manualDocUploadUsed'),
+              status: digiLabel ?? t('manualDocUploadUsed'),
             })}
           </Text>
 
@@ -446,6 +445,7 @@ export const VerificationDetails = ({ route, navigation }: any) => {
         <PrimaryButton
           title={actionLoading ? t('loading') : t('approveDriverBtn')}
           onPress={handleApprove}
+          testID="driver-approve"
           disabled={actionLoading}
           icon={CheckCircle2}
           style={[styles.approveBtn, { backgroundColor: colors.success }]}

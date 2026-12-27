@@ -15,14 +15,18 @@ import {
   SeverityPill,
   SosEmergencyPill,
   getReportSeverity,
-  formatReportCategory,
+  reportCategoryKey,
   isSosReport,
 } from './adminBadges';
+import { EmptyState, LoadFailedState } from '../../components/EmptyState';
+import { ScreenHero } from '../../components/ScreenHero';
+import { formatIsoToDisplay } from '../../utils/scheduleUtils';
 
 export const ReportsList = ({ navigation }: any) => {
   const [reports, setReports] = useState<Report[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   const { colors } = useAppTheme();
   const { t } = useLanguage();
@@ -30,18 +34,18 @@ export const ReportsList = ({ navigation }: any) => {
 
   const loadReports = async () => {
     try {
-      const data = await AdminService.getReports();
+      const data = await AdminService.getReports({ throwOnError: true });
       setReports(data);
+      setFailed(false);
     } catch (e) {
       console.warn('Error loading reports:', e);
+      setFailed(true);
     }
   };
 
   useEffect(() => {
     const unsub = navigation.addListener('focus', async () => {
-      setLoading(true);
       await loadReports();
-      setLoading(false);
     });
     loadReports().finally(() => setLoading(false));
     return unsub;
@@ -58,6 +62,14 @@ export const ReportsList = ({ navigation }: any) => {
       <View style={[styles.center, { backgroundColor: colors.background }]}>
         <ActivityIndicator size="large" color={colors.primary} />
         <Text style={[styles.loadingText, { color: colors.textSecondary }]}>{t('loading')}</Text>
+      </View>
+    );
+  }
+
+  if (failed && reports.length === 0) {
+    return (
+      <View style={[styles.center, { backgroundColor: colors.background }]}>
+        <LoadFailedState onRetry={onRefresh} />
       </View>
     );
   }
@@ -89,6 +101,9 @@ export const ReportsList = ({ navigation }: any) => {
             colors={[colors.primary]}
           />
         }
+        ListHeaderComponent={
+          <ScreenHero icon={Flag} title={t('s2ReportsTitle')} subtitle={t('s2ReportsSub')} testID="reports-hero" />
+        }
         renderItem={({ item }) => (
           <Pressable
             onPress={() => navigation.navigate('ReportDetails', { reportId: item.id })}
@@ -99,7 +114,7 @@ export const ReportsList = ({ navigation }: any) => {
               <View style={styles.headerRow}>
                 <IconBadge icon={Flag} tone="danger" size="sm" shape="rounded" />
                 <Text style={[styles.category, { color: colors.textPrimary }]}>
-                  {formatReportCategory(item.category)}
+                  {t(reportCategoryKey(item.category))}
                 </Text>
                 <ChevronRight size={18} color={colors.textSecondary} />
               </View>
@@ -113,20 +128,14 @@ export const ReportsList = ({ navigation }: any) => {
               <View style={[styles.footerRow, { borderTopColor: colors.borderSubtle }]}>
                 <Calendar size={12} color={colors.textSecondary} />
                 <Text style={[styles.date, theme.tabularNums, { color: colors.textSecondary }]}>
-                  {item.date}
+                  {formatIsoToDisplay(item.date)}
                 </Text>
               </View>
             </AppCard>
           </Pressable>
         )}
         ListEmptyComponent={
-          <AppCard variant="outlined" style={styles.emptyCard}>
-            <IconBadge icon={Flag} tone="neutral" size="lg" />
-            <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>{t('noReportsFound')}</Text>
-            <Text style={[styles.empty, { color: colors.textSecondary }]}>
-              {t('noReportsSubmittedDesc')}
-            </Text>
-          </AppCard>
+          <EmptyState icon={Flag} tone="success" title={t('noReportsFound')} body={t('noReportsSubmittedDesc')} testID="reports-empty" />
         }
       />
     </View>
@@ -161,7 +170,4 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   date: { fontSize: 11 },
-  emptyCard: { padding: theme.spacing.xl, alignItems: 'center', marginTop: theme.spacing.xl },
-  emptyTitle: { fontSize: 18, fontWeight: '700', marginTop: theme.spacing.sm, marginBottom: theme.spacing.xs },
-  empty: { textAlign: 'center', fontSize: 13, lineHeight: 18 },
 });

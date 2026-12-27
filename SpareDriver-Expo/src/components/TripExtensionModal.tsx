@@ -20,6 +20,7 @@ import {
   calculateTripExtensionQuote,
   resolveBookingStartEndIso,
 } from '../utils/tripExtensionUtils';
+import { getTodayIST } from '../utils/tripDateGateUtils';
 
 interface TripExtensionModalProps {
   visible: boolean;
@@ -40,7 +41,7 @@ export const TripExtensionModal: React.FC<TripExtensionModalProps> = ({
   const { t } = useLanguage();
 
   const { endIso } = resolveBookingStartEndIso(booking);
-  const baseEndIso = endIso || pickerDateToIso(new Date());
+  const baseEndIso = endIso || getTodayIST();
   const minNewEndIso = addDaysToIsoDate(baseEndIso, 1);
 
   const [newEndDate, setNewEndDate] = useState(minNewEndIso);

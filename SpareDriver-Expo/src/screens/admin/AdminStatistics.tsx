@@ -7,7 +7,8 @@ import { theme } from '../../theme';
 import { AdminService } from '../../services/adminService';
 import { AdminStats } from '../../types';
 import { AppCard } from '../../components/AppCard';
-import { LoadState } from '../../components/SettingsPage';
+import { LoadFailedState } from '../../components/EmptyState';
+import { ScreenHero } from '../../components/ScreenHero';
 import { IconBadge, IconBadgeTone } from '../../components/IconBadge';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -50,7 +51,7 @@ export const AdminStatistics = ({ navigation }: any) => {
     return (
       <View style={[styles.center, { backgroundColor: colors.background }]}>
         {failed ? (
-          <LoadState failed onRetry={loadStats} />
+          <LoadFailedState onRetry={loadStats} />
         ) : (
           <>
             <ActivityIndicator size="large" color={colors.primary} />
@@ -61,6 +62,9 @@ export const AdminStatistics = ({ navigation }: any) => {
     );
   }
 
+  // Travel companies and admins are users too, so the bar adds up to the total.
+  const others = Math.max(0, stats.totalUsers - stats.customers - stats.drivers);
+  const othersPercent = stats.totalUsers > 0 ? (others / stats.totalUsers) * 100 : 0;
   const customerPercent = stats.totalUsers > 0 ? (stats.customers / stats.totalUsers) * 100 : 0;
   const driverPercent = stats.totalUsers > 0 ? (stats.drivers / stats.totalUsers) * 100 : 0;
 
@@ -94,10 +98,15 @@ export const AdminStatistics = ({ navigation }: any) => {
         <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} colors={[colors.primary]} />
       }
     >
-      <View style={styles.headerRow}>
-        <IconBadge icon={BarChart3} tone="primary" size="md" shape="rounded" />
-        <Text style={[styles.header, { color: colors.textPrimary }]}>{t('platformAnalytics')}</Text>
-      </View>
+      <ScreenHero icon={BarChart3} title={t('platformAnalytics')} subtitle={t('s2StatsSub')} testID="admin-stats-hero" />
+      {failed ? (
+        <Text
+          style={[styles.stale, { color: colors.warningSoftText, backgroundColor: colors.warningSoft }]}
+          testID="admin-stats-stale"
+        >
+          {t('s2RefreshFailed')}
+        </Text>
+      ) : null}
 
       {/* USER DISTRIBUTION */}
       <AppCard variant="outlined" style={styles.card}>
@@ -107,6 +116,7 @@ export const AdminStatistics = ({ navigation }: any) => {
         <View style={[styles.barContainer, { backgroundColor: colors.surfaceSunken }]}>
           <View style={[styles.barFill, { width: `${customerPercent}%`, backgroundColor: colors.primary }]} />
           <View style={[styles.barFill, { width: `${driverPercent}%`, backgroundColor: colors.success }]} />
+          <View style={[styles.barFill, { width: `${othersPercent}%`, backgroundColor: colors.warning }]} />
         </View>
 
         <View style={styles.legendRow}>
@@ -122,6 +132,14 @@ export const AdminStatistics = ({ navigation }: any) => {
               {t('driversCountLegend', { count: stats.drivers })}
             </Text>
           </View>
+          {others > 0 ? (
+            <View style={styles.legendItem}>
+              <View style={[styles.legendDot, { backgroundColor: colors.warning }]} />
+              <Text style={[styles.legendText, theme.tabularNums, { color: colors.textSecondary }]}>
+                {t('s2OthersLegend', { count: others })}
+              </Text>
+            </View>
+          ) : null}
         </View>
       </AppCard>
 
@@ -160,8 +178,13 @@ const styles = StyleSheet.create({
   content: { padding: theme.spacing.md },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: theme.spacing.lg },
   loadingText: { marginTop: 12, fontSize: 14 },
-  headerRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, marginBottom: theme.spacing.lg },
-  header: { flex: 1, fontSize: 22, fontWeight: '800' },
+  stale: {
+    ...theme.typography.small,
+    padding: theme.spacing.sm,
+    borderRadius: theme.radii.md,
+    overflow: 'hidden',
+    marginBottom: theme.spacing.md,
+  },
   card: { marginBottom: theme.spacing.md },
   cardTitle: { fontSize: 16, fontWeight: '700', marginBottom: theme.spacing.sm },
   row: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, paddingVertical: theme.spacing.sm },
@@ -169,7 +192,7 @@ const styles = StyleSheet.create({
   value: { flexShrink: 0, fontSize: 18, fontWeight: '800' },
   barContainer: { height: 12, flexDirection: 'row', borderRadius: 6, overflow: 'hidden', marginVertical: theme.spacing.sm },
   barFill: { height: '100%' },
-  legendRow: { flexDirection: 'row', justifyContent: 'space-around', marginTop: theme.spacing.xs },
+  legendRow: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.md, marginTop: theme.spacing.xs },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs },
   legendDot: { width: 10, height: 10, borderRadius: 3 },
   legendText: { fontSize: 12 },

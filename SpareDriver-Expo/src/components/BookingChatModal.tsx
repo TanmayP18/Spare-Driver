@@ -56,6 +56,10 @@ import {
   resolveChatStatus,
 } from '../utils/chatModeUtils';
 import { createSubmitLock } from '../utils/submitGuard';
+import { formatIstTime } from '../utils/istFormat';
+import { actionErrorKey } from '../utils/actionErrorText';
+import type { TranslationKey } from '../i18n/translations';
+import { LoadFailedState } from './EmptyState';
 
 interface BookingChatModalProps {
   visible: boolean;
@@ -75,7 +79,7 @@ const formatTime = (iso?: string): string => {
   const d = new Date(iso);
   if (isNaN(d.getTime())) return '';
   try {
-    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    return formatIstTime(d.toISOString());
   } catch {
     return '';
   }
@@ -97,6 +101,8 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
   const [inputText, setInputText] = useState('');
   const [sending, setSending] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
 
   // Negotiation Offer State
   const [showOfferInput, setShowOfferInput] = useState(false);
@@ -125,16 +131,18 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
       booking.id,
       (msgs) => {
         setMessages(msgs);
+        setLoadFailed(false);
         setLoading(false);
       },
       (err) => {
         console.warn('Chat subscription error:', err);
+        setLoadFailed(true);
         setLoading(false);
       }
     );
 
     return () => unsubscribe();
-  }, [visible, booking?.id]);
+  }, [visible, booking?.id, loadAttempt]);
 
   useEffect(() => {
     if (!visible || !bookingProp.id) return;
@@ -189,7 +197,9 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
     return matches[matches.length - 1]?.id ?? null;
   }, [messages, booking.currentOffer]);
 
-  const showActionError = (e: any, fallback: string) => {
+  const roleLabel = (role?: string) => t(role === 'driver' ? 'driverLabel' : 'customerLabel');
+
+  const showActionError = (e: any, fallback: TranslationKey) => {
     const message =
       e?.code === NEGOTIATION_LOCKED_CODE
         ? t('chatNegotiationLockedError')
@@ -197,7 +207,7 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
         ? t('chatClosedNotice')
         : e?.code === OUTSTATION_UNLOCK_REQUIRED
         ? t(currentUserRole === 'driver' ? 'ogAcceptLocked' : 'ogDriverLocked')
-        : e?.message || fallback;
+        : t(actionErrorKey(e, fallback));
     appAlert(t('error'), message, undefined, { variant: 'danger' });
   };
 
@@ -236,7 +246,7 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
       });
       setInputText('');
     } catch (e: any) {
-      showActionError(e, t('failedSendMessage'));
+      showActionError(e, 'failedSendMessage');
     } finally {
       setSending(false);
       setTimeout(() => {
@@ -252,7 +262,7 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
   };
 
   const handleProposePrice = async () => {
-    const num = parseFloat(offerAmount);
+    const num = Math.round(parseFloat(offerAmount));
     if (!offerAmount.trim() || isNaN(num) || num <= 0) {
       appAlert(t('error'), t('invalidPositiveAmount'), undefined, { variant: 'warning' });
       return;
@@ -272,7 +282,7 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
       setOfferAmount('');
       setOfferNote('');
     } catch (e: any) {
-      showActionError(e, t('failedSubmitProposal'));
+      showActionError(e, 'failedSubmitProposal');
     } finally {
       actionLock.release();
       setActionLoading(false);
@@ -296,7 +306,7 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
     appAlert(
       response === 'accept' ? t('acceptOffer') : t('declineOffer'),
       response === 'accept'
-        ? t('confirmAcceptOfferPrompt', { amount: projectedTotalAmt.toString() })
+        ? t('confirmAcceptOfferPrompt', { amount: projectedTotalAmt.toLocaleString('en-IN') })
         : t('confirmDeclineOfferPrompt'),
       [
         { text: t('cancel'), style: 'cancel' },
@@ -317,7 +327,7 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
                 responderName: currentUserName || (currentUserRole === 'customer' ? 'Customer' : 'Driver'),
               });
             } catch (e: any) {
-              showActionError(e, t('failedUpdateOffer'));
+              showActionError(e, 'failedUpdateOffer');
             } finally {
               actionLock.release();
               setActionLoading(false);
@@ -349,7 +359,7 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
     ? t('agreedPrice')
     : isOfferPending && activeOffer
     ? t('pendingOfferBy', {
-        name: isProposedByMe ? t('you') : activeOffer.proposedByName || activeOffer.proposedBy,
+        name: isProposedByMe ? t('you') : activeOffer.proposedByName || roleLabel(activeOffer.proposedBy),
       })
     : t('indicativePrice');
 
@@ -452,7 +462,7 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
     return (
       <View style={[styles.bubbleWrapper, isMine ? styles.myWrapper : styles.otherWrapper]}>
         <Text style={[styles.senderLabel, { color: colors.textSecondary }]}>
-          {isMine ? t('you') : item.senderName || item.senderRole}
+          {isMine ? t('you') : item.senderName || roleLabel(item.senderRole)}
         </Text>
         <View
           style={[
@@ -701,7 +711,9 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
             contentContainerStyle={styles.messagesList}
             keyboardShouldPersistTaps="handled"
             onContentSizeChange={() => flatListRef.current?.scrollToEnd({ animated: true })}
-            ListEmptyComponent={
+            ListEmptyComponent={loadFailed ? (
+              <LoadFailedState onRetry={() => setLoadAttempt((n) => n + 1)} />
+            ) : (
               <View style={styles.emptyMessages}>
                 <IconBadge icon={MessageSquare} tone="primary" size="lg" shape="circle" />
                 <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>
@@ -711,7 +723,7 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
                   {phase === 'negotiation' ? t('chatIntroText') : t('chatCoordinationIntro')}
                 </Text>
               </View>
-            }
+            )}
             renderItem={({ item }) =>
               item.type !== 'chat' ? renderSystemMessage(item) : renderChatMessage(item)
             }

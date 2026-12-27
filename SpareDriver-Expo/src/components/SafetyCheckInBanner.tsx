@@ -12,6 +12,7 @@ import {
   loadLastCheckInTimestamp,
   saveLastCheckInTimestamp,
 } from '../utils/handoverSafetyUtils';
+import { formatIstTime } from '../utils/istFormat';
 
 interface SafetyCheckInBannerProps {
   bookingId: string;
@@ -23,12 +24,7 @@ interface SafetyCheckInBannerProps {
 
 const RE_EVALUATE_MS = 60 * 1000;
 
-const formatClock = (ts: number) => {
-  const d = new Date(ts);
-  const hh = String(d.getHours()).padStart(2, '0');
-  const mm = String(d.getMinutes()).padStart(2, '0');
-  return `${hh}:${mm}`;
-};
+const formatClock = (ts: number) => formatIstTime(new Date(ts).toISOString());
 
 /**
  * Shown during an in-progress trip late at night or once it overruns its

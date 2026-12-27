@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { getAuth } from '@react-native-firebase/auth';
 import {
@@ -48,6 +48,8 @@ import { getAdminMinRates } from '../../utils/rateCardUtils';
 import { getTodayIST } from '../../utils/tripDateGateUtils';
 import { getEffectiveBookingPricing } from '../../utils/tripExtensionUtils';
 import { driverVerificationLabelKey } from '../../utils/verificationRules';
+import { formatIsoToDisplay } from '../../utils/scheduleUtils';
+import { createSubmitLock } from '../../utils/submitGuard';
 
 const TRIP_TITLES: Record<string, string> = {
   in_progress: 'tripInProgressTitle',
@@ -71,7 +73,11 @@ export const DriverHome = ({ navigation }: any) => {
   const [outstationGate, setOutstationGate] = useState<OutstationEligibility | null>(null);
   /** Blocks that cover the whole of today. Undefined until loaded. */
   const [dayOff, setDayOff] = useState<ScheduleBlock[]>();
+  const [dayOffFailed, setDayOffFailed] = useState(false);
+  /** False until bookings have been read once, so "no requests" is never shown for a failed load. */
+  const [jobsLoaded, setJobsLoaded] = useState(false);
   const [savingAvailability, setSavingAvailability] = useState(false);
+  const availabilityLock = useRef(createSubmitLock()).current;
   const [refreshing, setRefreshing] = useState(false);
 
   const { colors } = useAppTheme();
@@ -90,7 +96,15 @@ export const DriverHome = ({ navigation }: any) => {
 
   const loadToday = async () => {
     const today = getTodayIST();
-    setDayOff(findFullDayBlocks(await AvailabilityService.getBlocksForDate(uid, today), today));
+    setDayOffFailed(false);
+    try {
+      const blocks = await AvailabilityService.getBlocksForDate(uid, today, { throwOnError: true });
+      setDayOff(findFullDayBlocks(blocks, today));
+    } catch {
+      // The switch stays off limits until today's real state is known.
+      setDayOff(undefined);
+      setDayOffFailed(true);
+    }
   };
 
   const loadData = async () => {
@@ -107,9 +121,9 @@ export const DriverHome = ({ navigation }: any) => {
       setProfile(driver);
 
       const [requests, bookings, liveMetrics, avoided, gate] = await Promise.all([
-        BookingService.getDriverRequests(driver.id),
-        BookingService.getDriverBookings(driver.id),
-        BookingService.getDriverLiveMetrics(driver.id),
+        BookingService.getDriverRequests(driver.id, { throwOnError: true }),
+        BookingService.getDriverBookings(driver.id, { throwOnError: true }),
+        BookingService.getDriverLiveMetrics(driver.id, { throwOnError: true }),
         TwoWayReviewService.getDriverAvoidedCustomerIds(driver.id),
         OutstationGateService.getFromBookings(driver).catch(() => null),
       ]);
@@ -123,6 +137,7 @@ export const DriverHome = ({ navigation }: any) => {
       );
       setMetrics(liveMetrics);
       setTrip(pickCurrentTrip(bookings));
+      setJobsLoaded(true);
     } catch (e) {
       console.warn('Driver home not loaded:', e);
       setFailed(true);
@@ -151,6 +166,7 @@ export const DriverHome = ({ navigation }: any) => {
       openCalendar();
       return;
     }
+    if (!availabilityLock.acquire()) return;
     setSavingAvailability(true);
     try {
       if (available) await Promise.all(dayOff.map((b) => AvailabilityService.deleteBlock(b.id)));
@@ -159,6 +175,7 @@ export const DriverHome = ({ navigation }: any) => {
       appAlert(t('error'), t('dhAvailabilityFailed'), undefined, { variant: 'danger' });
     } finally {
       await loadToday();
+      availabilityLock.release();
       setSavingAvailability(false);
     }
   };
@@ -175,7 +192,7 @@ export const DriverHome = ({ navigation }: any) => {
     );
   }
 
-  const isAvailable = !dayOff || dayOff.length === 0;
+  const isAvailable = dayOff?.length === 0;
   const newCount = pending.filter((b) => b.status === 'requested').length;
   const talkingCount = pending.length - newCount;
   const pricing = trip ? getEffectiveBookingPricing(trip) : null;
@@ -216,7 +233,7 @@ export const DriverHome = ({ navigation }: any) => {
           <View style={styles.flex}>
             <Text style={[styles.title, { color: colors.textPrimary }]}>{t('dhAvailableToday')}</Text>
             <Text style={[styles.small, { color: colors.textSecondary }]}>
-              {t(isAvailable ? 'dhAvailableOnSub' : 'dhAvailableOffSub')}
+              {t(dayOffFailed ? 's2AvailUnknown' : !dayOff ? 'loading' : isAvailable ? 'dhAvailableOnSub' : 'dhAvailableOffSub')}
             </Text>
           </View>
           <Switch
@@ -239,6 +256,12 @@ export const DriverHome = ({ navigation }: any) => {
         />
       </AppCard>
 
+      {failed ? (
+        <AppCard variant="outlined" padding="none" style={styles.card} testID="driver-home-failed">
+          <LoadState failed onRetry={loadData} />
+        </AppCard>
+      ) : null}
+
       {/* CURRENT OR NEXT TRIP */}
       {trip && pricing ? (
         <AppCard variant="featured" padding="md" style={styles.card} onPress={openTrip} testID="driver-current-trip">
@@ -257,7 +280,7 @@ export const DriverHome = ({ navigation }: any) => {
           <View style={styles.metaRow}>
             <CalendarDays size={14} color={colors.textSecondary} />
             <Text style={[styles.meta, { color: colors.textSecondary }]}>
-              {t('dateAtTime', { date: trip.date, time: trip.startTime })}
+              {t('dateAtTime', { date: formatIsoToDisplay(trip.date), time: trip.startTime })}
             </Text>
           </View>
           <View style={styles.metaRow}>
@@ -281,7 +304,7 @@ export const DriverHome = ({ navigation }: any) => {
       ) : null}
 
       {/* REQUESTS WAITING FOR A REPLY */}
-      <AppCard
+      {jobsLoaded ? <AppCard
         variant={pending.length > 0 ? 'tinted' : 'elevated'}
         padding="md"
         style={styles.card}
@@ -304,11 +327,13 @@ export const DriverHome = ({ navigation }: any) => {
                   ? pill(colors.warningSoft, colors.warningSoftText, t('negotiationsBadge', { count: talkingCount }))
                   : null}
               </View>
-            ) : null}
+            ) : (
+              <Text style={[styles.small, { color: colors.textSecondary }]}>{t('s2NoRequestsHint')}</Text>
+            )}
           </View>
           <ChevronRight size={20} color={colors.textSecondary} />
         </View>
-      </AppCard>
+      </AppCard> : null}
 
       {broadcasts.length > 0 ? (
         <AppCard

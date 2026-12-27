@@ -2,13 +2,14 @@
  * Safety Task 1 — trusted contacts + 1-tap live trip sharing.
  *
  * Pure builders (phone normalisation, message, WhatsApp/SMS deep links) plus
- * persistence helpers. Trusted contacts are stored on `users/{uid}.trustedContacts`
- * (allowed by firestore.rules: the field is not in `privilegedUserFields`) and
+ * persistence helpers. Trusted contacts are stored in `users/{uid}/private/trusted_contacts`,
+ * because any signed-in user can read `users/{uid}`, and
  * mirrored to an AsyncStorage cache so the feature keeps working offline or when
  * a write is rejected.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { doc, getDoc, getFirestore, updateDoc } from '@react-native-firebase/firestore';
+import { deleteField, doc, getDoc, getFirestore, writeBatch } from '@react-native-firebase/firestore';
+import { encodeUrlText } from './formatters';
 import { buildWhatsAppUrl, normalizeIndianPhone } from './indianPhone';
 
 export type TrustedContactRelation = 'spouse' | 'parent' | 'sibling' | 'friend' | 'other';
@@ -40,6 +41,7 @@ export { normalizeIndianPhone, buildWhatsAppUrl };
 
 /** `91XXXXXXXXXX` -> `+91 XXXXX XXXXX` for display. */
 export const formatIndianPhone = (normalized: string): string => {
+  if (typeof normalized !== 'string') return '';
   const local = normalized.startsWith('91') ? normalized.slice(2) : normalized;
   if (local.length !== 10) {
     return normalized;
@@ -161,7 +163,7 @@ export const buildSmsUrl = (phone: string, message: string): string | null => {
   if (!normalized) {
     return null;
   }
-  return `sms:+${normalized}?body=${encodeURIComponent(message)}`;
+  return `sms:+${normalized}?body=${encodeUrlText(message)}`;
 };
 
 // --- Contacts list rules -----------------------------------------------------------------
@@ -250,6 +252,20 @@ const writeCache = async (userId: string, contacts: TrustedContact[]) => {
   }
 };
 
+const privateContactsRef = (userId: string) =>
+  doc(getFirestore(), 'users', userId, 'private', 'trusted_contacts');
+
+/** Saves the list where only the user and Admin can read it, and clears the old public field. */
+const savePrivateContacts = async (userId: string, contacts: TrustedContact[]) => {
+  const batch = writeBatch(getFirestore());
+  batch.set(privateContactsRef(userId), {
+    contacts: contacts.map(({ id, name, phone, relation }) => ({ id, name, phone, relation })),
+    updatedAt: new Date().toISOString(),
+  });
+  batch.update(doc(getFirestore(), 'users', userId), { trustedContacts: deleteField() });
+  await batch.commit();
+};
+
 /** Firestore first (source of truth across devices), AsyncStorage cache as fallback. */
 export const loadTrustedContacts = async (
   userId: string | null | undefined,
@@ -258,11 +274,15 @@ export const loadTrustedContacts = async (
     return [];
   }
   try {
-    const snap = await getDoc(doc(getFirestore(), 'users', userId));
-    const data = snap.data() as { trustedContacts?: unknown } | undefined;
-    if (data && Array.isArray(data.trustedContacts)) {
-      const contacts = sanitizeTrustedContacts(data.trustedContacts);
+    const priv = await getDoc(privateContactsRef(userId));
+    // Old profiles kept the list in the public document until the next save.
+    const raw = priv.exists()
+      ? priv.data()?.contacts
+      : (await getDoc(doc(getFirestore(), 'users', userId))).data()?.trustedContacts;
+    if (Array.isArray(raw)) {
+      const contacts = sanitizeTrustedContacts(raw);
       await writeCache(userId, contacts);
+      if (!priv.exists()) await savePrivateContacts(userId, contacts);
       return contacts;
     }
   } catch {
@@ -287,14 +307,7 @@ export const saveTrustedContacts = async (
   }
   await writeCache(userId, clean);
   try {
-    await updateDoc(doc(getFirestore(), 'users', userId), {
-      trustedContacts: clean.map(c => ({
-        id: c.id,
-        name: c.name,
-        phone: c.phone,
-        relation: c.relation,
-      })),
-    });
+    await savePrivateContacts(userId, clean);
     return { contacts: clean, synced: true };
   } catch {
     return { contacts: clean, synced: false };

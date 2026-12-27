@@ -50,7 +50,10 @@ export interface OutstationEligibility {
   needsHigherRating: boolean;
 }
 
-const toCount = (value: unknown): number => Math.max(0, Math.floor(Number(value) || 0));
+const toCount = (value: unknown): number => {
+  const count = Number(value);
+  return Number.isFinite(count) ? Math.max(0, Math.floor(count)) : 0;
+};
 
 export function evaluateOutstationEligibility(input: OutstationEligibilityInput): OutstationEligibility {
   const localTripsCount = toCount(input.completedLocalTrips);

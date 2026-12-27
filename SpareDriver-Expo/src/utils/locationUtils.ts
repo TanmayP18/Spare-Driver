@@ -1,5 +1,6 @@
 import { Booking, PrivateTripDetails, TripLocation } from '../types';
 import { BookingRuleError } from './bookingStateMachine';
+import { encodeUrlText, toText } from './formatters';
 
 /**
  * Pure trip-location helpers (Phase 2, SRS M14). Nothing here calls a network service.
@@ -20,8 +21,8 @@ export function isValidCoordinate(lat: unknown, lng: unknown): boolean {
 
 /** Manual entry fallback: an area/locality (required) and an optional exact address or landmark. */
 export function manualLocation(area: string, exactAddress?: string): TripLocation {
-  const cleanArea = (area || '').trim();
-  const cleanAddress = (exactAddress || '').trim();
+  const cleanArea = toText(area);
+  const cleanAddress = toText(exactAddress);
   return { area: cleanArea, address: cleanAddress || cleanArea, source: 'manual' };
 }
 
@@ -96,6 +97,7 @@ export function calculateMultiStopDistanceKm(
 
 /** Rounded for display: one decimal under 10 km, whole km above. */
 export function roundDistanceKm(km: number): number {
+  if (!Number.isFinite(km)) return 0;
   return km < 10 ? Math.round(km * 10) / 10 : Math.round(km);
 }
 
@@ -212,8 +214,8 @@ export function formatMapWaypoint(target: Pick<TripLocation, 'address' | 'area' 
  */
 export function mapsUrlFor(loc: Pick<TripLocation, 'address' | 'lat' | 'lng' | 'placeId'>): string {
   const q = isValidCoordinate(loc.lat, loc.lng) ? `${loc.lat},${loc.lng}` : loc.address;
-  let url = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
-  if (loc.placeId) url += `&query_place_id=${encodeURIComponent(loc.placeId)}`;
+  let url = `https://www.google.com/maps/search/?api=1&query=${encodeUrlText(q)}`;
+  if (loc.placeId) url += `&query_place_id=${encodeUrlText(loc.placeId)}`;
   return url;
 }
 
@@ -222,7 +224,7 @@ export function mapsUrlFor(loc: Pick<TripLocation, 'address' | 'lat' | 'lng' | '
  */
 export function buildPickupNavigationUrl(pickup: TripLocation | string): string {
   const dest = formatMapWaypoint(pickup);
-  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(dest)}&travelmode=driving`;
+  return `https://www.google.com/maps/dir/?api=1&destination=${encodeUrlText(dest)}&travelmode=driving`;
 }
 
 /**
@@ -230,7 +232,7 @@ export function buildPickupNavigationUrl(pickup: TripLocation | string): string 
  */
 export function buildSingleStopNavigationUrl(target: TripLocation | string): string {
   const dest = formatMapWaypoint(target);
-  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(dest)}&travelmode=driving`;
+  return `https://www.google.com/maps/dir/?api=1&destination=${encodeUrlText(dest)}&travelmode=driving`;
 }
 
 /**
@@ -257,11 +259,11 @@ export function buildMultiStopRouteUrl(
 
   const params: string[] = ['api=1'];
   if (!useCurrentLocationAsOrigin && formattedPickup) {
-    params.push(`origin=${encodeURIComponent(formattedPickup)}`);
+    params.push(`origin=${encodeUrlText(formattedPickup)}`);
   }
-  params.push(`destination=${encodeURIComponent(finalDest)}`);
+  params.push(`destination=${encodeUrlText(finalDest)}`);
   if (formattedWaypoints.length > 0) {
-    params.push(`waypoints=${encodeURIComponent(formattedWaypoints.join('|'))}`);
+    params.push(`waypoints=${encodeUrlText(formattedWaypoints.join('|'))}`);
   }
   params.push('travelmode=driving');
 

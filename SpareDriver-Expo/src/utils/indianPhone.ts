@@ -1,4 +1,5 @@
 /** Indian phone helpers with no storage or Firebase imports, so pure rule modules can use them. */
+import { encodeUrlText } from './formatters';
 
 /**
  * Accepts a 10-digit Indian mobile number, optionally prefixed with `+91`, `91` or `0`,
@@ -29,5 +30,5 @@ export const buildWhatsAppUrl = (phone: string, message: string): string | null 
   if (!normalized) {
     return null;
   }
-  return `https://wa.me/${normalized}?text=${encodeURIComponent(message)}`;
+  return `https://wa.me/${normalized}?text=${encodeUrlText(message)}`;
 };

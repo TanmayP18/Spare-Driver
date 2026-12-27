@@ -7,6 +7,7 @@ import { DailyRateCard } from '../types';
 import { rankAndRecommendDrivers } from '../utils/recommendationUtils';
 import { withLiveRatings } from './driverRatingService';
 import { OutstationGateService } from './outstationGateService';
+import { UserPrivateService } from './userPrivateService';
 
 const withRatingsAndGate = async (drivers: DriverSummary[]): Promise<DriverSummary[]> =>
   OutstationGateService.withEligibility(await withLiveRatings(drivers));
@@ -73,11 +74,9 @@ export const DriverService = {
           isAvailable: data.isAvailable !== false,
           outstationFastTrackApproved: data.outstationFastTrackApproved === true,
           level: data.level || 1,
-          drivingLicenceNumber: data.drivingLicenceNumber,
           dlExpiryDate: data.dlExpiryDate,
           dlVehicleClasses: data.dlVehicleClasses,
           governmentIdType: data.governmentIdType,
-          governmentIdNumber: data.governmentIdNumber,
           rejectionReason: data.rejectionReason,
           serviceArea: data.serviceArea,
           baseLocation: data.baseLocation,
@@ -191,11 +190,9 @@ export const DriverService = {
         isAvailable: data.isAvailable !== false,
         outstationFastTrackApproved: data.outstationFastTrackApproved === true,
         level: data.level || 1,
-        drivingLicenceNumber: data.drivingLicenceNumber,
         dlExpiryDate: data.dlExpiryDate,
         dlVehicleClasses: data.dlVehicleClasses,
         governmentIdType: data.governmentIdType,
-        governmentIdNumber: data.governmentIdNumber,
         rejectionReason: data.rejectionReason,
         serviceArea: data.serviceArea,
         baseLocation: data.baseLocation,
@@ -289,12 +286,17 @@ export const DriverService = {
         await setDoc(docRef, metaPayload);
       }
 
+      // ID numbers go to the private doc: any signed-in user can read the public profile.
+      const identity = {
+        drivingLicenceNumber: data.drivingLicenceNumber,
+        governmentIdNumber: data.governmentIdNumber,
+      };
+      await UserPrivateService.saveIdentityNumbers(driverId, identity);
+
       // 2. Update user profile: first non-privileged identity fields, then verification state
       // (This satisfies Firestore ownerVerificationSubmission security rule exact key constraints)
       const profileUpdates: Record<string, any> = {
-        drivingLicenceNumber: data.drivingLicenceNumber,
         governmentIdType: data.governmentIdType,
-        governmentIdNumber: data.governmentIdNumber,
         rejectionReason: null, // Clear any previous rejection reason upon clean resubmission
       };
       if (data.dlExpiryDate !== undefined) {
@@ -316,7 +318,7 @@ export const DriverService = {
       };
       await updateDoc(doc(db, 'users', driverId), verificationUpdates);
       const updated = await DriverService.getDriverById(driverId);
-      return updated!;
+      return { ...updated!, ...identity };
     } catch (e) {
       console.error("Error submitting verification documents", e);
       throw e;

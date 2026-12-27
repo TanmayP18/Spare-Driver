@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState, useRef } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { AppText as Text } from '../../components/AppText';
 import { BadgeCheck, Building2, ChevronRight, Clock, Heart, LogOut, LucideIcon, Palette, PhoneCall, Scale, XCircle } from 'lucide-react-native';
@@ -34,6 +34,7 @@ import {
   TravelCompanyVerificationDoc,
   validateTravelCompanyOnboarding,
 } from '../../utils/travelCompanyUtils';
+import { createSubmitLock } from '../../utils/submitGuard';
 
 interface ResubmitForm {
   companyName: string;
@@ -55,6 +56,7 @@ export const TravelCompanyProfile = ({ navigation }: any) => {
   const [form, setForm] = useState<ResubmitForm | null>(null);
   const [errorKey, setErrorKey] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const saveLock = useRef(createSubmitLock()).current;
   const [trusted, setTrusted] = useState<DriverSummary[]>([]);
   const [tripStats, setTripStats] = useState<CustomerTripStats | null>(null);
   const [trustedOpen, setTrustedOpen] = useState(false);
@@ -125,6 +127,7 @@ export const TravelCompanyProfile = ({ navigation }: any) => {
       setErrorKey(check.errorKey);
       return;
     }
+    if (!saveLock.acquire()) return;
     setSaving(true);
     try {
       setRecord(
@@ -141,6 +144,7 @@ export const TravelCompanyProfile = ({ navigation }: any) => {
     } catch {
       appAlert(t('error'), t('ctSubmitFailed'), undefined, { variant: 'danger' });
     } finally {
+      saveLock.release();
       setSaving(false);
     }
   };

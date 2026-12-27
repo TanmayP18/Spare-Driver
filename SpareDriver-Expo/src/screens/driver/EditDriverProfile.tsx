@@ -26,6 +26,7 @@ import { manualLocation } from '../../utils/locationUtils';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { formatCurrency } from '../../utils/pricingUtils';
+import { hasNameLetter } from '../../utils/formatters';
 import { isDriverVerifiedForPayouts, isValidIndianUpiId, normalizeUpiId } from '../../utils/upiUtils';
 
 const TAB_BAR_CLEARANCE = 96;
@@ -131,7 +132,7 @@ export const EditDriverProfile = ({ route, navigation }: any) => {
       appAlert(t('error'), t('nameCannotBeEmpty'), undefined, { variant: 'warning' });
       return;
     }
-    if (!/[a-zA-Z\u00C0-\u017F]/.test(trimmedName)) {
+    if (!hasNameLetter(trimmedName)) {
       appAlert(t('error'), t('nameAlphaCharacterError'), undefined, { variant: 'warning' });
       return;
     }

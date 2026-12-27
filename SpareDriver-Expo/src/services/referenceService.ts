@@ -52,6 +52,7 @@ export const ReferenceService = {
       id: refDoc.id,
       driverId: params.driverId,
       customerId: params.customerId,
+      bookingId: params.bookingId,
       customerDisplayName: formatPrivacySafeName(params.customerName),
       tripDateMonth: formatMonthYear(params.tripDate),
       rating: Math.max(1, Math.min(5, params.rating)),

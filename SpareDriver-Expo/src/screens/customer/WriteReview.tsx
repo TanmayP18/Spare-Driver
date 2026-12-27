@@ -23,6 +23,7 @@ import { getAuth } from '@react-native-firebase/auth';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { OptionChips } from '../../components/OptionChips';
+import { createSubmitLock } from '../../utils/submitGuard';
 
 /** One-tap phrases, saved as the start of the review text. */
 const QUICK_FEEDBACK = ['on_time', 'safe_driving', 'polite', 'knows_roads'] as const;
@@ -92,6 +93,7 @@ export const WriteReview = ({ route, navigation }: any) => {
   const [skillTags, setSkillTags] = useState<CustomerSkillEndorsementTag[]>([]);
   const [smokingObserved, setSmokingObserved] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const submitLock = useRef(createSubmitLock()).current;
   const [error, setError] = useState('');
 
   const { colors } = useAppTheme();
@@ -107,6 +109,7 @@ export const WriteReview = ({ route, navigation }: any) => {
       .filter(Boolean)
       .join('. ');
     try {
+      if (!submitLock.acquire()) return;
       setSubmitting(true);
       setError('');
       await ReviewService.submitReview(booking.id, rating, reviewText, agreeToReference, {
@@ -134,6 +137,7 @@ export const WriteReview = ({ route, navigation }: any) => {
       ], { variant: 'success' });
     } catch (e: any) {
       setError(e.message || t('reviewSubmitError') || 'Failed to submit review.');
+      submitLock.release();
       setSubmitting(false);
     }
   };

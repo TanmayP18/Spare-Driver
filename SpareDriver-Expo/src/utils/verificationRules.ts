@@ -1,3 +1,5 @@
+import { toText } from './formatters';
+
 export type GovIdType = 'pan' | 'voter_id' | 'passport';
 
 export const DL_MAX_LENGTH = 18;
@@ -41,7 +43,7 @@ export const GOV_ID_RULES: Record<GovIdType, GovIdRule> = {
 
 /** Normalizes Driving Licence input to uppercase alphanumeric characters plus optional space/hyphen. */
 export function normalizeIndianDLInput(raw: string): string {
-  return raw
+  return String(raw ?? '')
     .toUpperCase()
     .replace(/[^A-Z0-9\s-]/g, '')
     .slice(0, DL_MAX_LENGTH);
@@ -49,14 +51,15 @@ export function normalizeIndianDLInput(raw: string): string {
 
 /** Validates an Indian commercial/personal Driving Licence number. */
 export function validateIndianDL(dl: string): boolean {
-  const cleaned = dl.replace(/[\s-]/g, '').toUpperCase();
+  const cleaned = toText(dl).replace(/[\s-]/g, '').toUpperCase();
   return /^[A-Z]{2}[0-9]{2}[0-9A-Z]{7,12}$/.test(cleaned);
 }
 
 /** Normalizes PAN / Voter ID / Passport input and clamps to strict max length. */
 export function normalizeGovIdInput(type: GovIdType, raw: string): string {
   const rule = GOV_ID_RULES[type];
-  return raw
+  if (!rule) return '';
+  return String(raw ?? '')
     .toUpperCase()
     .replace(/[^A-Z0-9]/g, '')
     .slice(0, rule.maxLength);
@@ -64,12 +67,12 @@ export function normalizeGovIdInput(type: GovIdType, raw: string): string {
 
 /** Explicitly rejects Aadhaar card numbers or type references (forbidden policy). */
 export function containsForbiddenAadhaarInput(type: string, idNum?: string): boolean {
-  const lowerType = (type || '').toLowerCase();
+  const lowerType = toText(type).toLowerCase();
   if (lowerType.includes('aadhaar') || lowerType.includes('aadhar') || lowerType.includes('uidai')) {
     return true;
   }
   if (idNum) {
-    const digitsOnly = idNum.replace(/[\s-]/g, '');
+    const digitsOnly = String(idNum).replace(/[\s-]/g, '');
     if (/^\d{12}$/.test(digitsOnly)) {
       return true;
     }
@@ -82,8 +85,8 @@ export function validateGovId(type: GovIdType, idNum: string): boolean {
   if (containsForbiddenAadhaarInput(type, idNum)) {
     return false;
   }
-  const cleaned = idNum.replace(/[\s-]/g, '').toUpperCase();
-  return GOV_ID_RULES[type].regex.test(cleaned);
+  const cleaned = toText(idNum).replace(/[\s-]/g, '').toUpperCase();
+  return GOV_ID_RULES[type]?.regex?.test(cleaned) ?? false;
 }
 
 export interface DlExpiryValidationResult {
@@ -111,10 +114,10 @@ export function validateDlExpiryDate(
   expiryDate?: string | null,
   referenceDate: Date = new Date()
 ): DlExpiryValidationResult {
-  if (!expiryDate || !expiryDate.trim()) {
+  const trimmed = toText(expiryDate);
+  if (!trimmed) {
     return { valid: false, isExpired: false, isExpiringSoon: false, errorReason: 'missing' };
   }
-  const trimmed = expiryDate.trim();
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
   if (!match) {
     return { valid: false, isExpired: false, isExpiringSoon: false, errorReason: 'format' };
@@ -169,7 +172,7 @@ export function validateDlVehicleClasses(classes?: string[] | null): boolean {
 
 /** Computes decoded byte length of a data URI or raw base64 string. */
 export function getBase64PayloadBytes(imageData: string): number {
-  if (!imageData) return 0;
+  if (!imageData || typeof imageData !== 'string') return 0;
   const rawBase64 = imageData.includes(',') ? imageData.split(',')[1] || '' : imageData;
   const clean = rawBase64.replace(/\s+/g, '');
   if (!clean) return 0;
@@ -183,7 +186,7 @@ export function validateSparkBase64Size(
   imageData: string,
   maxBytes: number = MAX_SPARK_BASE64_BYTES
 ): { valid: boolean; sizeBytes: number; maxBytes: number } {
-  if (!imageData || !imageData.startsWith('data:')) {
+  if (typeof imageData !== 'string' || !imageData.startsWith('data:')) {
     return { valid: true, sizeBytes: 0, maxBytes };
   }
   const sizeBytes = getBase64PayloadBytes(imageData);

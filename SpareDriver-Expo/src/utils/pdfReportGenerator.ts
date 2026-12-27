@@ -1,5 +1,6 @@
 import { NativeModules, Platform } from 'react-native';
 import { Booking } from '../types';
+import { escapeHtml } from './formatters';
 import { normalizeDateToIso, parseDateToParts } from './scheduleUtils';
 import { getTodayIST } from './tripDateGateUtils';
 import {
@@ -291,9 +292,9 @@ export function generateHtmlReport(summary: MonthlyEarningsSummary): string {
     ? `<tr><td colspan="7" class="empty-cell">No completed trips recorded for ${monthName} ${year}.</td></tr>`
     : items.map((item, idx) => `
         <tr class="${idx % 2 === 1 ? 'alt-row' : ''}">
-          <td>${item.date}</td>
-          <td><strong>${item.customerName}</strong></td>
-          <td style="text-transform: capitalize;">${item.tripType} (${item.daysCount}d)${item.isLateCancelCompensation ? ' <span style="background:#FEF3C7;color:#92400E;padding:1px 5px;border-radius:4px;font-size:10px;font-weight:700;">Late Cancel Comp.</span>' : ''}</td>
+          <td>${escapeHtml(item.date)}</td>
+          <td><strong>${escapeHtml(item.customerName)}</strong></td>
+          <td style="text-transform: capitalize;">${escapeHtml(item.tripType)} (${item.daysCount}d)${item.isLateCancelCompensation ? ' <span style="background:#FEF3C7;color:#92400E;padding:1px 5px;border-radius:4px;font-size:10px;font-weight:700;">Late Cancel Comp.</span>' : ''}</td>
           <td class="text-right">₹${item.baseFare.toLocaleString('en-IN')}</td>
           <td class="text-right">₹${item.foodAllowance.toLocaleString('en-IN')}</td>
           <td class="text-right">₹${item.tollsAndExtras.toLocaleString('en-IN')}</td>
@@ -476,12 +477,12 @@ export function generateHtmlReport(summary: MonthlyEarningsSummary): string {
     <div class="meta-col">
       <div class="meta-title">Billing Statement Period</div>
       <div class="meta-value">${monthName} ${year}</div>
-      <div class="meta-sub">${summary.serviceRegion || 'Registered Service Region, Maharashtra'}</div>
+      <div class="meta-sub">${escapeHtml(summary.serviceRegion || 'Registered Service Region, Maharashtra')}</div>
     </div>
     <div class="meta-col" style="text-align: right;">
       <div class="meta-title">Driver Information</div>
-      <div class="meta-value">${driverName}</div>
-      ${driverPhone ? `<div class="meta-sub">Phone: ${driverPhone}</div>` : ''}
+      <div class="meta-value">${escapeHtml(driverName)}</div>
+      ${driverPhone ? `<div class="meta-sub">Phone: ${escapeHtml(driverPhone)}</div>` : ''}
     </div>
   </div>
 

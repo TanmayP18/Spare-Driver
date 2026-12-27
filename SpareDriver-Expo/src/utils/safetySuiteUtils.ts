@@ -4,6 +4,7 @@
  */
 import { translations, LanguageCode } from '../i18n/translations';
 import { Booking, EmergencyContact, PreTripConditionStatus, VehicleEssentialsCheck } from '../types';
+import { toText } from './formatters';
 import { buildWhatsAppUrl, normalizeIndianPhone } from './indianPhone';
 import { formatIsoToDisplay } from './scheduleUtils';
 import { getTodayIST, IST_OFFSET_MS } from './tripDateGateUtils';
@@ -149,7 +150,7 @@ export type PreTripHandoverValidation =
 
 /** Bytes that inline photos take in Firestore. Base64 is stored as text, so length is the real cost. */
 export const estimateInlinePhotoPayloadBytes = (uris: (string | null | undefined)[]): number =>
-  uris.reduce((total, uri) => total + (uri && uri.startsWith('data:') ? uri.length : 0), 0);
+  uris.reduce<number>((total, uri) => total + (typeof uri === 'string' && uri.startsWith('data:') ? uri.length : 0), 0);
 
 export const isWithinInlinePhotoBudget = (uris: (string | null | undefined)[]): boolean =>
   estimateInlinePhotoPayloadBytes(uris) <= MAX_BOOKING_INLINE_PHOTO_BYTES;
@@ -178,21 +179,21 @@ const isWholeOdometer = (raw: PreTripHandoverDraft['startOdometerKm']): boolean 
 /** Everything the start handover still needs, in step order. The validator below has the final say. */
 export const getMissingPreTripItems = (draft: PreTripHandoverDraft): PreTripMissingKey[] => {
   const missing: PreTripMissingKey[] = [];
-  if (!draft.driverStartSelfieUri) missing.push('hoMissSelfie');
-  if (!draft.dashboardFuelPhotoUri) missing.push('hoMissDashboard');
-  if (!isWholeOdometer(draft.startOdometerKm)) missing.push('hoMissOdometer');
-  if (!draft.conditionStatus) missing.push('hoMissCondition');
-  if (draft.conditionStatus === 'pre_existing_marks' && !draft.preExistingMarksNote?.trim()) {
+  if (!draft?.driverStartSelfieUri) missing.push('hoMissSelfie');
+  if (!draft?.dashboardFuelPhotoUri) missing.push('hoMissDashboard');
+  if (!isWholeOdometer(draft?.startOdometerKm)) missing.push('hoMissOdometer');
+  if (!draft?.conditionStatus) missing.push('hoMissCondition');
+  if (draft?.conditionStatus === 'pre_existing_marks' && !toText(draft?.preExistingMarksNote)) {
     missing.push('hoMissMarksNote');
   }
-  if (draft.essentialsCheck?.rcInsurancePucPresent !== true) missing.push('hoMissDocuments');
+  if (draft?.essentialsCheck?.rcInsurancePucPresent !== true) missing.push('hoMissDocuments');
   return missing;
 };
 
 export const validatePreTripHandoverV25 = (draft: PreTripHandoverDraft): PreTripHandoverValidation => {
   const fail = (errorKey: PreTripHandoverErrorKey): PreTripHandoverValidation => ({ ok: false, errorKey });
 
-  if (!draft.driverStartSelfieUri) return fail('ptErrSelfie');
+  if (!draft?.driverStartSelfieUri) return fail('ptErrSelfie');
   if (!draft.dashboardFuelPhotoUri) return fail('ptErrDashboard');
 
   const odoText = draft.startOdometerKm == null ? '' : String(draft.startOdometerKm).trim();
@@ -201,7 +202,7 @@ export const validatePreTripHandoverV25 = (draft: PreTripHandoverDraft): PreTrip
 
   const hasMarks = draft.conditionStatus === 'pre_existing_marks';
   if (!hasMarks && draft.conditionStatus !== 'no_visible_marks') return fail('ptErrCondition');
-  const note = (draft.preExistingMarksNote || '').trim().slice(0, MAX_MARKS_NOTE_LENGTH);
+  const note = toText(draft.preExistingMarksNote).slice(0, MAX_MARKS_NOTE_LENGTH);
   if (hasMarks && !note) return fail('ptErrMarksNote');
 
   const essentials = draft.essentialsCheck;

@@ -103,6 +103,8 @@ jest.mock('@react-native-firebase/firestore', () => ({
   getDocs: jest.fn(async () => ({ docs: [], size: 0, empty: true })),
   query: jest.fn(),
   where: jest.fn(),
+  deleteField: () => undefined,
+  writeBatch: () => ({ set: jest.fn(), update: jest.fn(), commit: async () => undefined }),
 }));
 
 const mockGoogleConfigure = jest.fn();

@@ -26,7 +26,9 @@ export interface EndDateGateResult {
  * Never uses raw UTC `.toISOString().slice(0, 10)` so 00:00–05:29 IST never shifts to yesterday.
  */
 export function getTodayIST(now: Date = new Date()): string {
-  const istMs = now.getTime() + IST_OFFSET_MS;
+  // An unreadable date means "now", so 'NaN-NaN-NaN' can never reach a date comparison.
+  const time = now instanceof Date && Number.isFinite(now.getTime()) ? now.getTime() : Date.now();
+  const istMs = time + IST_OFFSET_MS;
   const ist = new Date(istMs);
   const year = ist.getUTCFullYear();
   const month = String(ist.getUTCMonth() + 1).padStart(2, '0');
@@ -62,6 +64,7 @@ export function addDaysToIsoDate(isoDate: string, days: number): string {
   const parts = parseDateToParts(isoDate);
   if (!parts) return isoDate;
   const dt = new Date(Date.UTC(parts.year, parts.month - 1, parts.day + days));
+  if (!Number.isFinite(dt.getTime())) return isoDate;
   const y = dt.getUTCFullYear();
   const m = String(dt.getUTCMonth() + 1).padStart(2, '0');
   const d = String(dt.getUTCDate()).padStart(2, '0');

@@ -58,6 +58,7 @@ import { formatCarModelWithTransmission } from '../../utils/indianCarModels';
 import { canRespondToFareOffer, getChatEntryButtonMode, getChatEntryLabelKey, resolveChatStatus } from '../../utils/chatModeUtils';
 import { TermsConsentRow } from '../../components/TermsConsentRow';
 import { recordTermsConsent } from '../../utils/legalTermsContent';
+import { createSubmitLock } from '../../utils/submitGuard';
 
 export const RequestDetails = ({ route, navigation }: any) => {
   const bookingId =
@@ -70,6 +71,7 @@ export const RequestDetails = ({ route, navigation }: any) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
+  const actionLock = useRef(createSubmitLock()).current;
   const [showChat, setShowChat] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [consentMissed, setConsentMissed] = useState(false);
@@ -182,6 +184,7 @@ export const RequestDetails = ({ route, navigation }: any) => {
       scrollRef.current?.scrollToEnd({ animated: true });
       return;
     }
+    if (!actionLock.acquire()) return;
     setActionLoading(true);
     try {
       if (!booking || (booking.status !== 'requested' && booking.status !== 'negotiating')) {
@@ -203,6 +206,7 @@ export const RequestDetails = ({ route, navigation }: any) => {
       const message = e?.code === OUTSTATION_UNLOCK_REQUIRED ? t('ogAcceptLocked') : e.message;
       appAlert(t('error'), message || t('failedUpdateBookingStatus'), undefined, { variant: 'danger' });
     } finally {
+      actionLock.release();
       setActionLoading(false);
     }
   };

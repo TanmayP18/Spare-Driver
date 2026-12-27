@@ -101,6 +101,7 @@ const compactPlate = (input: string | null | undefined): string =>
 /** `mh 09 ab 1234` becomes `MH 09 AB 1234`. Unrecognised input is only uppercased and cleaned. */
 export function formatIndianRegistrationNumber(input: string | null | undefined): string {
   const compact = compactPlate(input);
+  if (!isValidIndianRegistrationNumber(input)) return compact;
   const match = STATE_PLATE.exec(compact) ?? BHARAT_PLATE.exec(compact);
   return match ? match.slice(1).filter(Boolean).join(' ') : compact;
 }

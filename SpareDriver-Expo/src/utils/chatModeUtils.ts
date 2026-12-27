@@ -43,6 +43,15 @@ export function getChatPhase(bookingStatus?: string | null): ChatPhase {
   return 'closed';
 }
 
+/** Must match validOffer() in firestore.rules. */
+const MAX_OFFER_AMOUNT = 9_999_999;
+export const MAX_OFFER_NOTE_LENGTH = 300;
+
+/** A fare in whole rupees: 0.4 would round to a zero-rupee offer, so it is refused. */
+export function isValidOfferAmount(amount: unknown): amount is number {
+  return typeof amount === 'number' && Math.round(amount) >= 1 && Math.round(amount) <= MAX_OFFER_AMOUNT;
+}
+
 export function canSendFareOffer(bookingStatus?: string | null): boolean {
   return getChatPhase(bookingStatus) === 'negotiation';
 }

@@ -36,6 +36,7 @@ import { BookingService } from '../../services/bookingService';
 import { DriverService } from '../../services/driverService';
 import { OutstationGateService } from '../../services/outstationGateService';
 import { TwoWayReviewService } from '../../services/twoWayReviewService';
+import { UserPrivateService } from '../../services/userPrivateService';
 import { Booking, DriverSummary, ScheduleBlock } from '../../types';
 import { appAlert } from '../../utils/appDialog';
 import { evaluateDriverBoostStatus } from '../../utils/driverBoostUtils';
@@ -130,6 +131,7 @@ export const DriverHome = ({ navigation }: any) => {
   useEffect(() => {
     const unsubscribe = navigation.addListener('focus', loadData);
     loadData();
+    if (uid) UserPrivateService.hideLegacyIdentityNumbers(uid);
     return unsubscribe;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [navigation]);

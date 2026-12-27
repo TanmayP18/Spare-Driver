@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState, useRef } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
 import { AppText as Text } from '../../components/AppText';
 import { getAuth } from '@react-native-firebase/auth';
@@ -23,6 +23,7 @@ import {
   formatIndianRegistrationNumber,
 } from '../../utils/customerTrustUtils';
 import { FleetVehicle, MAX_NICKNAME_LENGTH, formatFleetCar, validateFleetVehicle } from '../../utils/travelCompanyUtils';
+import { createSubmitLock } from '../../utils/submitGuard';
 
 const EMPTY: FleetVehicle = {
   id: '',
@@ -44,6 +45,7 @@ export const FleetGarageScreen = ({ navigation }: any) => {
   const [draft, setDraft] = useState<FleetVehicle | null>(null);
   const [errorKey, setErrorKey] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const saveLock = useRef(createSubmitLock()).current;
 
   const load = useCallback(async () => {
     try {
@@ -78,6 +80,7 @@ export const FleetGarageScreen = ({ navigation }: any) => {
       setErrorKey(check.errorKey);
       return;
     }
+    if (!saveLock.acquire()) return;
     setSaving(true);
     try {
       if (draft.id) await TravelCompanyService.updateFleetVehicle(uid, draft.id, check.vehicle);
@@ -87,12 +90,14 @@ export const FleetGarageScreen = ({ navigation }: any) => {
     } catch {
       appAlert(t('error'), t('garageSaveFailed'), undefined, { variant: 'danger' });
     } finally {
+      saveLock.release();
       setSaving(false);
     }
   };
 
   const remove = async (car: FleetVehicle) => {
     if (saving) return;
+    if (!saveLock.acquire()) return;
     setSaving(true);
     try {
       const bookings = await TravelCompanyService.getCompanyBookings(uid);
@@ -108,6 +113,7 @@ export const FleetGarageScreen = ({ navigation }: any) => {
     } catch {
       appAlert(t('error'), t('garageSaveFailed'), undefined, { variant: 'danger' });
     } finally {
+      saveLock.release();
       setSaving(false);
     }
   };

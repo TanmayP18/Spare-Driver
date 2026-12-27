@@ -14,17 +14,26 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
 
 jest.mock('@react-native-firebase/firestore', () => ({
   getFirestore: jest.fn(() => ({})),
-  doc: jest.fn((_db: any, col: string, id: string) => ({ path: `${col}/${id}` })),
+  doc: jest.fn((_db: any, ...parts: string[]) => ({ path: parts.join('/') })),
   getDoc: jest.fn(async (ref: any) => ({
     exists: () => mockStore.has(ref.path),
     data: () => mockStore.get(ref.path),
   })),
-  updateDoc: jest.fn(async (ref: any, data: any) => {
-    if (mockUpdateShouldFail) {
-      throw Object.assign(new Error('denied'), { code: 'firestore/permission-denied' });
-    }
-    mockStore.set(ref.path, { ...(mockStore.get(ref.path) || {}), ...data });
-  }),
+  deleteField: () => undefined,
+  writeBatch: () => {
+    const writes: (() => void)[] = [];
+    return {
+      set: (ref: any, data: any) => writes.push(() => mockStore.set(ref.path, data)),
+      update: (ref: any, data: any) =>
+        writes.push(() => mockStore.set(ref.path, { ...(mockStore.get(ref.path) || {}), ...data })),
+      commit: async () => {
+        if (mockUpdateShouldFail) {
+          throw Object.assign(new Error('denied'), { code: 'firestore/permission-denied' });
+        }
+        writes.forEach((write) => write());
+      },
+    };
+  },
 }));
 
 import {
@@ -226,9 +235,17 @@ describe('trusted contacts persistence', () => {
   it('saves to Firestore and the local cache, then loads back', async () => {
     const res = await saveTrustedContacts('u1', [contact('919876543210')]);
     expect(res.synced).toBe(true);
-    expect(mockStore.get('users/u1').trustedContacts).toHaveLength(1);
+    expect(mockStore.get('users/u1/private/trusted_contacts').contacts).toHaveLength(1);
+    expect(mockStore.get('users/u1').trustedContacts).toBeUndefined();
     expect(mockCache.has(trustedContactsCacheKey('u1'))).toBe(true);
     expect(await loadTrustedContacts('u1')).toHaveLength(1);
+  });
+
+  it('moves a list from the old public field to the private document', async () => {
+    mockStore.set('users/u9', { trustedContacts: [contact('919876543210')] });
+    expect(await loadTrustedContacts('u9')).toHaveLength(1);
+    expect(mockStore.get('users/u9').trustedContacts).toBeUndefined();
+    expect(mockStore.get('users/u9/private/trusted_contacts').contacts).toHaveLength(1);
   });
 
   it('keeps the local cache when the Firestore write fails', async () => {

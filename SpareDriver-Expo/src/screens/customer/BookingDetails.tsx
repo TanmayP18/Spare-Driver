@@ -100,6 +100,7 @@ import { isHaltAgreementLocked } from '../../utils/haltAgreementUtils';
 import { buildWhatsAppDeepLink, buildWhatsAppShareText } from '../../utils/bookingModeUtils';
 import { TRAVEL_VOLUME_WAIVER_REASON } from '../../utils/travelCompanyUtils';
 import { CalendarPlus } from 'lucide-react-native';
+import { createSubmitLock } from '../../utils/submitGuard';
 
 const BookingDetailsPreferredRow = ({ driverId }: { driverId: string }) => {
   const { t } = useLanguage();
@@ -301,6 +302,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
   const [showShareTrip, setShowShareTrip] = useState(false);
   const [showSos, setShowSos] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
+  const actionLock = useRef(createSubmitLock()).current;
   const [showMidTripCancelModal, setShowMidTripCancelModal] = useState(false);
   const [midTripCancelMode, setMidTripCancelMode] = useState<'routine' | 'safety'>('routine');
   const [midTripReasonInput, setMidTripReasonInput] = useState('');
@@ -469,12 +471,14 @@ export const BookingDetails = ({ route, navigation }: any) => {
         style: 'destructive',
         onPress: async () => {
           if (!bookingId) return;
+          if (!actionLock.acquire()) return;
           setActionLoading(true);
           try {
             await BookingService.updateStatus(bookingId, 'cancelled_by_customer');
           } catch (e: any) {
             appAlert(t('error'), e.message || t('failedCancelBooking'), undefined, { variant: 'danger' });
           } finally {
+            actionLock.release();
             setActionLoading(false);
           }
         },
@@ -484,6 +488,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
 
   const handleConfirmCarryoverCredit = async () => {
     if (!booking || !booking.carriedOverFromBookingId || actionLoading) return;
+    if (!actionLock.acquire()) return;
     setActionLoading(true);
     try {
       await BookingService.confirmBookingDepositPayment(booking.id, {
@@ -493,8 +498,14 @@ export const BookingDetails = ({ route, navigation }: any) => {
       });
       appAlert(t('success'), t('depositConfirmedTitle'), undefined, { variant: 'success' });
     } catch (e: any) {
+      if (e?.code === 'credit_unavailable') {
+        // Another booking already used this credit, so the normal deposit payment opens instead.
+        setShowRazorpayModal(true);
+        return;
+      }
       appAlert(t('error'), e.message || t('failedProcessBooking'), undefined, { variant: 'danger' });
     } finally {
+      actionLock.release();
       setActionLoading(false);
     }
   };
@@ -502,6 +513,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
   const handleRazorpaySuccess = async (paymentId: string) => {
     setShowRazorpayModal(false);
     if (!booking || actionLoading) return;
+    if (!actionLock.acquire()) return;
     setActionLoading(true);
     try {
       await BookingService.confirmBookingDepositPayment(booking.id, {
@@ -512,6 +524,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
     } catch (e: any) {
       appAlert(t('error'), e.message || t('failedProcessBooking'), undefined, { variant: 'danger' });
     } finally {
+      actionLock.release();
       setActionLoading(false);
     }
   };
@@ -528,6 +541,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
       return;
     }
 
+    if (!actionLock.acquire()) return;
     setActionLoading(true);
     try {
       if (midTripCancelMode === 'routine') {
@@ -544,12 +558,14 @@ export const BookingDetails = ({ route, navigation }: any) => {
     } catch (e: any) {
       appAlert(t('error'), e.message || t('failedCancelBooking'), undefined, { variant: 'danger' });
     } finally {
+      actionLock.release();
       setActionLoading(false);
     }
   };
 
   const handleConfirmTripStart = async () => {
     if (!bookingId || actionLoading) return;
+    if (!actionLock.acquire()) return;
     setActionLoading(true);
     try {
       await BookingService.confirmTripStart(bookingId, undefined, { handoverConfirmed: handoverChecked });
@@ -562,18 +578,21 @@ export const BookingDetails = ({ route, navigation }: any) => {
     } catch (e: any) {
       appAlert(t('error'), e.message || t('failedConfirmTripStart'), undefined, { variant: 'danger' });
     } finally {
+      actionLock.release();
       setActionLoading(false);
     }
   };
 
   const handleLockHandover = async () => {
     if (!bookingId || actionLoading) return;
+    if (!actionLock.acquire()) return;
     setActionLoading(true);
     try {
       await BookingService.confirmPreTripHandover(bookingId);
     } catch {
       appAlert(t('error'), t('ptGateConfirmFailed'), undefined, { variant: 'danger' });
     } finally {
+      actionLock.release();
       setActionLoading(false);
     }
   };
@@ -589,6 +608,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
           text: t('haltStart') || 'Halt Trip Start',
           style: 'destructive',
           onPress: async () => {
+            if (!actionLock.acquire()) return;
             setActionLoading(true);
             try {
               await BookingService.reportSafetyConcern(
@@ -604,6 +624,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
             } catch (e: any) {
               appAlert(t('error'), e.message || t('failedReportSafetyConcern'), undefined, { variant: 'danger' });
             } finally {
+              actionLock.release();
               setActionLoading(false);
             }
           },
@@ -616,6 +637,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
   const handleRequestExtension = async (payload: { newEndDate: string; extraBonusAmount: number; note: string }) => {
     const uid = getAuth().currentUser?.uid;
     if (!bookingId || !uid || actionLoading) return;
+    if (!actionLock.acquire()) return;
     setActionLoading(true);
     try {
       await BookingService.requestTripExtension(bookingId, uid, payload);
@@ -624,6 +646,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
     } catch (e: any) {
       appAlert(t('error'), e?.code === 'fleet_vehicle_busy' ? t('fdCarBusyMessage') : e?.message || t('extErrGeneric'), undefined, { variant: 'danger' });
     } finally {
+      actionLock.release();
       setActionLoading(false);
     }
   };
@@ -637,12 +660,14 @@ export const BookingDetails = ({ route, navigation }: any) => {
         text: t('extWithdrawBtn'),
         style: 'destructive',
         onPress: async () => {
+          if (!actionLock.acquire()) return;
           setActionLoading(true);
           try {
             await BookingService.cancelTripExtensionRequest(bookingId, uid);
           } catch (e: any) {
             appAlert(t('error'), e?.message || t('extErrGeneric'), undefined, { variant: 'danger' });
           } finally {
+            actionLock.release();
             setActionLoading(false);
           }
         },
@@ -656,6 +681,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
     photoUri?: string;
   }) => {
     if (!bookingId || actionLoading) return;
+    if (!actionLock.acquire()) return;
     setActionLoading(true);
     try {
       await BookingService.confirmTripCompletion(bookingId, undefined, handoverSignOff);
@@ -674,6 +700,7 @@ export const BookingDetails = ({ route, navigation }: any) => {
     } catch (e: any) {
       appAlert(t('error'), e.message || t('failedConfirmTripCompletion'), undefined, { variant: 'danger' });
     } finally {
+      actionLock.release();
       setActionLoading(false);
     }
   };

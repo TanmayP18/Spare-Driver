@@ -24,6 +24,8 @@ import {
   getChatPhase,
   isFareOfferMessage,
   NEGOTIATION_LOCKED_CODE,
+  isValidOfferAmount,
+  MAX_OFFER_NOTE_LENGTH,
 } from '../utils/chatModeUtils';
 import { computeNegotiatedBookingTotal, CONFIRMATION_DEPOSIT } from '../utils/pricingUtils';
 
@@ -116,9 +118,10 @@ export const ChatService = {
     proposedByName: string;
     note?: string;
   }): Promise<PriceOffer> => {
-    const { bookingId, amount, proposedBy, proposedByName, note } = params;
+    const { bookingId, amount, proposedBy, proposedByName } = params;
+    const note = params.note?.trim().slice(0, MAX_OFFER_NOTE_LENGTH);
 
-    if (!amount || isNaN(amount) || amount <= 0) {
+    if (!isValidOfferAmount(amount)) {
       throw new Error('Offer amount must be a positive number');
     }
 
@@ -213,7 +216,8 @@ export const ChatService = {
     counterAmount?: number;
     note?: string;
   }): Promise<{ status: string; agreedPrice?: number; counterOffer?: PriceOffer }> => {
-    const { bookingId, response, responderRole, responderName, counterAmount, note } = params;
+    const { bookingId, response, responderRole, responderName, counterAmount } = params;
+    const note = params.note?.trim().slice(0, MAX_OFFER_NOTE_LENGTH);
 
     const db = getFirestore();
     const bookingRef = doc(db, 'bookings', bookingId);
@@ -278,7 +282,7 @@ export const ChatService = {
           negotiationHistory: history,
         });
       } else if (response === 'counter') {
-        if (!counterAmount || isNaN(counterAmount) || counterAmount <= 0) {
+        if (!isValidOfferAmount(counterAmount)) {
           throw new Error('Counter amount must be a positive number');
         }
 

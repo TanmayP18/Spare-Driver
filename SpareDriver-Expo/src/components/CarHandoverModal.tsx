@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import {
   Image,
   Pressable,
@@ -49,6 +49,7 @@ import {
   loadCarHandover,
   saveCarHandover,
 } from '../utils/trustHandoverUtils';
+import { createSubmitLock } from '../utils/submitGuard';
 
 type TFn = (key: string, params?: Record<string, string | number>) => string;
 
@@ -156,6 +157,7 @@ export const CarHandoverModal: React.FC<CarHandoverModalProps> = ({
   const [odometer, setOdometer] = useState('');
   const [lockedAt, setLockedAt] = useState<number | undefined>(undefined);
   const [saving, setSaving] = useState(false);
+  const handoverLock = useRef(createSubmitLock()).current;
   const isStartFlow = Boolean(onSubmitStart);
   const [capturing, setCapturing] = useState(false);
   const [selfie, setSelfie] = useState<{ uri: string; capturedAt: string } | null>(null);
@@ -188,6 +190,7 @@ export const CarHandoverModal: React.FC<CarHandoverModalProps> = ({
 
   const capture = async (take: () => Promise<string | null>, onDone: (uri: string) => void) => {
     if (busy) return;
+    if (!handoverLock.acquire()) return;
     setCapturing(true);
     try {
       const uri = await take();
@@ -196,6 +199,7 @@ export const CarHandoverModal: React.FC<CarHandoverModalProps> = ({
         setErrorText(null);
       }
     } finally {
+      handoverLock.release();
       setCapturing(false);
     }
   };
@@ -237,6 +241,7 @@ export const CarHandoverModal: React.FC<CarHandoverModalProps> = ({
       return;
     }
     setErrorText(null);
+    if (!handoverLock.acquire()) return;
     setSaving(true);
     try {
       if (!(await onSubmitStart({ ...draft, selfieCapturedAt: selfie.capturedAt }))) return;
@@ -247,6 +252,7 @@ export const CarHandoverModal: React.FC<CarHandoverModalProps> = ({
       });
       if (record) onSaved?.(record);
     } finally {
+      handoverLock.release();
       setSaving(false);
     }
   };
@@ -261,6 +267,7 @@ export const CarHandoverModal: React.FC<CarHandoverModalProps> = ({
 
   const handleLock = async () => {
     if (saving || isLocked) return;
+    if (!handoverLock.acquire()) return;
     setSaving(true);
     const now = Date.now();
     const trimmed = odometer.trim();
@@ -269,6 +276,7 @@ export const CarHandoverModal: React.FC<CarHandoverModalProps> = ({
       lockedAt: now,
       ...(trimmed ? { startOdometerKm: trimmed } : {}),
     });
+    handoverLock.release();
     setSaving(false);
     if (!saved) {
       appAlert(t('error'), t('carHandover_saveFailed'), undefined, { variant: 'danger' });

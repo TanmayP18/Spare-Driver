@@ -48,8 +48,8 @@ export const getExpectedStartTripOtp = (booking: StartOtpBookingLike): string =>
 };
 
 export const verifyStartTripOtp = (entered: string, expected: string): boolean => {
-  const value = (entered ?? '').trim();
-  const target = (expected ?? '').trim();
+  const value = String(entered ?? '').trim();
+  const target = String(expected ?? '').trim();
   return OTP_PATTERN.test(value) && OTP_PATTERN.test(target) && value === target;
 };
 

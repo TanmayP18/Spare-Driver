@@ -32,7 +32,12 @@ service cloud.firestore {
               // verification metadata (SRS FR-M10-07): written by the submission path or by admins
               'verificationSubmittedAt', 'verificationConsentAt', 'verificationProvider',
               'verificationMethod', 'verificationReference', 'verifiedAt', 'verificationReviewedAt',
-              'verificationReviewedBy', 'verificationRejectionReason']
+              'verificationReviewedBy', 'verificationRejectionReason',
+              // A legacy verified flag and review aggregates: never self-declared.
+              'isVerified', 'reviewCount', 'avgRating', 'completionRate', 'cancelledTrips',
+              'endorsedBadges', 'nonSmokerAdminClearedAt',
+              // Written by a customer's device from public reviews, never by the driver.
+              'aiReviewSummary', 'aiReviewSummaryUpdatedAt', 'aiReviewSummaryReviewCount', 'aiReviewSummarySource']
               .concat(adminOnlyUserFields()).concat(travelCompanyLockedFields());
     }
     // V2.5: trust decisions only Admin may record. Never allowed on signup or self-update.
@@ -56,7 +61,12 @@ service cloud.firestore {
         && d.get('completedTrips', 0) == 0
         && d.get('reputationScore', 100) == 100
         && d.get('level', 1) == 1
+        && d.get('isVerified', false) == false
+        && d.get('reviewCount', 0) == 0
         && !d.keys().hasAny(adminOnlyUserFields())
+        && !d.keys().hasAny(['avgRating', 'completionRate', 'cancelledTrips', 'endorsedBadges',
+                             'nonSmokerAdminClearedAt', 'verifiedAt', 'aiReviewSummary'])
+        && !d.keys().hasAny(privateOnlyUserFields())
         && !d.keys().hasAny(['emergencyContact', 'savedCars', 'defaultPickupArea']);
     }
 
@@ -137,6 +147,15 @@ service cloud.firestore {
       return (!changed().hasAny(['savedCars']) || !('savedCars' in d))
         && (!changed().hasAny(['defaultPickupArea']) || !('defaultPickupArea' in d));
     }
+    // ID numbers live in users/{uid}/private/identity and trusted contacts' phone numbers in
+    // users/{uid}/private/trusted_contacts. The old public fields may only be cleared.
+    function privateOnlyUserFields() {
+      return ['drivingLicenceNumber', 'governmentIdNumber', 'trustedContacts'];
+    }
+    function privateFieldsOnlyCleared() {
+      let d = request.resource.data;
+      return !changed().hasAny(privateOnlyUserFields()) || !d.keys().hasAny(privateOnlyUserFields());
+    }
     function validPrivateGarage() {
       let d = request.resource.data;
       return d.keys().hasOnly(['savedCars', 'defaultPickupArea', 'updatedAt'])
@@ -161,6 +180,16 @@ service cloud.firestore {
             && d.rateCard.outstation is number && d.rateCard.outstation >= minOut && d.rateCard.outstation <= 5000);
     }
 
+    // One more review can move an average of n reviews by one 1 to 5 star vote only. The margin covers
+    // the one-decimal rounding of the stored value.
+    function ratingMovesByOneReview(before, newRating) {
+      let n = before.get('reviewCount', 0);
+      let old = before.get('rating', 0);
+      let sum = newRating * (n + 1);
+      let margin = 0.06 * (n + 1);
+      return n == 0 || old <= 0 || (sum >= old * n + 1 - margin && sum <= old * n + 5 + margin);
+    }
+
     match /users/{userId} {
       allow read: if signedIn();
       allow create: if signedIn() && me() == userId && validNewUser(userId) && validVerificationProfileFields();
@@ -170,10 +199,10 @@ service cloud.firestore {
           && !changed().hasAny(privilegedUserFields())
           // The display name of a travel company is the business name Admin reviewed.
           && (resource.data.role != 'travel_company' || !changed().hasAny(['name']))
-          && !changed().hasAny(['endorsedBadges', 'nonSmokerAdminClearedAt'])
           && validDriverRateCardUpdate()
           && legacyEmergencyContactOnlyCleared()
-          && legacyGarageOnlyCleared())
+          && legacyGarageOnlyCleared()
+          && privateFieldsOnlyCleared())
         || (me() == userId && ownerVerificationSubmission())
         // Spark-mode client transaction allowance; tighten once Cloud Functions are deployed:
         // Allow the reviewing counter-party to atomically update driver rating aggregates during ReviewService.submitReview.
@@ -184,11 +213,12 @@ service cloud.firestore {
             && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
             && request.resource.data.reviewCount is number
             && request.resource.data.reviewCount == resource.data.get('reviewCount', 0) + 1
-            && request.resource.data.completedTrips is number
-            && request.resource.data.completedTrips >= resource.data.get('completedTrips', 0))
+            && request.resource.data.completedTrips == resource.data.get('completedTrips', 0)
+            && ratingMovesByOneReview(resource.data, request.resource.data.rating))
         // Spark-mode client cache allowance; move to Cloud Function on Blaze:
         // Allow caching AI review summaries on driver profiles without altering identity/status/rating fields.
-        || (resource.data.role == 'driver'
+        || (me() != userId
+            && resource.data.role == 'driver'
             && changed().hasOnly(['aiReviewSummary', 'aiReviewSummaryUpdatedAt', 'aiReviewSummaryReviewCount', 'aiReviewSummarySource'])
             && request.resource.data.aiReviewSummary is string
             && request.resource.data.aiReviewSummary.size() > 0
@@ -201,7 +231,8 @@ service cloud.firestore {
       );
       allow delete: if isAdmin() && me() != userId;
 
-      // V2.5: private data: the emergency contact (private/safety) and My Garage (private/garage).
+      // V2.5: private data: emergency contact (safety), My Garage (garage), licence and ID numbers
+      // (identity), and trusted contacts (trusted_contacts).
       match /private/{docId} {
         allow read, delete: if signedIn() && (me() == userId || isAdmin());
         allow create, update: if signedIn() && (me() == userId || isAdmin())
@@ -443,6 +474,16 @@ service cloud.firestore {
         && after.preTripCustomerConfirmation.confirmedBy == me();
     }
 
+    // Written only by later lifecycle steps. Accepting them on creation would let a customer plant a
+    // driver's start or completion request, an extension, or a refund before the driver acts.
+    function serverStageFields() {
+      return ['startConfirmation', 'completionConfirmation', 'tripStartedAt', 'startOdometerKm', 'completedAt',
+              'postTripHandover', 'finalSettlement', 'pendingExtension', 'extensionHistory', 'midTripCancelRequest',
+              'refundAmount', 'driverCompensationAmount', 'cancellationPolicyOutcome', 'creditCarryoverEligible',
+              'creditUsedByBookingId', 'collectFromCustomerAmount', 'paymentMode', 'paymentDeadlineAt', 'agreedAt',
+              'safetyEscalation', 'cancellationPenaltyFrozen', 'safetyConcernReported'];
+    }
+
     // Creation constraints (mirrors src/services/bookingService.ts).
     // Note: status is strictly 'requested'. Price is established on acceptance; agreedPrice
     // CANNOT be written at creation time.
@@ -455,6 +496,7 @@ service cloud.firestore {
         && get(userPath(b.driverId)).data.get('status', 'active') == 'active'
         && b.status == 'requested'
         && !b.keys().hasAny(tripSafetyFields())
+        && !b.keys().hasAny(serverStageFields())
         && validTravelCompanyBooking(b)
         && validLoyaltyWaiver(b)
         && !('agreedPrice' in b)
@@ -549,46 +591,64 @@ service cloud.firestore {
       return o.bookingId == bookingId
         && o.proposedBy == expectedFrom
         && o.status in ['pending', 'accepted', 'rejected', 'superseded']
-        && o.amount is number && o.amount > 0;
+        && o.amount is number && o.amount > 0 && o.amount < 10000000;
     }
 
-    // Check if the current driver accepts at the standard / indicative price
-    // Spark-mode client transaction allowance; tighten once Cloud Functions are deployed
-    function driverAcceptsStandard() {
-      let before = resource.data;
-      let after = request.resource.data;
-      let expectedPrice = before.get('indicativePrice', before.estimatedRate);
-      return bookingRole(before) == 'driver'
-        && before.status in ['requested', 'negotiating']
-        && after.status == 'awaiting_confirmation_payment'
-        && (before.get('bookingMode', 'self') != 'car_drop'
-            || get(userPath(me())).data.get('verificationStatus', 'unverified') == 'verified'
-            || get(userPath(me())).data.get('isVerified', false) == true)
-        && after.escrowStatus == 'pending_payment'
+    // ---- Booking updates ----
+    // Every action lists exactly the fields it may write, so anything not listed (participants,
+    // dates, car plate, waiver, rate card, handover) stays frozen. Actions are grouped by role and
+    // status, which also keeps each request far below Firestore's limit of 1000 expressions.
+
+    // Exact deposit for an agreed fare: advance = min(200, fare), and the balance is the rest.
+    function validEscrowPending(before, after) {
+      return after.escrowStatus == 'pending_payment'
         && validDepositSplit(before, after)
-        && after.collectFromCustomerAmount is number && after.collectFromCustomerAmount >= 0
-        && after.agreedPrice == expectedPrice
-        && after.agreedVia == 'standard'
-        && !changed().hasAny(['agreedDriverWage', 'estimatedRate', 'indicativePrice', 'rateCardSnapshot',
-                              'foodAllowanceAmount', 'foodArrangement', 'baseDriverWage',
-                              'overtimeHours', 'overtimeAmount', 'nightCount', 'nightAllowanceAmount',
-                              'returnTransitAmount', 'distanceSurchargeAmount',
-                              'vehicleType', 'transmission', 'tripDirection',
-                              'paymentMode', 'paymentId', 'paidAt',
-                              'refundAmount', 'driverCompensationAmount', 'carriedOverFromBookingId',
-                              'customerId', 'driverId'])
-        && (!('currentOffer' in before) || before.currentOffer == null
-            || before.currentOffer.status in ['rejected', 'superseded', 'pending'])
-        && (!('currentOffer' in after) || after.currentOffer == null
-            || after.currentOffer.status == 'superseded'
-            || after.currentOffer.status == 'rejected');
+        && after.driverSettlementAmount == (after.agreedPrice >= 200 ? 200 : math.round(after.agreedPrice))
+        && after.collectFromCustomerAmount == math.round(after.agreedPrice) - after.driverSettlementAmount;
+    }
+    function acceptanceFields() {
+      return ['status', 'agreedPrice', 'agreedDriverWage', 'agreedAt', 'agreedVia', 'escrowStatus',
+              'confirmationDepositAmount', 'platformFeeAmount', 'driverSettlementAmount',
+              'collectFromCustomerAmount', 'paymentDeadlineAt', 'haltAgreement',
+              'currentOffer', 'negotiationHistory', 'updatedAt'];
+    }
+    // Acceptance may only lock the halt agreement, never reword it.
+    function haltAgreementOnlyLocked(before, after, ch) {
+      return !ch.hasAny(['haltAgreement'])
+        || (after.haltAgreement.diff(before.haltAgreement).affectedKeys().hasOnly(['lockedAtAcceptance'])
+            && after.haltAgreement.lockedAtAcceptance == true);
+    }
+    // The other side's pending offer, with nothing but its status changed.
+    function answersPendingOffer(before, after, role, newStatus) {
+      return before.currentOffer.status == 'pending'
+        && before.currentOffer.proposedBy != role // cannot answer your own offer
+        && after.currentOffer.status == newStatus
+        && after.currentOffer.diff(before.currentOffer).affectedKeys().hasOnly(['status']);
+    }
+    function driverMayTakeMode(before) {
+      return before.get('bookingMode', 'self') != 'car_drop'
+        || get(userPath(before.driverId)).data.get('verificationStatus', 'unverified') == 'verified';
     }
 
-    // Check if the counter-party accepts the other party's pending offer
+    // Driver accepts at the standard / indicative price.
     // Spark-mode client transaction allowance; tighten once Cloud Functions are deployed
-    function partyAcceptsOffer() {
-      let before = resource.data;
-      let after = request.resource.data;
+    function driverAcceptsStandard(before, after, ch) {
+      return after.status == 'awaiting_confirmation_payment'
+        && ch.hasOnly(acceptanceFields())
+        && !ch.hasAny(['agreedDriverWage'])
+        && after.agreedVia == 'standard'
+        && after.agreedPrice == before.get('indicativePrice', before.estimatedRate)
+        && validEscrowPending(before, after)
+        && haltAgreementOnlyLocked(before, after, ch)
+        && driverMayTakeMode(before)
+        && (!ch.hasAny(['currentOffer'])
+            || (after.currentOffer.status == 'superseded'
+                && after.currentOffer.diff(before.currentOffer).affectedKeys().hasOnly(['status'])));
+    }
+
+    // Counter-party accepts the other party's pending offer.
+    // Spark-mode client transaction allowance; tighten once Cloud Functions are deployed
+    function partyAcceptsOffer(before, after, ch, role) {
       let off = before.currentOffer;
       let expectedTotal = off.amount
         + before.get('foodAllowanceAmount', 0)
@@ -596,300 +656,351 @@ service cloud.firestore {
         + before.get('overtimeAmount', 0)
         + before.get('returnTransitAmount', 0)
         + before.get('distanceSurchargeAmount', 0);
-      return isParticipant(before)
-        && before.status == 'negotiating'
+      return before.status == 'negotiating'
         && after.status == 'awaiting_confirmation_payment'
-        && (before.get('bookingMode', 'self') != 'car_drop'
-            || get(userPath(before.driverId)).data.get('verificationStatus', 'unverified') == 'verified'
-            || get(userPath(before.driverId)).data.get('isVerified', false) == true)
-        && after.escrowStatus == 'pending_payment'
-        && validDepositSplit(before, after)
-        && after.collectFromCustomerAmount is number && after.collectFromCustomerAmount >= 0
-        && off != null && off.status == 'pending'
-        && off.proposedBy != bookingRole(before) // cannot accept your own offer
+        && ch.hasOnly(acceptanceFields())
+        && answersPendingOffer(before, after, role, 'accepted')
         && (!('agreedDriverWage' in after) || after.agreedDriverWage == off.amount)
         && after.agreedPrice == expectedTotal
         && after.agreedVia == 'negotiated'
-        && after.currentOffer.status == 'accepted'
-        && after.currentOffer.amount == off.amount
-        && !changed().hasAny(['estimatedRate', 'indicativePrice', 'rateCardSnapshot',
-                              'foodAllowanceAmount', 'foodArrangement', 'baseDriverWage',
-                              'overtimeHours', 'overtimeAmount', 'nightCount', 'nightAllowanceAmount',
-                              'returnTransitAmount', 'distanceSurchargeAmount',
-                              'vehicleType', 'transmission', 'tripDirection',
-                              'paymentMode', 'paymentId', 'paidAt',
-                              'refundAmount', 'driverCompensationAmount', 'carriedOverFromBookingId',
-                              'customerId', 'driverId']);
+        && validEscrowPending(before, after)
+        && haltAgreementOnlyLocked(before, after, ch)
+        && driverMayTakeMode(before);
     }
 
-    // Customer confirms ₹200 confirmation deposit (Test Mode Demo or replacement credit carryover)
+    // Counter-party declines the other party's pending offer; negotiation stays open.
+    function partyRejectsOffer(before, after, ch, role) {
+      return before.status == 'negotiating'
+        && ch.hasOnly(['currentOffer', 'negotiationHistory'])
+        && answersPendingOffer(before, after, role, 'rejected');
+    }
+
+    function partyProposesOffer(before, after, ch, role) {
+      return after.status == 'negotiating'
+        && ch.hasOnly(['status', 'currentOffer', 'negotiationHistory', 'updatedAt'])
+        && before.get('agreedPrice', null) == null
+        && validOffer(after.currentOffer, resource.id, role)
+        && after.currentOffer.status == 'pending';
+    }
+
+    // Trip details editable before acceptance only (mirrors Phase 1 close-out). An edit may retire
+    // the pending offer but never write one: a customer could otherwise forge the driver's offer.
+    function customerEditsTripDetails(before, after, ch) {
+      return ch.hasOnly(['pickupLocation', 'pickupArea', 'destination', 'destinationArea',
+                         'stopAreas', 'stopsCount',
+                         'additionalRequirements', 'distanceKm', 'tripDetailsUpdatedAt',
+                         'currentOffer', 'negotiationHistory'])
+        && (!ch.hasAny(['currentOffer'])
+            || (before.currentOffer.status == 'pending'
+                && after.currentOffer.status == 'superseded'
+                && after.currentOffer.diff(before.currentOffer).affectedKeys().hasOnly(['status'])));
+    }
+
+    // Customer confirms the deposit (Test Mode Demo or replacement credit carryover). The amounts
+    // were fixed on acceptance. Credit must come from the customer's own driver-cancelled booking.
     // Spark-mode client transaction allowance; tighten once Cloud Functions are deployed
-    function customerConfirmsDepositPayment() {
-      let before = resource.data;
-      let after = request.resource.data;
-      return bookingRole(before) == 'customer'
-        && before.status == 'awaiting_confirmation_payment'
-        && after.status == 'accepted'
+    function customerConfirmsDepositPayment(after, ch) {
+      return after.status == 'accepted'
+        && ch.hasOnly(['status', 'escrowStatus', 'paymentMode', 'paymentId', 'paidAt',
+                       'carriedOverFromBookingId', 'updatedAt'])
         && after.escrowStatus == 'held'
-        && after.paymentMode in ['razorpay_test_demo', 'replacement_credit_carryover']
         && after.paymentId is string && after.paymentId.size() > 0
         && after.paidAt is string && after.paidAt.size() > 0
-        && !changed().hasAny(['agreedPrice', 'agreedDriverWage', 'agreedVia', 'estimatedRate', 'indicativePrice',
-                              'rateCardSnapshot', 'currentOffer', 'confirmationDepositAmount',
-                              'platformFeeAmount', 'driverSettlementAmount', 'collectFromCustomerAmount',
-                              'foodAllowanceAmount', 'foodArrangement', 'baseDriverWage',
-                              'overtimeHours', 'overtimeAmount', 'nightCount', 'nightAllowanceAmount',
-                              'returnTransitAmount', 'distanceSurchargeAmount',
-                              'vehicleType', 'transmission', 'tripDirection',
-                              'customerId', 'driverId']);
+        && (after.paymentMode == 'razorpay_test_demo'
+            || (after.paymentMode == 'replacement_credit_carryover'
+                && validCarryoverCredit(get(bookingPath(after.carriedOverFromBookingId)).data)
+                && getAfter(bookingPath(after.carriedOverFromBookingId)).data.creditUsedByBookingId == resource.id));
+    }
+    // The credit is used up by the payment that relies on it, so it can never pay twice.
+    function customerUsesCredit(before, after, ch) {
+      return ch.hasOnly(['creditCarryoverEligible', 'creditUsedByBookingId', 'updatedAt'])
+        && before.get('creditCarryoverEligible', false) == true
+        && after.creditCarryoverEligible == false
+        && after.creditUsedByBookingId is string;
+    }
+    function validCarryoverCredit(source) {
+      return source.customerId == me()
+        && source.status == 'cancelled_by_driver'
+        && source.get('creditCarryoverEligible', false) == true;
     }
 
-    // Counter-party declines the other party's pending offer; negotiation stays open
-    function partyRejectsOffer() {
-      let before = resource.data;
-      let after = request.resource.data;
-      let off = before.currentOffer;
-      return isParticipant(before)
-        && before.status == 'negotiating'
-        && after.status == 'negotiating'
-        && off != null && off.status == 'pending'
-        && off.proposedBy != bookingRole(before)
-        && after.currentOffer.status == 'rejected'
-        && after.currentOffer.amount == off.amount
-        && changed().hasOnly(['currentOffer', 'negotiationHistory'])
-        && !changed().hasAny(['agreedPrice', 'agreedDriverWage', 'agreedVia', 'estimatedRate', 'indicativePrice', 'rateCardSnapshot',
-                              'foodAllowanceAmount', 'foodArrangement', 'baseDriverWage',
-                              'overtimeHours', 'overtimeAmount', 'nightCount', 'nightAllowanceAmount',
-                              'returnTransitAmount', 'distanceSurchargeAmount',
-                              'vehicleType', 'transmission', 'tripDirection']);
+    // Money on a pre-trip cancellation (mirrors evaluateCancellationRefundPolicy).
+    // - No deposit held: nothing to refund or pay out.
+    // - Driver cancels: the whole deposit goes back.
+    // - Customer cancels free: deposit minus the platform fee (pre-V2.5 190 + 10 bookings: all of it).
+    // - Customer cancels late: the advance goes to the driver.
+    // Rules cannot parse display dates, so the free / late choice itself stays with the app.
+    function validCancelMoney(before, after, role) {
+      let paid = before.get('escrowStatus', '') == 'held'
+        || ('paidAt' in before && before.get('escrowStatus', '') != 'pending_payment');
+      let dep = before.get('confirmationDepositAmount', 0);
+      let fee = before.get('platformFeeAmount', 10);
+      let advance = before.get('driverSettlementAmount', dep - fee);
+      let refund = after.get('refundAmount', 0);
+      let payout = after.get('driverCompensationAmount', 0);
+      return !paid || dep == 0
+        ? (refund == 0 && payout == 0 && after.get('creditCarryoverEligible', false) == false)
+        : role == 'driver'
+          ? (refund == dep && payout == 0)
+          : ((payout == 0 && (refund == dep - fee || (advance == 190 && refund == dep)))
+              || (refund == 0 && payout == advance));
     }
 
-    // Proposing an offer
-    function partyProposesOffer() {
-      let before = resource.data;
-      let after = request.resource.data;
-      let role = bookingRole(before);
-      return isParticipant(before)
-        && before.status in ['requested', 'negotiating']
-        && before.get('agreedPrice', null) == null
-        && after.status == 'negotiating'
-        && validOffer(after.currentOffer, resource.id, role)
-        && after.currentOffer.status == 'pending'
-        && !changed().hasAny(['agreedPrice', 'agreedDriverWage', 'agreedVia', 'estimatedRate', 'indicativePrice', 'rateCardSnapshot',
-                              'foodAllowanceAmount', 'foodArrangement', 'baseDriverWage',
-                              'overtimeHours', 'overtimeAmount', 'nightCount', 'nightAllowanceAmount',
-                              'returnTransitAmount', 'distanceSurchargeAmount',
-                              'vehicleType', 'transmission', 'tripDirection']);
+    // cancellation by customer (before in_progress)
+    function customerCancels(before, after, ch) {
+      return after.status == 'cancelled_by_customer'
+        && ch.hasOnly(['status', 'cancellationReason', 'escrowStatus', 'refundAmount',
+                       'driverCompensationAmount', 'cancellationPolicyOutcome', 'updatedAt'])
+        && (!('escrowStatus' in after) || after.escrowStatus in ['not_required', 'refunded_to_customer', 'forfeited_to_driver'])
+        && validCancelMoney(before, after, 'customer');
+    }
+    // cancellation by driver (before the trip, or an emergency during it)
+    function driverCancels(before, after, ch) {
+      return after.status == 'cancelled_by_driver'
+        && ch.hasOnly(['status', 'cancellationReason', 'escrowStatus', 'refundAmount',
+                       'driverCompensationAmount', 'cancellationPolicyOutcome',
+                       'creditCarryoverEligible', 'updatedAt'])
+        && (!('escrowStatus' in after) || after.escrowStatus in ['not_required', 'refunded_to_customer'])
+        && validCancelMoney(before, after, 'driver');
+    }
+    // driver rejects an incoming request (manual decline or Spark-mode overlap auto-reject)
+    function driverRejects(after, ch) {
+      return after.status == 'rejected'
+        && ch.hasOnly(['status', 'rejectionReason', 'updatedAt'])
+        && (!('rejectionReason' in after) || (after.rejectionReason is string && after.rejectionReason.size() > 0));
     }
 
-    // Trip details editable before acceptance only (mirrors Phase 1 close-out).
-    function customerEditsTripDetails() {
-      let before = resource.data;
-      return bookingRole(before) == 'customer'
-        && before.status in ['requested', 'negotiating']
-        && changed().hasOnly(['pickupLocation', 'pickupArea', 'destination', 'destinationArea',
-                              'stopAreas', 'stopsCount',
-                              'additionalRequirements', 'distanceKm', 'tripDetailsUpdatedAt',
-                              'currentOffer', 'negotiationHistory'])
-        && (!changed().hasAny(['currentOffer'])
-            || request.resource.data.currentOffer.status in ['pending', 'superseded'])
-        && !changed().hasAny(['hasPrivateTripDetails', 'status', 'agreedPrice', 'agreedDriverWage', 'agreedVia',
-                              'estimatedRate', 'indicativePrice', 'rateCardSnapshot',
-                              'foodAllowanceAmount', 'foodArrangement', 'baseDriverWage',
-                              'overtimeHours', 'overtimeAmount', 'nightCount', 'nightAllowanceAmount',
-                              'returnTransitAmount', 'distanceSurchargeAmount',
-                              'vehicleType', 'transmission', 'tripDirection',
-                              'driverId', 'customerId']);
+    // customer confirms driver arrival (two-party trip start; driver cannot bypass)
+    function customerConfirmsStart(before, after, ch) {
+      return after.status == 'in_progress'
+        && ch.hasOnly(['status', 'startConfirmation', 'tripStartedAt', 'startOdometerKm',
+                       'preTripCustomerConfirmation', 'updatedAt'])
+        && 'startConfirmation' in before && before.startConfirmation.status == 'pending'
+        && after.startConfirmation.status == 'confirmed'
+        && (!('startOdometerKm' in after) || (after.startOdometerKm is number && after.startOdometerKm >= 0
+            && (!('preTripHandover' in before) || after.startOdometerKm == before.preTripHandover.startOdometerKm)))
+        && (!ch.hasAny(['preTripCustomerConfirmation']) || validPreTripCustomerConfirmation(before, after));
+    }
+    // customer reports a safety concern; the trip does not start
+    function customerHaltsStart(after, ch) {
+      return after.status == 'accepted'
+        && ch.hasOnly(['startConfirmation', 'safetyConcernReported', 'safetyConcernDetails', 'safetyReportedAt', 'updatedAt'])
+        && after.startConfirmation.status == 'safety_concern';
+    }
+    // driver requests the start; the live selfie and pre-trip handover travel together, write-once
+    function driverRequestsStart(before, after, ch) {
+      return after.status == 'accepted'
+        && ch.hasAny(['startConfirmation'])
+        && after.startConfirmation.status == 'pending'
+        && (ch.hasOnly(['startConfirmation', 'updatedAt'])
+            || (ch.hasOnly(['startConfirmation', 'driverStartSelfie', 'preTripHandover', 'updatedAt'])
+                && !('driverStartSelfie' in before) && !('preTripHandover' in before)
+                && validDriverStartSelfie(after.driverStartSelfie)
+                && validPreTripHandover(after.preTripHandover)));
+    }
+
+    // V2.5: customer locks the handover details on a trip that already started
+    function customerLocksHandover(before, after, ch) {
+      return after.status == 'in_progress'
+        && ch.hasAny(['preTripCustomerConfirmation'])
+        && ch.hasOnly(['preTripCustomerConfirmation', 'updatedAt'])
+        && validPreTripCustomerConfirmation(before, after);
+    }
+    // V2.5: driver "Reached Safely" check-in (write-once)
+    function driverChecksInSafely(before, after, ch) {
+      return after.status == 'in_progress'
+        && ch.hasAny(['driverSafeArrivalCheckIn'])
+        && ch.hasOnly(['driverSafeArrivalCheckIn', 'updatedAt'])
+        && !('driverSafeArrivalCheckIn' in before)
+        && after.driverSafeArrivalCheckIn.keys().hasOnly(['checkedInAt', 'checkedInBy', 'note'])
+        && after.driverSafeArrivalCheckIn.checkedInAt is string
+        && after.driverSafeArrivalCheckIn.checkedInBy == me()
+        && after.driverSafeArrivalCheckIn.get('note', '') is string
+        && after.driverSafeArrivalCheckIn.get('note', '').size() <= 200;
+    }
+
+    // customer confirms trip arrival (two-party trip completion; driver cannot bypass)
+    function customerConfirmsCompletion(before, after, ch) {
+      return after.status == 'completed'
+        && ch.hasOnly(['status', 'completionConfirmation', 'completedAt', 'postTripHandover', 'finalSettlement',
+                       'escrowStatus', 'driverCompensationAmount', 'updatedAt'])
+        && 'completionConfirmation' in before && before.completionConfirmation.status == 'pending'
+        && after.completionConfirmation.status == 'confirmed'
+        // A held advance is always paid out to the driver in full.
+        && (before.get('escrowStatus', '') == 'held'
+            ? (after.escrowStatus == 'released_to_driver'
+                && after.driverCompensationAmount == before.get('driverSettlementAmount', after.driverCompensationAmount))
+            : !ch.hasAny(['escrowStatus', 'driverCompensationAmount']))
+        && (!ch.hasAny(['postTripHandover']) || validHandoverSignOff(before, after))
+        && (!ch.hasAny(['finalSettlement']) || (
+            after.finalSettlement is map
+            && after.finalSettlement.nightCharges == 0
+            && after.finalSettlement.extraKmCharge == 0
+            && after.finalSettlement.isIndicativeIntermediarySummary == true
+            && after.finalSettlement.grossTotal is number && after.finalSettlement.grossTotal >= 0
+            && after.finalSettlement.balancePayableToDriver is number && after.finalSettlement.balancePayableToDriver >= 0
+        ));
+    }
+    // The customer answers the driver's handover; every reading and photo stays as submitted.
+    function validHandoverSignOff(before, after) {
+      return 'postTripHandover' in before && before.postTripHandover is map
+        && after.postTripHandover is map
+        && after.postTripHandover.diff(before.postTripHandover).affectedKeys().hasOnly(
+             ['customerSignOffStatus', 'customerRespondedAt', 'customerIssueNote', 'customerIssuePhotoUri'])
+        && after.postTripHandover.customerSignOffStatus in ['confirmed_ok', 'issue_reported']
+        && (!('customerIssueNote' in after.postTripHandover)
+            || (after.postTripHandover.customerIssueNote is string && after.postTripHandover.customerIssueNote.size() <= 300));
+    }
+
+    // driver requests completion with optional odometer, tolls/extras, note, and postTripHandover
+    function driverRequestsCompletion(before, after, ch) {
+      let c = after.completionConfirmation;
+      return after.status == 'in_progress'
+        && ch.hasAny(['completionConfirmation'])
+        && ch.hasOnly(['completionConfirmation', 'postTripHandover', 'updatedAt'])
+        && (before.get('pendingExtension', null) == null || before.pendingExtension.status != 'pending')
+        && c.status == 'pending'
+        && (!('odometerReading' in c) || (c.odometerReading is number && c.odometerReading >= 0))
+        && (!('tollOrExtraCharges' in c) || (c.tollOrExtraCharges is number && c.tollOrExtraCharges >= 0))
+        && (!('notes' in c) || (c.notes is string && c.notes.size() <= 200))
+        && (!ch.hasAny(['postTripHandover']) || validPostTripHandover(before, after.postTripHandover));
+    }
+    function validPostTripHandover(before, h) {
+      return h is map
+        && h.submittedBy == me()
+        && h.customerSignOffStatus == 'pending'
+        && h.endOdometerKm is number && h.endOdometerKm >= 0
+        && h.endOdometerKm >= before.get('startOdometerKm', 0)
+        && h.odometerPhotoUri is string && h.odometerPhotoUri.size() > 0
+        && (h.get('startOdometerKm', null) == null
+            || (h.startOdometerKm is number && h.endOdometerKm >= h.startOdometerKm))
+        && (!('exteriorPhotoUris' in h) || (h.exteriorPhotoUris is list && h.exteriorPhotoUris.size() <= 3))
+        && (!('driverNote' in h) || (h.driverNote is string && h.driverNote.size() <= 200))
+        && (!('dropoffOtpVerified' in h) || h.dropoffOtpVerified is bool)
+        && (!('parkingProofPhotoUri' in h) || h.parkingProofPhotoUri is string);
+    }
+
+    // split mid-trip cancellation, Path A: customer requests early end (stays in_progress)
+    function customerRequestsEarlyEnd(after, ch) {
+      return after.status == 'in_progress'
+        && ch.hasAny(['midTripCancelRequest'])
+        && ch.hasOnly(['midTripCancelRequest', 'updatedAt'])
+        && after.midTripCancelRequest.status == 'pending'
+        && after.midTripCancelRequest.requestedBy == 'customer'
+        && after.midTripCancelRequest.reason is string
+        && after.midTripCancelRequest.reason.size() >= 5;
+    }
+    // Path A: driver confirms the customer's early end request; the driver earns the advance
+    function driverConfirmsEarlyEnd(before, after, ch) {
+      return after.status == 'cancelled_by_customer'
+        && ch.hasOnly(['status', 'cancellationReason', 'midTripCancelRequest',
+                       'escrowStatus', 'refundAmount', 'driverCompensationAmount',
+                       'cancellationPolicyOutcome', 'updatedAt'])
+        && 'midTripCancelRequest' in before && before.midTripCancelRequest.status == 'pending'
+        && after.midTripCancelRequest.status == 'confirmed'
+        && after.cancellationReason == before.midTripCancelRequest.reason
+        && (!('escrowStatus' in after) || after.escrowStatus in ['forfeited_to_driver', 'not_required'])
+        && after.get('refundAmount', 0) == 0
+        && after.get('driverCompensationAmount', 0) >= 0
+        && after.get('driverCompensationAmount', 0)
+             <= before.get('driverSettlementAmount', before.get('confirmationDepositAmount', 0));
+    }
+    // Path B: customer safety / rude-driver immediate escalation; the deposit is frozen for Admin
+    function customerEscalates(after, ch) {
+      return after.status == 'cancelled_by_customer'
+        && ch.hasOnly(['status', 'cancellationReason', 'safetyEscalation', 'cancellationPenaltyFrozen',
+                       'escrowStatus', 'refundAmount', 'driverCompensationAmount',
+                       'cancellationPolicyOutcome', 'updatedAt'])
+        && after.safetyEscalation == true
+        && after.cancellationPenaltyFrozen == true
+        && after.cancellationReason is string
+        && after.cancellationReason.size() >= 10
+        && (!('escrowStatus' in after) || after.escrowStatus in ['held_under_dispute', 'not_required'])
+        && after.get('refundAmount', 0) == 0
+        && after.get('driverCompensationAmount', 0) == 0;
+    }
+
+    // V2 Sprint 2: Customer requests or withdraws mutual trip extension (cannot mutate price/dates)
+    function customerExtension(before, after, ch) {
+      return after.status == before.status
+        && ch.hasAny(['pendingExtension'])
+        && ch.hasOnly(['pendingExtension', 'updatedAt'])
+        && (after.get('pendingExtension', null) == null
+            || (after.pendingExtension is map
+                && after.pendingExtension.status in ['pending', 'withdrawn']
+                && after.pendingExtension.requestedBy == 'customer'
+                && after.pendingExtension.proposedTotalAmount is number
+                && after.pendingExtension.proposedTotalAmount > before.get('agreedPrice', before.estimatedRate)
+                && after.pendingExtension.newBalanceDue is number
+                && after.pendingExtension.newBalanceDue >= after.pendingExtension.proposedTotalAmount - 200));
+    }
+    // V2 Sprint 2: Driver approves or declines a pending trip extension on the requested terms only
+    function driverAnswersExtension(before, after, ch) {
+      let ask = before.get('pendingExtension', null);
+      return after.status == before.status
+        && ch.hasAny(['pendingExtension'])
+        && ask != null && ask.status == 'pending'
+        && ((ch.hasOnly(['pendingExtension', 'updatedAt'])
+              && after.pendingExtension is map
+              && after.pendingExtension.status == 'declined')
+          || (ch.hasOnly(['endDate', 'daysCount', 'isMultiDay', 'agreedPrice',
+                          'estimatedRate', 'indicativePrice', 'collectFromCustomerAmount',
+                          'completionConfirmation', 'extensionHistory', 'pendingExtension', 'updatedAt'])
+              && after.pendingExtension == null
+              && after.endDate == ask.newEndDate
+              && after.endDate is string
+              && after.endDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+              && (!before.get('endDate', before.startDate).matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+                  || after.endDate > before.get('endDate', before.startDate))
+              && after.agreedPrice == ask.proposedTotalAmount
+              && after.agreedPrice > before.get('agreedPrice', before.estimatedRate)
+              && after.collectFromCustomerAmount == ask.newBalanceDue
+              && (!ch.hasAny(['estimatedRate']) || after.estimatedRate == after.agreedPrice)
+              && (!ch.hasAny(['indicativePrice']) || after.indicativePrice == after.agreedPrice)
+              && (!ch.hasAny(['completionConfirmation']) || after.completionConfirmation == null)));
     }
 
     // Lifecycle transitions (mirrors src/utils/bookingStateMachine.ts).
-    // Price and negotiation fields are FROZEN once accepted.
-    function validLifecycleTransition() {
-      let before = resource.data;
-      let after = request.resource.data;
-      let role = bookingRole(before);
-      let s0 = before.status;
-      let s1 = after.status;
-
-      // Price & locked halt agreement fields never mutate once established
-      let priceUntouched = !changed().hasAny([
-        'agreedPrice', 'agreedDriverWage', 'agreedVia', 'estimatedRate', 'indicativePrice',
-        'rateCardSnapshot', 'currentOffer',
-        'foodAllowanceAmount', 'foodArrangement', 'baseDriverWage',
-        'overtimeHours', 'overtimeAmount', 'nightCount', 'nightAllowanceAmount',
-        'returnTransitAmount', 'distanceSurchargeAmount',
-        'vehicleType', 'transmission', 'tripDirection', 'haltAgreement'
-      ]);
-
-      return (
-        // customer confirms driver arrival (two-party trip start; driver cannot bypass)
-        (role == 'customer' && s0 == 'accepted' && s1 == 'in_progress' && priceUntouched
-            && 'startConfirmation' in before && before.startConfirmation.status == 'pending'
-            && after.startConfirmation.status == 'confirmed'
-            && changed().hasOnly(['status', 'startConfirmation', 'tripStartedAt', 'startOdometerKm',
-                                  'preTripCustomerConfirmation', 'updatedAt'])
-            && (!('startOdometerKm' in after) || (after.startOdometerKm is number && after.startOdometerKm >= 0
-                && (!('preTripHandover' in before) || after.startOdometerKm == before.preTripHandover.startOdometerKm)))
-            && (!changed().hasAny(['preTripCustomerConfirmation']) || validPreTripCustomerConfirmation(before, after)))
-        // driver requests start / customer reports safety concern (status remains accepted)
-        || (role == 'driver' && s0 == 'accepted' && s1 == 'accepted' && priceUntouched
-            && after.startConfirmation.status == 'pending'
-            && (changed().hasOnly(['startConfirmation', 'updatedAt'])
-                // V2.5: live selfie + pre-trip handover travel together and are write-once.
-                || (changed().hasOnly(['startConfirmation', 'driverStartSelfie', 'preTripHandover', 'updatedAt'])
-                    && !('driverStartSelfie' in before) && !('preTripHandover' in before)
-                    && validDriverStartSelfie(after.driverStartSelfie)
-                    && validPreTripHandover(after.preTripHandover))))
-        || (role == 'customer' && s0 == 'accepted' && s1 == 'accepted' && priceUntouched
-            && after.startConfirmation.status == 'safety_concern'
-            && changed().hasOnly(['startConfirmation', 'safetyConcernReported', 'safetyConcernDetails', 'safetyReportedAt', 'updatedAt']))
-        // V2.5: customer locks the handover details on a trip that already started
-        || (role == 'customer' && s0 == 'in_progress' && s1 == 'in_progress'
-            && changed().hasOnly(['preTripCustomerConfirmation', 'updatedAt'])
-            && validPreTripCustomerConfirmation(before, after))
-        // V2.5: driver "Reached Safely" check-in (write-once)
-        || (role == 'driver' && s0 == 'in_progress' && s1 == 'in_progress'
-            && changed().hasOnly(['driverSafeArrivalCheckIn', 'updatedAt'])
-            && !('driverSafeArrivalCheckIn' in before)
-            && after.driverSafeArrivalCheckIn.keys().hasOnly(['checkedInAt', 'checkedInBy', 'note'])
-            && after.driverSafeArrivalCheckIn.checkedInAt is string
-            && after.driverSafeArrivalCheckIn.checkedInBy == me()
-            && after.driverSafeArrivalCheckIn.get('note', '') is string
-            && after.driverSafeArrivalCheckIn.get('note', '').size() <= 200)
-        // customer confirms trip arrival (two-party trip completion; driver cannot bypass)
-        || (role == 'customer' && s0 == 'in_progress' && s1 == 'completed' && priceUntouched
-            && 'completionConfirmation' in before && before.completionConfirmation.status == 'pending'
-            && after.completionConfirmation.status == 'confirmed'
-            && (!('escrowStatus' in after) || after.escrowStatus in ['released_to_driver', 'not_required'])
-            && (!changed().hasAny(['postTripHandover']) || (
-                'postTripHandover' in before && before.postTripHandover is map
-                && after.postTripHandover is map
-                && after.postTripHandover.endOdometerKm == before.postTripHandover.endOdometerKm
-                && after.postTripHandover.odometerPhotoUri == before.postTripHandover.odometerPhotoUri
-                && after.postTripHandover.submittedBy == before.postTripHandover.submittedBy
-                && after.postTripHandover.customerSignOffStatus in ['confirmed_ok', 'issue_reported']
-                && (!('customerIssueNote' in after.postTripHandover)
-                    || (after.postTripHandover.customerIssueNote is string && after.postTripHandover.customerIssueNote.size() <= 300))
-            ))
-            && (!changed().hasAny(['finalSettlement']) || (
-                after.finalSettlement is map
-                && after.finalSettlement.nightCharges == 0
-                && after.finalSettlement.extraKmCharge == 0
-                && after.finalSettlement.isIndicativeIntermediarySummary == true
-                && after.finalSettlement.grossTotal is number && after.finalSettlement.grossTotal >= 0
-                && after.finalSettlement.balancePayableToDriver is number && after.finalSettlement.balancePayableToDriver >= 0
-            ))
-            && changed().hasOnly(['status', 'completionConfirmation', 'completedAt', 'postTripHandover', 'finalSettlement',
-                                  'escrowStatus', 'driverCompensationAmount', 'driverSettlementAmount', 'updatedAt']))
-        // driver requests completion with optional odometer, tolls/extras, note, and Feature 6 postTripHandover
-        || (role == 'driver' && s0 == 'in_progress' && s1 == 'in_progress' && priceUntouched
-            && (!('pendingExtension' in before) || before.pendingExtension == null || before.pendingExtension.status != 'pending')
-            && after.completionConfirmation.status == 'pending'
-            && (!('odometerReading' in after.completionConfirmation)
-                || (after.completionConfirmation.odometerReading is number && after.completionConfirmation.odometerReading >= 0))
-            && (!('tollOrExtraCharges' in after.completionConfirmation)
-                || (after.completionConfirmation.tollOrExtraCharges is number && after.completionConfirmation.tollOrExtraCharges >= 0))
-            && (!('notes' in after.completionConfirmation)
-                || (after.completionConfirmation.notes is string && after.completionConfirmation.notes.size() <= 200))
-            && (!changed().hasAny(['postTripHandover']) || (
-                after.postTripHandover is map
-                && after.postTripHandover.submittedBy == me()
-                && after.postTripHandover.customerSignOffStatus == 'pending'
-                && after.postTripHandover.endOdometerKm is number && after.postTripHandover.endOdometerKm >= 0
-                && after.postTripHandover.odometerPhotoUri is string && after.postTripHandover.odometerPhotoUri.size() > 0
-                && (!('startOdometerKm' in after.postTripHandover)
-                    || after.postTripHandover.startOdometerKm == null
-                    || (after.postTripHandover.startOdometerKm is number && after.postTripHandover.endOdometerKm >= after.postTripHandover.startOdometerKm))
-                && (!('exteriorPhotoUris' in after.postTripHandover)
-                    || (after.postTripHandover.exteriorPhotoUris is list && after.postTripHandover.exteriorPhotoUris.size() <= 3))
-                && (!('driverNote' in after.postTripHandover)
-                    || (after.postTripHandover.driverNote is string && after.postTripHandover.driverNote.size() <= 200))
-                && (!('dropoffOtpVerified' in after.postTripHandover) || after.postTripHandover.dropoffOtpVerified is bool)
-                && (!('parkingProofPhotoUri' in after.postTripHandover) || after.postTripHandover.parkingProofPhotoUri is string)
-            ))
-            && changed().hasOnly(['completionConfirmation', 'postTripHandover', 'updatedAt']))
-        // split mid-trip cancellation — Path A: customer requests early end (stays in_progress)
-        || (role == 'customer' && s0 == 'in_progress' && s1 == 'in_progress' && priceUntouched
-            && 'midTripCancelRequest' in after
-            && after.midTripCancelRequest.status == 'pending'
-            && after.midTripCancelRequest.requestedBy == 'customer'
-            && after.midTripCancelRequest.reason is string
-            && after.midTripCancelRequest.reason.size() >= 5
-            && changed().hasOnly(['midTripCancelRequest', 'updatedAt']))
-        // split mid-trip cancellation — Path A: driver confirms customer's early end request
-        || (role == 'driver' && s0 == 'in_progress' && s1 == 'cancelled_by_customer' && priceUntouched
-            && 'midTripCancelRequest' in before && before.midTripCancelRequest.status == 'pending'
-            && after.midTripCancelRequest.status == 'confirmed'
-            && after.cancellationReason == before.midTripCancelRequest.reason
-            && (!('escrowStatus' in after) || after.escrowStatus in ['forfeited_to_driver', 'not_required'])
-            && changed().hasOnly(['status', 'cancellationReason', 'midTripCancelRequest',
-                                  'escrowStatus', 'refundAmount', 'driverCompensationAmount',
-                                  'cancellationPolicyOutcome', 'updatedAt']))
-        // split mid-trip cancellation — Path B: customer safety / rude-driver immediate escalation
-        || (role == 'customer' && s0 == 'in_progress' && s1 == 'cancelled_by_customer' && priceUntouched
-            && after.safetyEscalation == true
-            && after.cancellationPenaltyFrozen == true
-            && after.cancellationReason is string
-            && after.cancellationReason.size() >= 10
-            && (!('escrowStatus' in after) || after.escrowStatus in ['held_under_dispute', 'not_required'])
-            && changed().hasOnly(['status', 'cancellationReason', 'safetyEscalation', 'cancellationPenaltyFrozen',
-                                  'escrowStatus', 'refundAmount', 'driverCompensationAmount',
-                                  'cancellationPolicyOutcome', 'updatedAt']))
-        // cancellation by customer (before in_progress)
-        || (role == 'customer' && s0 in ['requested', 'negotiating', 'awaiting_confirmation_payment', 'accepted']
-            && s1 == 'cancelled_by_customer' && priceUntouched
-            && (!('escrowStatus' in after) || after.escrowStatus in ['not_required', 'refunded_to_customer', 'forfeited_to_driver'])
-            && changed().hasOnly(['status', 'cancellationReason', 'escrowStatus', 'refundAmount',
-                                  'driverCompensationAmount', 'cancellationPolicyOutcome',
-                                  'creditCarryoverEligible', 'updatedAt']))
-        // cancellation by driver (accepted or active trip emergency cancellation)
-        || (role == 'driver' && s0 in ['requested', 'negotiating', 'awaiting_confirmation_payment', 'accepted', 'in_progress']
-            && s1 == 'cancelled_by_driver' && priceUntouched
-            && (!('escrowStatus' in after) || after.escrowStatus in ['not_required', 'refunded_to_customer'])
-            && changed().hasOnly(['status', 'cancellationReason', 'escrowStatus', 'refundAmount',
-                                  'driverCompensationAmount', 'cancellationPolicyOutcome',
-                                  'creditCarryoverEligible', 'updatedAt']))
-        // driver rejects an incoming request (manual decline or Spark-mode overlap auto-reject)
-        || (role == 'driver' && s0 in ['requested', 'negotiating']
-            && s1 == 'rejected' && priceUntouched
-            && (!('rejectionReason' in after) || (after.rejectionReason is string && after.rejectionReason.size() > 0))
-            && changed().hasOnly(['status', 'rejectionReason', 'updatedAt']))
-        // V2 Sprint 2: Customer requests or withdraws mutual trip extension (cannot mutate price/dates)
-        || (role == 'customer' && s0 in ['accepted', 'in_progress'] && s1 == s0 && priceUntouched
-            && changed().hasOnly(['pendingExtension', 'updatedAt'])
-            && (after.pendingExtension == null
-                || (after.pendingExtension is map
-                    && after.pendingExtension.status in ['pending', 'withdrawn']
-                    && after.pendingExtension.requestedBy == 'customer'
-                    && after.pendingExtension.proposedTotalAmount is number
-                    && after.pendingExtension.proposedTotalAmount > before.get('agreedPrice', before.estimatedRate))))
-        // V2 Sprint 2: Driver approves or declines pending trip extension (cannot lower price or touch deposit)
-        || (role == 'driver' && s0 in ['accepted', 'in_progress'] && s1 == s0
-            && 'pendingExtension' in before && before.pendingExtension != null
-            && before.pendingExtension.status == 'pending'
-            && !changed().hasAny(['confirmationDepositAmount', 'platformFeeAmount', 'driverSettlementAmount',
-                                  'rateCardSnapshot', 'customerId', 'driverId', 'foodAllowanceAmount',
-                                  'foodArrangement', 'baseDriverWage'])
-            && (
-              (changed().hasOnly(['pendingExtension', 'updatedAt'])
-                && after.pendingExtension is map
-                && after.pendingExtension.status == 'declined')
-              || (changed().hasOnly(['status', 'endDate', 'daysCount', 'isMultiDay', 'agreedPrice',
-                                     'estimatedRate', 'indicativePrice', 'collectFromCustomerAmount',
-                                     'completionConfirmation', 'extensionHistory', 'pendingExtension', 'updatedAt'])
-                && after.pendingExtension == null
-                && after.endDate == before.pendingExtension.newEndDate
-                && after.endDate is string
-                && after.endDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
-                && (!before.get('endDate', before.startDate).matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
-                    || after.endDate > before.get('endDate', before.startDate))
-                && after.agreedPrice == before.pendingExtension.proposedTotalAmount
-                && after.agreedPrice > before.get('agreedPrice', before.estimatedRate)
-                && (!changed().hasAny(['estimatedRate']) || after.estimatedRate == after.agreedPrice)
-                && (!changed().hasAny(['indicativePrice']) || after.indicativePrice == after.agreedPrice)
-                && (!changed().hasAny(['completionConfirmation']) || after.completionConfirmation == null))
-            ))
-      );
+    function customerUpdatesBooking(before, after, ch) {
+      return before.status in ['requested', 'negotiating']
+          ? (customerEditsTripDetails(before, after, ch)
+              || partyProposesOffer(before, after, ch, 'customer')
+              || partyAcceptsOffer(before, after, ch, 'customer')
+              || partyRejectsOffer(before, after, ch, 'customer')
+              || customerCancels(before, after, ch))
+        : before.status == 'awaiting_confirmation_payment'
+          ? (customerConfirmsDepositPayment(after, ch) || customerCancels(before, after, ch))
+        : before.status == 'accepted'
+          ? (customerConfirmsStart(before, after, ch) || customerHaltsStart(after, ch)
+              || customerCancels(before, after, ch) || customerExtension(before, after, ch))
+        : before.status == 'in_progress'
+          ? (customerConfirmsCompletion(before, after, ch) || customerLocksHandover(before, after, ch)
+              || customerRequestsEarlyEnd(after, ch) || customerEscalates(after, ch)
+              || customerExtension(before, after, ch))
+        : before.status == 'cancelled_by_driver' && customerUsesCredit(before, after, ch);
+    }
+    function driverUpdatesBooking(before, after, ch) {
+      return before.status in ['requested', 'negotiating']
+          ? (driverAcceptsStandard(before, after, ch)
+              || partyProposesOffer(before, after, ch, 'driver')
+              || partyAcceptsOffer(before, after, ch, 'driver')
+              || partyRejectsOffer(before, after, ch, 'driver')
+              || driverRejects(after, ch)
+              || driverCancels(before, after, ch))
+        : before.status == 'awaiting_confirmation_payment'
+          ? driverCancels(before, after, ch)
+        : before.status == 'accepted'
+          ? (driverRequestsStart(before, after, ch) || driverCancels(before, after, ch)
+              || driverAnswersExtension(before, after, ch))
+        : before.status == 'in_progress'
+          && (driverRequestsCompletion(before, after, ch) || driverChecksInSafely(before, after, ch)
+              || driverConfirmsEarlyEnd(before, after, ch) || driverCancels(before, after, ch)
+              || driverAnswersExtension(before, after, ch));
+    }
+    function participantUpdatesBooking() {
+      let role = bookingRole(resource.data);
+      return role == 'customer' ? customerUpdatesBooking(resource.data, request.resource.data, changed())
+        : role == 'driver' && driverUpdatesBooking(resource.data, request.resource.data, changed());
     }
 
     match /bookings/{bookingId} {
@@ -899,22 +1010,7 @@ service cloud.firestore {
         || isAdmin()
       );
       allow create: if signedIn() && validNewBooking();
-      allow update: if signedIn() && (
-        // Each branch in this group already requires one of these statuses. Checking first keeps
-        // active-trip updates under Firestore's limit of 1000 evaluated expressions per request.
-        (resource.data.status in ['requested', 'negotiating', 'awaiting_confirmation_payment']
-          && !changed().hasAny(tripSafetyFields().concat(['carRegistrationNumber', 'platformFeeWaived', 'loyaltyWaiverReason',
-                'isTravelCompanyBooking', 'companyName', 'fleetVehicleId'])) && (
-          driverAcceptsStandard()
-          || partyAcceptsOffer()
-          || partyRejectsOffer()
-          || partyProposesOffer()
-          || customerEditsTripDetails()
-          || customerConfirmsDepositPayment()
-        ))
-        || validLifecycleTransition()
-        || isAdmin()
-      );
+      allow update: if signedIn() && (participantUpdatesBooking() || isAdmin());
       allow delete: if isAdmin();
 
       // Private trip subcollection (Phase 2): exact address & coordinates.
@@ -977,6 +1073,8 @@ service cloud.firestore {
         allow create: if signedIn()
           && isParticipant(get(bookingPath(bookingId)).data)
           && request.resource.data.senderId == me()
+          && request.resource.data.senderRole == bookingRole(get(bookingPath(bookingId)).data)
+          && request.resource.data.text is string && request.resource.data.text.size() <= 2000
           && request.resource.data.bookingId == bookingId
           && messageAllowedInPhase(request.resource.data, get(bookingPath(bookingId)).data);
         allow update, delete: if false;
@@ -995,13 +1093,14 @@ service cloud.firestore {
           request.resource.data.bookingId != null
           && exists(bookingPath(request.resource.data.bookingId))
           && get(bookingPath(request.resource.data.bookingId)).data.customerId == me()
+          && get(bookingPath(request.resource.data.bookingId)).data.driverId == request.resource.data.driverId
           && (
             get(bookingPath(request.resource.data.bookingId)).data.status == 'accepted'
             || getAfter(bookingPath(request.resource.data.bookingId)).data.status == 'accepted'
           )
         )
       );
-      allow update: if signedIn() && (resource.data.driverId == me() || isAdmin());
+      allow update: if signedIn() && ((resource.data.driverId == me() && !changed().hasAny(['driverId'])) || isAdmin());
       allow delete: if signedIn() && (
         resource.data.driverId == me()
         || isAdmin()
@@ -1129,15 +1228,27 @@ service cloud.firestore {
     match /digilocker_sessions/{sessionId} {
       allow read: if signedIn() && (resource.data.driverId == me() || isAdmin());
       allow create: if signedIn() && (request.resource.data.driverId == me() || isAdmin());
-      allow update: if signedIn() && (resource.data.driverId == me() || isAdmin());
+      allow update: if signedIn() && ((resource.data.driverId == me() && !changed().hasAny(['driverId'])) || isAdmin());
       allow delete: if isAdmin();
     }
 
     // ---------- customer references & privacy-safe contact (Phase 4) ----------
     match /customer_references/{referenceId} {
       allow read: if signedIn();
-      allow create: if signedIn() && request.resource.data.customerId == me();
-      allow update: if signedIn() && (resource.data.customerId == me() || isAdmin());
+      // A reference needs a real completed trip between this customer and this driver.
+      allow create: if signedIn()
+        && request.resource.data.customerId == me()
+        && request.resource.data.bookingId is string
+        && linkedBooking(request.resource.data.bookingId).status == 'completed'
+        && linkedBooking(request.resource.data.bookingId).customerId == me()
+        && linkedBooking(request.resource.data.bookingId).driverId == request.resource.data.driverId
+        && request.resource.data.driverId != me()
+        && request.resource.data.rating is number
+        && request.resource.data.rating >= 1 && request.resource.data.rating <= 5;
+      allow update: if signedIn() && (
+        (resource.data.customerId == me()
+          && changed().hasOnly(['consentWithdrawn', 'consentGiven', 'withdrawnAt']))
+        || isAdmin());
       allow delete: if isAdmin();
     }
 
@@ -1148,7 +1259,10 @@ service cloud.firestore {
         || isAdmin()
       );
       allow create: if signedIn() && request.resource.data.requesterCustomerId == me();
-      allow update: if signedIn() && (resource.data.driverId == me() || isAdmin());
+      allow update: if signedIn() && (
+        (resource.data.driverId == me()
+          && !changed().hasAny(['driverId', 'requesterCustomerId', 'requesterName', 'referenceId', 'createdAt']))
+        || isAdmin());
       allow delete: if isAdmin();
     }
 

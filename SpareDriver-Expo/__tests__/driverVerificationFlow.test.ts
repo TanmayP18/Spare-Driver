@@ -14,6 +14,7 @@ const mockUpdateDoc = jest.fn(async (docRef: any, updates: any) => {
 });
 
 const mockSetDoc = jest.fn(async (docRef: any, data: any) => {
+  if (docRef.path?.startsWith('users/')) return; // private profile data, not a verification document
   mockDriverDocs.set(docRef.id || docRef.path, { ...data, id: docRef.id });
 });
 
@@ -77,7 +78,17 @@ jest.mock('@react-native-firebase/firestore', () => ({
   addDoc: (collRef: any, data: any) => mockAddDoc(collRef, data),
   query: (coll: any, ...whereClauses: any[]) => ({ coll, whereClauses, name: coll.name, path: coll.path }),
   where: (field: string, op: string, val: any) => ({ field, op, val }),
-  writeBatch: jest.fn(),
+  deleteField: () => undefined,
+  writeBatch: () => {
+    const writes: (() => any)[] = [];
+    return {
+      set: (docRef: any, data: any) => writes.push(() => mockSetDoc(docRef, data)),
+      update: (docRef: any, data: any) => writes.push(() => mockUpdateDoc(docRef, data)),
+      commit: async () => {
+        for (const write of writes) await write();
+      },
+    };
+  },
 }));
 
 let mockCurrentUser: { uid: string; getIdToken?: () => Promise<string> } | null = {
@@ -500,6 +511,13 @@ describe('Driver Verification & Storage Flow Verification Suite', () => {
           },
         ],
       });
+
+      // ID numbers are stored in the private document, never on the public profile
+      expect(mockSetDoc).toHaveBeenCalledWith(
+        expect.objectContaining({ path: `users/${testDriverId}/private/identity` }),
+        expect.objectContaining({ governmentIdNumber: 'ABCDE5678F' })
+      );
+      expect(JSON.stringify(mockUpdateDoc.mock.calls)).not.toContain('ABCDE5678F');
 
       // User profile status is pending
       expect(result.verificationStatus).toBe('pending');

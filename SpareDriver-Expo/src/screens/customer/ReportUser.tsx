@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { AppText as Text, AppTextInput as TextInput } from '../../components/AppText';
 import { appAlert } from '../../utils/appDialog';
@@ -12,6 +12,7 @@ import { IconBadge } from '../../components/IconBadge';
 import { ReportService } from '../../services/reportService';
 import { useAppTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { createSubmitLock } from '../../utils/submitGuard';
 
 const CATEGORIES: { id: 'misconduct' | 'incorrect_info' | 'unprofessional' | 'other'; labelKey: string; icon: any }[] = [
   { id: 'misconduct', labelKey: 'catMisconduct', icon: UserX },
@@ -25,6 +26,7 @@ export const ReportUser = ({ route, navigation }: any) => {
   const [selectedCategory, setSelectedCategory] = useState<'misconduct' | 'incorrect_info' | 'unprofessional' | 'other' | null>(null);
   const [description, setDescription] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const submitLock = useRef(createSubmitLock()).current;
   const [error, setError] = useState('');
 
   const { colors } = useAppTheme();
@@ -36,6 +38,7 @@ export const ReportUser = ({ route, navigation }: any) => {
       setError(t('selectReasonError'));
       return;
     }
+    if (!submitLock.acquire()) return;
     setSubmitting(true);
     try {
       await ReportService.submitReport({
@@ -51,6 +54,7 @@ export const ReportUser = ({ route, navigation }: any) => {
       );
     } catch (e: any) {
       appAlert(t('error') || 'Error', t('reportSubmitError'), undefined, { variant: 'danger' });
+      submitLock.release();
       setSubmitting(false);
     }
   };

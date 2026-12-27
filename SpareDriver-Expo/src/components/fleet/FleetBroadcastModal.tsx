@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { AppText as Text } from '../AppText';
 import { Radio } from 'lucide-react-native';
@@ -23,6 +23,7 @@ import { SheetScrollView } from '../KeyboardAwareScrollView';
 import { OptionChips } from '../OptionChips';
 import { PrimaryButton } from '../PrimaryButton';
 import { ScheduleDateTimePicker } from '../ScheduleDateTimePicker';
+import { createSubmitLock } from '../../utils/submitGuard';
 
 interface FleetBroadcastModalProps {
   visible: boolean;
@@ -53,6 +54,7 @@ export const FleetBroadcastModal: React.FC<FleetBroadcastModalProps> = ({ visibl
   const [preferredIds, setPreferredIds] = useState<string[]>([]);
   const [errorKey, setErrorKey] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const submitLock = useRef(createSubmitLock()).current;
 
   useEffect(() => {
     if (!visible) return;
@@ -88,6 +90,7 @@ export const FleetBroadcastModal: React.FC<FleetBroadcastModalProps> = ({ visibl
     if (!check.valid) return setErrorKey(check.errorKey);
     if (input.carCount < 1 || input.carCount > MAX_BROADCAST_DRIVERS) return setErrorKey('fbErrDrivers');
     if (input.audience === 'preferred' && preferredIds.length === 0) return setErrorKey('fbErrNoPreferred');
+    if (!submitLock.acquire()) return;
     setSaving(true);
     try {
       await TravelCompanyService.createFleetBroadcast(company, input);
@@ -95,6 +98,7 @@ export const FleetBroadcastModal: React.FC<FleetBroadcastModalProps> = ({ visibl
     } catch {
       appAlert(t('error'), t('fbPostFailed'), undefined, { variant: 'danger' });
     } finally {
+      submitLock.release();
       setSaving(false);
     }
   };

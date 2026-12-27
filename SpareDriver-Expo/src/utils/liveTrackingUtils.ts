@@ -12,6 +12,7 @@
  */
 import { getAuth } from '@react-native-firebase/auth';
 import { doc, getFirestore, setDoc, updateDoc } from '@react-native-firebase/firestore';
+import { encodeUrlText } from './formatters';
 
 /** Firebase project that hosts `public/track.html` (see google-services.json). */
 export const LIVE_TRACKING_PROJECT_ID = 'spare-driver-2df52';
@@ -105,7 +106,7 @@ export const isValidShareToken = (token: unknown): token is string =>
   typeof token === 'string' && new RegExp(`^[A-Za-z0-9]{${SHARE_TOKEN_LENGTH}}$`).test(token);
 
 export const buildLiveTrackingUrl = (token: string): string =>
-  `${LIVE_TRACKING_BASE_URL}?t=${encodeURIComponent(token)}`;
+  `${LIVE_TRACKING_BASE_URL}?t=${encodeUrlText(token)}`;
 
 export const computeExpiresAt = (startedAt: number, ttlMs: number = LIVE_SHARE_TTL_MS): number =>
   startedAt + ttlMs;

@@ -1,4 +1,5 @@
 import type { VehicleType } from '../types';
+import { toText } from './formatters';
 
 /** Pricing tier a car belongs to. `suv` maps onto the `suv_muv` vehicle type. */
 export type CarTier = 'hatchback' | 'sedan' | 'suv' | 'luxury';
@@ -74,7 +75,7 @@ export function findCarModelById(id: string | null | undefined): IndianCarModel 
 
 /** Case-insensitive, whitespace-tolerant search across model labels. */
 export function searchCarModels(query: string): IndianCarModel[] {
-  const q = query.trim().toLowerCase().replace(/\s+/g, ' ');
+  const q = toText(query).toLowerCase().replace(/\s+/g, ' ');
   if (!q) return [...INDIAN_CAR_MODELS];
   const terms = q.split(' ');
   return INDIAN_CAR_MODELS.filter((m) => {
@@ -85,7 +86,7 @@ export function searchCarModels(query: string): IndianCarModel[] {
 
 /** Trims, collapses whitespace and caps the length of a typed-in car model. */
 export function sanitizeCustomCarModel(input: string | null | undefined): string {
-  return (input ?? '').replace(/\s+/g, ' ').trim().slice(0, MAX_CUSTOM_CAR_MODEL_LENGTH).trim();
+  return toText(input).replace(/\s+/g, ' ').trim().slice(0, MAX_CUSTOM_CAR_MODEL_LENGTH).trim();
 }
 
 /** "Hyundai Creta · Automatic" when a model is known, otherwise null so callers fall back to vehicleType. */

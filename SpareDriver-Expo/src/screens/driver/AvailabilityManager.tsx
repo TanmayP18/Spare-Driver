@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { View, StyleSheet, FlatList, Pressable, RefreshControl, ActivityIndicator } from 'react-native';
 import { AppText as Text } from '../../components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -27,6 +27,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { appAlert } from '../../utils/appDialog';
 import { pickerDateToIso } from '../../utils/schedulePickerUtils';
 import { formatIsoToDisplay, formatMinutesToTime, sortBlocksAscending } from '../../utils/scheduleUtils';
+import { createSubmitLock } from '../../utils/submitGuard';
 
 const formatTime = (d: Date) => formatMinutesToTime(d.getHours() * 60 + d.getMinutes(), true);
 
@@ -38,6 +39,7 @@ export const AvailabilityManager = ({ navigation }: any) => {
   const [refreshing, setRefreshing] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [saving, setSaving] = useState(false);
+  const saveLock = useRef(createSubmitLock()).current;
   const [filter, setFilter] = useState<BlockFilter>('ALL');
 
   const [date, setDate] = useState<Date>(new Date());
@@ -85,6 +87,7 @@ export const AvailabilityManager = ({ navigation }: any) => {
     const uid = getAuth().currentUser?.uid;
     if (!uid || saving) return;
 
+    if (!saveLock.acquire()) return;
     setSaving(true);
     try {
       await AvailabilityService.addBlock({
@@ -100,6 +103,7 @@ export const AvailabilityManager = ({ navigation }: any) => {
     } catch {
       showSaveError();
     } finally {
+      saveLock.release();
       setSaving(false);
     }
   };

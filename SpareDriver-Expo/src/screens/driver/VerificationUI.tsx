@@ -46,6 +46,7 @@ import { SheetScrollView } from '../../components/KeyboardAwareScrollView';
 import { DigiLockerSandboxModal } from '../../components/DigiLockerSandboxModal';
 import { DriverService } from '../../services/driverService';
 import { StorageService } from '../../services/storageService';
+import { UserPrivateService } from '../../services/userPrivateService';
 import { DigiLockerService } from '../../services/digilockerService';
 import { DriverSummary, DigiLockerSession } from '../../types';
 import { getAuth } from '@react-native-firebase/auth';
@@ -117,16 +118,19 @@ export const VerificationUI = () => {
     const uid = getAuth().currentUser?.uid;
     if (uid) {
       try {
-        const d = await DriverService.getDriverById(uid);
+        const [d, identity] = await Promise.all([
+          DriverService.getDriverById(uid),
+          UserPrivateService.getIdentityNumbers(uid),
+        ]);
         if (d) {
           setProfile(d);
           setStatus(d.verificationStatus || 'unverified');
           if (d.photoUrl) setPhotoUrl(d.photoUrl);
-          if (d.drivingLicenceNumber) setDlNumber(d.drivingLicenceNumber);
+          if (identity.drivingLicenceNumber) setDlNumber(identity.drivingLicenceNumber);
           if (d.dlExpiryDate) setDlExpiryDate(d.dlExpiryDate);
           if (Array.isArray(d.dlVehicleClasses)) setDlVehicleClasses(d.dlVehicleClasses);
           if (d.governmentIdType) setGovIdType(d.governmentIdType);
-          if (d.governmentIdNumber) setGovIdNumber(d.governmentIdNumber);
+          if (identity.governmentIdNumber) setGovIdNumber(identity.governmentIdNumber);
         }
 
         // Hydrate any previously uploaded verification documents

@@ -173,7 +173,7 @@ export function validateDriverRateCard(
   const values: Partial<DailyRateCard> = {};
 
   for (const tier of tiers) {
-    const parsed = parseStrictInteger(input[tier]);
+    const parsed = parseStrictInteger(input?.[tier]);
     if (parsed === null || parsed <= 0) {
       errors[tier] = 'invalid_integer';
     } else if (parsed < floors[tier]) {
@@ -210,7 +210,7 @@ export function validateAdminMinRates(input: {
   const values: Partial<DailyRateCard> = {};
 
   for (const tier of tiers) {
-    const parsed = parseStrictInteger(input[tier]);
+    const parsed = parseStrictInteger(input?.[tier]);
     if (parsed === null || parsed <= 0) {
       errors[tier] = 'invalid_integer';
     } else if (parsed < MIN_ADMIN_FLOOR_RATE) {

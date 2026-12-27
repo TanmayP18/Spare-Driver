@@ -411,6 +411,8 @@ export interface Booking {
   driverCompensationAmount?: number;
   cancellationPolicyOutcome?: CancellationPolicyOutcome;
   creditCarryoverEligible?: boolean;
+  /** Set on the cancelled booking once its credit has paid for another booking. */
+  creditUsedByBookingId?: string;
   carriedOverFromBookingId?: string;
   /** ISO time the customer ticked the Intermediary Terms & Liability Disclaimer. */
   customerTermsAcceptedAt?: string;
@@ -773,6 +775,8 @@ export interface CustomerReference {
   id: string;
   driverId: string;
   customerId: string;
+  /** The completed trip behind the reference. Missing on records made before V2.5 QA. */
+  bookingId?: string;
   customerDisplayName: string; // Privacy-safe: First name + Last initial (e.g., "Rahul S.")
   tripDateMonth: string;       // e.g., "October 2026"
   rating: number;              // 1 to 5

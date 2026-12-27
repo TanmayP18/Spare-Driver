@@ -17,7 +17,7 @@
  * (48 + 12) / 13 = 4.62, so a single perfect review cannot outrank a proven track record.
  */
 import type { CustomerEtiquetteFlag, CustomerSkillEndorsementTag, Review } from '../types';
-import { formatRating } from './formatters';
+import { formatRating, toText } from './formatters';
 import { BLIND_REVEAL_WINDOW_MS, MIN_REVIEW_ACTIVE_TRIP_MINUTES, collapseReviewsToOnePerCustomer, isBlindReviewRevealed } from './twoWayReviewUtils';
 
 export const RATING_PRIOR_MEAN = 4.0;
@@ -185,5 +185,5 @@ export function getRatingLabel(driver: RatedDriver, newLabel: string): string {
 
 /** First name only, so other customers' full names are not exposed on public profiles. */
 export function getReviewerFirstName(name: string | null | undefined, fallback: string): string {
-  return (name || '').trim().split(/\s+/)[0] || fallback;
+  return toText(name).split(/\s+/)[0] || fallback;
 }

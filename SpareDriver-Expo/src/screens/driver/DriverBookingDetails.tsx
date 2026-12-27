@@ -132,6 +132,7 @@ import { formatIsoToDisplay } from '../../utils/scheduleUtils';
 import { collection, getDocs, query, where } from '@react-native-firebase/firestore';
 import { ScheduleBlock } from '../../types';
 import { CalendarPlus } from 'lucide-react-native';
+import { createSubmitLock } from '../../utils/submitGuard';
 
 type Tone = 'primary' | 'success' | 'warning' | 'danger' | 'info' | 'neutral';
 
@@ -152,6 +153,7 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
   /** True when the driver already made the slide gesture on the pinned track. */
   const [sosConfirmed, setSosConfirmed] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
+  const actionLock = useRef(createSubmitLock()).current;
   const [showStartOtp, setShowStartOtp] = useState(false);
   const [startOtpVerified, setStartOtpVerified] = useState(false);
   const [showStartHandover, setShowStartHandover] = useState(false);
@@ -161,6 +163,7 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
   const [driverRatedCustomer, setDriverRatedCustomer] = useState(false);
   const [customerRatedDriver, setCustomerRatedDriver] = useState(false);
   const [ratingSubmitting, setRatingSubmitting] = useState(false);
+  const ratingLock = useRef(createSubmitLock()).current;
   const [odometerInput, setOdometerInput] = useState('');
   const [tollsInput, setTollsInput] = useState('');
   const [completionNoteInput, setCompletionNoteInput] = useState('');
@@ -304,6 +307,7 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
 
   const handleSubmitCustomerReview = async (payload: RateCustomerSubmission) => {
     if (!booking || ratingSubmitting) return;
+    if (!ratingLock.acquire()) return;
     setRatingSubmitting(true);
     try {
       await TwoWayReviewService.submitDriverCustomerReview({
@@ -320,6 +324,7 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
     } catch (e: any) {
       appAlert(t('error'), e?.message || t('rateCustSubmitFailed'), undefined, { variant: 'danger' });
     } finally {
+      ratingLock.release();
       setRatingSubmitting(false);
     }
   };
@@ -333,18 +338,21 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
 
   const handleStateChange = async (status: Booking['status']) => {
     if (!bookingId || actionLoading) return;
+    if (!actionLock.acquire()) return;
     setActionLoading(true);
     try {
       await BookingService.updateStatus(bookingId, status);
     } catch (e: any) {
       appAlert(t('error'), e.message || t('failedUpdateBookingStatus'), undefined, { variant: 'danger' });
     } finally {
+      actionLock.release();
       setActionLoading(false);
     }
   };
 
   const handleSubmitStartHandover = async (submission: StartTripHandoverSubmission): Promise<boolean> => {
     if (!bookingId || actionLoading) return false;
+    if (!actionLock.acquire()) return false;
     setActionLoading(true);
     try {
       await BookingService.requestTripStart(bookingId, submission);
@@ -355,18 +363,21 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
       appAlert(t('error'), e.message || t('failedRequestTripStart'), undefined, { variant: 'danger' });
       return false;
     } finally {
+      actionLock.release();
       setActionLoading(false);
     }
   };
 
   const handleSafeArrivalCheckIn = async () => {
     if (!booking || actionLoading) return;
+    if (!actionLock.acquire()) return;
     setActionLoading(true);
     try {
       await BookingService.recordDriverSafeArrivalCheckIn(booking.id, booking.driverId);
     } catch {
       appAlert(t('error'), t('safeArrivalFailed'), undefined, { variant: 'danger' });
     } finally {
+      actionLock.release();
       setActionLoading(false);
     }
   };
@@ -396,6 +407,7 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
 
   const handleSubmitPostTripHandover = async (payload: PostTripHandoverSubmission) => {
     if (!bookingId || actionLoading) return;
+    if (!actionLock.acquire()) return;
     setActionLoading(true);
     try {
       const startOdo = resolveStartOdometerKm(booking) ?? parseStartOdoFromRecord(handoverRecord);
@@ -420,6 +432,7 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
         variant: 'danger',
       });
     } finally {
+      actionLock.release();
       setActionLoading(false);
     }
   };
@@ -454,6 +467,7 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
   const handleRespondExtension = async (decision: 'approve' | 'decline') => {
     const uid = getAuth().currentUser?.uid;
     if (!bookingId || !uid || actionLoading) return;
+    if (!actionLock.acquire()) return;
     setActionLoading(true);
     try {
       await BookingService.respondToTripExtension(bookingId, uid, decision);
@@ -470,6 +484,7 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
           : e?.message || t('extErrGeneric');
       appAlert(t('error'), msg, undefined, { variant: 'danger' });
     } finally {
+      actionLock.release();
       setActionLoading(false);
     }
   };
@@ -500,6 +515,7 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
 
     const trimmedNote = completionNoteInput.trim().slice(0, 200);
 
+    if (!actionLock.acquire()) return;
     setActionLoading(true);
     try {
       await BookingService.requestTripCompletion(bookingId, {
@@ -524,12 +540,14 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
     } catch (e: any) {
       appAlert(t('error'), e.message || t('failedRequestTripCompletion'), undefined, { variant: 'danger' });
     } finally {
+      actionLock.release();
       setActionLoading(false);
     }
   };
 
   const handleConfirmMidTripCancel = async () => {
     if (!bookingId || actionLoading) return;
+    if (!actionLock.acquire()) return;
     setActionLoading(true);
     try {
       await BookingService.confirmMidTripCancel(bookingId);
@@ -537,6 +555,7 @@ export const DriverBookingDetails = ({ route, navigation }: any) => {
     } catch (e: any) {
       appAlert(t('error'), e.message || t('failedUpdateBookingStatus'), undefined, { variant: 'danger' });
     } finally {
+      actionLock.release();
       setActionLoading(false);
     }
   };

@@ -23,6 +23,7 @@ import { theme } from '../theme';
 import { useAppTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
 import { formatCurrency } from '../utils/pricingUtils';
+import { toInlineScriptJson } from '../utils/formatters';
 import { IconBadge } from './IconBadge';
 import { PrimaryButton } from './PrimaryButton';
 
@@ -89,7 +90,7 @@ export const RazorpayCheckoutModal: React.FC<RazorpayCheckoutModalProps> = ({
   const checkoutHtml = useMemo(() => {
     if (!keyCheck.valid) return '';
     const amountPaise = Math.max(100, Math.round(amountInr * 100));
-    const configPayload = JSON.stringify({
+    const configPayload = toInlineScriptJson({
       key: resolvedKey,
       amount: amountPaise,
       currency: 'INR',

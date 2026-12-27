@@ -8,6 +8,7 @@ import { theme } from '../../theme';
 import { AdminService } from '../../services/adminService';
 import { DriverService } from '../../services/driverService';
 import { ReviewService } from '../../services/reviewService';
+import { UserPrivateService } from '../../services/userPrivateService';
 import {
   BADGE_LABEL_KEYS,
   getVisibleDriverBadgeIds,
@@ -49,13 +50,14 @@ export const VerificationDetails = ({ route, navigation }: any) => {
   const fetchDriverData = async () => {
     setLoading(true);
     try {
-      const [driverData, docList, drvReviews] = await Promise.all([
+      const [driverData, docList, drvReviews, identity] = await Promise.all([
         DriverService.getDriverById(userId),
         AdminService.getDriverVerificationDocuments(userId),
         ReviewService.getDriverReviews(userId, { includeUnrevealed: true }),
+        UserPrivateService.getIdentityNumbers(userId),
       ]);
       if (driverData) {
-        setDriver(driverData);
+        setDriver({ ...driverData, ...identity });
         setSmokingFlagCount(
           isNonSmokerBadgeSuspended(drvReviews, driverData.nonSmokerAdminClearedAt).distinctFlagCount
         );

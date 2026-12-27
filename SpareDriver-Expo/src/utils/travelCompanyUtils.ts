@@ -118,13 +118,14 @@ export function getISTMonthKey(date: Date | string = new Date()): string {
     if (!/^\d{4}-\d{2}-\d{2}T/.test(raw)) return normalizeBookingDateToIso(raw)?.slice(0, 7) ?? '';
     return getISTMonthKey(new Date(raw));
   }
-  return Number.isFinite(date.getTime()) ? getTodayIST(date).slice(0, 7) : '';
+  return date instanceof Date && Number.isFinite(date.getTime()) ? getTodayIST(date).slice(0, 7) : '';
 }
 
 /** `('2026-12', 1)` is `'2027-01'`. */
 export function shiftMonthKey(monthKey: string, months: number): string {
-  const [year, month] = monthKey.split('-').map(Number);
+  const [year, month] = String(monthKey ?? '').split('-').map(Number);
   const shifted = new Date(Date.UTC(year, month - 1 + months, 1));
+  if (!Number.isFinite(shifted.getTime())) return monthKey;
   return `${shifted.getUTCFullYear()}-${String(shifted.getUTCMonth() + 1).padStart(2, '0')}`;
 }
 
@@ -190,12 +191,16 @@ export function hasOverlappingFleetVehicleBooking(
 ): boolean {
   const start = normalizeBookingDateToIso(startDate);
   if (!fleetVehicleId || !start) return false;
-  const end = normalizeBookingDateToIso(endDate) ?? start;
+  const lastDay = (first: string, last?: string) => {
+    const end = normalizeBookingDateToIso(last);
+    return end && end > first ? end : first; // an end before the start still keeps the first day busy
+  };
+  const end = lastDay(start, endDate);
   return (activeBookings || []).some((b) => {
     if (b?.fleetVehicleId !== fleetVehicleId || !ACTIVE_STATUSES.includes(b.status ?? '')) return false;
     const otherStart = normalizeBookingDateToIso(b.startDate) ?? normalizeBookingDateToIso(b.date);
     if (!otherStart) return false;
-    const otherEnd = normalizeBookingDateToIso(b.endDate) ?? otherStart;
+    const otherEnd = lastDay(otherStart, b.endDate);
     return start <= otherEnd && otherStart <= end;
   });
 }
@@ -317,7 +322,7 @@ export interface TravelCompanyOnboardingInput {
 
 /** Business details and one business document. `errorKey` is a translation key. */
 export function validateTravelCompanyOnboarding(input: TravelCompanyOnboardingInput): Validation {
-  if (!textOk(input.companyName, MAX_COMPANY_FIELD_LENGTH, 2)) return fail('tcErrCompanyName');
+  if (!textOk(input?.companyName, MAX_COMPANY_FIELD_LENGTH, 2)) return fail('tcErrCompanyName');
   if (!textOk(input.contactPersonName, MAX_COMPANY_FIELD_LENGTH, 2)) return fail('tcErrContactName');
   if (!textOk(input.cityArea, MAX_COMPANY_FIELD_LENGTH, 2)) return fail('tcErrCity');
   if (!isWholeInRange(input.fleetSize, 1, MAX_FLEET_SIZE)) return fail('tcErrFleetSize');
@@ -339,7 +344,7 @@ export interface FleetBroadcastInput {
 
 /** Convoy requirement: 1 to 20 drivers, real IST dates that are not over, and both areas. */
 export function validateFleetBroadcast(input: FleetBroadcastInput, now: Date = new Date()): Validation {
-  if (!textOk(input.title, MAX_BROADCAST_TITLE_LENGTH)) return fail('fbErrTitle');
+  if (!textOk(input?.title, MAX_BROADCAST_TITLE_LENGTH)) return fail('fbErrTitle');
   if (!isWholeInRange(input.driversNeeded, 1, MAX_BROADCAST_DRIVERS)) return fail('fbErrDrivers');
   const start = normalizeBookingDateToIso(input.startDate);
   const end = normalizeBookingDateToIso(input.endDate);

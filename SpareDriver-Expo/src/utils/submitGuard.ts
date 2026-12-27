@@ -28,3 +28,23 @@ export function createSingleFlight(): SingleFlight {
     },
   };
 }
+
+/** Synchronous lock for handlers that also show a loading state. `acquire` is false while it is held. */
+export interface SubmitLock {
+  acquire: () => boolean;
+  release: () => void;
+}
+
+export function createSubmitLock(): SubmitLock {
+  let held = false;
+  return {
+    acquire: () => {
+      if (held) return false;
+      held = true;
+      return true;
+    },
+    release: () => {
+      held = false;
+    },
+  };
+}

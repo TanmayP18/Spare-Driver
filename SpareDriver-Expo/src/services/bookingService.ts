@@ -1110,8 +1110,16 @@ export const BookingService = {
         nowIso,
         enforceDeadline: options.enforceDeadline,
       });
-      if (options.carriedOverFromBookingId) {
-        update.carriedOverFromBookingId = options.carriedOverFromBookingId;
+      if (options.paymentMode === 'replacement_credit_carryover') {
+        // One credit pays for one booking: it is used up in the same transaction.
+        const sourceId = options.carriedOverFromBookingId;
+        const sourceRef = sourceId ? doc(db, 'bookings', sourceId) : null;
+        const source = sourceRef ? ((await tx.get(sourceRef)).data() as Booking | undefined) : undefined;
+        if (!sourceRef || source?.customerId !== uid || source.creditCarryoverEligible !== true) {
+          throw new BookingRuleError('credit_unavailable', 'This credit is already used. Pay the deposit instead.');
+        }
+        update.carriedOverFromBookingId = sourceId;
+        tx.update(sourceRef, { creditCarryoverEligible: false, creditUsedByBookingId: bookingId, updatedAt: nowIso });
       }
 
       tx.update(bookingRef, update);

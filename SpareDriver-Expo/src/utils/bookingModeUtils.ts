@@ -1,25 +1,25 @@
 import { BookingMode, CarDropDetails, DriverSummary, GuardianDetails } from '../types';
-import { normalizeIndianPhone } from './twoWayReviewUtils';
+import { encodeUrlText, toText } from './formatters';
+import { normalizeIndianPhone } from './indianPhone';
 
 export const BOOKING_MODES: BookingMode[] = ['self', 'guardian', 'car_drop'];
 export const MAX_RETURN_ALLOWANCE_AMOUNT = 5000;
 export const MODE_NOTE_MAX_LENGTH = 120;
 
 export function isValidIndianMobile(raw?: string | null): boolean {
-  const digits = normalizeIndianPhone(raw);
-  return /^[6-9]\d{9}$/.test(digits);
+  return normalizeIndianPhone(raw) !== null;
 }
 
 export function validateGuardianDetails(
   details: Partial<GuardianDetails> | null | undefined
 ): { valid: boolean; errorKey?: string } {
   if (!details) return { valid: false, errorKey: 'modeErrPassengerNameReq' };
-  const name = (details.passengerName || '').trim();
+  const name = toText(details.passengerName);
   if (name.length < 2) return { valid: false, errorKey: 'modeErrPassengerNameReq' };
   if (!isValidIndianMobile(details.passengerPhone)) {
     return { valid: false, errorKey: 'modeErrPassengerPhoneInvalid' };
   }
-  if (details.pickupNote && details.pickupNote.trim().length > MODE_NOTE_MAX_LENGTH) {
+  if (toText(details.pickupNote).length > MODE_NOTE_MAX_LENGTH) {
     return { valid: false, errorKey: 'modeErrNoteTooLong' };
   }
   return { valid: true };
@@ -31,7 +31,7 @@ export function validateCarDropDetails(
   if (!details) return { valid: false, errorKey: 'modeErrDropReceiverReq' };
 
   if (details.senderType === 'other') {
-    if ((details.senderName || '').trim().length < 2) {
+    if (toText(details.senderName).length < 2) {
       return { valid: false, errorKey: 'modeErrSenderNameReq' };
     }
     if (!isValidIndianMobile(details.senderPhone)) {
@@ -40,21 +40,21 @@ export function validateCarDropDetails(
   }
 
   if (details.dropoffHandoverType === 'receiver') {
-    if ((details.receiverName || '').trim().length < 2) {
+    if (toText(details.receiverName).length < 2) {
       return { valid: false, errorKey: 'modeErrDropReceiverReq' };
     }
     if (!isValidIndianMobile(details.receiverPhone)) {
       return { valid: false, errorKey: 'modeErrDropReceiverPhoneInvalid' };
     }
   } else if (details.dropoffHandoverType === 'park_at_drop') {
-    if ((details.parkingInstructions || '').trim().length < 5) {
+    if (toText(details.parkingInstructions).length < 5) {
       return { valid: false, errorKey: 'modeErrParkingInstReq' };
     }
   } else {
     return { valid: false, errorKey: 'modeErrDropReceiverReq' };
   }
 
-  if (!(details.returnTravelAllowanceNote || '').trim()) {
+  if (!toText(details.returnTravelAllowanceNote)) {
     return { valid: false, errorKey: 'modeErrReturnNoteReq' };
   }
 
@@ -115,8 +115,8 @@ export function validateCarDropPostTripSubmission(params: {
     : 0;
 
   if (params.carDropDetails.dropoffHandoverType === 'receiver') {
-    const entered = (params.enteredDropoffOtp || '').trim();
-    const expected = (params.expectedDropoffOtp || '').trim();
+    const entered = toText(params.enteredDropoffOtp);
+    const expected = toText(params.expectedDropoffOtp);
     if (!/^\d{4}$/.test(entered) || entered !== expected) {
       return { ok: false, errorKey: 'modeErrDropoffOtpInvalid' };
     }
@@ -162,11 +162,7 @@ export function buildWhatsAppShareText(params: {
 }
 
 export function buildWhatsAppDeepLink(phone: string | undefined, message: string): string {
-  const cleanDigits = normalizeIndianPhone(phone);
-  const encoded = encodeURIComponent(message);
-  return cleanDigits.length === 10
-    ? `https://wa.me/91${cleanDigits}?text=${encoded}`
-    : `https://wa.me/?text=${encoded}`;
+  return `https://wa.me/${normalizeIndianPhone(phone) ?? ''}?text=${encodeUrlText(message)}`;
 }
 
 export type CarDropMissing =

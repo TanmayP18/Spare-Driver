@@ -48,6 +48,8 @@ import {
   sendRegistrationOtp,
   verifyRegistrationOtp,
 } from '../../utils/phoneOtpService';
+import { createSubmitLock } from '../../utils/submitGuard';
+import { hasNameLetter } from '../../utils/formatters';
 
 const ROLE_LABEL_KEYS: Record<string, string> = {
   driver: 'driverLabel',
@@ -104,6 +106,7 @@ export const RegisterFormScreen = ({ route, navigation, pendingGoogleUser }: any
   }, [googleUser]);
 
   const [loading, setLoading] = useState(false);
+  const submitLock = useRef(createSubmitLock()).current;
   const [error, setError] = useState('');
 
   const { t } = useLanguage();
@@ -114,6 +117,7 @@ export const RegisterFormScreen = ({ route, navigation, pendingGoogleUser }: any
   const [otpCode, setOtpCode] = useState('');
   const [otpSent, setOtpSent] = useState(false);
   const [otpSending, setOtpSending] = useState(false);
+  const otpLock = useRef(createSubmitLock()).current;
   const [otpDeliveredVia, setOtpDeliveredVia] = useState<'notification' | 'fallback' | null>(null);
   const [otpFallbackCode, setOtpFallbackCode] = useState<string | null>(null);
   const [otpErrorText, setOtpErrorText] = useState('');
@@ -151,6 +155,7 @@ export const RegisterFormScreen = ({ route, navigation, pendingGoogleUser }: any
       return;
     }
     try {
+      if (!otpLock.acquire()) return;
       setOtpSending(true);
       try {
         const regCheck = await AuthService.checkPhoneRegistered(phone);
@@ -173,6 +178,7 @@ export const RegisterFormScreen = ({ route, navigation, pendingGoogleUser }: any
       setOtpFallbackCode(result.fallbackCode ?? null);
       setNow(Date.now());
     } finally {
+      otpLock.release();
       setOtpSending(false);
     }
   };
@@ -214,7 +220,7 @@ export const RegisterFormScreen = ({ route, navigation, pendingGoogleUser }: any
   const getStepErrorKey = (): string | null => {
     if (step === 'contact') {
       if (!fullName.trim() || !phone) return 'fillAllRequired';
-      if (!/[a-zA-Z\u00C0-\u017F]/.test(fullName)) return 'nameAlphaReq';
+      if (!hasNameLetter(fullName)) return 'nameAlphaReq';
       if (!phoneVerified) return 'otpVerifyPhoneFirst';
     }
     if (step === 'driver') {
@@ -257,7 +263,7 @@ export const RegisterFormScreen = ({ route, navigation, pendingGoogleUser }: any
       setError(t('fillAllRequired'));
       return;
     }
-    if (!/[a-zA-ZÀ-ſ]/.test(trimmedName)) {
+    if (!hasNameLetter(trimmedName)) {
       setError(t('nameAlphaReq'));
       return;
     }
@@ -317,6 +323,7 @@ export const RegisterFormScreen = ({ route, navigation, pendingGoogleUser }: any
       : {};
 
     try {
+      if (!submitLock.acquire()) return;
       setLoading(true);
       setError('');
 
@@ -355,6 +362,7 @@ export const RegisterFormScreen = ({ route, navigation, pendingGoogleUser }: any
         setError(t(mapped.translationKey as any));
       }
     } finally {
+      submitLock.release();
       setLoading(false);
     }
   };

@@ -55,6 +55,7 @@ import {
   NEGOTIATION_LOCKED_CODE,
   resolveChatStatus,
 } from '../utils/chatModeUtils';
+import { createSubmitLock } from '../utils/submitGuard';
 
 interface BookingChatModalProps {
   visible: boolean;
@@ -102,6 +103,7 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
   const [offerAmount, setOfferAmount] = useState('');
   const [offerNote, setOfferNote] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
+  const actionLock = useRef(createSubmitLock()).current;
   const [keyboardOpen, setKeyboardOpen] = useState(false);
   const [driverTermsAccepted, setDriverTermsAccepted] = useState(false);
   const requiresDriverConsent = currentUserRole === 'driver';
@@ -256,6 +258,7 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
       return;
     }
 
+    if (!actionLock.acquire()) return;
     setActionLoading(true);
     try {
       await ChatService.proposePrice({
@@ -271,6 +274,7 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
     } catch (e: any) {
       showActionError(e, t('failedSubmitProposal'));
     } finally {
+      actionLock.release();
       setActionLoading(false);
     }
   };
@@ -300,6 +304,7 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
           text: response === 'accept' ? t('acceptOffer') : t('declineOffer'),
           style: response === 'accept' ? 'default' : 'destructive',
           onPress: async () => {
+            if (!actionLock.acquire()) return;
             setActionLoading(true);
             try {
               if (response === 'accept' && requiresDriverConsent) {
@@ -314,6 +319,7 @@ export const BookingChatModal: React.FC<BookingChatModalProps> = ({
             } catch (e: any) {
               showActionError(e, t('failedUpdateOffer'));
             } finally {
+              actionLock.release();
               setActionLoading(false);
             }
           },

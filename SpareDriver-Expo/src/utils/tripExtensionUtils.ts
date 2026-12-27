@@ -100,7 +100,7 @@ export function calculateTripExtensionQuote(
   extraBonusRaw: unknown = 0,
   options?: { ignorePendingCheck?: boolean }
 ): ExtensionQuoteResult {
-  if (booking.status !== 'accepted' && booking.status !== 'in_progress') {
+  if (booking?.status !== 'accepted' && booking?.status !== 'in_progress') {
     return { ok: false, error: 'ineligible_status' };
   }
   if (!options?.ignorePendingCheck && booking.pendingExtension?.status === 'pending') {

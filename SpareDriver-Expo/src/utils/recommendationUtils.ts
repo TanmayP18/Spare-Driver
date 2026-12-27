@@ -137,6 +137,7 @@ export function computeBudgetFitScore(
       : driver.dailyRateLocal || 800;
 
   if (driverWage <= maxBudget) return 1.0;
+  if (!(maxBudget > 0)) return 0;
   return Math.max(0, Math.min(1, 1 - (driverWage - maxBudget) / maxBudget));
 }
 

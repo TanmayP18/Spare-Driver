@@ -15,6 +15,7 @@
  */
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
+import { toText } from './formatters';
 import {
   NOTIFICATION_CHANNELS,
   configureNotificationHandler,
@@ -154,7 +155,7 @@ export function verifyRegistrationOtp(rawPhone: string, rawCode: string): Verify
     return { ok: false, errorKey: 'otpErrorExpired' };
   }
 
-  const code = (rawCode || '').replace(/[^0-9]/g, '');
+  const code = toText(rawCode).replace(/[^0-9]/g, '');
   if (code.length !== OTP_LENGTH) return { ok: false, errorKey: 'otpErrorInvalidCode' };
 
   if (code === session.code) {

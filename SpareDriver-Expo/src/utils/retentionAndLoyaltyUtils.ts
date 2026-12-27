@@ -24,7 +24,8 @@ export interface CustomerLoyalty {
 }
 
 export function evaluateCustomerLoyalty(completedTripsCount?: number | null): CustomerLoyalty {
-  const completed = Math.max(0, Math.floor(Number(completedTripsCount) || 0));
+  const count = Number(completedTripsCount);
+  const completed = Number.isFinite(count) ? Math.max(0, Math.floor(count)) : 0;
   const nextTripNumber = completed + 1;
   const isNextTripFeeWaived = nextTripNumber % LOYALTY_FEE_WAIVER_INTERVAL === 0;
   const tripsUntilNextWaiver = LOYALTY_FEE_WAIVER_INTERVAL - 1 - (completed % LOYALTY_FEE_WAIVER_INTERVAL);

@@ -17,6 +17,14 @@ const MONTH_MAP: Record<string, number> = {
 
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
+/** Null for dates that do not exist, such as 30 February or month 13. */
+function realDateParts(yearText: string, month: number, dayText: string) {
+  const year = Number(yearText);
+  const day = Number(dayText);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCMonth() === month - 1 && date.getUTCDate() === day ? { year, month, day } : null;
+}
+
 /**
  * Deterministically parses a date string into { year, month, day } (1-indexed month)
  * without timezone drift or local-time distortion.
@@ -32,11 +40,7 @@ export function parseDateToParts(dateStr: string): { year: number; month: number
   // Format 1: YYYY-MM-DD
   const isoMatch = clean.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
   if (isoMatch) {
-    return {
-      year: parseInt(isoMatch[1], 10),
-      month: parseInt(isoMatch[2], 10),
-      day: parseInt(isoMatch[3], 10),
-    };
+    return realDateParts(isoMatch[1], Number(isoMatch[2]), isoMatch[3]);
   }
 
   // Format 2: "21 Oct 2026" or "21-Oct-2026"
@@ -45,11 +49,7 @@ export function parseDateToParts(dateStr: string): { year: number; month: number
     const monthKey = dmyMatch[2].toLowerCase();
     const monthNum = MONTH_MAP[monthKey] || MONTH_MAP[monthKey.substring(0, 3)];
     if (monthNum) {
-      return {
-        year: parseInt(dmyMatch[3], 10),
-        month: monthNum,
-        day: parseInt(dmyMatch[1], 10),
-      };
+      return realDateParts(dmyMatch[3], monthNum, dmyMatch[1]);
     }
   }
 
@@ -59,11 +59,7 @@ export function parseDateToParts(dateStr: string): { year: number; month: number
     const monthKey = mdyMatch[1].toLowerCase();
     const monthNum = MONTH_MAP[monthKey] || MONTH_MAP[monthKey.substring(0, 3)];
     if (monthNum) {
-      return {
-        year: parseInt(mdyMatch[3], 10),
-        month: monthNum,
-        day: parseInt(mdyMatch[2], 10),
-      };
+      return realDateParts(mdyMatch[3], monthNum, mdyMatch[2]);
     }
   }
 
@@ -106,6 +102,7 @@ export function parseTimeToMinutes(timeStr: string): number {
     let h = parseInt(ampmMatch[1], 10);
     const m = parseInt(ampmMatch[2], 10);
     const mod = ampmMatch[3].toUpperCase();
+    if (h > 23 || m > 59) return 0;
     if (h === 12) {
       h = mod === 'PM' ? 12 : 0;
     } else if (mod === 'PM' && h < 12) {
@@ -119,7 +116,7 @@ export function parseTimeToMinutes(timeStr: string): number {
   if (h24Match) {
     const h = parseInt(h24Match[1], 10);
     const m = parseInt(h24Match[2], 10);
-    return h * 60 + m;
+    return h > 23 || m > 59 ? 0 : h * 60 + m;
   }
 
   return 0;
@@ -129,7 +126,7 @@ export function parseTimeToMinutes(timeStr: string): number {
  * Formats minutes from midnight into 12-hour "hh:mm AM/PM" or 24-hour "HH:mm".
  */
 export function formatMinutesToTime(totalMins: number, use24Hour: boolean = false): string {
-  const normalizedMins = Math.round(totalMins) % 1440;
+  const normalizedMins = Number.isFinite(totalMins) ? Math.round(totalMins) % 1440 : 0;
   const safeMins = normalizedMins < 0 ? normalizedMins + 1440 : normalizedMins;
   const h24 = Math.floor(safeMins / 60);
   const m = safeMins % 60;
@@ -186,7 +183,7 @@ export function createTimeInterval(params: {
   let endIsoDate: string;
   let computedEndTimeStr: string;
 
-  if (params.durationHours !== undefined && params.durationHours > 0) {
+  if (params.durationHours !== undefined && Number.isFinite(params.durationHours) && params.durationHours > 0) {
     // End time computed from start time + duration
     endMs = startMs + Math.round(params.durationHours * 60) * 60 * 1000;
     // A multi-day trip stores its total duty hours (5 days = 40h), so start + duration would free

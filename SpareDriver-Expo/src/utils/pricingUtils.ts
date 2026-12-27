@@ -7,6 +7,10 @@ import {
   VehicleType,
 } from '../types';
 
+/** First value usable as an amount. A missing, negative or malformed rate can never reach a total. */
+const firstAmount = (...values: (number | undefined)[]): number =>
+  values.find((v) => typeof v === 'number' && Number.isFinite(v) && v >= 0) ?? 0;
+
 /** Standard driver settlement advance inside the confirmation deposit (INR). */
 export const DRIVER_DEPOSIT_ADVANCE = 200;
 /** Flat platform convenience fee paid by the customer on top of the trip fare (INR). */
@@ -238,10 +242,10 @@ export function getVehicleMultiplier(
   rateCard?: StandardRateCard
 ): number {
   if (vehicleType === 'suv_muv') {
-    return rateCard?.suvMultiplier ?? DEFAULT_STANDARD_RATE_CARD.suvMultiplier ?? 1.15;
+    return firstAmount(rateCard?.suvMultiplier, DEFAULT_STANDARD_RATE_CARD.suvMultiplier, 1.15);
   }
   if (vehicleType === 'luxury') {
-    return rateCard?.luxuryMultiplier ?? DEFAULT_STANDARD_RATE_CARD.luxuryMultiplier ?? 1.3;
+    return firstAmount(rateCard?.luxuryMultiplier, DEFAULT_STANDARD_RATE_CARD.luxuryMultiplier, 1.3);
   }
   return 1.0;
 }
@@ -279,7 +283,7 @@ export function calculateNightCount(
   durationHours?: number,
   daysCount = 1
 ): number {
-  const days = Math.max(1, Math.round(daysCount || 1));
+  const days = Math.max(1, Math.round(firstAmount(daysCount)));
   const minMultiDayNights = days > 1 ? days - 1 : 0;
   const startMin = parseStartTimeToMinutes(startTime);
   const dur = durationHours !== undefined && isFinite(durationHours) ? Math.max(0, durationHours) : 0;
@@ -320,14 +324,16 @@ export function calculateOneWayReturnFee(params: {
   distanceKm?: number;
   rateCard?: StandardRateCard;
 }): number {
-  if (params.tripDirection !== 'one_way') {
+  if (params?.tripDirection !== 'one_way') {
     return 0;
   }
   if (params.tripType === 'outstation') {
     return Math.round(
-      params.rateCard?.outstationOneWayReturnAllowance ??
-        DEFAULT_STANDARD_RATE_CARD.outstationOneWayReturnAllowance ??
+      firstAmount(
+        params.rateCard?.outstationOneWayReturnAllowance,
+        DEFAULT_STANDARD_RATE_CARD.outstationOneWayReturnAllowance,
         500
+      )
     );
   }
   if (
@@ -354,10 +360,6 @@ export function calculateOutstationFatigueSurcharge(_params: {
 }): number {
   return 0;
 }
-
-/** First value usable as an amount. A missing, negative or malformed rate can never reach a total. */
-const firstAmount = (...values: (number | undefined)[]): number =>
-  values.find((v) => typeof v === 'number' && Number.isFinite(v) && v >= 0) ?? 0;
 
 export interface HybridBookingBreakdownParams {
   tripType: 'local' | 'outstation';
@@ -442,10 +444,10 @@ export function calculateHybridBookingBreakdown(
   const unmultipliedBaseWage = Math.round(selectedRate * days);
   const baseDriverWage = Math.round(selectedRate * days * vehicleMultiplier);
 
-  const standardDutyHours =
-    params.rateCard?.standardDutyHours ??
-    DEFAULT_STANDARD_RATE_CARD.standardDutyHours ??
-    8;
+  const standardDutyHours = firstAmount(
+    params.rateCard?.standardDutyHours,
+    DEFAULT_STANDARD_RATE_CARD.standardDutyHours
+  );
   const overtimeHours =
     params.extraHours !== undefined
       ? firstAmount(params.extraHours)
@@ -457,7 +459,7 @@ export function calculateHybridBookingBreakdown(
 
   const nightCount =
     params.nightCount !== undefined
-      ? Math.max(0, params.nightCount)
+      ? firstAmount(params.nightCount)
       : calculateNightCount(params.startTime, params.durationHours, days);
   // Night allowance is never charged; overrides and rate-card values are ignored.
   const nightAllowanceAmount = 0;
@@ -477,10 +479,7 @@ export function calculateHybridBookingBreakdown(
   if (foodArrangement === 'provided_by_customer') {
     foodAllowanceAmount = 0;
   } else if (foodArrangement === 'driver_self') {
-    foodAllowanceAmount =
-      params.foodAllowanceAmount !== undefined && params.foodAllowanceAmount > 0
-        ? Math.round(params.foodAllowanceAmount * days)
-        : 0;
+    foodAllowanceAmount = Math.round(firstAmount(params.foodAllowanceAmount) * days);
   } else {
     const dailyFood = firstAmount(
       params.foodAllowancePerDay,
@@ -538,11 +537,11 @@ export function getBookingFixedAddonsTotal(
   >
 ): number {
   return Math.round(
-    (booking.foodAllowanceAmount || 0) +
-      (booking.nightAllowanceAmount || 0) +
-      (booking.overtimeAmount || 0) +
-      (booking.returnTransitAmount || 0) +
-      (booking.distanceSurchargeAmount || 0)
+    firstAmount(booking?.foodAllowanceAmount) +
+      firstAmount(booking?.nightAllowanceAmount) +
+      firstAmount(booking?.overtimeAmount) +
+      firstAmount(booking?.returnTransitAmount) +
+      firstAmount(booking?.distanceSurchargeAmount)
   );
 }
 
@@ -563,7 +562,7 @@ export function computeNegotiatedBookingTotal(
   >,
   agreedDriverWage: number
 ): number {
-  return Math.round(agreedDriverWage) + getBookingFixedAddonsTotal(booking);
+  return Math.round(firstAmount(agreedDriverWage)) + getBookingFixedAddonsTotal(booking);
 }
 
 /**
@@ -648,11 +647,8 @@ export function calculateAdvanceDeposit(
   depositPercent?: number,
   rateCard?: StandardRateCard
 ): number {
-  if (!totalPrice || totalPrice <= 0) return 0;
-  const pct = depositPercent !== undefined
-    ? depositPercent
-    : (rateCard?.advanceDepositPercent ?? DEFAULT_STANDARD_RATE_CARD.advanceDepositPercent ?? 20);
-  return Math.round((totalPrice * pct) / 100);
+  const pct = firstAmount(depositPercent, rateCard?.advanceDepositPercent, DEFAULT_STANDARD_RATE_CARD.advanceDepositPercent);
+  return Math.round((firstAmount(totalPrice) * pct) / 100);
 }
 
 /**
@@ -664,11 +660,8 @@ export function calculateOvertimeCost(
   hourlyRate?: number,
   rateCard?: StandardRateCard
 ): number {
-  if (!extraHours || extraHours <= 0) return 0;
-  const rate = hourlyRate !== undefined
-    ? hourlyRate
-    : (rateCard?.extraHourRate || DEFAULT_RATES.EXTRA_HOUR);
-  return Math.round(extraHours * rate);
+  const rate = firstAmount(hourlyRate, rateCard?.extraHourRate || undefined, DEFAULT_RATES.EXTRA_HOUR);
+  return Math.round(firstAmount(extraHours) * rate);
 }
 
 /**
@@ -693,10 +686,12 @@ export function calculateFoodAllowance(
   dailyFoodRate?: number,
   rateCard?: StandardRateCard
 ): number {
-  const days = Math.max(1, daysCount || 1);
-  const rate = dailyFoodRate !== undefined
-    ? dailyFoodRate
-    : (rateCard?.foodAllowancePerDay || DEFAULT_STANDARD_RATE_CARD.foodAllowancePerDay);
+  const days = Math.max(1, firstAmount(daysCount));
+  const rate = firstAmount(
+    dailyFoodRate,
+    rateCard?.foodAllowancePerDay || undefined,
+    DEFAULT_STANDARD_RATE_CARD.foodAllowancePerDay
+  );
   return Math.round(days * rate);
 }
 

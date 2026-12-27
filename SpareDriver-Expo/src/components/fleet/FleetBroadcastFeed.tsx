@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { AppText as Text } from '../AppText';
 import { Building2, CheckCircle2, Hand } from 'lucide-react-native';
@@ -11,6 +11,7 @@ import { FleetBroadcast } from '../../utils/travelCompanyUtils';
 import { AppCard } from '../AppCard';
 import { PrimaryButton } from '../PrimaryButton';
 import { BroadcastSummary } from './BroadcastSummary';
+import { createSubmitLock } from '../../utils/submitGuard';
 
 interface FleetBroadcastFeedProps {
   driverId: string;
@@ -23,15 +24,18 @@ export const FleetBroadcastFeed: React.FC<FleetBroadcastFeedProps> = ({ driverId
   const { colors } = useAppTheme();
   const { t } = useLanguage();
   const [busyId, setBusyId] = useState<string | null>(null);
+  const toggleLock = useRef(createSubmitLock()).current;
 
   const toggle = async (b: FleetBroadcast, interested: boolean) => {
     if (busyId) return;
+    if (!toggleLock.acquire()) return;
     setBusyId(b.id);
     try {
       await TravelCompanyService.expressInterestInBroadcast(b.id, driverId, interested);
     } catch {
       appAlert(t('error'), t('fbInterestFailed'), undefined, { variant: 'danger' });
     } finally {
+      toggleLock.release();
       setBusyId(null);
     }
   };
